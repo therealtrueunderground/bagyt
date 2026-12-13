@@ -1,0 +1,35 @@
+import { lazy, Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Workspace, type GuestShelf } from '@bagyt/workspace';
+import { LEGACY_SLOT, createGuestProject, listGuestProjects, openGuestProject, setGuestTrash } from '@bagyt/project-store';
+import charynImage from '../../../ui/media/charyn.jpg';
+
+const rememberedKey='bagyt-active-guest-project';
+const AccountPanel = import.meta.env.VITE_BAGYT_SYNTHETIC_ACCOUNTS==='1' &&
+ location.protocol==='https:' && location.hostname==='127.0.0.1'
+ ? lazy(()=>import('./managed-account')) : undefined;
+function startingProject(){
+ try {
+  const slot=localStorage.getItem(rememberedKey);
+  if(slot)return {slot,store:openGuestProject(slot)};
+ } catch { /* A preference is not project data. */ }
+ return {slot:LEGACY_SLOT,store:openGuestProject(LEGACY_SLOT)};
+}
+const root=createRoot(document.getElementById('root')!);
+const shelf:GuestShelf={
+ initialSlot:LEGACY_SLOT,list:()=>listGuestProjects(true),create:createGuestProject,open:openGuestProject,
+ localTrash:setGuestTrash,
+ remember(slot){try{localStorage.setItem(rememberedKey,slot);}catch{ /* The IndexedDB commit still stands. */ }}
+};
+function render(start:ReturnType<typeof startingProject>){
+ root.render(<Workspace platform="web" store={start.store} shelf={{...shelf,initialSlot:start.slot}} sourceImage={charynImage}
+  settingsExtra={AccountPanel?lang=><Suspense fallback={null}><AccountPanel lang={lang}/></Suspense>:undefined}/>);
+}
+// Workspace handles a missing or trashed last selection without accidentally
+// opening an unrelated legacy project or issuing two separate reads.
+render(startingProject());
+
+// Registration is Web-only and does not replace an active editing session.
+if(import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
+ window.addEventListener('load',()=>{void navigator.serviceWorker.register('/sw.js').catch(()=>{});},{once:true});
+}

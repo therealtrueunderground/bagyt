@@ -1,0 +1,47 @@
+# Dependencies, caches and build output
+node_modules/
+.cache/
+.vite/
+.gradle/
+.pnpm-store/
+dist/
+target/
+build/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.log
+
+# Native binaries and Android packages
+*.o
+*.so
+*.dll
+*.dylib
+*.exe
+*.apk
+*.aab
+*.aar
+*.dex
+*.class
+*.jar
+# Required by gradlew; SHA-256 checked in scripts/android-build.sh.
+!/apps/mobile/src-tauri/gen/android/gradle/wrapper/gradle-wrapper.jar
+
+# Local configuration, signing material and databases
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+*.key
+*.pem
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Historical prototypes, outside the active workspace
+/archive/

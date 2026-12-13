@@ -1,0 +1,25 @@
+{
+  "name": "@bagyt/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tauri android build --debug",
+    "build": "vite build",
+    "native": "tauri android build",
+    "tauri": "tauri",
+    "android:init": "tauri android init --ci --skip-targets-install && node android-privacy.mjs --apply",
+    "android:test-resources": "node --test --test-isolation=none apk-policy.test.mjs",
+    "android:check-apk": "node apk-policy.mjs",
+    "test": "node --test --test-isolation=none android-privacy.test.mjs mobile-home.test.mjs"
+  },
+  "dependencies": {
+    "@bagyt/native-store": "workspace:*",
+    "@bagyt/workspace": "workspace:*",
+    "react": "19.2.9",
+    "react-dom": "19.2.9"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

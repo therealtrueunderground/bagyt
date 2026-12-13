@@ -1,0 +1,281 @@
+.light-studio {
+  --ls-sheet: #fffdf7;
+  padding-bottom: 2rem;
+  overflow-wrap: anywhere;
+}
+.light-studio :is(p,figure) {margin:0}
+.ls-head,.ls-row,.ls-foot,.ls-pair {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.5rem;
+}
+.ls-head {justify-content:space-between;gap:.6rem;padding:.5rem 0 .75rem}
+.ls-head h1 {font-size:clamp(1.6rem,3vw,2.2rem);margin:.1rem 0 .15rem}
+.ls-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(18rem,28vw,23rem);
+  gap:1rem 1.35rem;
+  align-items:start;
+}
+.ls-work,.ls-inspector,.ls-log {display:grid;gap:.85rem;min-width:0}
+.ls-board {
+  min-width:0;
+  overflow:hidden;
+  color:var(--ls-sheet);
+  background:#24243b;
+  border-radius:1rem;
+  box-shadow:0 .65rem 1.8rem #3c253815;
+}
+.light-studio canvas {display:block;width:100%;height:auto;min-width:0}
+[data-light-canvas=live] {touch-action:none;cursor:grab}
+[data-light-canvas=live]:active {cursor:grabbing}
+.ls-foot {padding:.65rem 1rem;justify-content:space-between;font-size:.93rem;font-variant-numeric:tabular-nums}
+.ls-foot b {color:#ffdda3;font-size:1.1em}
+.ls-first,.ls-inspector>*,.ls-pair {
+  min-width:0;
+  padding:.75rem 1rem;
+  background:var(--cream);
+  border:1px solid var(--line);
+  border-radius:.85rem;
+}
+.ls-inspector section,.ls-first {display:grid;align-content:start;gap:.55rem}
+.ls-inspector h2 {font-size:1.5rem}
+.ls-inspector details>.ls-row {margin-bottom:.65rem}
+.ls-inspector button[aria-pressed=true] {color:white;background:var(--green);border-color:var(--green)}
+.ls-inspector summary {font-weight:750;min-height:44px;align-content:center}
+.ls-inspector p,.ls-rays figcaption,.ls-first p {color:var(--muted);font-size:.9rem}
+.ls-first .ls-warn {color:var(--rust);font-weight:650}
+.ls-range {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 .4rem;align-items:center;font-size:.9rem}
+.ls-range b {font-variant-numeric:tabular-nums;color:var(--green)}
+.ls-range input {grid-column:1/-1;width:100%;height:44px;margin:0;accent-color:var(--green);cursor:pointer}
+.ls-add {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.ls-add .ls-select:last-child {grid-column:1/-1}
+.ls-add .ls-select select {width:100%}
+.ls-first .ls-prompt {color:inherit;font-weight:650}
+.ls-select {display:grid;flex:1 1 8rem;gap:.2rem;font-weight:650;font-size:.86rem;min-width:0}
+.ls-select select,.ls-log textarea {
+  max-width:100%;
+  min-width:0;
+  padding:.5rem .6rem;
+  min-height:44px;
+  border:1px solid #b8b1a5;
+  border-radius:.55rem;
+  background:var(--ls-sheet);
+  font:inherit;
+  font-size:1rem;
+  font-weight:450;
+  color:var(--ink);
+}
+.ls-pair {gap:1rem}
+.ls-pair figure {flex:1.3 1 12rem;min-width:0}
+.ls-pair figcaption {font-size:.92rem;font-weight:700}
+.ls-pair>div {display:grid;flex:1 1 9rem;gap:.5rem}
+.ls-pair canvas,.ls-rays canvas {border-radius:.45rem;margin-block:.35rem}
+.ls-log {border-top:1px solid var(--line);padding-block:1rem;gap:.65rem}
+.ls-log label {font-weight:750}
+.ls-log textarea {display:block;width:100%;resize:vertical;margin-top:.4rem}
+.ls-log textarea:focus-visible {outline:3px solid #256c68;outline-offset:3px}
+.ls-log p {font-size:.94rem;max-width:70ch}
+@media(min-width:881px) {
+  /* Keep the live projection and the first control side by side. Do not
+     stretch the stage row to match the height of a long inspector. */
+  .ls-grid {grid-template-rows:auto 1fr}
+  .ls-inspector {grid-column:2;grid-row:1/3}
+  .ls-grid>.ls-board {
+    width:100%;
+    max-width:max(20rem,calc((100dvh - 20rem)*16/9));
+    justify-self:center;
+  }
+}
+@media(max-width:880px) {
+  .ls-grid {grid-template-columns:minmax(0,1fr)}
+  .ls-head {gap:.65rem}
+  .ls-rays canvas {max-width:22rem}
+}
+@media(max-width:480px) {
+  .ls-head {padding:.3rem 0 .5rem}
+  .ls-head .kicker {display:none}
+  .ls-head .ls-row {display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+  .ls-head .ls-row .btn {padding-inline:.4rem}
+  .ls-grid {row-gap:.6rem}
+  .ls-grid>.ls-inspector {gap:.6rem}
+  .ls-foot,.ls-first,.ls-inspector>* {padding:.6rem .75rem}
+  .ls-first .ls-row button {flex:1}
+  /* A narrow browser already shows the project title, unlike the phone's
+     dedicated deck. Keep the tool heading for screen readers, but give its
+     row to the stage. Both action rows stay reachable without a menu. */
+  .app-frame[data-platform=web][data-view=light] .v1-main {padding-block-start:.25rem}
+  .app-frame[data-platform=web][data-view=light] .save-note {margin:0}
+  .app-frame[data-platform=web] .ls-head {padding:.25rem 0 .5rem}
+  .app-frame[data-platform=web] .ls-head > div:first-child {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  .app-frame[data-platform=web] .ls-head .ls-row {width:100%}
+  .app-frame[data-platform=web] .ls-foot {padding:.3rem .55rem;gap:.15rem .4rem;font-size:.875rem}
+  .app-frame[data-platform=web] .ls-grid {row-gap:.35rem}
+}
+
+/* Phone: one composition with a persistent stage and one thumb-operated deck.
+   Scoped to the mobile host, not to a narrow desktop or browser window. */
+.light-studio.ls-phone {
+  --ls-night:var(--qima-night,#101a30);
+  --ls-sheet:var(--qima-panel,#18263e);
+  --ls-control:var(--qima-raised,#202e49);
+  --ls-cobalt:var(--qima-cobalt,#204edc);
+  --ls-mint:var(--qima-mint,#66e4c2);
+  --ls-wire:var(--qima-line,#627896);
+  --ls-quiet:var(--qima-muted,#aab8d4);
+  max-width:40rem;
+  margin-inline:auto;
+  color:var(--qima-ink,#f6f8fc);
+  color-scheme:dark;
+  padding-block-end:1rem;
+}
+.ls-phone .ls-head {gap:.4rem;padding:.25rem 0 .5rem}
+.app-frame .ls-phone .ls-head h1 {
+  margin:0;
+  font-family:inherit;
+  font-weight:760;
+  font-size:clamp(1.125rem,5vw,1.5rem);
+  line-height:1.15;
+  letter-spacing:-.035em;
+  color:inherit;
+}
+.ls-phone .ls-pinned {
+  position:sticky;
+  top:env(safe-area-inset-top,0px);
+  z-index:2;
+  background:var(--ls-night);
+}
+.ls-phone .ls-board {
+  color:#fff;
+  background:var(--ls-night);
+  border-radius:.75rem .75rem 0 0;
+  box-shadow:none;
+}
+.ls-phone .ls-foot {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+  gap:.65rem;
+  padding:.25rem .65rem;
+  line-height:1.18;
+}
+.ls-phone .ls-foot select {
+  border:1px solid var(--ls-wire);
+  border-radius:.4rem;
+  background:var(--ls-control);
+  color:white;
+  min-height:44px;
+  padding-inline:.35rem;
+  width:100%;
+  font-size:1rem;
+}
+.ls-phone .ls-foot span {text-align:end;color:var(--ls-quiet);font-size:.79rem}
+.ls-phone .ls-foot b {display:block;color:var(--ls-mint);font-size:1.08rem}
+.ls-switch {
+  display:grid;
+  background:var(--ls-sheet);
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  border-block-end:1px solid var(--ls-wire);
+}
+.ls-switch button {
+  font:inherit;
+  font-size:clamp(.79rem,3.5vw,.93rem);
+  font-weight:650;
+  line-height:1.2;
+  min-height:48px;
+  border:0;
+  color:var(--ls-quiet);
+  background:none;
+  padding:.35rem .15rem;
+  overflow-wrap:anywhere;
+}
+.ls-switch button[aria-pressed=true] {
+  color:white;
+  background:var(--ls-cobalt);
+  box-shadow:inset 0 -3px var(--ls-mint);
+}
+.ls-phone .ls-sheet {
+  display:grid;
+  align-content:start;
+  gap:.7rem;
+  padding:.85rem;
+  background:var(--ls-sheet);
+  border-radius:0 0 .75rem .75rem;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+}
+.ls-phone .ls-sheet .ls-row {align-items:end}
+.ls-phone .ls-sheet :is(button,input,select,textarea,summary) {
+  scroll-margin-block-end:calc(6rem + var(--safe-bottom));
+}
+@media(min-height:581px) and (orientation:portrait) {
+  /* The stage is sticky. Keep a tabbed-to control below it, not beneath it. */
+  .ls-phone .ls-sheet :is(button,input,select,textarea,summary) {
+    scroll-margin-block-start:calc(min(56.25vw,22.5rem) + 7rem + var(--safe-top));
+  }
+}
+.ls-phone .ls-sheet .ls-first,.ls-phone .ls-pair,.ls-phone .ls-log {
+  border:none;
+  padding:0;
+  background:none;
+}
+.ls-phone .ls-sheet p,.ls-phone .ls-rays figcaption {
+  color:var(--ls-quiet);font-size:.91rem;line-height:1.45;
+}
+.ls-phone .ls-sheet .ls-prompt {color:inherit;font-size:1rem;font-weight:650;line-height:1.35}
+.ls-phone .ls-sheet .ls-warn,.ls-phone [role=alert] {color:var(--qima-warm,#ffaf70)}
+.ls-phone .ls-sheet summary {min-height:44px;padding-block:.55rem;font-weight:700}
+.ls-phone .ls-sheet :is(select,textarea) {background:var(--ls-night);color:inherit;border-color:var(--ls-wire)}
+.ls-phone textarea::placeholder {color:var(--ls-quiet);opacity:1}
+.ls-phone .ls-range {min-width:0}
+.ls-phone .ls-range b {color:var(--ls-mint)}
+.ls-phone .ls-range input {accent-color:var(--ls-mint);min-width:0}
+.ls-phone .ls-step {
+  display:grid;
+  grid-template-columns:44px minmax(0,1fr) 44px;
+  align-items:end;
+  gap:.5rem;
+}
+.ls-phone .ls-step button,.v1-shell .light-studio.ls-phone button.btn {
+  border-radius:.45rem;
+  border:1px solid var(--ls-wire);
+  color:inherit;
+  background:var(--ls-control);
+  min-height:44px;
+  line-height:1.2;
+}
+.ls-phone .ls-step button {font:650 1.35rem/1 system-ui,sans-serif}
+.v1-shell .ls-phone button.btn.solid,.v1-shell .ls-phone button.btn.solid:enabled:hover {
+  background:var(--ls-mint);border-color:transparent;color:var(--ls-night);
+}
+.v1-shell .ls-phone button.btn.secondary:enabled:hover {background:var(--ls-night);color:inherit}
+.v1-shell .ls-phone button.btn.plain {color:var(--qima-warm,#ffaf70);border-color:transparent;background:none}
+.ls-phone button:active:not(:disabled) {filter:brightness(.9)}
+.ls-phone .ls-compare {display:grid;gap:.4rem}
+.ls-phone .ls-compare .ls-row button {flex:1}
+.ls-phone .ls-pair {gap:.6rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ls-phone .ls-pair button {min-width:0;white-space:normal;overflow-wrap:anywhere}
+.ls-phone .ls-pair figcaption {font-size:.8rem;color:var(--ls-quiet)}
+.ls-phone .ls-rays canvas {max-width:18rem;margin:.35rem auto}
+.ls-phone[data-light-studio=guided] .ls-first .ls-row button {min-height:54px;flex:1;font-size:1rem}
+.v1-shell .ls-phone :is(button,textarea,input,select,summary):focus-visible {
+  outline:3px solid white;
+  outline-offset:-4px;
+}
+.v1-shell .ls-phone button.btn.solid:focus-visible {outline-color:var(--ls-night)}
+@media(forced-colors:active) {
+  .v1-shell .ls-phone :is(button,textarea,input,select,summary):focus-visible,
+  .v1-shell .ls-phone button.btn.solid:focus-visible {outline-color:Highlight}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ls-phone .ls-sheet {animation:ls-reveal .16s ease-out}
+  @keyframes ls-reveal {from {opacity:.55;transform:translateY(5px)}}
+}
+/* Keep access to the notes and controls with the IME open, high zoom or
+   in a short landscape window. The stage never remounts on a deck change. */
+@media(max-height:580px),(orientation:landscape) {
+  .ls-phone .ls-pinned {position:static}
+  .ls-phone .ls-board [data-light-canvas=live] {max-width:76vh;margin-inline:auto}
+}

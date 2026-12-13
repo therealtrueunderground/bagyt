@@ -1,0 +1,53 @@
+.be-earth {
+  container:be-earth / inline-size;
+  --be-panel:#141e2b; --be-text:#f1f6fb; --be-muted:#bdccd8; --be-highlight:#b5e5ff;
+  min-width:0; overflow:hidden; display:grid; gap:1rem; text-align:start;
+  color:var(--be-text); background:var(--be-panel); border-radius:1.2rem;
+  padding:clamp(.8rem,2vw,1.5rem); font-size:1rem; line-height:1.5; isolation:isolate;
+}
+.be-earth h2,.be-earth p {margin:0;color:inherit}
+.be-earth h2 {font-size:clamp(1.2rem,2.2vw,1.8rem);font-weight:650;line-height:1.22}
+.be-earth-title {display:grid;gap:.22rem}
+.be-earth-title>span {color:var(--be-highlight);font-size:.78rem;letter-spacing:.04em;font-weight:650}
+.be-earth-layout {display:grid; grid-template-columns:minmax(0,1.65fr) minmax(16rem,1fr);gap:clamp(.7rem,2vw,1.5rem);align-items:start}
+.be-earth-control,.be-earth-metric {display:grid;min-width:0;gap:.6rem}
+.be-earth-control p,.be-earth-more p,.be-earth small {color:var(--be-muted);font-size:.89rem}
+.be-earth-modes,.be-earth-picks {display:flex;flex-wrap:wrap;gap:.4rem}
+.be-earth button,.be-earth select {font:inherit}
+.be-earth button:focus-visible,.be-earth select:focus-visible,.be-earth input:focus-visible,.be-earth a:focus-visible {outline:2px solid var(--be-highlight);outline-offset:2px}
+.be-earth-modes button,.be-earth-picks button,.be-earth-toggle,.be-earth select {
+  color:var(--be-text);border:1px solid #62778a;background:#192838;border-radius:.65rem;
+  padding:.37rem .58rem; min-height:2.4rem; font-size:.9rem;cursor:pointer;
+}
+.be-earth button[aria-pressed=true]:is(.be-earth-modes button,.be-earth-picks button,.be-earth-toggle) {background:var(--be-highlight);color:#112538;border-color:var(--be-highlight);font-weight:650}
+.be-earth .be-earth-toggle {justify-self:start}
+.be-earth [data-earth-capture] {
+  background:#d6eafe;color:#112538;border:1px solid #d6eafe;border-radius:.7rem;
+  min-height:2.75rem;padding:.45rem .8rem;font-size:.94rem;font-weight:650;cursor:pointer
+}
+.be-earth [data-earth-capture]:hover {background:#fff}
+.be-earth .be-earth-control :is(button,select,input) {min-height:2.75rem;max-width:100%}
+.be-earth .be-earth-control {overflow-wrap:anywhere}
+.be-earth .be-earth-control button:focus-visible,.be-earth .be-earth-modes button:focus-visible {
+  outline:3px solid #ffd46b;outline-offset:2px
+}
+.be-earth-label {display:grid;gap:.2rem;min-width:0;font-size:.92rem}
+.be-earth output {font-variant-numeric:tabular-nums;font-weight:650}
+.be-earth select {
+  width:100%;min-width:0;appearance:none;color-scheme:dark;padding-inline-end:1.8rem;
+  background-image:linear-gradient(45deg,transparent 50%,var(--be-text) 50%),linear-gradient(135deg,var(--be-text) 50%,transparent 50%);
+  background-position:right 1rem center,right .7rem center;background-size:.3rem .35rem;background-repeat:no-repeat;
+}
+.be-earth input[type=range] {margin:0;width:100%;min-height:2rem;accent-color:var(--be-highlight)}
+.be-earth-metric {gap:.2rem;border-inline-start:3px solid var(--be-highlight);padding-inline-start:.7rem}
+.be-earth-metric strong {font-size:1.1rem;font-variant-numeric:tabular-nums}
+.be-earth-more:not([hidden]) {display:grid;gap:.5rem;padding-block-start:.7rem;border-block-start:1px solid #62778a}
+.be-earth-more ul {margin:0;padding-inline-start:1.4em}
+.be-earth a {color:var(--be-highlight)}
+.be-earth[data-compact] .be-earth-layout {grid-template-columns:minmax(0,1.2fr) minmax(12rem,1fr)}
+@container be-earth (max-width:640px) {
+  .be-earth .be-earth-layout,.be-earth[data-compact] .be-earth-layout {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px) {
+  .be-earth-modes button,.be-earth-picks button,.be-earth-toggle {min-height:2.75rem}
+}

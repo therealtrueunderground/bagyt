@@ -1,0 +1,174 @@
+import { useId, useState } from 'react'
+import type { Language, ReadingMode } from './model'
+import { EarthGlobe } from './earth-globe'
+import { EarthEvidence } from './earth-evidence'
+import type { EarthEvidenceSnapshot } from './earth-evidence-state'
+import {
+  airLayer, atmosphereLayers, earthClock, earthLayers, earthLimits, earthModes,
+  earthSources, earthText, initialEarth, isEarthState, places, readEarth,
+  type EarthMode, type EarthState,
+} from './earth-model'
+import './explore-earth.css'
+
+export type { EarthMode } from './earth-model'
+type Props = {
+  lang: Language
+  initial?: EarthMode
+  compact?: boolean
+  depth?: ReadingMode
+  start?: EarthState
+  replayEvidence?: EarthEvidenceSnapshot
+  onCapture?: (state: EarthState) => void
+  onEvidence?: (pair: {ru:string; kk:string}, state: EarthState, snapshot: EarthEvidenceSnapshot) => void
+}
+
+const seasons = [
+  [80,'Март','Наурыз'], [171.25,'Июнь','Маусым'],
+  [262.5,'Сентябрь','Қыркүйек'], [353.75,'Декабрь','Желтоқсан'],
+] as const
+
+export function ExploreEarth({lang, initial='surface', compact=false, depth, start, replayEvidence, onCapture, onEvidence}: Props) {
+  const id = useId()
+  const [state,setState] = useState<EarthState>(() => isEarthState(start) ? {...start} : initialEarth(initial))
+  const {mode,day,hour,tilt,interior,air,alt} = state
+  const [more,setMore] = useState(false)
+  const t = (ru: string, kk: string) => lang === 'ru' ? ru : kk
+  if (start !== undefined && !isEarthState(start)) {
+    return <p role="alert">{t('Эта версия наблюдения не поддерживается.','Бақылаудың бұл нұсқасына қолдау жоқ.')}</p>
+  }
+  const update = (change: Partial<EarthState>) => setState(prev=>({...prev,...change}))
+  const labels = {surface:t('Поверхность','Жер беті'), interior:t('Разрез','Қима'), atmosphere:t('Атмосфера','Атмосфера'), motion:t('Свет и сезоны','Жарық пен маусым')}
+  const {sun,observed,place:activeLocation,layer:activeLayer,airReading} = readEarth(state)
+  const {number,pressure,coords} = earthText(lang)
+  const currentLayers = mode === 'interior' ? earthLayers : atmosphereLayers
+  const layer = mode === 'interior' ? interior : air
+  const setLayer = (index:number) => {
+    if (mode==='interior' && earthLayers[index]) update({interior:index})
+    if (mode==='atmosphere') {
+      // The last layer has no physical readout. Retain the slider at its upper limit.
+      const altitude = [5,25,65,80,80][index]
+      if (altitude !== undefined) update({air:index,alt:altitude})
+    }
+  }
+  const headings = {
+    surface:t('Что не видно на одном снимке Земли?','Жердің бір суретінде не көрінбейді?'),
+    interior:t('Что находится под земной корой?','Жер қыртысының астында не бар?'),
+    atmosphere:t('Как меняется воздух с высотой?','Биіктеген сайын ауа қалай өзгереді?'),
+    motion:t('Почему летом день длиннее?','Жазда күн неге ұзағырақ?'),
+  }
+  return <section className="be-earth" data-earth-version={state.version} data-i18n-status={lang==='kk'?'kk_review_pending':undefined}
+    aria-labelledby={id+'-title'} data-earth={mode} data-compact={compact||undefined}>
+    <div className="be-earth-title">
+      <span>{t('Модель Земли','Жер моделі')}</span>
+      <h2 id={id+'-title'}>{headings[mode]}</h2>
+    </div>
+    {!compact && <div className="be-earth-modes" aria-label={t('Что исследуем','Нені зерттейміз')} role="group">
+      {earthModes.map(tab => <button key={tab} type="button" data-earth-mode={tab} aria-pressed={mode===tab} onClick={()=>update({mode:tab})}>{labels[tab]}</button>)}
+    </div>}
+    <div className="be-earth-layout">
+      <EarthGlobe lang={lang} mode={mode} latitude={state.latitude} longitude={state.longitude}
+        sunLatitude={sun.lat} sunLongitude={sun.lon}
+        onPick={(latitude,longitude)=>update({latitude,longitude})}
+        layer={mode==='interior'||mode==='atmosphere'?layer:undefined} onLayer={mode==='interior'||mode==='atmosphere'?setLayer:undefined}/>
+      <div className="be-earth-control">
+        {(mode==='surface'||mode==='motion') && <>
+          <label className="be-earth-label">{t('Точка наблюдения','Бақылау нүктесі')}
+            <select data-earth-place value={activeLocation ? places.indexOf(activeLocation) : 'map'} onChange={e=>{
+              const p=places[Number(e.currentTarget.value)]
+              if(p)update({latitude:p[0],longitude:p[1]})
+            }}>
+              {!activeLocation && <option value="map">{t('Выбрано на глобусе','Глобустан таңдалды')}</option>}
+              {places.map((place,i)=><option value={i} key={place[2]}>{t(place[2],place[3])}</option>)}
+            </select>
+          </label>
+          <small data-earth-point aria-live="polite">{coords(state)}</small>
+        </>}
+        {mode==='surface' && <>
+          <p>{activeLocation===places[0] ?
+            t('Астана в Казахстане. Найди Каспий к юго-западу от метки. Можно ли узнать по этой карте, где сегодня облака?',
+              'Астана Қазақстанда орналасқан. Белгіден оңтүстік-батысқа қарай Каспийді тап. Бұл картадан бүгін қай жерде бұлт барын білуге бола ма?') :
+            t('Сравни цвет суши и океана. Видна ли на этой карте граница между днём и ночью?',
+              'Құрлық пен мұхиттың түсін салыстыр. Картада күн мен түннің шекарасы көріне ме?')}</p>
+          <small>{t('Это мозаика снимков, а не вид с одного спутника в один момент.',
+            'Карта бір мезетте түсірілмеген. Ол бірнеше суреттен құралған.')}</small>
+          {!compact && <button type="button" className="be-earth-toggle" data-earth-motion
+            onClick={()=>update({mode:'motion'})}>{t('Смоделировать свет в этой точке','Осы нүктеге жарықтың түсуін модельдеу')} →</button>}
+        </>}
+        {mode==='motion' && <>
+          <p>{t('Не меняя место, сравни июнь и декабрь. Что будет, если выпрямить ось Земли?','Орныңды өзгертпей, маусым мен желтоқсанды салыстыр. Жер осін тіктесек, не болады?')}</p>
+          <div className="be-earth-picks" role="group" aria-label={t('Месяц модели','Модельдегі ай')}>
+            {seasons.filter((_,i)=>!compact||i===1||i===3).map(([d,ru,kk])=><button type="button" data-earth-day={d}
+              aria-pressed={d===day} onClick={()=>update({day:d})} key={d}>{t(ru,kk)}</button>)}
+          </div>
+          {!seasons.some(([d])=>d===day) && <small>{t('Положение на орбите','Орбитадағы орны')} · {number(day)} / 365</small>}
+          <div className="be-earth-metric" aria-live="polite" aria-atomic="true">
+            <strong data-earth-daylight={observed.daylightHours}>{observed.horizonAllDay?t('Весь день на горизонте','Күні бойы көкжиекте'):
+              t(number(observed.daylightHours)+' ч света в сутки','Тәулігіне '+number(observed.daylightHours)+' сағ жарық')}</strong>
+            <small data-earth-elevation={observed.elevationDeg}>{Math.abs(observed.elevationDeg)<.005 ?
+              t('На горизонте сейчас','Қазір көкжиекте') : number(Math.abs(observed.elevationDeg))+'° '+(observed.elevationDeg < 0 ?
+              t('ниже горизонта сейчас','қазір көкжиектен төмен') : t('над горизонтом сейчас','қазір көкжиектен жоғары'))}</small>
+          </div>
+          <label className="be-earth-label">
+            <span>{t('Время модели','Модель уақыты')} · <output>{earthClock(hour)}</output></span>
+            <input data-earth-hour type="range" min={0} max={23.5} step={0.5} value={hour} aria-valuetext={earthClock(hour)} onChange={e=>update({hour:e.currentTarget.valueAsNumber})}/>
+          </label>
+          <button className="be-earth-toggle" type="button" data-earth-tilt aria-pressed={tilt===0} onClick={()=>update({tilt:tilt===0?23.44:0})}>
+            {tilt===0 ? t('Вернуть наклон оси','Осьтің көлбеулігін қайтару') : t('Убрать наклон оси','Осьтің көлбеулігін алып тастау')} · {number(tilt)}°
+          </button>
+        </>}
+        {(mode==='interior'||mode==='atmosphere') && <>
+          <div className="be-earth-picks" role="group" aria-label={t('Слои','Қабаттар')}>
+            {currentLayers.map((item,i)=><button key={item.id} type="button" data-earth-layer={item.id} aria-pressed={layer===i}
+              onClick={()=>setLayer(i)}>{item.name[lang]}</button>)}
+          </div>
+          {activeLayer && <div className="be-earth-metric">
+            <strong>{activeLayer.name[lang]}</strong>
+            <small>{mode==='interior'?t('Глубина','Тереңдік'):t('Высота','Биіктік')} · {number(Math.min(activeLayer.topKm,activeLayer.bottomKm))}–{number(Math.max(activeLayer.topKm,activeLayer.bottomKm))} км</small>
+            {mode==='interior' && <small>{t('Толщина слоя в модели','Модельдегі қабаттың қалыңдығы')} · {number(activeLayer.bottomKm-activeLayer.topKm)} км</small>}
+            <p>{activeLayer.detail[lang]}</p>
+          </div>}
+          {mode==='atmosphere' && (airReading ? <label className="be-earth-label">
+            <span>{t('Расчётная высота (0–80 км)','Есептеу биіктігі (0–80 км)')} · <output>{number(alt)} км</output></span>
+            <input data-earth-altitude type="range" min={0} max={80} step={.5} value={alt} onChange={e=>{
+              const height = e.currentTarget.valueAsNumber
+              update({alt:height,air:airLayer(height)})
+            }}/>
+            <small aria-live="polite" data-earth-pressure={airReading.pressureHpa}>{pressure(airReading.pressureHpa)} гПа · {number(airReading.temperatureC)} °C</small>
+          </label> : <>
+            <small>{t('Выше 80 км модель не вычисляет давление.','Модель 80 км-ден жоғарыда қысымды есептемейді.')}</small>
+            <button type="button" className="be-earth-toggle" onClick={()=>setLayer(3)}>
+              {t('Вернуться к расчёту на высоте 80 км','80 км биіктіктегі есепке оралу')}
+            </button>
+          </>)}
+        </>}
+        {mode==='atmosphere' && <small>{t('Стандартная атмосфера, не прогноз погоды.', 'Стандартты атмосфера, ауа райы болжамы емес.')}</small>}
+        {!compact && onCapture && <button type="button" data-earth-capture onClick={()=>onCapture(state)}>
+          {t('Наблюдение в новый аудиогид','Бақылауды жаңа аудиогидке қосу')} →
+        </button>}
+        <button data-earth-depth className="be-earth-toggle" type="button" aria-expanded={more} aria-controls={id+'-more'}
+          onClick={()=>setMore(v=>!v)}>{t('Как это устроено','Бұл қалай жұмыс істейді?')}</button>
+      </div>
+    </div>
+    <div className="be-earth-more" id={id+'-more'} hidden={!more}>
+      {mode==='motion' && !compact && <label className="be-earth-label">
+        <span>{t('Положение на условной годовой орбите','Шартты жылдық орбитадағы орны')} · <output>{number(day)} / 365</output></span>
+        <input data-earth-year type="range" min={1} max={365} step={0.25} value={day} onChange={e=>update({day:e.currentTarget.valueAsNumber})}/>
+      </label>}
+      {mode==='surface' && <p>{t('Цвет поверхности показывает, где суша и океан. Это не прямая трансляция и не карта погоды.','Жер бетінің түсі құрлық пен мұхитты ажыратуға көмектеседі. Бұл тікелей түсірілім де, ауа райы картасы да емес.')}</p>}
+      {mode==='atmosphere' && <p>{t('Притяжение Земли удерживает воздух. У поверхности на нас давит вес почти всей воздушной толщи. Выше воздух над нами весит меньше.',
+        'Жердің тартылыс күші ауаны ұстап тұрады. Жер бетінде үстіміздегі ауа қабаты түгелге жуық қысым түсіреді. Биіктеген сайын үстіміздегі ауаның салмағы азаяды.')}</p>}
+      {mode==='interior' && <p>{t('Сейсмографы улавливают волны от землетрясений. Продольные волны проходят через жидкости, а поперечные нет. Сравнив записи с разных сторон Земли, можно судить о состоянии вещества в недрах.',
+        'Сейсмографтар жер сілкінісінен тараған толқындарды тіркейді. Бойлық толқындар сұйықтықтан өтеді, көлденең толқындар өтпейді. Жердің әр тұсындағы жазбаларды салыстырып, қойнаудағы заттың күйін анықтауға болады.')}</p>}
+      <p>{earthLimits[mode==='interior'?'interior':mode==='atmosphere'?'atmosphere':'sun'][lang]}</p>
+      {mode==='motion' && <p>{t('Когда полушарие наклонено к Солнцу, место дольше проходит по освещённой части своего суточного круга. Долгий день сам по себе не предсказывает местную температуру.',
+        'Жарты шар Күнге қарай еңкейгенде, ондағы нүкте тәуліктік шеңберінің жарық бөлігінде ұзағырақ болады. Күннің ұзақтығына қарап жергілікті температураны болжауға болмайды.')}</p>}
+      {mode==='motion' && <p>{t('Попробуй ту же дату в Кейптауне. Если дело только в расстоянии до Солнца, почему сезоны в полушариях противоположны? Сравни длительность дня, а не только яркость картинки.',
+        'Дәл сол күнді Кейптаунда тексер. Бәрі тек Күнге дейінгі қашықтыққа байланысты болса, екі жарты шарда маусымдар неліктен қарама-қарсы? Сурет жарықтығын ғана емес, күннің ұзақтығын салыстыр.')}</p>}
+      {!compact && <small>{t('Источники · Модель Земли','Дереккөздер · Жер моделі')} v{state.version}</small>}
+      {!compact && <ul>{earthSources.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul>}
+    </div>
+    {!compact && depth && <EarthEvidence lang={lang} depth={depth} state={state} onChange={setState}
+      onEvidence={onEvidence} replay={start ? {snapshot:replayEvidence,state:start} : undefined}/>}
+  </section>
+}
+

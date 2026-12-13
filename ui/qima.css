@@ -1,0 +1,9 @@
+/* Срез / Қима — unpublished candidate. Scoped to the review surfaces. */
+[data-qima]{
+ --qima-night:#101a30;--qima-panel:#18263e;--qima-raised:#202e49;
+ --qima-ink:#f6f8fc;--qima-muted:#aab8d4;--qima-line:#627896;
+ --qima-cobalt:#204edc;--qima-mint:#66e4c2;--qima-warm:#ffaf70;
+ --qima-light:#f6f8fc;--qima-light-ink:#101a30;--qima-light-muted:#4d5d77;
+ --qima-ui:Inter,"Noto Sans","DejaVu Sans",system-ui,sans-serif;
+ color-scheme:dark;
+}

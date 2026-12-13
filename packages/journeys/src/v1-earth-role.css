@@ -1,0 +1,93 @@
+.va-earth-role {
+  container: earth-role / inline-size;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.va-earth-role .ve-output {
+  margin-block: .9rem .55rem;
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: .75rem;
+  line-height: 1.45;
+}
+.va-earth-role .ve-check {
+  display: block;
+  min-height: var(--hit);
+  padding: .55rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background: var(--tint);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  margin-block: .75rem;
+}
+.va-earth-role .ve-check:disabled { opacity: .65; cursor: default; }
+.va-earth-role .va-topic { margin-top: .4rem; }
+.va-earth-role details a { display: block; padding-block: .5rem; }
+
+.ve-cores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem .25rem;
+  margin: .85rem 0;
+  max-width: 32rem;
+  font-size: .93rem;
+}
+.ve-cores figcaption { grid-column: 1 / -1; line-height: 1.4; }
+.ve-cores > div { display: grid; gap: .35rem; justify-items: center; grid-template-rows: 1fr auto auto; }
+.ve-cores > div > span:first-child { align-self: end; text-align: center; }
+.ve-column {
+  display: block;
+  position: relative;
+  width: 64%;
+  max-width: 5rem;
+  height: 7rem;
+  border: 1px solid #674234;
+  border-radius: .3rem;
+  background: repeating-linear-gradient(0deg, #a56a54, #a56a54 5px, #c68367 5px, #c68367 7px);
+}
+.ve-column > span { display: block; background: #f1d8a8; border-radius: .25rem .25rem 0 0; }
+.ve-column > i {
+  position: absolute;
+  inset-inline: -12%;
+  border-top: 3px dashed #2c1e18;
+  margin-top: -1px;
+}
+.ve-maps { display: grid; margin-top: 1rem; gap: .85rem; max-width: 37rem; }
+.ve-maps figure { margin: 0; }
+.ve-maps figcaption { font-weight: 650; margin-bottom: .55rem; }
+.ve-map {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: .25rem;
+  max-width: 16rem;
+}
+.ve-map [data-cell] {
+  display: grid; place-items: center;
+  width: 100%; min-height: var(--hit);
+  padding: 0; font: 700 1.3rem/1 system-ui;
+  color: #233833; background: #e6ebd7;
+  border-radius: .25rem;
+}
+.ve-map [data-cell=W] { color: #083453; background: #a4dded; }
+.ve-map [data-cell="?"] {
+  color: var(--ink);
+  background: repeating-linear-gradient(135deg, var(--panel), var(--panel) 5px, var(--tint) 5px, var(--tint) 10px);
+}
+.ve-map button[data-cell] { cursor: pointer; border: 2px solid currentColor; }
+.ve-map button[data-cell]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+@container earth-role (min-width: 52rem) {
+  .ve-trial { display: grid; grid-template-columns: minmax(29rem, 1.35fr) minmax(0, 1fr); gap: var(--gutter); }
+  .ve-trial > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: var(--gutter); }
+  .ve-trial .ve-output { margin-block-start: .5rem; }
+}
+@container earth-role (min-width: 29rem) {
+  .ve-maps { grid-template-columns: 1fr 1fr; }
+}
+@media (forced-colors:active) {
+  .ve-column > span { border-bottom: 2px solid CanvasText; }
+  .ve-column > i { border-top-color: Highlight; }
+  .ve-map [data-cell] { border: 1px solid CanvasText; }
+  .ve-map button[data-cell] { border: 3px double ButtonText; }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "BAĞYT",
+  "version": "0.1.0",
+  "identifier": "kz.bagyt.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm build",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": false,
+    "windows": [
+      {
+        "label": "main",
+        "title": "BAĞYT",
+        "useHttpsScheme": true,
+        "dragDropEnabled": false,
+        "width": 1280,
+        "height": 800,
+        "minWidth": 750,
+        "minHeight": 520
+      }
+    ],
+    "security": {
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; connect-src ipc: http://ipc.localhost https://ipc.localhost; img-src 'self' data: blob:; font-src 'self'; worker-src 'self'; frame-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'",
+      "capabilities": [
+        {
+          "identifier": "private-draft",
+          "description": "Private local guest portfolio, embedded application only",
+          "windows": [
+            "main"
+          ],
+          "local": true,
+          "permissions": [
+            "allow-project-read",
+            "allow-project-write",
+            "allow-project-list",
+            "allow-project-trash"
+          ]
+        }
+      ]
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/internal.png",
+      "icons/internal.ico"
+    ]
+  }
+}

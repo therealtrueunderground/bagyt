@@ -1,0 +1,83 @@
+BAĞYT · site
+
+Adapted interaction and layout pattern from Material UI's Marketing Page
+(Features, FAQ, Footer and MarketingPage). The small-screen feature selector, desktop
+feature list and shared feature selection are expressed here with semantic
+HTML and scoped CSS for the existing React/Vite stack. No template imagery,
+customer logos, analytics, marketing forms or endorsements are included.
+https://mui.com/material-ui/getting-started/templates/marketing-page/
+https://github.com/mui/material-ui/tree/master/docs/data/material/getting-started/templates/marketing-page
+https://github.com/mui/material-ui/blob/master/LICENSE
+
+MIT License
+
+Copyright (c) 2014 Call-Em-All
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Teaching material
+Kazakhstan, Charyn Canyon, kalpaktravel, 2019, CC BY 2.0.
+https://commons.wikimedia.org/wiki/File:Kazakhstan,_Charyn_Canyon.jpg
+https://creativecommons.org/licenses/by/2.0/
+Wikimedia 1280 x 960 preview; responsive framing in browser. No other changes.
+SHA256 8e37da9c59bb4ff6d7324a384b45f336e74234b860c361d6a5d85eded854ea4f
+
+
+Interaction references inspected for the original BAĞYT implementation.
+No content, brand assets, tracking scripts or framework code copied:
+- micro:bit Make it: code it — task finder combining free text and tool facets.
+  https://microbit.org/projects/make-it-code-it/
+- GOV.UK — heading/action per step in an optional ordered walkthrough.
+  https://design-system.service.gov.uk/patterns/step-by-step-navigation/
+  https://www.gov.uk/learn-to-drive-a-car
+  https://github.com/alphagov/govuk_publishing_components/blob/main/app/views/govuk_publishing_components/components/_step_by_step_nav.html.erb
+
+Product tour: screenshots by BAĞYT from its running Web client. Synthetic
+workspaces only; no user profile, public projects or family codes. Reproducible
+with apps/site/tests/capture.cjs. Web screens are not Android or Desktop.
+Layout comparison: https://penpot.app/ — real project and inspector shown
+together, then a closer look at individual tools. No Penpot imagery used.
+Feature selection reference: https://github.com/mui/material-ui/blob/master/docs/data/material/getting-started/templates/marketing-page/components/Features.tsx
+
+Earth observation study: NASA Johnson Space Center, Apollo 17, 7 Dec 1972.
+AS17-148-22727. NASA Earth Observatory 540 x 540 JPEG. Educational use only.
+NASA is not a sponsor of BAĞYT. Verify media rights again before any publication.
+https://science.nasa.gov/earth/earth-observatory/the-blue-marble-from-apollo-17-1133/
+https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+Astana example: local time UTC+5. The shared BAĞYT Earth model gives a
+geometric solar elevation, not a lighting forecast for an actual playing field.
+https://www.gov.kz/org/vko-glubokoe-tarhan/press/news/details/716076?lang=ru
+
+Earth Day Map texture: Solar System Scope / INOVE, CC BY 4.0.
+Shared Atlas globe, with an orthographic projection and computed sunlight;
+the historical Apollo 17 photograph is not the planetary texture.
+https://www.solarsystemscope.com/textures/
+https://creativecommons.org/licenses/by/4.0/
+
+Device views: Web QA2 (1280 x 900 and 390 x 844), native Arch Linux QA2
+(1280 x 800, Russian interface, synthetic plan). No Android screen is shown.
+All screenshots are from separate test workspaces, not a sync demonstration.
+
+Interaction references; no code, design assets or product endorsements:
+https://science.nasa.gov/eyes/ — link an observation to a particular model.
+https://krita.org/en/features/ — show the tool in context with its actual use.
+https://github.com/w3c/aria-practices/blob/main/content/patterns/accordion/examples/js/accordion.js
+— keyboard-operable questions with expanded state linked to the hidden answer.

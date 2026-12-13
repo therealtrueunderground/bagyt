@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["apps/native", "apps/desktop/src-tauri", "apps/mobile/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+tauri = "=2.13.0"
+tauri-build = "=2.8.0"
+bagyt-native = { path = "apps/native" }
+
+[profile.dev]
+debug = 1

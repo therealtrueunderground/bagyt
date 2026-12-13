@@ -1,0 +1,54 @@
+// End-to-end check against the built, served frontend (no fake storage).
+const {chromium,firefox}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const a=require('node:assert/strict'),fs=require('node:fs');
+const base=process.env.BAGYT_URL||'http://127.0.0.1:4179';
+const engine=process.argv[2]||'chromium';
+(async()=>{const b=await ({chromium,firefox})[engine].launch();
+try{
+const c=await b.newContext({viewport:{width:1366,height:960},acceptDownloads:true,reducedMotion:'reduce'});
+const p=await c.newPage(),errors=[],external=[],workerURLs=[];
+p.setDefaultTimeout(8000);
+p.on('worker',w=>workerURLs.push(w.url()));
+p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))external.push(r.url());});
+const q=x=>p.locator(x), button=name=>p.getByRole('button',{name,exact:true});
+const saved=()=>q('[data-save=saved]').waitFor();
+const count=async n=>{await p.waitForFunction(n=>document.querySelectorAll('button.object').length===n,n);a.equal(await q('button.object').count(),n)};
+const dl=async()=>{const [file]=await Promise.all([p.waitForEvent('download'),button('Скачать проект').click()]);return JSON.parse(fs.readFileSync(await file.path()));};
+const put=doc=>q('input[type=file]').setInputFiles({name:'project.json',mimeType:'application/json',buffer:Buffer.from(typeof doc==='string'?doc:JSON.stringify(doc))});
+const mark=performance.now();await p.goto(new URL('#projects',base).href);await q('[data-new-work=plan]').click();await q('[data-plan]').waitFor();const startup=performance.now()-mark;
+const n=await q('button.object').count();
+if(process.env.BAGYT_SHOT)await p.screenshot({path:process.env.BAGYT_SHOT,fullPage:true});
+await q('#project-title').fill('Стенды и проход');await button('Переименовать').click();
+await q('[data-add=plant]').click();await count(n+1);
+await button('Отменить').click();await count(n);await button('Повторить').click();await count(n+1);
+await q('button.object').last().click();await q('[data-coordinate=x]').fill('230');await q('[data-coordinate=x]').press('Enter');await saved();
+const before=(await dl()).items.at(-1);a.equal(before.x,230);
+const cv=q('canvas[data-plan]');await cv.scrollIntoViewIfNeeded();
+const rect=await cv.boundingBox();
+const [l,t,s]=(await cv.getAttribute('data-bounds')).split(',').map(Number);a.ok(s>0);
+const x=rect.x+l+(before.x+before.width/2)*s,y=rect.y+t+(before.y+before.depth/2)*s;
+await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+35*s,y+25*s,{steps:7});await p.mouse.up();await saved();
+let item=(await dl()).items.find(i=>i.id===before.id);a.equal(item.x,265);a.equal(item.y,before.y+25);
+await c.setOffline(true);await q('[data-add=bench]').click();await count(n+2);await saved();await c.setOffline(false);
+await p.reload();await saved();await count(n+2);a.equal(await q('#project-title').inputValue(),'Стенды и проход');
+await put('{"v":0}');await q('.foot p').last().getByText(/Файл не подходит/).waitFor();a.equal(await q('dialog[open]').count(),0);
+const old=await dl(), big={...old,title:'Нагрузочная сцена',items:Array.from({length:60},(_,i)=>({id:'fixture-'+i,label:'X '+i,kind:'plant',width:8,depth:8,x:20+(i%12)*20,y:20+Math.floor(i/12)*20}))};
+await put(big);await q('dialog[open]').waitFor();await button('Остаться').click();await count(n+2);
+for(const nItems of [47,48]){
+ const items=big.items.slice(0,nItems);
+ items[nItems-1]={...items[nItems-1],x:nItems===47?400:470};
+ const boundary={...big,items};
+ await put(boundary);await q('[data-action=accept-import]').click();await count(nItems);await saved();
+ const expected=String(boundary.room.width-Math.max(...items.map(item=>item.x+item.width)));
+ await p.waitForFunction(expected=>document.querySelector('[data-passage]')?.dataset.passage===expected,expected);
+ a.equal(workerURLs.filter(url=>url.includes('analysis.worker')).length,nItems===47?0:1);
+}
+await put(big);await q('[data-action=accept-import]').click();await count(60);await saved();
+await p.waitForFunction(()=>document.querySelector('[data-passage]')?.dataset.passage==='392');
+await p.getByRole('button',{name:'Настройки',exact:true}).click();
+await p.getByLabel('Язык BAĞYT').selectOption('kk');
+await p.setViewportSize({width:320,height:760});
+a.equal(await q('html').getAttribute('lang'),'kk');a.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+a.deepEqual(errors,[]);a.deepEqual(external,[]);
+console.log(JSON.stringify({engine,version:b.version(),startupAutomationMs:+startup.toFixed(1),tests:'undo redo drag save offline reload import export worker KK 320',external,errors}));
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

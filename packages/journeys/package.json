@@ -1,0 +1,21 @@
+{
+  "name": "@bagyt/journeys",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./atlas": "./src/v1-atlas.tsx",
+    "./light-launch": "./src/light-launch.ts",
+    "./earth-evidence-state": "./src/earth-evidence-state.ts",
+    "./earth-model": "./src/earth-model.ts",
+    "./earth": "./src/explore-earth.tsx"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@radix-ui/react-tabs": "1.2.4",
+    "react": "19.2.9"
+  }
+}
