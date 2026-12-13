@@ -247,6 +247,8 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
         <div>
           <p>{t.intro}</p>
           <div className="story-entries">
+            <div data-site-story="lunar"><WebAction lang={lang} route="workshop"
+              label={lang==='ru'?'Лунная лаборатория: собери свой аппарат':'Ай зертханасы: өз аппаратыңды құрастыр'}/></div>
             <div data-site-story="flagship"><WebAction lang={lang} route="space"
               label={lang==='ru'?'Космос: от вопроса к наблюдению':'Ғарыш: сұрақтан бақылауға дейін'} plain/></div>
             <a className="plain-link" data-site-story="earth" href="#earth">{t.daylight}<span aria-hidden="true">↓</span></a>

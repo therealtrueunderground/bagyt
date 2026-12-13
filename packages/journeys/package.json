@@ -11,6 +11,7 @@
     "./earth-evidence-state": "./src/earth-evidence-state.ts",
     "./earth-model": "./src/earth-model.ts",
     "./earth": "./src/explore-earth.tsx",
+    "./flagship-media": "./src/flagship-media.tsx",
     "./flagship-lab-model": "./src/flagship-lab-model.ts"
   },
   "scripts": {

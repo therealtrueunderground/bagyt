@@ -50,6 +50,67 @@ async function demonstrate(browser,name,steps) {
 ;(async()=>{
   const b = await chromium.launch({executablePath:process.env.BAGYT_BROWSER || undefined})
   try {
+    if(process.argv.includes('--lunar')){
+      assert(site,'set BAGYT_DEMO_SITE_URL to rehearse the full route')
+      await demonstrate(b,'bagyt-lunar-workshop',async(p,q,beat)=>{
+        const click = selector=>q(selector).click()
+        const panel = name=>click('[data-lunar-pane='+name+']')
+        const install=async(kind,where)=>{
+          await click('[data-lunar-add='+kind+']')
+          await click('[data-lunar-attach="'+where+'"]')
+        }
+        const mission=q('[data-testid=lunar-mission]')
+        const values=async()=>mission.evaluate(el=>[el.dataset.status,Number(el.dataset.ticks),Number(el.dataset.charge),Number(el.dataset.score)])
+        await p.goto(new URL('?lang=ru',site).href)
+        await q('[data-site-story=lunar] a').waitFor()
+        await beat('Готовая Мастерская, не отдельная демонстрация')
+        await click('[data-site-story=lunar] a')
+        await click('[data-v1-start-tool=lunar]')
+        await q('[data-lunar-workshop]').waitFor()
+        await click('[data-lunar-help]')
+        await install('dome','4,3')
+        await install('panel','3,4')
+        await q('[data-lunar-step="0"][data-lunar-step-done=true]').waitFor()
+        await beat('Две самостоятельно установленные детали, туториал подтверждает сборку')
+        await click('[data-set-view=open]')
+        await q('[data-lunar-scene]').press('ArrowRight')
+        await beat('Смотрим игрушечный корпус в разрезе и поворачиваем сцену')
+        await click('[data-set-view=solid]')
+        await click('[data-lunar-tutorial-next]')
+        await click('[data-testid=lunar-start]')
+        await q('[data-testid=lunar-forecast]').fill('2')
+        const way='RRRURRRUURRDDR'+'LR'.repeat(3)+'RDRR'
+        const keys={L:'left',R:'right',U:'up',D:'down'}
+        for(const step of way.slice(0,-1))await click('[data-lunar-move='+keys[step]+']')
+        assert.deepEqual(await values(),['empty',23,0,40])
+        await beat('Первая попытка: заряд исчерпан до Луны')
+        await panel('build')
+        await install('box','5,4')
+        await install('lens','4,5')
+        await beat('Изменяем только сборку: условный заряд и ценность находок')
+        await panel('mission')
+        await click('[data-testid=lunar-start]')
+        await q('[data-testid=lunar-forecast]').fill('2')
+        for(const step of way)await click('[data-lunar-move='+keys[step]+']')
+        assert.deepEqual(await values(),['won',24,2,48])
+        await q('[data-testid=lunar-compare]').scrollIntoViewIfNeeded()
+        await beat('Те же команды: достигли Луны; обе попытки в сравнении')
+        await panel('learn')
+        await click('[data-lunar-topic=volume]')
+        await click('[data-lunar-edge="3"]')
+        assert.match(await q('[data-lunar-result=volume]').innerText(),/27/)
+        await beat('Объём изучаем отдельно, на кубиках с настоящими единицами')
+        await click('[data-lunar-save]')
+        await q('[data-save=saved]').waitFor()
+        await p.reload()
+        await q('[data-lunar-workshop]').waitFor()
+        await panel('mission')
+        assert.deepEqual(await values(),['won',24,2,48])
+        await q('[data-testid=lunar-compare]').scrollIntoViewIfNeeded()
+        await beat('После перезапуска вернулись собственная модель и две попытки')
+      })
+      return
+    }
     if (process.argv.includes('--flagship')) {
       assert(site,'set BAGYT_DEMO_SITE_URL to rehearse the full route')
       await demonstrate(b,'bagyt-space-flagship',async(p,q,beat)=>{

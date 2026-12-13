@@ -87,3 +87,5 @@
  .v1-active .v1-shell :is(.guide-studio,.light-studio){margin-block:.25rem 1rem;}
  .v1-active .v1-shell :is(.guide-head h1,.ls-head h1){font-size:clamp(1.4rem,5.8vw,2rem);}
 }
+.v1-tool-list [data-lunar-entry]{padding:clamp(.75rem,2.5vw,1.3rem);border:1px solid #a9bfd7;border-radius:.8rem;background:#eaf1fa}
+.v1-tool-list [data-lunar-entry] h2{color:#173d72}

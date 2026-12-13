@@ -30,6 +30,7 @@ import {useLightLaunch} from './use-light-launch';
 import {emptyLight,validateLightArtifact} from './light-model';
 import {emptyGuide,fieldGuide,isGuide} from './guide-model';
 import {isLabReplay,type LabReplay} from '@bagyt/journeys/flagship-lab-model';
+import {emptyLunarProject,isLunarProject,type LunarProject} from './lunar-model';
 import './workspace.css';
 import '../../../ui/qima.css';
 import './design-candidate.css';
@@ -42,7 +43,7 @@ const earthKey='bagyt-earth-view-v1';
 const earthEvidenceKey='bagyt-earth-evidence-v1';
 const creativeKinds = ['light','guide','nature','print'] as const;
 type CreativeKind = typeof creativeKinds[number];
-type WorkKind = 'workshop' | CreativeKind;
+type WorkKind = 'workshop' | 'lunar' | CreativeKind;
 type View = 'explore' | 'evidence' | 'library' | WorkKind | 'projects' | 'preserved' | 'settings' | 'home' | 'path' | 'family';
 type Mode = 'guided' | 'compare' | 'studio';
 const LightStudio=lazy(()=>import('./light-studio').then(m=>({default:m.LightStudio})));
@@ -51,6 +52,7 @@ const V1Probe=lazy(()=>import('./v1-probes').then(m=>({default:m.V1Probe})));
 const GuideStudio=lazy(()=>import('./guide-studio').then(m=>({default:m.GuideStudio})));
 const NatureStudio=lazy(()=>import('./nature-studio').then(m=>({default:m.NatureStudio})));
 const PrintStudio=lazy(()=>import('./print-studio').then(m=>({default:m.PrintStudio})));
+const LunarStudio=lazy(()=>import('./lunar-studio').then(m=>({default:m.LunarStudio})));
 const studioTools={
  light:[LightStudio,'light-theatre-v1'],guide:[GuideStudio,'audio-guide-v1'],
  nature:[NatureStudio,'nature-atlas-v1'],print:[PrintStudio,'print-workshop-v1']
@@ -60,10 +62,13 @@ const kindKey='bagyt-work-kind-v1';
 const fieldKey='bagyt-field-source-v1';
 const charynKey='bagyt-charyn-record-v1';
 const observatoryKey='bagyt-observatory-v1'; // gitleaks:allow — public project format identifier, not a credential
+const lunarBlock='lunar-studio-v1';
 const v1Tools=['light','guide','plan'] as const;
+const workshopTools=['lunar',...v1Tools] as const;
+type WorkshopTool=typeof workshopTools[number];
 type V1Tool=typeof v1Tools[number];
 function probeTool(x:unknown):x is 'light'|'guide'{return x==='light'||x==='guide';}
-function retainedView(view:WorkKind|'preserved'):View{return probeTool(view)||view==='workshop'?view:'preserved';}
+function retainedView(view:WorkKind|'preserved'):View{return probeTool(view)||view==='workshop'||view==='lunar'?view:'preserved';}
 function urlHash(view:View){return view==='explore'?'atlas':view==='library'?'workshop':view==='workshop'?'plan':view;}
 const atlasCatalog=/^catalog:(interest|subject|profession|concept|phenomenon|template)$/;
 class ToolScreen extends Component<{lang:Lang;children:ReactNode},{failed:boolean}>{
@@ -83,6 +88,7 @@ function ownWorkView(p:Project|null):WorkKind|'preserved'{
  const ext=p?.extensions;
  if(p?.v===2){
   const tool=ext?.[kindKey];
+  if(tool==='lunar')return isLunarProject(p.extensions[lunarBlock])?'lunar':'preserved';
   if(!probeTool(tool))return 'preserved';
   const data=p.extensions[studioTools[tool][1]];
   const supported=tool==='guide'?isGuide(data):validateLightArtifact(data);
@@ -93,7 +99,7 @@ function ownWorkView(p:Project|null):WorkKind|'preserved'{
  return creative(kind)||kind==='workshop'?kind:'preserved';
 }
 function requiredWork(view:View):WorkKind|null{
- return view==='evidence'||view==='workshop'?'workshop':creative(view)?view:null;
+ return view==='evidence'||view==='workshop'?'workshop':creative(view)||view==='lunar'?view:null;
 }
 export type GuestShelf = {
  initialSlot:string;
@@ -105,7 +111,7 @@ export type GuestShelf = {
 };
 const viewOf=(shelf?:GuestShelf):View=>{
  const key=window.location.hash.slice(1);
- if(probeTool(key)||key==='settings'||key==='family'||key==='path'||key==='preserved'||(key==='projects'&&shelf))return key;
+ if(probeTool(key)||key==='settings'||key==='family'||key==='path'||key==='preserved'||((key==='projects'||key==='lunar')&&shelf))return key;
  if(key==='plan')return 'workshop';
  if(key==='workshop'||key==='library')return 'library';
  return key&&key!=='home'?'explore':'home';
@@ -115,8 +121,8 @@ const shelfWords={
  kk:{name:'Менің жобаларым',create:'Жаңа көрме',opening:'Жоба ашылып жатыр…',empty:'Сақталған жоба әлі жоқ.',current:'Қазіргі жоба',broken:'Бұл жоба ашылмады. Ол өзгертілген жоқ.',failed:'Сақтау орны қолжетімсіз. Қайта көріп көр.',retry:'Тізімді жаңарту',blocked:'Басқа жобаны ашпас бұрын осы жобаны сақта немесе көшірмесін жүктеп ал.'}
 } as const;
 const discoveryWords={
- ru:{explore:'Исследовать',evidence:'Источники',workshop:'Мой план',light:'Театр света',guide:'Двуязычный аудиогид',nature:'Городской атлас природы',print:'Мастерская тиража',nav:'Разделы BAĞYT',history:'Подпись к экспонату',edit:'Открыть работу с источниками',draft:'Черновик',confirmed:'Оформленная подпись',leave:'В работе есть несохранённые изменения. Выйти, не сохраняя их?'},
- kk:{explore:'Зерттеу',evidence:'Дереккөздер',workshop:'Менің жоспарым',light:'Жарық театры',guide:'Қос тілді аудиогид',nature:'Қала табиғатының атласы',print:'Таралым шеберханасы',nav:'BAĞYT бөлімдері',history:'Жәдігердің сипаттамасы',edit:'Дереккөздермен жұмысты ашу',draft:'Нобай',confirmed:'Дайын сипаттама',leave:'Жұмыста сақталмаған өзгерістер бар. Сақтамай шығу керек пе?'}
+ ru:{explore:'Исследовать',evidence:'Источники',workshop:'Мой план',lunar:'Лунная лаборатория',light:'Театр света',guide:'Двуязычный аудиогид',nature:'Городской атлас природы',print:'Мастерская тиража',nav:'Разделы BAĞYT',history:'Подпись к экспонату',edit:'Открыть работу с источниками',draft:'Черновик',confirmed:'Оформленная подпись',leave:'В работе есть несохранённые изменения. Выйти, не сохраняя их?'},
+ kk:{explore:'Зерттеу',evidence:'Дереккөздер',workshop:'Менің жоспарым',lunar:'Ай зертханасы',light:'Жарық театры',guide:'Қос тілді аудиогид',nature:'Қала табиғатының атласы',print:'Таралым шеберханасы',nav:'BAĞYT бөлімдері',history:'Жәдігердің сипаттамасы',edit:'Дереккөздермен жұмысты ашу',draft:'Нобай',confirmed:'Дайын сипаттама',leave:'Жұмыста сақталмаған өзгерістер бар. Сақтамай шығу керек пе?'}
 } as const;
 const editingModes={
  ru:{steps:['Выбери предмет','Передвинь его','Проверь, шире ли проход'],precision:'Точные координаты',directions:['Влево','Вправо','Вверх','Вниз'],nudge:'Сдвинуть',pairs:'Пар с пересечением',question:'Что изменится, если передвинуть самый правый предмет?'},
@@ -252,6 +258,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const item=objects.find(v=>v.id===selected);
 
  function blankProject(kind:WorkKind='workshop',context?:'charyn'):Project{
+  if(kind==='lunar')return newToolProject(nav.lunar,{[kindKey]:kind,[lunarBlock]:emptyLunarProject()});
   if(kind!=='workshop'){
    const blocks:Record<string,unknown>={[kindKey]:kind};
    if(probeTool(kind))blocks[studioTools[kind][1]]=kind==='light'?emptyLight():emptyGuide();
@@ -290,7 +297,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
 
  useEffect(()=>{
   document.documentElement.lang=language;
-  document.title='BAĞYT'+(probeTool(view)?' · '+nav[view]:view==='workshop'?' · '+(language==='ru'?'План пространства':'Кеңістік жоспары'):'');
+  document.title='BAĞYT'+(probeTool(view)||view==='lunar'?' · '+nav[view]:view==='workshop'?' · '+(language==='ru'?'План пространства':'Кеңістік жоспары'):'');
   try {localStorage.setItem('bagyt-language',language);} catch {}
  },[language,t.module,view,nav,st.name,preservedLabel]);
  useEffect(()=>{if(priorView.current!==view){priorView.current=view;window.scrollTo(0,0);main.current?.focus({preventScroll:true});}},[view]);
@@ -445,6 +452,12 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   void selectProject(undefined,false,kind,undefined,draft,ack);
  }
 
+ function startWorkshop(tool:WorkshopTool){
+  if(tool==='lunar'){
+   if(shelf&&!shelfBusy&&!switchBlocked&&(!evidenceDirty||window.confirm(nav.leave)))void selectProject(undefined,false,'lunar');
+  }else startV1(tool);
+ }
+
  function updatePath(change:(value:PathState)=>PathState|null){
   const current=readPath();if(!current)return false;
   const next=change(current);if(!next||!writePath(next,current))return false;
@@ -560,6 +573,20 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   }catch{setMessage(t.invalid);return false;}
  }
  function saveEvidence(e:EvidenceArtifact){return saveArtifact('exhibit-evidence-v1',e);}
+ function saveLunar(value:LunarProject,ack:()=>void){
+  const h=historyRef.current;
+  if(!h||readFailed||view!=='lunar'||ownWorkView(h.present)!=='lunar'||!isLunarProject(value))return false;
+  try{
+   const next=setProjectExtension(h.present,lunarBlock,value);
+   if(encodeProject(next)===encodeProject(h.present)){
+    if(saveState==='saved')ack();else save(h.present,ack);
+    return true;
+   }
+   // A successful earlier write must not clear a subsequent edit in the studio.
+   setNext({present:next,before:[...h.before.slice(1-limit),h.present],after:[]},ack);
+   return true;
+  }catch{setMessage(t.invalid);return false;}
+ }
  function replace(){
   if(!pending)return;
   const old=historyRef.current?.present;
@@ -601,7 +628,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const pair=(selected&&stats?.overlaps.find(([a,b])=>a===selected||b===selected))||stats?.overlaps[0];
  const toolsLabel=language==='ru'?'Файл и название проекта':'Файл және жоба атауы';
  const desktopWorkbench=platform==='desktop'&&view==='workshop'&&!differentWork&&!!DesktopLayout;
- const desktopDocument=platform==='desktop'&&!differentWork&&(desktopWorkbench||probeTool(view))&&!!DesktopDocuments;
+ const desktopDocument=platform==='desktop'&&!differentWork&&(desktopWorkbench||probeTool(view)||view==='lunar')&&!!DesktopDocuments;
  const PlanLayout=desktopWorkbench?DesktopLayout:StandardPlan;
  const planLabel=(name:Parameters<PlanCommandLabel>[0])=>desktopWorkbench&&desktopLabel?desktopLabel(name,t[name]):t[name];
  const pocket=platform==='mobile';
@@ -612,7 +639,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   if(inPath)void removeV1Thumbnail(slot);else void storeV1Thumbnail(slot,tool);
  }
  const section:V1Section|'settings'|'family'=view==='home'?'home':view==='explore'?'atlas':view==='projects'?'projects':view==='path'?'path':view==='settings'?'settings':view==='family'?'family':'workshop';
- const toolLabel=(tool:V1Tool)=>tool==='plan'?(language==='ru'?'План пространства':'Кеңістік жоспары'):nav[tool];
+ const toolLabel=(tool:WorkshopTool)=>tool==='plan'?(language==='ru'?'План пространства':'Кеңістік жоспары'):nav[tool];
  function selectAtlas(id:string){
   if(id&&!atlasCatalog.test(id)&&!v1Node(id,language))return false;
   setFreshEntry(false);
@@ -690,9 +717,13 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    charynReplay={savedCharyn&&activeSlot&&activeSlot===replaySlot&&atlasNode==='phenomenon:evidence-charyn'?{record:savedCharyn,back:()=>open('guide')}:undefined}
    replay={savedEarth&&activeSlot&&activeSlot===replaySlot&&atlasNode==='phenomenon:space-earth'?{state:savedEarth,evidence:savedComparison,back:()=>open('guide')}:undefined}
    onProbe={(tool,depth)=><Suspense key={tool+(tool==='guide'?(atlasSource??''):'')} fallback={<p role="status">{language==='ru'?'Готовлю пробу…':'Сынама дайындалып жатыр…'}</p>}><V1Probe lang={language} mode={depth} tool={tool} lightDepth={tool==='light'?lightDepth:undefined} context={tool==='guide'?atlasSource:undefined} sourceImage={sourceImage} disabled={switchBlocked||shelfBusy} onContinue={(seed,ack)=>startV1(tool,seed,ack)}/></Suspense>}/></Suspense>{shelfFailed&&<p role="alert">{st.failed}</p>}</ToolScreen>
-  :view==='library'?<section className="v1-local v1-workshop"><header><h1>{language==='ru'?'Мастерская':'Шеберхана'}</h1><p>{language==='ru'?'Выбери, что хочешь сделать: исследовать свет, написать сценарий или спланировать пространство.':'Не істегің келетінін таңда: жарықты зерттеу, сценарий жазу немесе кеңістікті жоспарлау.'}</p></header>
-    <ul className="v1-tool-list">{v1Tools.map(tool=>{
+  :view==='library'?<section className="v1-local v1-workshop"><header><h1>{language==='ru'?'Мастерская':'Шеберхана'}</h1><p>{language==='ru'?'Собери аппарат, исследуй свет, напиши сценарий или спланируй пространство.':'Аппарат құрастыр, жарықты зертте, сценарий жаз немесе кеңістікті жоспарла.'}</p></header>
+    <ul className="v1-tool-list">{workshopTools.map(tool=>{
      const resumes=savedResume&&currentWork===(tool==='plan'?'workshop':tool);
+     if(tool==='lunar')return <li key={tool} data-lunar-entry><div className="v1-tool-intro"><h2>{nav.lunar}</h2>
+      <p>{language==='ru'?'Создай аппарат в 3D, управляй им на игровой карте и сравни две попытки.':'Аппаратты 3D-де құрастыр, ойын картасында басқар да, екі талпынысты салыстыр.'}</p></div>
+      <div className="v1-tool-actions">{resumes&&<button type="button" className="v1-btn v1-primary" onClick={savedResume.open}>{language==='ru'?'Продолжить работу':'Жұмысты жалғастыру'}</button>}
+       <button type="button" className={resumes?'v1-btn':'v1-btn v1-primary'} data-v1-start-tool="lunar" disabled={!shelf||switchBlocked||shelfBusy} onClick={()=>startWorkshop(tool)}>{language==='ru'?'Новая сборка':'Жаңа құрастырылым'}</button></div></li>;
      return <li key={tool}><div className="v1-tool-intro"><h2>{toolLabel(tool)}</h2><p>{v1Node('tool:'+tool,language)?.detail}</p><button className="v1-tool-context" type="button" onClick={()=>openNode('tool:'+tool)}>{language==='ru'?'Где пригодится':'Қайда қажет болады'} <span aria-hidden="true">→</span></button></div>
       <div className="v1-tool-actions">{resumes&&<button className="v1-btn v1-primary" type="button" onClick={savedResume.open}>{language==='ru'?'Продолжить работу':'Жұмысты жалғастыру'}</button>}
        <button type="button" className={resumes?'v1-btn':'v1-btn v1-primary'} data-v1-start-tool={tool} disabled={switchBlocked||shelfBusy} onClick={()=>startV1(tool)}>{language==='ru'?'Создать с нуля':'Жаңадан жасау'}</button></div></li>;
@@ -704,20 +735,30 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
     {saveState!=='local'&&<> {language==='ru'?'Сейчас открыт:':'Қазір ашық жоба:'} <strong>{p?.title}</strong></>}
    </p>
    <div className="new-work-options">
-    {shelf&&(probeTool(requestedWork)||requestedWork==='workshop')&&<button className="btn solid" type="button" data-start-work={requestedWork} disabled={shelfBusy||switchBlocked} onClick={()=>startV1(requestedWork==='workshop'?'plan':requestedWork)}>{launchLabel}</button>}
+    {shelf&&(probeTool(requestedWork)||requestedWork==='workshop'||requestedWork==='lunar')&&<button className="btn solid" type="button" data-start-work={requestedWork} disabled={shelfBusy||switchBlocked} onClick={()=>startWorkshop(requestedWork==='workshop'?'plan':requestedWork)}>{launchLabel}</button>}
     {shelf&&<a className="btn secondary" href="#projects">{st.name}</a>}
     {saveState!=='local'&&<a className="btn plain" href={'#'+urlHash(retainedView(currentWork))}>{currentToolLabel}</a>}
    </div>
    {switchBlocked&&<p role="status">{st.blocked}</p>}
    {shelfFailed&&<p role="alert">{st.failed}</p>}
-  </section>:view==='preserved'?<section className="rail-block project-shelf">
+  </section>:view==='lunar'&&!p?<p role="status">{t.loading}</p>
+  :view==='lunar'&&p?<ToolScreen key={activeSlot??p.id} lang={language}>
+   <section className="own-tool-bar" aria-label={t.project}>
+    <details className="tool-file" key={activeSlot??p.id}><summary><strong>{p.title}</strong></summary>
+     <ProjectTitle key={'lunar:'+p.id} slot={activeSlot??p.id} tool="lunar" lang={language} title={p.title} label={t.project} action={t.titleApply} setDirty={setTitleDirty} onApply={rename}/>
+    </details><button className="btn plain" type="button" disabled={toolDraftDirty||saveState!=='saved'} onClick={saveCopy}>{t.export}</button>
+   </section>
+   <p className="save-note" role="status" data-save={shownSave}><span aria-hidden="true">●</span> {readFailed?t.readError:shownSave==='storeConflict'?conflictText[language]:t[shownSave]}</p>
+   {!!message&&<p role="status">{message}</p>}
+   <Suspense fallback={<p role="status">{t.loading}</p>}><LunarStudio lang={language} platform={platform} artifact={p.extensions?.[lunarBlock]} save={saveLunar} saving={saveState==='saving'||saveState==='loading'} setDirty={setEvidenceDirty}/></Suspense>
+  </ToolScreen>:view==='preserved'?<section className="rail-block project-shelf">
    <h1>{p?.title??preservedLabel}</h1>
    <p>{language==='ru'?'Эта работа открыта для просмотра. Чтобы не повредить её формат, редактор не меняет данные.':'Бұл жұмыс қарау үшін ашылды. Пішімін бұзбау үшін редактор деректерді өзгертпейді.'}</p>
    <button className="btn solid" type="button" disabled={!p||readFailed} onClick={saveCopy}>{t.export}</button>
   </section>:view==='settings'?<><WebSettings lang={language} mode={mode} setLanguage={changeLanguage} setMode={setMode} shelf={!!shelf} orientation={orientation}/>{settingsExtra?.(language)}</>:view==='projects'?<V1Projects lang={language} mode={mode} entries={entries} pins={pathState?.pins??[]} activeSlot={activeSlot} busy={shelfBusy} blocked={switchBlocked} failed={shelfFailed}
    orientation={orientation}
    trashed={trashed} onMove={shelf?.localTrash?moveProject:undefined}
-   tools={v1Tools.map(id=>({id,label:toolLabel(id)}))} onCreate={startV1} onOpen={slot=>void selectProject(slot)} onDuplicate={(slot,revision)=>void duplicateProject(slot,revision)} onHistory={previousVersions} onImport={()=>attach.current?.click()} onRetry={()=>setShelfRefresh(n=>n+1)}>
+   tools={workshopTools.map(id=>({id,label:toolLabel(id)}))} onCreate={startWorkshop} onOpen={slot=>void selectProject(slot)} onDuplicate={(slot,revision)=>void duplicateProject(slot,revision)} onHistory={previousVersions} onImport={()=>attach.current?.click()} onRetry={()=>setShelfRefresh(n=>n+1)}>
    {switchBlocked&&saveState!=='loading'&&<p role="status">{canFork?forkHint:st.blocked} <a href={'#'+urlHash(retainedView(currentWork))}>{currentToolLabel}</a></p>}
    {shelf&&entries&&!trashed.some(row=>row.slot===originalSlot)&&<LegacyDrafts slot={originalSlot} lang={language}
      disabled={switchBlocked||shelfBusy} label={toolLabel} occupied={entries.some(row=>row.slot===originalSlot)}

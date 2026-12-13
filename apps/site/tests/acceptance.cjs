@@ -65,6 +65,10 @@ async function check(browser, width, lang) {
     assert.ok(!page.url().includes('irrelevant'));
     const charyn = new URL(await q('[data-site-story=charyn] a').getAttribute('href'));
     const flagship = new URL(await q('[data-site-story=flagship] a').getAttribute('href'));
+    const lunar = new URL(await q('[data-site-story=lunar] a').getAttribute('href'));
+    assert.equal(lunar.origin, charyn.origin);
+    assert.equal(lunar.hash, '#workshop');
+    assert.deepEqual([...lunar.searchParams.keys()],['lang']);
     assert.equal(flagship.origin, charyn.origin);
     assert.equal(flagship.searchParams.get('topic'), 'interest:space');
     assert.equal(flagship.hash, '#atlas');

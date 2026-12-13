@@ -188,7 +188,8 @@ async function review(browser,lang,width) {
       await go('workshop');
       const start = q('[data-v1-start-tool='+tool+']');
       await start.waitFor();
-      assert.equal(await q('[data-v1-start-tool]').count(),3);
+      assert.deepEqual((await q('[data-v1-start-tool]').evaluateAll(nodes=>nodes.map(node=>node.dataset.v1StartTool))).sort(),
+        ['guide','light','lunar','plan']);
       await shot('workshop');
       await start.click();
       await q('[data-'+tool+'-save]').waitFor();

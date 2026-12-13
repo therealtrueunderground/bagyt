@@ -1,0 +1,24 @@
+.bl-studio{--bl-paper:#f7f8fa;--bl-ink:#13253b;--bl-blue:#154c8a;--bl-line:#ced8e5;max-width:90rem;width:100%;margin-inline:auto;min-width:0;color:var(--bl-ink)}
+.bl-top{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start;justify-content:space-between;background:#0b1a2a;color:#f4f8fd;padding:clamp(.85rem,2.5vw,1.8rem);border-radius:.85rem .85rem 0 0}
+.bl-top h1{margin:.25rem 0;font-size:clamp(1.8rem,4vw,3rem);line-height:1.03;letter-spacing:-.042em}
+.bl-top span{display:block;color:#a6cce5;font:600 .7rem/1.3 ui-monospace,monospace;letter-spacing:.14em}
+.bl-top p,.bl-lower p{margin:0;line-height:1.42}
+.bl-top p{color:#cbdcea;max-width:52ch}
+.bl-actions,.bl-steps{display:flex;flex-wrap:wrap;gap:.4rem}
+.bl-actions button,.bl-steps button,.bl-tabs button,.bl-tutorial-close{font:inherit;font-weight:650;min-height:44px;border-radius:.38rem;padding:.47rem .75rem;border:1px solid var(--bl-line);background:#fff;color:var(--bl-ink);cursor:pointer}
+.bl-actions button{background:#1a2f46;color:#f3f7fa;border-color:#52718c}
+.bl-actions button.bl-save{background:#cbe9f8;color:#112e43;border-color:#cbe9f8}
+.bl-actions button:disabled{opacity:.65;cursor:default}
+.bl-lower{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem;padding:.55rem .75rem;background:#e9eef5;font-size:.87rem}
+.bl-tutorial{padding:.8rem;margin:.6rem 0;background:#edf5fb;border:1px solid #bed3e8;border-radius:.75rem}
+.bl-steps button[aria-pressed=true],.bl-tabs button[aria-pressed=true]{background:#d5e8f9;color:#103c70;box-shadow:inset 0 -2px #1b62a5}
+.bl-tutorial p{margin:.6rem 0;max-width:68ch}
+.bl-next{margin-inline-end:.4rem}
+.bl-step-check{color:#19654e}
+.bl-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;margin-block:.75rem}
+.bl-tabs button{min-width:0;text-align:left;padding-inline:clamp(.35rem,1.4vw,1rem);font-size:clamp(.79rem,1.7vw,1rem)}
+.bl-studio :is(button,a):focus-visible{outline:2px solid #1e75bd;outline-offset:2px}
+.bl-top button:focus-visible{outline-color:#f4c774}
+.bl-load{padding:.8rem;border-left:3px solid #6f9fc8}
+.bl-studio [hidden]{display:none!important}
+@media(max-width:38rem){.bl-top{padding:.95rem}.bl-top p{font-size:.9rem}.bl-lower{font-size:.8rem}}
