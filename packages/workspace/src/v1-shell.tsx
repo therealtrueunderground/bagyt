@@ -181,6 +181,9 @@ export function V1Shell(props: ShellProps) {
       {platform === 'desktop' && <>
         <section className="v1-rail-group" aria-labelledby="v1-rail-atlas">
           <h2 id="v1-rail-atlas">{t.atlas}</h2>
+          <button type="button" data-rail-flagship onClick={()=>props.onSelectNode('interest:space')}>
+            {lang==='ru'?'Космическая лаборатория':'Ғарыш зертханасы'}
+          </button>
           {mode==='guided' ? ['phenomenon:space-earth','phenomenon:light','phenomenon:evidence-charyn'].map(id=>{
             const node=v1Node(id,lang);
             return node&&<button key={id} type="button" data-rail-example={id} onClick={()=>props.onSelectNode(id)}>{node.title}</button>;

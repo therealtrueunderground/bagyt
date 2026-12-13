@@ -10,7 +10,8 @@
     "./earth-launch": "./src/earth-launch.ts",
     "./earth-evidence-state": "./src/earth-evidence-state.ts",
     "./earth-model": "./src/earth-model.ts",
-    "./earth": "./src/explore-earth.tsx"
+    "./earth": "./src/explore-earth.tsx",
+    "./flagship-lab-model": "./src/flagship-lab-model.ts"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs"

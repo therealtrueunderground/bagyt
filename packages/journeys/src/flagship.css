@@ -1,0 +1,49 @@
+.bs-flagship{--bs-ink:#172737;--bs-blue:#113b77;--bs-paper:#f6f5ef;color:var(--bs-ink);margin-block:clamp(1.25rem,3vw,2.25rem);min-width:0;container:flagship/inline-size}
+.bs-flagship-hero{display:grid;grid-template-columns:1fr minmax(0,44%);isolation:isolate;background:#0b1623;color:#f6f5f1;border-radius:1.05rem;overflow:hidden;min-width:0}
+.bs-flagship-summary{align-content:center;padding:clamp(1.1rem,4vw,3.5rem);z-index:1}
+.bs-flagship-summary>span{display:block;font:600 .72rem/1.4 ui-monospace,monospace;letter-spacing:.12em;color:#9ec7df}
+.bs-flagship-summary h2{margin:.6rem 0 .75rem;font-size:clamp(2rem,4.8vw,4.1rem);letter-spacing:-.048em;line-height:.97;text-wrap:balance}
+.bs-flagship-summary p{max-width:47ch;margin:0 0 1.2rem;line-height:1.55;color:#d7e3ef;text-wrap:pretty}
+.bs-flagship-actions{display:flex;flex-wrap:wrap;gap:.55rem}
+.bs-flagship-actions button{font:inherit;font-weight:650;text-align:left;min-height:44px;border-radius:.52rem;padding:.48rem .8rem;cursor:pointer}
+.bs-flagship-actions b{margin-inline-start:.62rem}
+.bs-flagship-primary{border:1px solid #cde8f7;background:#cde8f7;color:#101d2b}
+.bs-flagship-secondary{border:1px solid #7b98ad;background:#172739;color:#f6f5f1}
+.bs-flagship-hero figure{display:grid;align-content:center;justify-items:center;margin:0;min-width:0;padding:.5rem .8rem .8rem;background:#080e17}
+.bs-flagship-hero figure img{width:min(100%,26rem);max-height:31rem;height:auto;object-fit:contain;aspect-ratio:1}
+.bs-flagship-hero figcaption{font-size:.76rem;text-align:center;padding:.2rem .5rem}
+.bs-flagship-hero figcaption a{color:#b8cddf;text-underline-offset:.16em}
+.bs-flagship-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;margin-block:1rem;background:#cbd4dd;border-block:1px solid #cbd4dd}
+.bs-flagship-nav button{display:flex;align-items:center;gap:.55rem;padding:.65rem;font:inherit;font-weight:650;min-width:0;min-height:48px;color:var(--bs-ink);background:#fbfcfd;border:0;text-align:left;cursor:pointer}
+.bs-flagship-nav button span{flex:none;font:600 .72rem ui-monospace,monospace;color:#3e6482}
+.bs-flagship-nav button[aria-pressed=true]{background:#dcebf7;color:#092d67;box-shadow:inset 0 -3px #165599}
+.bs-flagship :is(button,a):focus-visible{outline:2px solid #1c6cbb;outline-offset:-2px}
+.bs-flagship-hero :is(button,a):focus-visible{outline-color:#f2c97a;outline-offset:2px}
+.bs-flagship-exhibit{min-width:0}
+.bs-flagship-current{font-size:1rem;font-weight:650;margin:1rem 0;color:#315777;scroll-margin-top:6rem}
+.bs-flagship-loading{margin:1.2rem 0;padding:1rem;border-left:2px solid #5182b1}
+.bs-moon{display:grid;grid-template-columns:minmax(15rem,43%) minmax(0,1fr);border:1px solid #d4dbe2;border-radius:.88rem;overflow:hidden;background:#fdfdfa}
+.bs-moon-scene{display:grid;align-content:center;justify-items:center;gap:.8rem;min-height:15rem;margin:0;padding:1rem;background:radial-gradient(ellipse at 45% 43%,#1a3548,#070e19 73%);color:#e6f2fb;text-align:center}
+.bs-moon-scene canvas{display:block;width:min(90%,17rem);height:auto;aspect-ratio:1}
+.bs-moon-scene p{margin:0;text-wrap:balance}
+.bs-moon-scene strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.bs-moon-notes{padding:clamp(.85rem,2.5vw,1.9rem)}
+.bs-moon-notes h3{font-size:clamp(1.4rem,2.7vw,2.25rem);margin:0}
+.bs-moon-notes label{display:grid;gap:.15rem;font-weight:650}
+.bs-moon-notes input{width:100%;height:44px;margin:0;accent-color:#15589d}
+.bs-moon-phases{display:flex;flex-wrap:wrap;gap:.4rem;margin:.45rem 0}
+.bs-moon-phases button{min-height:44px}
+.bs-moon-phases button[aria-pressed=true]{color:#0b3f79;background:#dcebf7}
+.bs-moon-notes details{margin-top:1rem;border-top:1px solid #d4dbe2;padding-top:.8rem}
+@container flagship (max-width:50rem){.bs-flagship-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:48rem){.bs-flagship-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:35rem){
+ .bs-moon{grid-template-columns:minmax(0,1fr)}
+ .bs-moon-scene canvas{width:min(80%,13rem)}
+ .bs-flagship-hero{grid-template-columns:minmax(0,1fr)}
+ .bs-flagship-summary{padding:.9rem 1.1rem 1.1rem}
+ .bs-flagship-hero figure{grid-row:1;justify-self:stretch;padding:.6rem .3rem .35rem;background:#080e17}
+ .bs-flagship-hero figure img{width:auto;max-width:70%;max-height:7.4rem;aspect-ratio:auto}
+ .bs-flagship-hero figcaption{padding:0;font-size:.64rem}
+}
+@media(max-width:23rem){.bs-flagship-nav button{font-size:.88rem;gap:.35rem}.bs-flagship-summary p{font-size:.95rem}}

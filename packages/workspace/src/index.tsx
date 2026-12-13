@@ -29,6 +29,7 @@ import {LegacyDrafts,type LegacyResume} from './legacy-drafts';
 import {useLightLaunch} from './use-light-launch';
 import {emptyLight,validateLightArtifact} from './light-model';
 import {emptyGuide,fieldGuide,isGuide} from './guide-model';
+import {isLabReplay,type LabReplay} from '@bagyt/journeys/flagship-lab-model';
 import './workspace.css';
 import '../../../ui/qima.css';
 import './design-candidate.css';
@@ -58,6 +59,7 @@ const creative=(id:unknown):id is CreativeKind=>creativeKinds.some(k=>k===id);
 const kindKey='bagyt-work-kind-v1';
 const fieldKey='bagyt-field-source-v1';
 const charynKey='bagyt-charyn-record-v1';
+const observatoryKey='bagyt-observatory-v1'; // gitleaks:allow — public project format identifier, not a credential
 const v1Tools=['light','guide','plan'] as const;
 type V1Tool=typeof v1Tools[number];
 function probeTool(x:unknown):x is 'light'|'guide'{return x==='light'||x==='guide';}
@@ -418,7 +420,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   finally{shelfOp.current=false;setShelfBusy(false);}
  }
 
- function startV1(tool:V1Tool,seed?:unknown,ack?:()=>void,origin?:{title:string;state:EarthState;evidence?:EarthEvidenceSnapshot}|{record:CharynRecord}){
+ function startV1(tool:V1Tool,seed?:unknown,ack?:()=>void,origin?:{title:string;state:EarthState;evidence?:EarthEvidenceSnapshot}|{record:CharynRecord}|{observatory:{title:string; replay:LabReplay}}){
   const earth=origin&&'state' in origin?origin:undefined;
   const historySource=origin&&'record' in origin?origin.record:undefined;
   if(!shelf||switchBlocked||shelfBusy)return;
@@ -430,8 +432,11 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    setMessage(language==='ru'?'Эта проба не подходит для инструмента.':'Бұл сынама құралға сай емес.');return;
   }
   const kind=tool==='plan'?'workshop':tool;
-  const blank=blankProject(kind,tool==='guide'&&view==='explore'&&!earth?(historySource?'charyn':atlasSource):undefined);
+  const observatory=origin&&'observatory' in origin?origin.observatory:undefined;
+  if(observatory&&(tool!=='guide'||!isLabReplay(observatory.replay)))return;
+  const blank=blankProject(kind,tool==='guide'&&view==='explore'&&!earth&&!observatory?(historySource?'charyn':atlasSource):undefined);
   let draft=seed!==undefined&&probeTool(tool)?setProjectExtension(blank,studioTools[tool][1],seed):blank;
+  if(observatory)draft=setProjectExtension({...draft,title:observatory.title},observatoryKey,observatory.replay);
   if(earth){
    draft=setProjectExtension({...draft,title:nav.guide+' · '+earth.title},earthKey,earth.state);
    if(earth.evidence)draft=setProjectExtension(draft,earthEvidenceKey,earth.evidence);
@@ -584,6 +589,8 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const savedComparison=savedEarth&&isEarthEvidenceSnapshot(comparison,savedEarth)?comparison:undefined;
  const historyRecord=p?.extensions?.[charynKey];
  const savedCharyn=currentWork==='guide'&&!savedEarth&&p?.extensions?.[fieldKey]==='charyn'&&isCharynRecord(historyRecord)?historyRecord:undefined;
+ const observation=p?.extensions?.[observatoryKey];
+ const savedObservatory=currentWork==='guide'&&isLabReplay(observation)?observation:undefined;
  const brief=p?.extensions?.[fieldKey]==='charyn'&&creative(view)?fieldBrief(language,view):undefined;
  const currentToolLabel=currentWork==='preserved'?preservedLabel:nav[currentWork];
  const differentWork=!!requestedWork&&(p?requestedWork!==currentWork:saveState==='local');
@@ -672,6 +679,14 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    selected={atlasNode} freshEntry={freshEntry} earthLaunch={atlasNode===earthLaunchTopic?earthLaunch:undefined} onSelect={selectAtlas} onStart={startV1} disabled={switchBlocked||shelfBusy}
    onEarthProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,report):undefined}
    onCharynProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,{record:report.record}):undefined}
+   onFlagshipProject={shelf?(title,notes,replay)=>{
+    const normalize=(value:string,max:number)=>value.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\uD800-\uDFFF]/gu,' ').slice(0,max).replace(/[\uD800-\uDBFF]$/u,'').trim();
+    const name=normalize(title.replace(/[\t\r\n]/gu,' '),88)||(language==='ru'?'Исследование космоса':'Ғарышты зерттеу');
+    const author=normalize(notes,1200);
+    if(!author)return;
+    startV1('guide', fieldGuide([{title:name,ru:language==='ru'?author:'',kk:language==='kk'?author:''}]),undefined,{observatory:{title:name,replay}});
+   }:undefined}
+   flagshipReplay={savedObservatory&&activeSlot&&activeSlot===replaySlot&&atlasNode==='interest:space'?{initial:savedObservatory,back:()=>open('guide')}:undefined}
    charynReplay={savedCharyn&&activeSlot&&activeSlot===replaySlot&&atlasNode==='phenomenon:evidence-charyn'?{record:savedCharyn,back:()=>open('guide')}:undefined}
    replay={savedEarth&&activeSlot&&activeSlot===replaySlot&&atlasNode==='phenomenon:space-earth'?{state:savedEarth,evidence:savedComparison,back:()=>open('guide')}:undefined}
    onProbe={(tool,depth)=><Suspense key={tool+(tool==='guide'?(atlasSource??''):'')} fallback={<p role="status">{language==='ru'?'Готовлю пробу…':'Сынама дайындалып жатыр…'}</p>}><V1Probe lang={language} mode={depth} tool={tool} lightDepth={tool==='light'?lightDepth:undefined} context={tool==='guide'?atlasSource:undefined} sourceImage={sourceImage} disabled={switchBlocked||shelfBusy} onContinue={(seed,ack)=>startV1(tool,seed,ack)}/></Suspense>}/></Suspense>{shelfFailed&&<p role="alert">{st.failed}</p>}</ToolScreen>
@@ -723,6 +738,11 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
      {!pocketLight&&projectCommands}
     </section>
     <p className="save-note" role="status" data-save={shownSave}><span aria-hidden="true">●</span> {readFailed?t.readError:shownSave==='storeConflict'?conflictText[language]:t[shownSave]}</p>
+    {view==='guide'&&savedObservatory&&activeSlot&&<aside className="tool-field" data-flagship-source>
+     <p>{language==='ru'?'Запись хранит выбранные приборы и условия наблюдения. Здесь можно дополнить её своим объяснением.':'Жазбада таңдалған құралдар мен бақылау жағдайлары сақталған. Мұнда өз түсіндірмеңді қоса аласың.'}</p>
+     <button type="button" className="btn secondary" data-flagship-reopen disabled={switchBlocked||toolDraftDirty||shelfBusy}
+      onClick={()=>{openNode('interest:space');setReplaySlot(activeSlot);}}>{language==='ru'?'Повторить сохранённое наблюдение':'Сақталған бақылауды қайталау'}</button>
+    </aside>}
     {view==='guide'&&savedEarth&&activeSlot&&<aside className="tool-field" data-earth-source>
      <p>{language==='ru'?'Расскажи близким своими словами: что показала модель, а что нужно проверить в реальности?':'Жақындарыңа өз сөзіңмен айтып бер: модель нені көрсетті, ал нені іс жүзінде тексеру керек?'}</p>
      <button type="button" className="btn secondary" data-earth-reopen disabled={switchBlocked||toolDraftDirty||shelfBusy}
@@ -739,7 +759,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
      </details>
     </aside>}
     <ToolScreen key={view} lang={language}>
-     <Studio key={activeSlot??p.id} draftSlot={activeSlot??p.id} lang={language} mode={mode} artifact={p.extensions?.[workKey]} save={(value:unknown,ack?:()=>void)=>saveArtifact(workKey,value,ack)} setDirty={setEvidenceDirty} {...((view==='light'||view==='nature')&&pocket?{mobile:true}:{})} {...(view==='guide'&&(brief||savedEarth)?{hasBrief:true}:{})}/>
+     <Studio key={activeSlot??p.id} draftSlot={activeSlot??p.id} lang={language} mode={mode} artifact={p.extensions?.[workKey]} save={(value:unknown,ack?:()=>void)=>saveArtifact(workKey,value,ack)} setDirty={setEvidenceDirty} {...((view==='light'||view==='nature')&&pocket?{mobile:true}:{})} {...(view==='guide'&&(brief||savedEarth||savedObservatory)?{hasBrief:true}:{})}/>
     </ToolScreen>
     {probeTool(view)&&limitedSlot&&<V1Family key={limitedSlot} lang={language} projectId={limitedSlot} tool={view}
      guide={p.extensions?.['audio-guide-v1']} saved={!readFailed&&saveState==='saved'&&!toolDraftDirty&&p.extensions?.[workKey]!==undefined}/>}

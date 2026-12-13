@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Language } from './model'
 import { earthBasis, earthNormal, earthSection, earthSectionRadius, earthRadii,
   airBandAt, airBandPick, earthLayers, atmosphereLayers, nightBand, type EarthMode } from './earth-model'
+import {clamp, earthZoom, pinchCamera, wrapLongitude as longitude, type EarthCamera} from './earth-view'
 import fragment from './earth-globe.frag?raw'
 import dayMap from './earth-daymap.jpg'
 import './earth-globe.css'
@@ -9,9 +10,10 @@ import './earth-globe.css'
 // Original, unchanged JPEG: https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg
 // SHA-256 767ee1dc6eb3802699bfccf6f264880f8acd0b80de3191cd24984fe279b07b7c
 // Solar System Scope / INOVE, CC BY 4.0. Credit and rendering changes below.
-export type EarthCamera = {lat:number; lon:number; zoom:number}
 type Props = {
-  camera: {current:EarthCamera | null}
+  camera: EarthCamera
+  onCamera:(camera:EarthCamera)=>void
+  sunlight:boolean
   reading?: string
   actualCrust?: boolean
   sampleKm?: number
@@ -61,8 +63,6 @@ const text = {
 }
 
 const radians = Math.PI / 180
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x))
-const longitude = (deg: number) => ((deg + 180) % 360 + 360) % 360 - 180
 const modes = { surface: 0, interior: 1, atmosphere: 2, motion: 3 }
 const sizeFactor = (mode: Props['mode']) => mode === 'atmosphere' ? .303 : .446
 
@@ -101,7 +101,7 @@ function renderer(gl: WebGL2RenderingContext, image: HTMLImageElement) {
     if (gl.getError() !== gl.NO_ERROR) throw new Error('WebGL texture unavailable')
     const u = (key: string) => gl.getUniformLocation(program, key)
     const size = u('uSize'), radius = u('uRadius'), scale = u('uScale'), camera = u('uBasis')
-    const mode = u('uMode'), layer = u('uLayer'), sun = u('uSun'), pin = u('uPin')
+    const mode = u('uMode'), layer = u('uLayer'), sun = u('uSun'), pin = u('uPin'), sunlight = u('uSunlight')
     const cuts = u('uCuts'), faceA = u('uFaceA'), faceB = u('uFaceB'), sample = u('uSample')
     gl.uniform2f(u('uOzone'),airBandAt(15),airBandAt(35))
     return {
@@ -122,6 +122,7 @@ function renderer(gl: WebGL2RenderingContext, image: HTMLImageElement) {
         }
         if (props.mode === 'atmosphere') gl.uniform1f(sample,props.sampleKm === undefined ? -1 : airBandAt(props.sampleKm))
         gl.uniform1i(mode, modes[props.mode])
+        gl.uniform1i(sunlight,props.sunlight?1:0)
         gl.uniform1i(layer, props.layer ?? 0)
         gl.uniform3f(sun, ...earthNormal(props.sunLatitude, props.sunLongitude))
         gl.uniform3f(pin, ...earthNormal(props.latitude, props.longitude))
@@ -139,7 +140,7 @@ type Zoom = 'in' | 'out' | 'reset'
 
 function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status) => void) {
   let props = initial
-  let {lat,lon,zoom} = props.camera.current ?? {lat:props.latitude,lon:props.longitude,zoom:1}
+  let {lat,lon,zoom} = props.camera
   let gpu: ReturnType<typeof renderer> | undefined
   let frame = 0, stopped = false
   let w = canvas.clientWidth, h = canvas.clientHeight
@@ -159,48 +160,79 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
   function move(a: number, b: number, z: number) {
     lat = clamp(a, -90, 90)
     lon = longitude(b)
-    zoom = clamp(z, .8, props.mode === 'atmosphere' ? 1.45 : 3.5)
+    zoom = earthZoom(props.mode,z)
     paint()
   }
+  function commit() {
+    const camera=props.camera
+    if (lat!==camera.lat || lon!==camera.lon || zoom!==camera.zoom) props.onCamera({lat,lon,zoom})
+  }
   function magnify(command: Zoom) {
+    if (pointers.size) return
     if (command === 'reset') move(props.latitude, props.longitude, 1)
     else move(lat, lon, zoom * (command === 'in' ? 1.25 : .8))
+    commit()
   }
   const pointers = new Map<number, {x:number, y:number}>()
-  let dragged = false, startX = 0, startY = 0
-  function distance() {
-    const [a, b] = pointers.values()
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  let dragged = false
+  function span() {
+    const [a,b]=pointers.values()
+    if (!a || !b) return
+    const box=canvas.getBoundingClientRect()
+    return {
+      x:(a.x+b.x-box.width)/2-box.left, y:box.top+(box.height-a.y-b.y)/2,
+      distance:Math.hypot(a.x-b.x,a.y-b.y),
+    }
   }
+  let pinch:{camera:EarthCamera;from:NonNullable<ReturnType<typeof span>>}|undefined
   function down(event: PointerEvent) {
     if (event.button !== 0 || pointers.size >= 2) return
     canvas.focus({ preventScroll: true })
     canvas.setPointerCapture(event.pointerId)
-    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    startX = event.clientX
-    startY = event.clientY
-    dragged = pointers.size > 1
+    pointers.set(event.pointerId, {x:event.clientX,y:event.clientY})
+    dragged=pointers.size>1
+    const from=span()
+    if (from && from.distance>=5) pinch={camera:{lat,lon,zoom},from}
   }
   function drag(event: PointerEvent) {
     const prev = pointers.get(event.pointerId)
     if (!prev) return
     const x = event.clientX, y = event.clientY
-    if (!dragged && Math.hypot(x - startX, y - startY) <= 4) return
+    if (!dragged && Math.hypot(x-prev.x,y-prev.y)<=4) return
     dragged = true
-    const before = distance()
-    pointers.set(event.pointerId, { x, y })
-    if (pointers.size === 2) {
-      if (before > 5) move(lat, lon, zoom * distance() / before)
+    pointers.set(event.pointerId, {x,y})
+    const radius=sizeFactor(props.mode)*Math.min(w,h)
+    const to=span()
+    if (to) {
+      if (!pinch && to.distance>=5) pinch={camera:{lat,lon,zoom},from:to}
+      if (pinch) {
+        const next=pinchCamera(props.mode,pinch.camera,radius,pinch.from,to)
+        move(next.lat,next.lon,next.zoom)
+      }
     } else {
-      const unit = radians * sizeFactor(props.mode) * Math.min(w, h) * zoom
+      const unit = radians * radius * zoom
       if (unit) move(lat + (y - prev.y) / unit, lon - (x - prev.x) / unit, zoom)
     }
   }
+  function resetGesture() {
+    if (!pointers.size) return
+    const captured=[...pointers.keys()]
+    pointers.clear()
+    pinch=undefined
+    for (const id of captured) if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+    ;({lat,lon,zoom}=props.camera)
+    paint()
+  }
   function cancel(event: PointerEvent) {
-    pointers.delete(event.pointerId)
+    if (pointers.has(event.pointerId)) resetGesture()
   }
   function pick(event: PointerEvent) {
-    if (!pointers.delete(event.pointerId) || dragged) return
+    if (!pointers.has(event.pointerId)) return
+    drag(event) // The final position can arrive without a pointermove.
+    pointers.delete(event.pointerId)
+    pinch=undefined
+    if (pointers.size) return
+    if (dragged) { commit(); return }
     const rect = canvas.getBoundingClientRect()
     const radius = Math.min(rect.width, rect.height) * sizeFactor(props.mode) * zoom
     if (!radius) return
@@ -227,12 +259,20 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
   }
   function wheel(event: WheelEvent) {
     // Never steal browser accessibility zoom or scrolling before focus.
-    if (document.activeElement !== canvas || event.ctrlKey || event.metaKey) return
+    if (document.activeElement !== canvas || event.ctrlKey || event.metaKey || pointers.size || !event.deltaY) return
     event.preventDefault()
     magnify(event.deltaY > 0 ? 'out' : 'in')
   }
   function key(event: KeyboardEvent) {
     if (event.ctrlKey || event.metaKey || event.altKey) return
+    if (pointers.size) {
+      if (event.key==='Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        resetGesture()
+      }
+      return
+    }
     const amount = (event.shiftKey ? 2 : 12) / zoom
     switch (event.key) {
       case 'ArrowUp': move(lat + amount, lon, zoom); break
@@ -250,6 +290,7 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
         break
       default: return
     }
+    if (event.key.startsWith('Arrow')) commit()
     event.preventDefault()
     event.stopPropagation()
   }
@@ -269,7 +310,7 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
   }
   function lost(event: Event) {
     event.preventDefault()
-    pointers.clear()
+    resetGesture()
     gpu = undefined
     setStatus('flat')
   }
@@ -284,6 +325,8 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
     }
   })
   resize.observe(canvas)
+  window.addEventListener('blur',resetGesture)
+  document.addEventListener('visibilitychange',resetGesture)
   canvas.addEventListener('webglcontextlost', lost)
   canvas.addEventListener('webglcontextrestored', start)
   canvas.addEventListener('pointerdown', down)
@@ -296,21 +339,22 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
   return {
     magnify,
     update(next: Props) {
-      // A mode changes the observation, not the observer. Fit the whole
-      // atmosphere when entering it; keep the camera orientation.
-      if (next.mode !== props.mode && next.mode === 'atmosphere') zoom = 1
-      if (next.latitude !== props.latitude || next.longitude !== props.longitude) {
-        lat = next.latitude
-        lon = next.longitude
+      const nextCamera=next.camera, old=props.camera
+      if (next.mode!==props.mode || next.latitude!==props.latitude || next.longitude!==props.longitude ||
+          old.lat!==nextCamera.lat || old.lon!==nextCamera.lon || old.zoom!==nextCamera.zoom) {
+        resetGesture()
+        ;({lat,lon,zoom}=nextCamera)
       }
-      props = next
+      props=next
       paint()
     },
     dispose() {
-      props.camera.current = {lat,lon,zoom}
+      resetGesture()
       stopped = true
       image.onload = image.onerror = null
       resize.disconnect()
+      window.removeEventListener('blur',resetGesture)
+      document.removeEventListener('visibilitychange',resetGesture)
       canvas.removeEventListener('webglcontextlost', lost)
       canvas.removeEventListener('webglcontextrestored', start)
       canvas.removeEventListener('pointerdown', down)
@@ -365,7 +409,7 @@ function FlatProfile({mode, layer, lang, onLayer}: Props) {
   </div>
 }
 
-function FlatMap({ lang, latitude, longitude: lon, onPick, mode, sunLatitude, sunLongitude }: Props) {
+function FlatMap({ lang, latitude, longitude: lon, onPick, sunlight, sunLatitude, sunLongitude }: Props) {
   return <button type="button" className="eg-flat" aria-label={text[lang].centre}
     aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"
     onClick={event => {
@@ -385,7 +429,7 @@ function FlatMap({ lang, latitude, longitude: lon, onPick, mode, sunLatitude, su
       event.stopPropagation()
     }}>
     <img width={2048} height={1024} src={dayMap} alt={text[lang].map} />
-    {mode==='motion' && <NightMask sunLatitude={sunLatitude} sunLongitude={sunLongitude}/>}
+    {sunlight && <NightMask sunLatitude={sunLatitude} sunLongitude={sunLongitude}/>}
     <i style={{left: (lon + 180) / 3.6 + '%', top: (90 - latitude) / 1.8 + '%'}}/>
   </button>
 }
@@ -408,7 +452,7 @@ export function EarthGlobe(props: Props) {
     }
   }, [])
   useLayoutEffect(() => scene.current?.update(props))
-  return <figure className="eg" data-earth-globe={status}>
+  return <figure className="eg" data-earth-globe={status} data-earth-lit={props.sunlight}>
     <div className="eg-view">
       <canvas ref={canvas} data-earth-canvas="" tabIndex={live ? 0 : -1} aria-hidden={!live}
         aria-label={t[mode]} aria-describedby={live?id:undefined} role="group" />
@@ -416,7 +460,7 @@ export function EarthGlobe(props: Props) {
       {status === 'flat' && !sections && <FlatMap {...props}/>}
       {(status === 'flat' || status === 'missing') && sections && <FlatProfile {...props}/>}
       <div className="eg-bar">
-        <span>{live && props.reading && <strong className="eg-reading">{props.reading}</strong>}{status === 'flat' ? (sections ? t.still : t.flat) : status === 'webgl2' ? t[mode] : t[status]}</span>
+        <span>{live && <strong className="eg-reading"><span data-earth-zoom-level={props.camera.zoom}>{Number(props.camera.zoom.toFixed(2)).toString().replace('.',',')}×</span>{props.reading && ' · '+props.reading}</strong>}{status === 'flat' ? (sections ? t.still : t.flat) : status === 'webgl2' ? t[mode] : t[status]}</span>
         {live && <div className="eg-controls">
           {([['out', t.shrink, '−'], ['in', t.enlarge, '+'], ['reset', mode==='interior' ? (lang==='ru' ? 'Повернуть к разрезу' : 'Қимаға бұру') : t.restore, '↺']] as const)
             .map(([action, label, glyph]) => <button type="button" key={action} data-earth-zoom={action}

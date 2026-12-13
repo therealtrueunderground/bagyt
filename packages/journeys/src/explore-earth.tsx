@@ -1,13 +1,15 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Language, ReadingMode } from './model'
 import { EarthMedia } from './v1-earth-media'
-import { EarthGlobe, type EarthCamera } from './earth-globe'
+import { EarthGlobe } from './earth-globe'
+import { earthFrame, isEarthFrame, type EarthBookmark } from './earth-view'
+import { EarthBookmarks } from './earth-bookmarks'
 import { EarthEvidence } from './earth-evidence'
 import { useTabView } from './use-tab-view'
 import type { EarthEvidenceSnapshot } from './earth-evidence-state'
 import {
   airLayer, atmosphereAt, atmosphereLayers, earthClock, earthDaylightIntervals, earthLayers, earthLimits, earthModes,
-  earthSources, earthText, initialEarth, isEarthState, places, readEarth,
+  earthLandmarks, earthSources, earthText, initialEarth, isEarthState, metreShadow, nearestSolarNoon, places, readEarth,
   type EarthMode, type EarthState,
 } from './earth-model'
 import './explore-earth.css'
@@ -36,14 +38,25 @@ const seasons = [
 
 export function ExploreEarth({lang, initial='surface', initialState, onStateChange, compact=false, videoPlayback, depth, start, topic, fresh, replayEvidence, onCapture, onEvidence}: Props) {
   const id = useId()
-  const [state,setState,temporary] = useTabView(
-    start !== undefined || compact ? undefined : topic,
+  const key=start !== undefined || compact ? undefined : topic
+  const [state,setModel,temporary] = useTabView(
+    key,
     isEarthState(start) ? start : isEarthState(initialState) ? initialState : initialEarth(initial), isEarthState, fresh)
   useEffect(()=>{
     if (start === undefined) onStateChange?.(state)
   },[state,onStateChange,start])
-  const camera = useRef<EarthCamera | null>(null)
-  const [actualCrust,setActualCrust] = useState(false)
+  const [storedFrame,setFrame,frameTemporary]=useTabView(
+    key && !temporary ? 'earth-frame:'+key : undefined, earthFrame(state), isEarthFrame, fresh)
+  const frame=earthFrame(state,storedFrame)
+  const {camera,actualCrust}=frame
+  const setState=(next:EarthState)=>{
+    setFrame(earthFrame(next,frame))
+    setModel(next)
+  }
+  const recall=(view:EarthBookmark)=>{
+    setFrame(view.frame)
+    setModel(view.state)
+  }
   const [immersed,setImmersed] = useState(false)
   const modal = useRef<HTMLDialogElement>(null)
   const expand = useRef<HTMLButtonElement>(null)
@@ -63,10 +76,18 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
   if (start !== undefined && !isEarthState(start)) {
     return <p role="alert">{t('Эта версия наблюдения не поддерживается.','Бақылаудың бұл нұсқасына қолдау жоқ.')}</p>
   }
-  const update = (change: Partial<EarthState>) => setState(prev=>({...prev,...change}))
+  const update = (change: Partial<EarthState>) => setState({...state,...change})
   const labels = {surface:t('Поверхность','Жер беті'), interior:t('Разрез','Қима'), atmosphere:t('Атмосфера','Атмосфера'), motion:t('Свет и сезоны','Жарық пен маусым')}
   const {sun,observed,place:activeLocation,layer:activeLayer,airReading} = readEarth(state)
   const {number,pressure,coords} = earthText(lang)
+  const landmark=earthLandmarks.find(item=>item.place===activeLocation)
+  const selectPlace=(p:typeof places[number])=>{
+    const next={...state,latitude:p[0],longitude:p[1]}
+    const target=earthFrame(next,frame)
+    const zoom=mode==='surface' && earthLandmarks.some(item=>item.place===p) ? 3 : camera.zoom
+    setFrame({...target,camera:{lat:p[0],lon:p[1],zoom}})
+    setModel(next)
+  }
   const currentLayers = mode === 'interior' ? earthLayers : atmosphereLayers
   const layer = mode === 'interior' ? interior : air
   const setLayer = (index:number) => {
@@ -94,7 +115,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
         {immersed ? t('Вернуться','Оралу') : t('На весь экран','Толық экран')}
       </button>}
     </header>
-    {temporary && <p role="alert">{t('При выходе с этой страницы настройки модели могут сброситься.',
+    {(temporary || frameTemporary) && <p role="alert">{t('При выходе с этой страницы настройки модели могут сброситься.',
       'Бұл беттен шыққанда модель баптаулары сақталмауы мүмкін.')}</p>}
     {!compact && <div className="be-earth-modes" aria-label={t('Что исследуем','Нені зерттейміз')} role="group">
       {earthModes.map(tab => <button key={tab} type="button" data-earth-mode={tab} aria-pressed={mode===tab} onClick={()=>update({mode:tab})}>{labels[tab]}</button>)}
@@ -103,6 +124,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
       <EarthGlobe reading={activeLayer ? activeLayer.name[lang]+(mode==='atmosphere' && airReading ?
         (air===3?t(' · у нижней границы',' · төменгі шекарада'):'')+' · '+number(alt)+' км' : '') : undefined}
         lang={lang} mode={mode} camera={camera} actualCrust={actualCrust}
+        onCamera={next=>setFrame({...frame,camera:next})} sunlight={mode==='motion'||frame.sunlight}
         sampleKm={airReading ? alt : undefined} onBand={update} latitude={state.latitude} longitude={state.longitude}
         sunLatitude={sun.lat} sunLongitude={sun.lon}
         onPick={(latitude,longitude)=>update({latitude,longitude})}
@@ -112,7 +134,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
           <label className="be-earth-label">{t('Точка наблюдения','Бақылау нүктесі')}
             <select data-earth-place value={activeLocation ? places.indexOf(activeLocation) : 'map'} onChange={e=>{
               const p=places[Number(e.currentTarget.value)]
-              if(p)update({latitude:p[0],longitude:p[1]})
+              if (p) selectPlace(p)
             }}>
               {!activeLocation && <option value="map">{t('Выбрано на глобусе','Глобустан таңдалды')}</option>}
               {places.map((place,i)=><option value={i} key={place[2]}>{t(place[2],place[3])}</option>)}
@@ -121,11 +143,15 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
           <small data-earth-point aria-live="polite">{coords(state)}</small>
         </>}
         {mode==='surface' && <>
-          <p>{activeLocation===places[0] ?
-            t('Выбери Кейптаун вместо Астаны и сравни, какие материки видны с двух сторон Земли.',
-              'Астананың орнына Кейптаунды таңдап, Жердің екі жағынан қандай материктер көрінетінін салыстыр.') :
-            t('Сравни цвет суши и океана. Видна ли на этой карте граница между днём и ночью?',
-              'Құрлық пен мұхиттың түсін салыстыр. Картада күн мен түннің шекарасы көріне ме?')}</p>
+          {!compact && <div className="be-earth-landmarks" role="group" aria-label={t('Посмотреть ближе','Жақыннан қарау')}>
+            {earthLandmarks.map(item=><button type="button" key={item.place[2]} data-earth-landmark={places.indexOf(item.place)}
+              aria-pressed={item===landmark} onClick={()=>selectPlace(item.place)}>{t(item.place[2],item.place[3])}</button>)}
+          </div>}
+          <p>{landmark ? landmark[lang] : activeLocation===places[0] ?
+            t('Выбери Каспий. Что его окружает: вода или суша? А Мадагаскар?',
+              'Каспийді таңда. Оны не қоршап жатыр: су ма, құрлық па? Ал Мадагаскарды ше?') :
+            t('Сравни цвет суши и океана. Где ты ожидаешь увидеть границу дня и ночи?',
+              'Құрлық пен мұхиттың түсін салыстыр. Күн мен түннің шекарасы қайда деп ойлайсың?')}</p>
           <small>{t('Это мозаика снимков, а не вид с одного спутника в один момент.',
             'Карта бір мезетте түсірілмеген. Ол бірнеше суреттен құралған.')}</small>
           {!compact && <button type="button" className="be-earth-toggle" data-earth-motion
@@ -156,6 +182,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
           </label>
           {!compact && !observed.horizonAllDay && <small>{t('Жёлтым отмечен день на выбранной широте. Шкала: 0–24 ч по нулевому меридиану.',
             'Таңдалған ендіктегі күндізгі уақыт сары түспен белгіленген. Шкала: нөлдік меридиан бойынша 0–24 сағ.')}</small>}
+          {!compact && <SunShadow lang={lang} state={state} elevation={observed.elevationDeg} onNoon={hour=>update({hour})}/>}
           <button className="be-earth-toggle" type="button" data-earth-tilt aria-pressed={tilt===0} onClick={()=>update({tilt:tilt===0?23.44:0})}>
             {tilt===0 ? t('Вернуть наклон оси','Осьтің көлбеулігін қайтару') : t('Убрать наклон оси','Осьтің көлбеулігін алып тастау')} · {number(tilt)}°
           </button>
@@ -166,7 +193,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
               onClick={()=>setLayer(i)}>{item.name[lang]}</button>)}
           </div>
           {mode==='interior' && <button type="button" className="be-earth-toggle" data-earth-actual
-            aria-pressed={actualCrust} onClick={()=>setActualCrust(v=>!v)}>
+            aria-pressed={actualCrust} onClick={()=>setFrame({...frame,actualCrust:!actualCrust})}>
             {t('Кора в масштабе планеты','Жер қыртысы ғаламшар масштабында')}
           </button>}
           {mode==='atmosphere' && <button type="button" className="be-earth-toggle" data-earth-ozone
@@ -205,6 +232,11 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
         {activeLayer && <p>{activeLayer.detail[lang]}</p>}
         {mode==='atmosphere' && <small>{t('Стандартная атмосфера до 80 км. Профиль одинаков над всеми точками карты. Это не прогноз погоды.',
           '80 км-ге дейінгі стандартты атмосфера. Картаның барлық нүктесінде бірдей үлгі қолданылады. Бұл ауа райы болжамы емес.')}</small>}
+        {!compact && mode!=='motion' && <label className="be-earth-sunlight">
+          <input type="checkbox" data-earth-sunlight checked={frame.sunlight}
+            onChange={e=>setFrame({...frame,sunlight:e.currentTarget.checked})}/>
+          <span>{t('День и ночь','Күн мен түн')} · {earthClock(hour)}<small>{t('Время модели','Модель уақыты')}</small></span>
+        </label>}
         {!compact && onCapture && <button type="button" data-earth-capture onClick={()=>onCapture(state)}>
           {t('В гид только это наблюдение','Гидке тек осы бақылауды қосу')} →
         </button>}
@@ -212,6 +244,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
           onClick={()=>setMore(v=>!v)}>{t('Как это устроено','Бұл қалай жұмыс істейді?')}</button>
       </div>
     </div>
+    {key && <EarthBookmarks lang={lang} labels={labels} view={{version:1,state,frame}} onOpen={recall}/>}
     <div className="be-earth-more" id={id+'-more'} hidden={!more}>
       {mode==='motion' && !compact && <label className="be-earth-label">
         <span>{t('Положение на условной годовой орбите','Шартты жылдық орбитадағы орны')} · <output>{number(day)} / 365</output></span>
@@ -222,11 +255,19 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
         'Жердің тартылыс күші ауаны ұстап тұрады. Жер бетінде үстіміздегі ауа қабаты түгелге жуық қысым түсіреді. Биіктеген сайын үстіміздегі ауаның салмағы азаяды.')}</p>}
       {mode==='interior' && <p>{t('Сейсмографы улавливают волны от землетрясений. Продольные волны проходят через жидкости, а поперечные нет. Сравнив записи с разных сторон Земли, можно судить о состоянии вещества в недрах.',
         'Сейсмографтар жер сілкінісінен тараған толқындарды тіркейді. Бойлық толқындар сұйықтықтан өтеді, көлденең толқындар өтпейді. Жердің әр тұсындағы жазбаларды салыстырып, қойнаудағы заттың күйін анықтауға болады.')}</p>}
-      <p>{earthLimits[mode==='interior'?'interior':mode==='atmosphere'?'atmosphere':'sun'][lang]}</p>
+      {mode==='surface' && landmark && <a href={landmark.source} target="_blank" rel="noopener noreferrer">NASA · {t(landmark.place[2],landmark.place[3])}</a>}
+      {mode==='interior' && <p>{t('Разрез поворачивается вместе с планетой. Отметка на карте задаёт ракурс, а не местную геологию: везде показан один профиль материка.',
+        'Қима Жермен бірге айналады. Картадағы нүкте жергілікті геологияны емес, қарау бағытын анықтайды. Барлық жерде бір материктік үлгі берілген.')}</p>}
+      {mode!=='motion' && <p>{t('Без режима «День и ночь» поверхность подсвечена со стороны наблюдателя. Тонкая золотая линия показывает границу дня и ночи в модели, а не длительность сумерек.',
+        '«Күн мен түн» режимінсіз Жер бетіне бақылаушы жақтан жарық түседі. Жіңішке алтын сызық ымырт ұзақтығын емес, модельдегі күн мен түннің шекарасын көрсетеді.')}</p>}
+      {(mode==='atmosphere'||mode==='interior') && <p>{earthLimits[mode][lang]}</p>}
+      {(mode==='motion'||frame.sunlight) && <p>{earthLimits.sun[lang]}</p>}
       {mode==='motion' && <p>{t('Когда полушарие наклонено к Солнцу, место дольше проходит по освещённой части своего суточного круга. Долгий день сам по себе не предсказывает местную температуру.',
         'Жарты шар Күнге қарай еңкейгенде, ондағы нүкте тәуліктік шеңберінің жарық бөлігінде ұзағырақ болады. Күннің ұзақтығына қарап жергілікті температураны болжауға болмайды.')}</p>}
       {mode==='motion' && <p>{t('Попробуй ту же дату в Кейптауне. Если дело только в расстоянии до Солнца, почему сезоны в полушариях противоположны? Сравни длительность дня, а не только яркость картинки.',
         'Дәл сол күнді Кейптаунда тексер. Бәрі тек Күнге дейінгі қашықтыққа байланысты болса, екі жарты шарда маусымдар неліктен қарама-қарсы? Сурет жарықтығын ғана емес, күннің ұзақтығын салыстыр.')}</p>}
+      {mode==='motion' && !compact && <p>{t('Поставь линейку вертикально на ровную площадку. Сравни её тень утром и около полудня. Смотри на тень, не на Солнце. В модели длина тени равна высоте предмета, делённой на тангенс угла Солнца над горизонтом.',
+        'Сызғышты тегіс жерге тігінен қой. Таңертеңгі және тал түстегі көлеңкесін салыстыр. Күнге емес, көлеңкеге қара. Модельде көлеңке ұзындығын табу үшін заттың биіктігін Күннің көкжиектен биіктік бұрышының тангенсіне бөлеміз.')}</p>}
       {!compact && <small>{t('Источники · Модель Земли','Дереккөздер · Жер моделі')} v{state.version}</small>}
       {!compact && <ul>{earthSources.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul>}
     </div>
@@ -244,6 +285,27 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
   </section>
 }
 
+
+// Independent of the camera: the same selected place, time, day and tilt
+// feed the horizon, daylight ruler and this side view of the shadow.
+function SunShadow({lang,state,elevation,onNoon}:{
+  lang:Language;state:EarthState;elevation:number;onNoon:(hour:number)=>void
+}) {
+  const t=(ru:string,kk:string)=>lang==='ru'?ru:kk
+  const length=metreShadow(elevation), noon=nearestSolarNoon(state.longitude)
+  const result=length==='dark'?t('Нет прямого света','Тікелей жарық жоқ'):
+    length==='low'?t('Ниже 1° тень не считаем','1°-тан төменде көлеңкені есептемейміз'):
+      earthText(lang).number(length)+'\u00a0м'
+  return <div className="be-sundial">
+    <span data-earth-shadow={length}>{t('Тень столбика высотой 1 м','Биіктігі 1 м бағанның көлеңкесі')}: <strong>{result}</strong></span>
+    {typeof length==='number' && <div className="be-shadow-plot" aria-hidden="true">
+      <i style={{width:length/5*100+'%'}}/>
+    </div>}
+    {typeof length==='number' && length>4 && <small>{t('На рисунке первые 4 м','Суретте алғашқы 4 м көрсетілген')}</small>}
+    {Math.abs(state.latitude)<90 && <button className="be-earth-toggle" type="button" data-earth-noon={noon}
+      onClick={()=>onNoon(noon)}>{t('Ближе всего к солнечному полудню','Күн тал түске ең жақын уақыт')} · {earthClock(noon)}</button>}
+  </div>
+}
 
 // Separate linear scales: hPa and °C must never be read against one axis.
 // A linked marker follows the actual altitude, not the exaggerated shell.

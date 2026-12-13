@@ -79,10 +79,16 @@ async function exploreSection(page,shot,touch) {
     await send('touchEnd');
     await ready();
     assert.notDeepEqual(await globe.screenshot(),before,'pinch did not zoom');
+    near(Number(await q('[data-earth-zoom-level]').getAttribute('data-earth-zoom-level')),41/24,.02);
     await selected('inner-core');
     await q('[data-earth-zoom=reset]').click();
     await ready();
     const reset=await globe.screenshot();
+    await send('touchStart',-24,24);
+    await send('touchMove',-45,45);
+    await send('touchCancel');
+    await ready();
+    assert.deepEqual(await globe.screenshot(),reset,'cancelled pinch mutated the camera');
     await send('touchStart',0);
     await send('touchMove',-45);
     await send('touchEnd');
@@ -92,6 +98,69 @@ async function exploreSection(page,shot,touch) {
     await session.detach();
   }
   await q('[data-earth-zoom=reset]').click();
+}
+
+// Ordinary guest bookmarks are explicitly requested, not account history.
+// Restore the anchor, the rotated view and the scale independently of a Guide.
+async function viewRoundtrip(page,flat,shot) {
+  const q=s=>page.locator(s);
+  const level=()=>q('[data-earth-zoom-level]').getAttribute('data-earth-zoom-level');
+  const canvas=q('[data-earth-canvas]');
+  const pixels=async()=>{
+    await canvas.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    return canvas.screenshot();
+  };
+  await q('[data-earth-landmark="8"]').click();
+  assert.equal(await q('[data-earth-place]').inputValue(),'8');
+  await q('[data-earth-sunlight]').check();
+  await q('[data-earth-globe][data-earth-lit=true]').waitFor();
+  if (flat) await q('[data-earth-night]').waitFor();
+  else {
+    assert.equal(await level(),'3');
+    await canvas.press('ArrowRight');
+  }
+  await shot('caspian');
+  await q('[data-earth-mode=interior]').click();
+  await q('[data-earth-actual]').click();
+  await q('[data-earth-layer=mantle]').click();
+  const before=flat?null:await pixels();
+  await q('[data-earth-bookmark]').click();
+  await q('[data-earth-bookmarks="1"]').waitFor();
+  await q('[data-earth-bookmark]').click();
+  assert.equal(await q('[data-earth-recall]').count(),1);
+  await page.reload();
+  await q(flat?'[data-earth-globe=flat]':'[data-earth-globe=webgl2]').waitFor();
+  await q('[data-earth-actual][aria-pressed=true]').waitFor();
+  await q('[data-earth-layer=mantle][aria-pressed=true]').waitFor();
+  assert.ok(await q('[data-earth-sunlight]').isChecked());
+  if (before) {
+    assert.equal(await level(),'3');
+    assert.deepEqual(await pixels(),before,'tab lost the rotated view');
+    await q('[data-earth-zoom=reset]').click();
+  }
+  await q('[data-earth-actual]').click();
+  await q('[data-earth-sunlight]').uncheck();
+  await q('[data-earth-mode=surface]').click();
+  await q('[data-earth-place]').selectOption('0');
+  await q('[data-earth-bookmarks="1"]').click();
+  await q('[data-earth-recall]').click();
+  await q('[data-earth-actual][aria-pressed=true]').waitFor();
+  assert.ok(await q('[data-earth-sunlight]').isChecked());
+  if (before) {
+    assert.equal(await level(),'3');
+    assert.deepEqual(await pixels(),before,'bookmark restored a different view');
+    await q('[data-earth-zoom=reset]').click();
+  }
+  await q('[data-earth-forget]').click();
+  await q('[data-earth-remove]').click();
+  await q('[data-earth-bookmarks="0"]').waitFor();
+  await q('[data-earth-actual]').click();
+  await q('[data-earth-sunlight]').uncheck();
+  await q('[data-earth-mode=surface]').click();
+  assert.equal(await q('[data-earth-place]').inputValue(),'8');
+  await q('[data-earth-place]').selectOption('0');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
 }
 
 async function run(browser, lang, width, flat=false) {
@@ -125,17 +194,24 @@ async function run(browser, lang, width, flat=false) {
       assert.ok(bounds && bounds.width>=200 && bounds.height>=180,JSON.stringify(bounds));
       await shot('surface');
     }
+    await viewRoundtrip(page,flat,shot);
     await q('[data-earth-mode=motion]').click();
     // Independent geometric horizontal-plane integral: Astana, June ≈16 h 21 min;
     // December ≈7 h 39 min. Not apparent sunrise or the weather forecast.
     near(await attr('daylight'),16.35,0.04);
+    await q('[data-earth-noon]').click();
+    assert.equal(await q('[data-earth-hour]').inputValue(),'7');
+    near(await attr('shadow'),.53,.01);
+    await shot('noon');
     const a = flat?null:await q('[data-earth-canvas]').screenshot();
     await q('[data-earth-day="353.75"]').click();
     near(await attr('daylight'),7.65,0.04);
     if(a) assert.notDeepEqual(await q('[data-earth-canvas]').screenshot(),a);
+    near(await attr('shadow'),3.65,.05);
     const altitude = await attr('elevation');
     await q('[data-earth-hour]').press('End');
     assert.ok(Math.abs((await attr('elevation'))-altitude)>10);
+    assert.equal(await q('[data-earth-shadow]').getAttribute('data-earth-shadow'),'dark');
     near(await attr('daylight'),7.65,0.04);
     await q('[data-earth-tilt]').click();
     near(await attr('daylight'),12,0.001);
@@ -648,6 +724,7 @@ async function journey(browser,origin,platform,lang,width) {
       if (mode==='motion') {
         await page.reload();
         await q('[data-earth-replay]').waitFor();
+        assert.equal(await q('[data-earth-bookmark],[data-earth-recall]').count(),0,'a Guide must not open the local bookmark shelf');
       }
       await endpoint(mode,true);
       if (pair) {

@@ -42,6 +42,23 @@ export function earthObservation(lat: number, lon: number, day: number, utcHour:
   return { elevationDeg, daylightHours, horizonAllDay }
 }
 
+// NOAA geometric noon, with the same zero equation-of-time convention as
+// earthSun. Snap to an actual half-hour control (24:00 wraps to 00:00).
+export function nearestSolarNoon(longitude: number) {
+  check(longitude,-180,180)
+  return Math.round((12-longitude/15)*2)%48/2
+}
+
+// A vertical metre stick on level ground. Near the horizon the apparent
+// position and surrounding terrain matter more: suppress a spurious long
+// reading rather than clamping the solar elevation to an invented minimum.
+export function metreShadow(elevationDeg: number) {
+  check(elevationDeg,-90,90)
+  if (elevationDeg <= 0) return 'dark'
+  if (elevationDeg < 1) return 'low'
+  return elevationDeg === 90 ? 0 : 1 / Math.tan(elevationDeg * rad)
+}
+
 // Model hours on the reference meridian, never local clock time. Around
 // the date line, one continuous daylight interval crosses the ruler's ends.
 export function earthDaylightIntervals(longitude: number, hours: number): [number,number][] {
@@ -203,6 +220,7 @@ export const earthLimits = {
 export const earthSources = [
   { label: 'NASA · Earth Facts', url: 'https://science.nasa.gov/earth/facts/' },
   { label: 'NOAA · Solar Position', url: 'https://gml.noaa.gov/grad/solcalc/solareqns.PDF' },
+  { label: 'NASA · Meteorology, p. 29', url: 'https://gpm.nasa.gov/education/sites/default/files/lesson_plan_files/Meteorology%20-%20An%20Educators%20Resource.pdf#page=29' },
   { label: 'USGS · P & S waves', url: 'https://www.usgs.gov/media/images/p-wave-and-s-wave-paths-through-earth' },
   { label: 'USGS · Earth’s interior', url: 'https://www.usgs.gov/media/audio/what-do-we-know-about-interior-earth' },
   { label: 'NASA · Layers of the atmosphere', url: 'https://science.nasa.gov/earth/earth-atmosphere/earths-atmosphere-a-multi-layered-cake/' },
@@ -228,11 +246,34 @@ export type EarthState = Readonly<{
   alt: number   // km above sea level (inactive for the exosphere)
 }>
 
+// Representative viewpoints, not boundaries or official geographic centres.
+export const earthLandmarks = [
+  {
+    place: [43,50,'Каспийское море','Каспий теңізі'],
+    ru: 'Проследи берег Каспия. Он замкнут: несмотря на название, это озеро. Увидишь ли ты такую же границу у Тихого океана?',
+    kk: 'Каспийдің жағалауын бойлай қара. Жан-жағын құрлық қоршап жатыр. Атауы теңіз болса да, бұл көл. Тынық мұхитының шекарасы да осындай ма?',
+    source:'https://science.nasa.gov/earth/earth-observatory/the-caspians-shallow-north-149054/',
+  },
+  {
+    place: [-19,47,'Остров Мадагаскар','Мадагаскар аралы'],
+    ru: 'Обведи остров пальцем. Между ним и Африкой видна полоса воды: это Мозамбикский пролив. А что окружает Каспий?',
+    kk: 'Аралды саусағыңмен айналдыра көрсет. Арал мен Африка арасындағы су жолағы — Мозамбик бұғазы. Ал Каспийді не қоршап жатыр?',
+    source:'https://science.nasa.gov/earth/earth-observatory/fringing-reef-mayotte-1251/',
+  },
+  {
+    place: [25,13,'Пустыня Сахара','Сахара шөлі'],
+    ru: 'Сравни светлую полосу на севере Африки с зелёной у экватора. Где видна пустыня? Можно ли по одному цвету узнать, когда прошёл дождь?',
+    kk: 'Африканың солтүстігіндегі ашық түсті жолақты экватор маңындағы жасыл жолақпен салыстыр. Шөл қайда? Түске қарап қана жаңбырдың қашан жауғанын біле аламыз ба?',
+    source:'https://science.nasa.gov/earth/earth-observatory/water-beneath-the-sand-152356/',
+  },
+] as const
+
 export const places = [
   [51.17,71.43,'Астана','Астана'], [-33.92,18.42,'Кейптаун','Кейптаун'],
   [-0.18,-78.47,'Кито','Кито'], [79,16,'Шпицберген','Шпицберген'],
   [0,-154,'Тихий океан','Тынық мұхиты'], [-80,0,'Антарктида','Антарктида'],
   [45,0,'45° с. ш.','45° с. е.'], [-45,0,'45° ю. ш.','45° о. е.'],
+  ...earthLandmarks.map(item=>item.place),
 ] as const
 
 export function initialEarth(mode: EarthMode = 'surface'): EarthState {

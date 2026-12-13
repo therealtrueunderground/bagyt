@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { earthDaylightIntervals, earthBasis, earthSection, earthSectionRadius, earthRadii, airBandAt, airBandPick,
+import { bookmarkPrefix, earthFrame, forgetView, isEarthBookmark, isEarthFrame, pinchCamera, savedViews, saveView } from '../src/earth-view.ts'
+import { earthLandmarks, metreShadow, nearestSolarNoon, earthDaylightIntervals, earthBasis, earthSection, earthSectionRadius, earthRadii, airBandAt, airBandPick,
   airLayer, describeEarth, initialEarth, isEarthState, readEarth, nightBand,
   atmosphereAt, atmosphereLayers, earthLayers, earthObservation, earthSun, EARTH_RADIUS_KM } from '../src/earth-model.ts'
 
@@ -263,5 +264,120 @@ test('the daylight ruler wraps at midnight, matches solar altitude and never inv
         assert.equal(intervals.some(([a,b])=>h>a && h<b),above)
       }
     }
+  }
+})
+
+test('the noon shortcut is the brightest half-hour at every longitude, including across midnight',()=>{
+  for (const longitude of [-180,-179.9,-154,-78.47,0,18.42,71.43,179,180]) {
+    const noon=nearestSolarNoon(longitude)
+    assert.ok(Number.isInteger(noon*2) && noon>=0 && noon<=23.5)
+    for (const day of [80,171.25,353.75]) {
+      const altitude=hour=>earthObservation(51.17,longitude,day,hour).elevationDeg
+      const manual=Math.max(...Array.from({length:48},(_,i)=>altitude(i/2)))
+      near(altitude(noon),manual)
+    }
+  }
+  assert.equal(nearestSolarNoon(-180),0)
+  assert.equal(nearestSolarNoon(180),0)
+  assert.equal(nearestSolarNoon(71.43),7)
+  assert.throws(()=>nearestSolarNoon(181),RangeError)
+  // Side view of a right triangle: the 1 m stick at 45° casts exactly 1 m.
+  near(metreShadow(45),1)
+  near(metreShadow(30),Math.sqrt(3))
+  near(metreShadow(60),1/Math.sqrt(3))
+  assert.equal(metreShadow(90),0)
+  assert.equal(metreShadow(-10),'dark')
+  assert.equal(metreShadow(0),'dark')
+  assert.equal(metreShadow(.2),'low')
+  assert.throws(()=>metreShadow(NaN),RangeError)
+  for (const {place:[latitude,longitude,ru,kk],source} of earthLandmarks) {
+    const state={...initialEarth('surface'),latitude,longitude}
+    assert.equal(readEarth(state).place[2],ru)
+    assert.ok(describeEarth(state,'kk').includes(kk))
+    assert.match(source,/^https:\/\/science\.nasa\.gov\//)
+  }
+})
+
+test('an off-centre pinch keeps the surface under the midpoint without moving the observation',()=>{
+  const from={x:24,y:12,distance:80}, to={x:31,y:16,distance:160}
+  // Independently transform both midpoint rays into world coordinates.
+  function normal({lat,lon,zoom},span) {
+    const x=span.x/(100*zoom), y=span.y/(100*zoom), z=Math.sqrt(1-x*x-y*y)
+    const basis=earthBasis(lat,lon)
+    return [0,1,2].map(i=>x*basis[i]+y*basis[3+i]+z*basis[6+i])
+  }
+  for (const lat of [-72,0,51.17,78]) for (const lon of [-179,0,179]) {
+    const start=Object.freeze({lat,lon,zoom:1})
+    const next=pinchCamera('surface',start,100,from,to)
+    assert.equal(next.zoom,2)
+    assert.ok(next.lon>=-180 && next.lon<=180)
+    const a=normal(start,from), b=normal(next,to)
+    for (let i=0;i<3;i++) near(a[i],b[i])
+  }
+  const start={lat:90,lon:180,zoom:1}
+  assert.equal(pinchCamera('motion',start,100,{...from,distance:0},to),start)
+  assert.deepEqual(pinchCamera('atmosphere',start,100,from,to),{...start,zoom:1.45})
+  assert.deepEqual(pinchCamera('interior',start,100,from,{...to,distance:400}),{...start,zoom:3.5})
+  assert.deepEqual(pinchCamera('surface',start,100,{...from,x:200},{...to,distance:3}),{...start,zoom:.8})
+})
+
+test('camera and lighting follow the selected planet, never become a Guide field or a forged reading',()=>{
+  const state=initialEarth('interior')
+  const frame={...earthFrame(state),camera:{lat:37,lon:-179,zoom:3},actualCrust:true,sunlight:true}
+  const view={version:1,state,frame}
+  assert.ok(isEarthBookmark(JSON.parse(JSON.stringify(view))))
+  assert.equal(isEarthState({...state,frame}),false)
+  assert.equal(earthFrame({...state,interior:3},frame),frame)
+  const air=earthFrame({...state,mode:'atmosphere'},frame)
+  assert.deepEqual(air.camera,{...frame.camera,zoom:1})
+  assert.equal(air.actualCrust,true)
+  assert.equal(air.sunlight,true)
+  assert.deepEqual(earthFrame({...state,latitude:-10,longitude:12},frame).camera,{lat:-10,lon:12,zoom:3})
+  for (const bad of [
+    null,{},[],{...frame,version:2},{...frame,sunlight:0},{...frame,other:1},
+    {...frame,mode:'atmosphere'}, {...frame,camera:{lat:90,lon:0,zoom:NaN}},
+    {...frame,camera:{...frame.camera,alt:0}},{...frame,camera:{...frame.camera,lon:-181}},
+  ]) assert.equal(isEarthFrame(bad),false)
+  for (const bad of [
+    null,[],{...view,version:2},{...view,daylightHours:3},{...view,state:{...state,air:1}},
+    {...view,frame:{...frame,latitude:12}},{...view,frame:{...frame,mode:'surface'}},
+  ]) assert.equal(isEarthBookmark(bad),false)
+})
+
+test('private bookmark writes require readback; unknown data and other tabs survive add/remove',()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,'localStorage')
+  const future=bookmarkPrefix+'future'
+  const bytes=new Map([[future,'{"version":2}'],['unrelated','ignore']])
+  const mock={
+    get length(){return bytes.size},
+    key:i=>[...bytes.keys()][i]??null,
+    getItem:key=>bytes.get(key)??null,
+    setItem:(key,value)=>bytes.set(key,value),
+    removeItem:key=>bytes.delete(key),
+  }
+  Object.defineProperty(globalThis,'localStorage',{value:mock,configurable:true})
+  try {
+    const state=initialEarth('motion')
+    const view={version:1,state,frame:earthFrame(state)}
+    assert.equal(saveView(view),'saved')
+    assert.equal(saveView(view),'duplicate')
+    assert.equal(savedViews().status,'unsupported')
+    const [entry]=savedViews().entries
+    assert.deepEqual(entry.view,view)
+    bytes.set(entry.key,'new owner')
+    assert.equal(forgetView(entry),false)
+    assert.equal(bytes.get(entry.key),'new owner')
+    assert.equal(saveView(view),'saved')
+    assert.equal(forgetView(savedViews().entries[0]),true)
+    assert.equal(bytes.get(future),'{"version":2}')
+    assert.equal(bytes.get('unrelated'),'ignore')
+    mock.setItem=()=>{}
+    assert.equal(saveView(view),'failed')
+    mock.getItem=()=>{throw new Error('denied')}
+    assert.equal(saveView(view),'failed')
+    assert.equal(savedViews().status,'unavailable')
+  } finally {
+    if (original) Object.defineProperty(globalThis,'localStorage',original)
+    else delete globalThis.localStorage
   }
 })

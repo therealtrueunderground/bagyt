@@ -13,6 +13,7 @@ import { apollo17 } from '../../../ui/media/apollo17'
 import canyon from '../../../ui/media/charyn.jpg'
 import { describeEarth, type EarthMode, type EarthState } from './earth-model'
 import type { EarthEvidenceSnapshot } from './earth-evidence-state'
+import type { LabReplay } from './flagship-lab-model'
 import { EarthRole, earthOutside } from './v1-earth-role'
 import { SourceComparison } from './v1-source-comparison'
 import { CharynHistory, type HistoryHandoff } from './v1-charyn-history'
@@ -42,6 +43,7 @@ const earthRoutes: Partial<Record<V1NodeId, EarthMode>> = {
   'concept:space-pixels': 'surface',
 }
 const ExploreEarth = lazy(() => import('./explore-earth').then(m => ({default: m.ExploreEarth})))
+const Flagship = lazy(() => import('./flagship').then(m => ({default: m.Flagship})))
 
 export interface V1AtlasProps {
   mobile?: boolean
@@ -57,6 +59,8 @@ export interface V1AtlasProps {
   onProbe?: (tool: typeof trials[number], depth: ReadingMode) => ReactNode
   onEarthProject?: (report: {title: string, state: EarthState, evidence?: EarthEvidenceSnapshot, stops: readonly (Pair & {title: string})[]}) => void
   onCharynProject?: (report: HistoryHandoff) => void
+  onFlagshipProject?: (title:string, notes:string, replay:LabReplay) => void
+  flagshipReplay?: {initial:LabReplay; back:()=>void}
   charynReplay?: {record: HistoryHandoff['record']; back: () => void}
   replay?: {state: EarthState, evidence?: EarthEvidenceSnapshot, back: () => void}
 }
@@ -286,7 +290,7 @@ function earthReport(state: EarthState, lang: Language, note?: FieldNote, compar
   return {title:topic, state, evidence, stops}
 }
 
-export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, freshEntry, earthLaunch, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay}: V1AtlasProps) {
+export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, freshEntry, earthLaunch, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay, onFlagshipProject, flagshipReplay}: V1AtlasProps) {
   const t = copy[lang]
   const node = v1Node(selected, lang)
   const {mode, controls} = useTopicDepth(node, lang, preset, follow)
@@ -341,7 +345,7 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
   const charyn = node?.id === 'phenomenon:evidence-charyn'
   const weather = node?.id === 'profession:space-weather'
   const profession = node?.id === 'profession:space-geologist' || node?.id === 'profession:space-sensing' ? node.id : undefined
-  const explorer = earth !== undefined || reading || charyn || weather || !!profession
+  const explorer = node?.id === 'interest:space' || earth !== undefined || reading || charyn || weather || !!profession
   const exercise = !explorer && (node?.tool === 'light' || node?.tool === 'guide') ? node.tool : null
   const branch = node && spaceBranch(node.id)
   const space = branch || earth || weather || profession ? v1Node('interest:space', lang) : undefined
@@ -427,7 +431,11 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
       <div className="va-try">
         {onProbe && trials.map(trial => (trial === exercise || tried.includes(trial)) &&
           <div key={trial} hidden={exercise !== trial}>{onProbe(trial, mode)}</div>)}
-        {branch && branch !== 'signal' && <SpaceReading key={branch} branch={branch} lang={lang} mode={mode}/>}
+        {hub && <Suspense fallback={<p role="status">{lang==='ru'?'Открываем Космос…':'Ғарыш бөлімі ашылып жатыр…'}</p>}>
+          <Flagship language={lang} videoPlayback={videoPlayback} mobile={mobile} onEarth={()=>follow('phenomenon:space-earth')}
+            onSave={disabled?undefined:onFlagshipProject} replay={flagshipReplay}/>
+        </Suspense>}
+        {branch && branch !== 'signal' && !hub && <SpaceReading key={branch} branch={branch} lang={lang} mode={mode}/>}
         {earth && <Suspense fallback={<p role="status">{lang === 'ru' ? 'Открываем карту Земли…' : 'Жер картасы ашылып жатыр…'}</p>}>
           {note && <details className="va-research-note" data-earth-finding={note.role}>
             <summary>{lang === 'ru' ? 'Моё наблюдение' : 'Менің бақылауым'} · {v1Node(note.role,lang)?.title}</summary>

@@ -8,6 +8,7 @@ uniform float uSample;
 uniform vec2 uSize;
 uniform float uRadius, uScale;
 uniform int uMode, uLayer;
+uniform bool uSunlight;
 out vec4 outColor;
 
 const float PI = 3.14159265359;
@@ -49,14 +50,20 @@ void main() {
   vec3 map = albedo(n);
   bool motion = uMode == 3;
   float incidence = dot(n, uSun);
-  float day = motion ? smoothstep(-.024, .024, incidence) : 1.;
-  float light = motion ? max(0., incidence) : eye.z;
+  float day = uSunlight ? smoothstep(-.024, .024, incidence) : 1.;
+  float light = uSunlight ? max(0., incidence) : eye.z;
   vec3 lit = map * (.69 + .42 * sqrt(light));
   vec3 dark = map * vec3(.115, .145, .235) + vec3(.012,.027,.056);
   vec3 color = mix(dark, lit, day);
   float limb = pow(1. - eye.z, 3.);
   color = mix(color, cyan, limb * mix(.16, .64, day));
 
+  if (uSunlight) {
+    // The thin rim follows the geometric horizon. The surrounding feather
+    // softens the boundary visually; it is not a twilight prediction.
+    float edge = abs(incidence) / max(1.e-6, fwidth(incidence));
+    color = mix(color,vec3(1.,.80,.43),.48*(1.-smoothstep(.1,1.2,edge/uScale)));
+  }
   if (motion) {
     // The pin's actual latitude on the visible hemisphere. Colour its lit
     // arc using the very same terminator, not an independent clock.

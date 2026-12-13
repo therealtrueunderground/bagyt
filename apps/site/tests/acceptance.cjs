@@ -64,6 +64,10 @@ async function check(browser, width, lang) {
     assert.equal(await q('.introduction .entry a.action').getAttribute('href'), web + '/?lang=' + lang + '#home');
     assert.ok(!page.url().includes('irrelevant'));
     const charyn = new URL(await q('[data-site-story=charyn] a').getAttribute('href'));
+    const flagship = new URL(await q('[data-site-story=flagship] a').getAttribute('href'));
+    assert.equal(flagship.origin, charyn.origin);
+    assert.equal(flagship.searchParams.get('topic'), 'interest:space');
+    assert.equal(flagship.hash, '#atlas');
     assert.deepEqual(Object.fromEntries(charyn.searchParams),{lang,topic:'phenomenon:evidence-charyn'});
     assert.equal(charyn.origin+charyn.hash,web+'#atlas');
     await q('[data-site-story=earth]').click();

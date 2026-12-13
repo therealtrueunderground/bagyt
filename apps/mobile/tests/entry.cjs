@@ -86,6 +86,45 @@ async function check(browser, lang, mode, width, height) {
     await q('.pocket-view').waitFor();
   };
   await page.goto(base);
+  if (mode === 'flagship') {
+    try {
+      const tap = async s => {
+        await q(s).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+        await q(s).tap();
+      };
+      const tab = name=>tap('[data-flagship-tab='+name+']');
+      await tap('[data-home-interest="interest:space"]');
+      await q('[data-space-flagship]').waitFor();
+      await tab('moon');
+      await tap('[data-moon-phase=full]');
+      assert.equal(Number(await q('[data-moon-light]').getAttribute('data-moon-light')),1);
+      await shot('moon');
+      await tab('watch');
+      await tap('[data-film-topic=crew]');
+      await tap('[data-film-consent]');
+      assert.equal(await q('[data-film-external],iframe').count(),0);
+      await tab('lab');
+      await tap('[data-lab-point=mountain]');
+      await q('[data-lab-exposure]').press('Home');
+      await q('[data-lab-forecast]').fill('18');
+      await tap('[data-lab-measure]');
+      assert.match(await q('[data-lab-reading]').innerText(),/\b21\b/);
+      await shot('lab');
+      await tap('[data-lab-save]');
+      await q('[data-flagship-reopen]:enabled').waitFor();
+      assert.equal(rows.size,1);
+      const payload=JSON.parse([...rows.values()][0][1]).extensions['bagyt-observatory-v1'];
+      assert.equal(payload.current.forecast,18);
+      assert.equal(payload.current.exposure,1);
+      await page.reload();
+      await tap('[data-flagship-reopen]');
+      await q('[data-flagship-replay]').waitFor();
+      assert.match(await q('[data-lab-reading]').innerText(),/\b21\b/);
+      assert.deepEqual(errors,[]);
+      console.log('Mobile dist + synthetic IPC',lang,width+'x'+height, 'Moon, no YouTube embed, Observatory save/replay under Mobile CSP');
+      return;
+    } finally { await page.close(); }
+  }
   if (mode === 'vertical') {
     try {
       await vertical(page,lang,rows,shot);
@@ -497,6 +536,10 @@ async function vertical(page, lang, rows, shot) {
 (async () => {
   const browser = await chromium.launch();
   try {
+    if (process.argv.includes('--flagship')) {
+      for (const lang of ['ru','kk']) await check(browser, lang, 'flagship', 320, 640);
+      return;
+    }
     if (process.argv.includes('--vertical')) {
       for (const lang of ['ru','kk']) await check(browser, lang, 'vertical', 320, 640);
       return;

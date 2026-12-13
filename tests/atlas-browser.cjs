@@ -59,7 +59,7 @@ async function review(browser, lang, width) {
       await node('interest:space').waitFor();
       assert.equal(await q('[data-atlas-source=space]').count(),0);
     };
-    const photo = async width => assert.equal(await q('.va-earth img').evaluate(async image=>{
+    const photo = async width => assert.equal(await q('.va-earth img, [data-space-flagship] figure img').evaluate(async image=>{
       await image.decode(); return image.naturalWidth;
     }), width);
     await photo(540);

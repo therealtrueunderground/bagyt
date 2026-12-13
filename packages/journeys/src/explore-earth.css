@@ -143,3 +143,67 @@ body:has(dialog.be-earth-stage[open]) {overflow:hidden}
   .be-earth .be-earth-modes button {font-size:.85rem}
   .be-earth .be-earth-stage .be-earth-title h2 {font-size:1.24rem}
 }
+
+.be-earth-landmarks,.be-bookmarks,.be-bookmark,.be-earth-sunlight {
+  display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;min-width:0;
+}
+.be-earth .be-earth-landmarks button {
+  border:1px solid #50708b;background:transparent;color:var(--be-highlight);
+  min-width:0;border-radius:1.4rem;cursor:pointer;padding:.35rem .72rem;font-size:.88rem;
+}
+.be-earth .be-earth-landmarks button[aria-pressed=true] {color:#072032;background:var(--be-highlight)}
+.be-earth .be-earth-sunlight {cursor:pointer;font-size:.94rem;gap:.65rem;min-height:44px}
+.be-earth .be-earth-sunlight input {margin:0;width:1.35rem;accent-color:#ffdc78}
+.be-earth .be-earth-sunlight small {display:block;font-size:.81rem}
+.be-earth .be-earth-modes button {scroll-margin-block-start:6rem}
+.be-sundial {display:grid;gap:.45rem;font-size:.9rem;font-variant-numeric:tabular-nums}
+.be-sundial strong {color:#ffdf89}
+.be-sundial .be-earth-toggle {font-size:.88rem;text-align:start}
+.be-shadow-plot {
+  position:relative;overflow:hidden;aspect-ratio:5/1;width:min(100%,17rem);
+  box-sizing:content-box;padding-block-end:5px;
+  background:linear-gradient(172deg,#13324b,#254860);
+  border-bottom:2px solid #7e9aad;
+}
+.be-shadow-plot::before {
+  content:'';position:absolute;inset:0 auto 5px 16%;width:3px;
+  background:white;transform:translateX(-50%);z-index:1;
+}
+.be-shadow-plot::after {
+  content:'';position:absolute;inset:calc(100% - 5px) 0 0 16%;
+  background:repeating-linear-gradient(to right,white 0 1px,transparent 1px calc(100% / 4.2));
+}
+.be-shadow-plot i {
+  position:absolute;left:16%;top:0;bottom:5px;box-shadow:0 5px #010e1c;
+  background:linear-gradient(to bottom left,transparent calc(50% - 1px),#ffdc79 50%,transparent calc(50% + 1px));
+}
+.be-bookmarks {border-block-start:1px solid #31516a;padding-block-start:.65rem;gap:.4rem .9rem}
+.be-bookmarks summary {
+  color:var(--be-highlight);cursor:pointer;min-height:44px;align-content:center;
+  font-size:.92rem;padding:.42rem 0;
+}
+.be-bookmarks details {min-width:0;margin:0}
+.be-bookmarks details[open] {flex:1 1 100%}
+.be-bookmarks [role=status],.be-bookmarks small {font-size:.88rem;color:var(--be-muted);display:block}
+.be-bookmarks [role=status]:empty {display:none}
+.be-bookmark {margin-block-start:.4rem}
+.be-earth .be-bookmark button {
+  max-width:100%;line-height:1.3;overflow-wrap:anywhere;text-align:start;font-size:.88rem;
+}
+.be-earth .be-bookmark [data-earth-recall] {flex:1 1 16rem}
+.be-earth .be-bookmark [data-earth-forget] {border-color:transparent;background:transparent;color:var(--be-muted)}
+@container be-stage (max-width:640px) {
+  .be-earth-control {gap:.65rem}
+  .be-earth .be-earth-landmarks {gap:.3rem}
+  .be-earth .be-earth-landmarks button {font-size:.84rem;padding-inline:.6rem}
+  .be-bookmarks {gap:.3rem .65rem}
+  .be-earth .be-bookmark [data-earth-recall] {flex-basis:10rem}
+}
+@media (max-height:530px) {
+  dialog.be-earth-stage .be-earth-heading {position:static}
+  dialog.be-earth-stage .eg canvas[data-earth-canvas] {height:min(72dvh,96cqi)}
+}
+@media (forced-colors:active) {
+  .be-earth button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
+  .be-shadow-plot,.be-day-strip,.be-earth-ruler {forced-color-adjust:none}
+}
