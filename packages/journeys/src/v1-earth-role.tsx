@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useTabView } from './use-tab-view'
 import type { Language } from './model'
-import { contactReport, cores, june, lakeReport } from './v1-earth-observations'
-import type { RoleProps } from './v1-earth-observations'
+import { bandComparison, bandViews, contactReport, cores, june, lakeReport, waterIndex,
+  isCoreView, isLakeView, type CoreView, type LakeView, type RoleProps } from './v1-earth-observations'
 import './v1-earth-role.css'
 
 export function earthOutside(id: string, lang: Language) {
@@ -24,17 +24,17 @@ export function earthOutside(id: string, lang: Language) {
   }
 }
 
-export function EarthRole({ id, lang, onExplore }: RoleProps & {
+export function EarthRole({ id, ...props }: RoleProps & {
   id: 'profession:space-geologist' | 'profession:space-sensing'
 }) {
-  return id === 'profession:space-geologist' ? <Geologist lang={lang} onExplore={onExplore}/> :
-    <Sensing lang={lang} onExplore={onExplore}/>
+  return id === 'profession:space-geologist' ? <Geologist {...props}/> : <Sensing {...props}/>
 }
 
-function Geologist({ lang, onExplore }: RoleProps) {
+function Geologist({ lang, fresh, onExplore }: RoleProps) {
   const t = (ru: string, kk: string) => lang === 'ru' ? ru : kk
-  const [estimate, setEstimate] = useState<number>()
-  const [opened, setOpened] = useState(false)
+  const [{depth:guess,opened}, setView, temporary] = useTabView<CoreView>(
+    'profession:space-geologist', {depth:null,opened:false}, isCoreView, fresh)
+  const estimate = guess ?? undefined
   const report = contactReport(estimate, opened)
   const depth = report.guess
   const columns = [
@@ -63,14 +63,15 @@ function Geologist({ lang, onExplore }: RoleProps) {
         </figure>
         <label>{report.label[lang]}: <strong>{depth} м</strong>
           <input type="range" min="1" max={cores.bottom - 1} step="1" disabled={opened} value={depth} data-core-depth=""
-            aria-valuetext={depth + ' м'} onChange={event => setEstimate(event.currentTarget.valueAsNumber)}/>
+            aria-valuetext={depth + ' м'} onChange={event => setView({depth:event.currentTarget.valueAsNumber,opened:false})}/>
         </label>
         <button type="button" className="ve-check" data-core-check="" aria-expanded={opened}
-          onClick={() => { setOpened(!opened); if (opened) setEstimate(undefined) }}>
+          onClick={() => setView({depth:opened?null:guess,opened:!opened})}>
           {opened ? t('Проверить другую версию','Басқа болжамды тексеру') : t('Открыть запись из середины','Ортадағы ұңғыманың жазбасын ашу')}
         </button>
       </div>
       <div>
+        {temporary&&<p role="alert">{t('При выходе эта проба может сброситься.', 'Беттен шыққанда таңдауың сақталмауы мүмкін.')}</p>}
         <div className="ve-output" role="status" aria-atomic="true" data-core-result={opened ? 'checked' : 'estimate'}>
           <strong>{report.check[lang]}</strong>
         </div>
@@ -98,11 +99,15 @@ function Geologist({ lang, onExplore }: RoleProps) {
   </section>
 }
 
-function Sensing({ lang, onExplore }: RoleProps) {
+function Sensing({ lang, fresh, onExplore }: RoleProps) {
   const t = (ru: string, kk: string) => lang === 'ru' ? ru : kk
-  const [selected, setSelected] = useState<number[]>([])
-  const survey = lakeReport(selected)
-  const finding = selected.length ? survey.finding : undefined
+  const [view, setView, temporary] = useTabView<LakeView>('profession:space-sensing',
+    {checked:[],channel:'green',point:4,include:false}, isLakeView, fresh)
+  const {checked:selected,channel,point,include} = view
+  const change = (next:Partial<LakeView>) => setView(previous=>({...previous,...next}))
+  const comparison = bandComparison(channel,point)
+  const survey = lakeReport(selected,include ? comparison : undefined)
+  const finding = selected.length || include ? survey.finding : undefined
   const label = (value: string) => value === '?' ? t('облако','бұлт') :
     value === 'W' ? t('вода','су') : t('суша','құрлық')
   const symbol = (value: string) => value === '?' ? '?' : value === 'W' ? '≈' : '·'
@@ -126,7 +131,7 @@ function Sensing({ lang, onExplore }: RoleProps) {
               {survey.cells.map(({masked,value},i) => masked ?
                 <button key={i} data-cell={value} type="button" data-water-cell={i} aria-pressed={value !== '?'}
                   aria-label={t('Проверка с берега','Жағадан тексеру') + ' ' + (i + 1) + ': ' + label(value)}
-                  onClick={() => setSelected(previous => previous.includes(i) ? previous.filter(index => index !== i) : [...previous,i])}>
+                  onClick={() => change({checked:selected.includes(i) ? selected.filter(index => index !== i) : [...selected,i]})}>
                   {symbol(value)}
                 </button> : <span key={i} data-cell={value} aria-hidden="true">{symbol(value)}</span>)}
             </div>
@@ -142,9 +147,11 @@ function Sensing({ lang, onExplore }: RoleProps) {
         </div>
         <p data-role-limit="">{t('Нижняя граница учитывает только видимую и проверенную воду. Для верхней добавь все «?». Считаем, что каждая клетка целиком занята водой или сушей. По площади нельзя узнать глубину.',
           'Төменгі шекке тек көрінген және тексерілген су кіреді. Жоғарғы шек үшін барлық «?» торкөздерін қос. Әр торкөзді түгел су немесе түгел құрлық деп аламыз. Аудан арқылы тереңдікті біле алмаймыз.')}</p>
-        <button className="ve-check" type="button" data-water-reset="" disabled={!selected.length} onClick={()=>setSelected([])}>
+        {temporary&&<p role="alert">{t('При выходе эта проба может сброситься.', 'Беттен шыққанда таңдауың сақталмауы мүмкін.')}</p>}
+        <button className="ve-check" type="button" data-water-reset="" disabled={!selected.length} onClick={()=>change({checked:[]})}>
           {t('Оставить только снимки','Тек суреттерді қалдыру')}
         </button>
+        <PixelChannels lang={lang} view={view} change={change} comparison={comparison}/>
         <button className="va-topic" type="button" data-role-explore="action:space-sensing" data-atlas-link="action:space-sensing"
           onClick={()=>onExplore('action:space-sensing',finding)}>
           {t('Проверить освещение на глобусе','Глобустан жарықты тексеру')} →
@@ -169,4 +176,73 @@ function Sensing({ lang, onExplore }: RoleProps) {
       </div>
     </div>
   </section>
+}
+
+function PixelChannels({lang, view, change, comparison}: {
+  lang: Language
+  view: LakeView
+  change: (next: Partial<LakeView>) => void
+  comparison: ReturnType<typeof bandComparison>
+}) {
+  const t = (ru: string, kk: string) => lang === 'ru' ? ru : kk
+  const channels = {
+    green: t('Зелёный','Жасыл'),
+    infrared: t('Ближний ИК','Жақын ИҚ'),
+    difference: t('Разность','Айырма'),
+  }
+  const {channel,point,include} = view
+  const difference = channel === 'difference'
+  const {water,sample,target,values,caption} = comparison
+  return <details className="ve-bands" data-water-bands="">
+    <summary>{t('Как отличить воду от суши по числам?', 'Су мен құрлықты сандар арқылы қалай ажыратамыз?')}</summary>
+    <p>{t('Тот же июльский снимок. Сравни точку А на воде с любой клеткой без облаков. Переключи канал.',
+      'Шілдедегі сол сурет. Су бетіндегі А нүктесін бұлтсыз кез келген торкөзбен салыстыр. Арнаны ауыстыр.')}</p>
+    <div className="ve-band-switch" role="group" aria-label={t('Канал снимка','Сурет арнасы')}>
+      {bandViews.map(id=><button type="button" key={id} data-band-view={id} aria-pressed={channel===id}
+        onClick={()=>change({channel:id})}>{channels[id]}</button>)}
+    </div>
+    <div className="ve-samples">
+      <div className="ve-map" role="group" aria-label={t('Июль: выбери точку Б','Шілде: Б нүктесін таңда')}>
+        {values.map((v,i)=>{
+          if (v===null) return <span data-cell="?" key={i} aria-label={t('Облако','Бұлт')+' №'+(i+1)}>?</span>
+          const fixed = i===waterIndex
+          const prefix = fixed?'А':i===point?'Б':''
+          const value = v > 0 && difference ? '+'+v : String(v)
+          const unit = difference ? t(' процентных пунктов',' пайыздық тармақ') : ' %'
+          const label = prefix+' №'+(i+1)+': '+value+unit
+          const content = <>{prefix&&<b>{prefix}</b>}{value}</>
+          return fixed ? <span key={i} data-band-anchor="" aria-label={label}>{content}</span> :
+            <button key={i} type="button" data-band-cell={i} aria-label={label}
+              aria-pressed={i===point} onClick={()=>change({point:i})}>{content}</button>
+        })}
+      </div>
+      <div className="ve-band-reading" role="status" aria-atomic="true">
+        <strong data-band-output="">{caption[lang]}</strong>
+        <span>{target==='W'?
+          t('Обе точки на воде. Даже у одной поверхности значения могут различаться. Попробуй Б на суше: слева от А.',
+            'Екі нүкте де суда. Бір беттің өзінде мәндер әртүрлі болуы мүмкін. Б нүктесін А-ның сол жағындағы құрлықтан таңдап көр.'):
+          water===sample?
+            t('Одинаковые числа, а поверхности разные. Отличишь их в ближнем инфракрасном канале?',
+              'Сандары бірдей, ал беттері әртүрлі. Оларды жақын инфрақызыл арнада ажырата аласың ба?'):
+            t('Здесь значения разные. Вода сильно поглощает ближний инфракрасный свет. По одной паре нельзя провести границу всего озера.',
+              'Мұнда мәндер әртүрлі. Су жақын инфрақызыл сәулені көп жұтады. Бір жұпқа қарап бүкіл көлдің шекарасын сыза алмаймыз.')}</span>
+      </div>
+    </div>
+    <small>{difference?
+      t('Для каждой клетки вычти из доли отражённого зелёного света долю ближнего ИК. В А: 8 % − 2 % = 6 процентных пунктов.',
+        'Әр торкөзде шағылған жасыл жарықтың үлесінен жақын ИҚ сәуленің үлесін азайт. А нүктесінде: 8 % − 2 % = 6 пайыздық тармақ.'):
+      t('Учебные числа: сколько процентов света отражается. В «?» облако скрыло поверхность. Запись с берега не заменяет снимок.',
+        'Оқу мысалы: жарықтың қанша пайызы шағылады? «?» түрінде белгіленген жерді бұлт жауып тұр. Жағадан алынған дерек суретті алмастырмайды.')}</small>
+    <label className="ve-include">
+      <input type="checkbox" data-band-include="" checked={include} onChange={e=>change({include:e.currentTarget.checked})}/>
+      {t('Взять сравнение с собой на глобус','Салыстыруды глобусқа бірге алып өту')}
+    </label>
+    <details>
+      <summary>{t('Где здесь матрицы и векторы?', 'Мұнда матрица мен вектор қайда?')}</summary>
+      <p>{t('У каждого канала своя таблица из трёх строк и четырёх столбцов. Это матрица. Два значения в одном месте образуют вектор. Для разности умножь первое на 1, второе на −1 и сложи. Под облаком вектора нет.',
+        'Әр арнада үш жол мен төрт бағаннан тұратын кесте бар. Бұл — матрица. Бір нүктедегі екі мән вектор құрайды. Айырманы табу үшін біріншісін 1-ге, екіншісін −1-ге көбейтіп, нәтижелерді қос. Бұлт астындағы нүктеге вектор берілмеген.')}</p>
+      <a href="https://science.nasa.gov/earth/earth-observatory/remote-sensing/" hrefLang="en" target="_blank" rel="noopener noreferrer">
+        {t('NASA: как спутник видит разные поверхности (англ.)', 'NASA: жер серігі әртүрлі беттерді қалай көреді (ағылшынша)')}</a>
+    </details>
+  </details>
 }

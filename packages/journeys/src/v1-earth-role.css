@@ -77,15 +77,56 @@
 }
 .ve-map button[data-cell] { cursor: pointer; border: 2px solid currentColor; }
 .ve-map button[data-cell]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+.va-earth-role .ve-bands {
+  container: bands / inline-size;
+  margin-block: .9rem;
+  padding-block: .45rem;
+  border-block: 1px solid var(--line);
+}
+.ve-band-switch { display: flex; flex-wrap: wrap; gap: .3rem; margin-block: .75rem; }
+.ve-bands button, .ve-bands [data-band-anchor] {
+  display: inline-flex; align-items: center; justify-content: center; gap: .15rem;
+  min-height: max(44px, var(--hit)); padding: .3rem .5rem;
+  font: inherit; font-size: .88rem; font-weight: 620;
+  border: 1px solid var(--line); border-radius: .45rem;
+  color: var(--ink); background: var(--panel); cursor: pointer;
+}
+.ve-band-switch button { flex: 1 1 auto; }
+.ve-samples { display: grid; gap: .8rem; align-items: start; margin-bottom: .5rem; }
+.ve-bands .ve-map { max-width: 18rem; }
+.ve-bands .ve-map :is(button,span) { min-width: 0; flex-wrap: wrap; padding: .15rem; }
+.ve-bands .ve-map [data-band-anchor] { background: #a4dded; color: #083453; border: 0; cursor: default; }
+.ve-bands button[aria-pressed=true] { color: var(--panel); background: var(--accent); border-color: var(--accent); }
+.ve-bands :is(button, summary, input):focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 1; }
+.ve-band-reading { display: grid; gap: .4rem; line-height: 1.4; }
+.ve-bands small { display:block; color: var(--muted); line-height: 1.4; }
+.ve-bands .ve-include { display:flex; align-items:center; min-height:max(44px, var(--hit)); margin-top:.4rem; gap:.5rem; cursor:pointer; }
+.ve-bands .ve-include input { flex:none; margin:0; width:1.2rem; height:1.2rem; min-height:0; accent-color:var(--accent); }
+@container bands (min-width: 31rem) {
+  .ve-samples { grid-template-columns: minmax(12rem,1fr) minmax(0,1.2fr); }
+}
+@media (hover:hover) {
+  .ve-bands button[aria-pressed=false]:hover { background:var(--tint); border-color:var(--accent); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .ve-bands button { transition: background-color 140ms, border-color 140ms; }
+}
 @container earth-role (min-width: 52rem) {
   .ve-trial { display: grid; grid-template-columns: minmax(29rem, 1.35fr) minmax(0, 1fr); gap: var(--gutter); }
   .ve-trial > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: var(--gutter); }
   .ve-trial .ve-output { margin-block-start: .5rem; }
+  @media (min-height: 42rem) {
+    /* Keep the aligned July map visible while switching spectral channels. */
+    [data-earth-role=sensing] .ve-trial > div:first-child {
+      align-self: start; position: sticky; top: calc(var(--bar) + .75rem);
+    }
+  }
 }
 @container earth-role (min-width: 29rem) {
   .ve-maps { grid-template-columns: 1fr 1fr; }
 }
 @media (forced-colors:active) {
+  .ve-bands button[aria-pressed=true] { border: 3px double Highlight; }
   .ve-column > span { border-bottom: 2px solid CanvasText; }
   .ve-column > i { border-top-color: Highlight; }
   .ve-map [data-cell] { border: 1px solid CanvasText; }

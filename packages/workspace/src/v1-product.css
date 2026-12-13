@@ -46,6 +46,19 @@
 .v1-plan-results{margin:1rem 0;}
 .v1-plan-fast{padding:.5rem;}
 .v1-plan-fast .btn{min-height:44px;}
+.v1-active[data-view=workshop] .swatch.rug{background:#286887;box-shadow:inset 0 0 0 2px #92c8c7;}
+.v1-active[data-view=workshop] .coordinate{grid-template-columns:repeat(2,minmax(0,1fr));}
+.v1-active[data-view=workshop] .coordinate label{display:flex;flex-direction:column;justify-content:end;gap:.25rem;min-width:0;}
+.v1-active[data-view=workshop] .coordinate input{background:var(--panel,#fff);font-variant-numeric:tabular-nums;}
+.v1-active[data-view=workshop] .plan-area{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem;padding-bottom:.4rem;color:var(--muted);font-size:.84rem;}
+.v1-active[data-view=workshop] .plan-area b{color:var(--ink);font-variant-numeric:tabular-nums;}
+.v1-active[data-view=workshop]:not([data-workbench]) .rail-title h2{font:inherit;font-size:1.1rem;font-weight:700;line-height:1.25;}
+.v1-active[data-view=workshop]:not([data-workbench]) .rail-block .objects{max-height:min(28vh,12rem);padding:2px;}
+.v1-active[data-view=workshop]:not([data-workbench]) .object{background:var(--bg,#f5f6f3);}
+.v1-active[data-view=workshop]:not([data-workbench]) .object[aria-pressed=true]{color:#163785;border-color:var(--accent);background:var(--tint,#e9efff);}
+.v1-active[data-view=workshop]:not([data-workbench]) .inspect-actions .btn{flex:1 auto;padding-inline:.55rem;}
+.v1-active[data-view=workshop]:not([data-workbench]) .add [data-add=rug]{grid-column:1/-1;}
+.v1-active[data-view=workshop]:not([data-workbench]) .v1-shell .rail-block .btn.secondary:hover:enabled{background:var(--tint,#e9efff);color:var(--accent);}
 .app-frame.v1-active:not([data-workbench]) .v1-plan-heading{padding:.15rem 0 .65rem;}
 .app-frame.v1-active:not([data-workbench]) .v1-plan-heading h1{font-family:inherit;font-size:clamp(1.6rem,3.2vw,2.55rem);margin:0 0 .25rem;}
 .v1-active[data-view=workshop]:not([data-workbench]) .project-bar{padding:.4rem 0;gap:.4rem;}

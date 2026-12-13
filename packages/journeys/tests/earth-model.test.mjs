@@ -71,6 +71,21 @@ test('U.S. Standard Atmosphere 1976, Table I: geometric heights, not geopotentia
   for (let i = 1; i <= 800; i++) assert.ok(atmosphereAt(i / 10).pressureHpa < atmosphereAt((i - 1) / 10).pressureHpa)
 })
 
+test('161 selectable altitudes agree with a metre-by-metre hydrostatic integration', () => {
+  // Independent of the layer power laws in atmosphereAt: sample g and the
+  // tabulated 1976 temperature profile at the midpoint of each geometric metre.
+  let pressure=1013.25
+  near(atmosphereAt(airBandPick(airBandAt(0)).alt).pressureHpa,pressure)
+  for (let metre=1;metre<=80000;metre++) {
+    const r=6356766/(6356766+metre-.5), h=(metre-.5)*r/1000
+    const kelvin=h<11 ? 288.15-6.5*h : h<20 ? 216.65 : h<32 ? 196.65+h :
+      h<47 ? 228.65+2.8*(h-32) : h<51 ? 270.65 : h<71 ? 270.65-2.8*(h-51) : 214.65-2*(h-71)
+    pressure*=Math.exp(-9.80665*r*r*28.9644/(8314.32*kelvin))
+    if (metre%500===0)
+      near(atmosphereAt(airBandPick(airBandAt(metre/1000)).alt).pressureHpa,pressure,pressure*1e-8)
+  }
+})
+
 test('depth and altitude are not interchangeable; no invented shell or extrapolation', () => {
   assert.equal(earthLayers[0].topKm, 0)
   assert.equal(earthLayers.at(-1).bottomKm, EARTH_RADIUS_KM)
@@ -170,6 +185,42 @@ test('a section stays fixed to the planet, not to the glass, including when hidd
   assert.equal(earthSectionRadius(reverse,.5,.1),undefined)
   // A sightline entirely within a rotated void has no selectable layer.
   assert.equal(earthSectionRadius(earthSection(earthBasis(0,-60),anchor),.95,0),undefined)
+})
+
+test('rotated cut: bisect 4000 world-space rays without using projected face normals', () => {
+  let seed=183996, contacts=0
+  const random=()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296)
+  const angle=()=>random()*360-180
+  for (let i=0;i<4000;i++) {
+    const lat=angle()/2, lon=angle(), anchorLat=angle()/2, anchorLon=angle()
+    const a=lat*Math.PI/180, b=(lon-anchorLon)*Math.PI/180, c=anchorLat*Math.PI/180
+    const r=Math.sqrt(random()), theta=angle()*Math.PI/180
+    const x=r*Math.cos(theta), y=r*Math.sin(theta), front=Math.sqrt(1-r*r)
+    // Rotate the sample into the anchor's local meridian. The observer
+    // travels from the front of the sphere to the back along this ray.
+    function removed(z) {
+      const north=y*Math.cos(a)+z*Math.sin(a)
+      const radial=z*Math.cos(a)-y*Math.sin(a)
+      const east=x*Math.cos(b)+radial*Math.sin(b)
+      const forward=(radial*Math.cos(b)-x*Math.sin(b))*Math.cos(c)+north*Math.sin(c)
+      return forward>0 && east+.43*forward>0
+    }
+    const faces=earthSection(earthBasis(lat,lon),earthBasis(anchorLat,anchorLon))
+    const measured=earthSectionRadius(faces,x,y)
+    if (!removed(front)||removed(-front)) {
+      assert.equal(measured,undefined)
+      continue
+    }
+    let lo=-front, hi=front
+    for (let j=0;j<45;j++) {
+      const mid=(lo+hi)/2
+      if (removed(mid)) hi=mid
+      else lo=mid
+    }
+    near(measured,Math.hypot(x,y,lo),1e-9)
+    contacts++
+  }
+  assert.ok(contacts>500 && contacts<3500)
 })
 
 test('inclined and polar sections recover radius on both sides of the date line', () => {

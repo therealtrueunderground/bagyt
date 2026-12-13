@@ -1,5 +1,5 @@
-import type { Item, PlanProject as Project, RouteResult } from '@bagyt/project-domain';
-import { floorIntersection } from '@bagyt/project-domain';
+import type { PlanObject as Item, PlanProject as Project, RouteResult } from '@bagyt/project-domain';
+import { floorIntersection, planRugs } from '@bagyt/project-domain';
 import { footprint, type Guides, type View } from './geometry';
 import { furniture } from './materials';
 
@@ -145,7 +145,7 @@ function intersections(g: Ink, view: View, project: Project, focused: Item | und
   }
   // The moving footprint supersedes its old position, including on the first
   // drag frame before the analysis worker has responded.
-  if (focused) for (const other of project.items) {
+  if (focused && focused.kind !== 'rug') for (const other of project.items) {
     if (other.id !== focused.id) mark(focused, other);
     if (!remaining) break;
   }
@@ -251,6 +251,10 @@ function paintBackground(g: Ink, width: number, height: number, view: View,
   g.textBaseline = 'middle';
   g.font = '600 12px system-ui,sans-serif';
   room(g, view, project, workbench, edge);
+  // Floor coverings stay under the obstacles even in a drag preview.
+  for (const rug of planRugs(project) ?? []) {
+    furniture(g, view, rug.id === preview?.id ? preview : rug, false);
+  }
   for (const item of project.items) {
     if (item.id !== omitted) furniture(g, view, item.id === preview?.id ? preview : item, false);
   }
@@ -265,7 +269,8 @@ export function paint(g: Ink, width: number, height: number, view: View,
   g.save();
   const pixels = g.canvas;
   g.setTransform(pixels.width / width, 0, 0, pixels.height / height, 0, 0);
-  const focused = preview?.id === selected ? preview : project.items.find(item => item.id === selected);
+  const focused = preview?.id === selected ? preview : project.items.find(item => item.id === selected)
+    ?? (selected && planRugs(project)?.find(rug => rug.id === selected) || undefined);
   let edge = 0;
   let stableEdge = 0;
   for (const item of project.items) {
@@ -276,7 +281,7 @@ export function paint(g: Ink, width: number, height: number, view: View,
   // Above the measured 60-object case, repaint only the moving object on
   // dense scenes. Avoid an extra buffer at idle or above ≈12 MiB uncompressed.
   // The right-strip overlay lives under the objects; never cache a stale preview.
-  if (preview && focused === preview && edge === stableEdge &&
+  if (preview && preview.kind !== 'rug' && focused === preview && edge === stableEdge &&
       project.items.length >= 96 && pixels.width * pixels.height <= 3_000_000) {
     let layer = dragLayers.get(g);
     if (layer?.project !== project || layer.view !== view || layer.id !== preview.id ||
@@ -307,7 +312,7 @@ export function paint(g: Ink, width: number, height: number, view: View,
     dragLayers.delete(g);
     paintBackground(g,width,height,view,project,selected,workbench,edge,preview);
   }
-  if (focused) furniture(g, view, focused, !!preview);
+  if (focused && focused.kind !== 'rug') furniture(g, view, focused, !!preview);
   if (preview) alignment(g, view, preview, project.room);
   intersections(g,view,project,focused,overlaps);
   if (focused) selection(g, view, focused, !!preview, width, height);

@@ -88,14 +88,15 @@
 /* Keep neighbouring stops visible even on a narrow handset. The number
    switches stops; only the separate move commands change their order. */
 @media(max-width:560px) {
-  .guide-studio .guide-track:has([data-guide-stop="1"]) .guide-stops {gap:4px}
-  .guide-studio .guide-stops:has([data-guide-stop="1"]) button {
+  .guide-studio .guide-track .guide-stops {gap:4px}
+  .guide-studio .guide-stops button {
     flex:0 0 44px;justify-content:center;padding-inline:2px;
   }
-  .guide-studio .guide-stops:has([data-guide-stop="1"]) button span {display:none}
-  .guide-studio .guide-stops:has([data-guide-stop="1"]) button b {font-family:inherit;font-size:1rem}
+  .guide-studio .guide-stops button span {display:none}
+  .guide-studio .guide-stops button b {font-family:inherit;font-size:1rem}
   .guide-studio .guide-paper,.guide-studio .guide-head,.guide-studio {gap:.5rem}
   .guide-studio .guide-track>.btn {min-height:44px;padding-inline:.6rem}
+  .guide-studio .guide-track .studio-history {margin-inline-end:auto}
   .guide-studio .guide-track .guide-stops button {min-height:44px}
   .guide-studio .guide-version {gap:.25rem}
   .guide-studio .guide-paper {padding:.75rem}

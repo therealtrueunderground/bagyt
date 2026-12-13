@@ -1,7 +1,6 @@
-import type { PlanProject as Project } from '@bagyt/project-domain';
+import type { PlanProject as Project, PlanObject as Item } from '@bagyt/project-domain';
 
 type Room = Project['room'];
-type Item = Project['items'][number];
 export type Point = { x: number; y: number };
 export type View = { left: number; top: number; scale: number };
 

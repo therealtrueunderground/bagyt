@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { lightDistances, type LightDistance } from '@bagyt/journeys/light-launch';
 import type { EarthState } from '@bagyt/journeys/earth-model';
 import { copy } from './content';
-import { editorLink, pageFrom, pageLink, preferences, projects, sections, type Destination, type Language, type Page, type Project } from './links';
+import { editorBase, editorLink, pageFrom, pageLink, preferences, projects, sections, type Destination, type Language, type Page, type Project } from './links';
 import { directory, families, ages, type Family } from './directory';
 import { chapters, destination, tour } from './tour';
 import canyon from '../../../ui/media/charyn.jpg';
@@ -13,12 +13,16 @@ import './site.css';
 
 const initial = preferences(location.search);
 const page = pageFrom(location.pathname);
-const editor = import.meta.env.VITE_BAGYT_WEB_URL;
+const configuredEditor = import.meta.env.VITE_BAGYT_WEB_URL;
+const previewOrigin = import.meta.env.VITE_BAGYT_PREVIEW_WEB_ORIGIN;
+// A deployed shell without both build pins must not open localhost on a child's
+// device. URL credentials or hints are never copied from location.
+const editor = editorBase(location.hostname, configuredEditor, previewOrigin);
 
 function WebAction({ lang, route, label, contextual = false, plain = false, hint, depth, earth }: {
   lang: Language; route: Destination; label: string; contextual?: boolean; plain?: boolean; hint?: string; depth?: LightDistance; earth?: EarthState;
 }) {
-  const href = editorLink(editor, lang, route, contextual, depth, earth);
+  const href = editorLink(editor, lang, route, contextual, depth, earth, previewOrigin);
   return href ? (
     <a className={plain ? 'plain-link' : 'action'} href={href} referrerPolicy="no-referrer">
       {label}{hint && <span className="sr-only">: {hint}</span>}<span aria-hidden="true">↗</span>
@@ -169,7 +173,7 @@ function EarthStudy({lang}: {lang:Language}) {
   const [view, setView] = useState<'photo' | 'model'>('photo');
   const [earthState, setEarthState] = useState<EarthState>();
   const [selected, select] = useState<keyof typeof t.questions | null>(null);
-  return <section className="earth-study frame" aria-labelledby="earth-title">
+  return <section className="earth-study frame" id="earth" tabIndex={-1} aria-labelledby="earth-title">
     <header>
       <p>{t.topic}</p><h2 id="earth-title">{t.title}</h2>
       <p>{t.experiment}</p>
@@ -242,6 +246,10 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
         <h1 id="mission">{t.headline}</h1>
         <div>
           <p>{t.intro}</p>
+          <div className="story-entries">
+            <a className="plain-link" data-site-story="earth" href="#earth">{t.daylight}<span aria-hidden="true">↓</span></a>
+            <div data-site-story="charyn"><WebAction lang={lang} route="charyn" label={t.verify} plain/></div>
+          </div>
           <div className="entry"><WebAction lang={lang} route="home" label={t.begin}/>
             <a className="plain-link" href="#workspaces">{tour[lang].jump} ↓</a></div>
           <a className="preview-note" href={href('legal')}>{t.guest}. {t.notice}</a>
@@ -478,7 +486,7 @@ function Site() {
   useEffect(() => {
     // The target does not exist until React has mounted the new document.
     function followSection() {
-      if (!['#idea', '#family', '#workspaces'].includes(location.hash)) return;
+      if (!['#idea', '#family', '#workspaces', '#earth'].includes(location.hash)) return;
       const section = document.getElementById(location.hash.slice(1));
       // Native fragment navigation may already have moved focus. A delayed
       // hashchange must not undo a subsequent Tab into the target section.

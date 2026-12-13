@@ -24,6 +24,7 @@ type Props<K extends string> = {
   onMove?: (entry:ShelfEntry,trash:boolean)=>Promise<void>
   onImport: ()=>void
   onRetry: ()=>void
+  orientation: ReactNode
   children?: ReactNode
 }
 
@@ -32,7 +33,7 @@ const words = {
     title:'Проекты', create:'Новый проект', bring:'Импорт проекта', open:'Открыть', current:'Сейчас открыт',
     guided:'Нажми на название, чтобы продолжить. Хочешь попробовать иначе? Сделай копию.',
     saved:'Сохранённые работы', all:'Все', pinned:'В моём пути', search:'Найти по названию', sort:'Порядок',
-    active:'Сначала открытый', asc:'От А до Я', desc:'От Я до А', copy:'Создать копию', version:'Версия',
+    active:'Сначала открытый', asc:'От А до Я', desc:'От Я до А', copy:'Создать копию', shortCopy:'Копия', version:'Версия',
     found:'Найдено', miss:'Такого названия не нашлось.', reset:'Показать все',
     empty:'Здесь появится твоя первая работа. Выбери инструмент или открой файл проекта.',
     noPins:'Чтобы выбрать работу, открой её и нажми «Добавить в „Мой путь“».',
@@ -49,7 +50,7 @@ const words = {
     title:'Жобалар', create:'Жаңа жоба', bring:'Жобаны импорттау', open:'Ашу', current:'Қазір ашық',
     guided:'Жалғастыру үшін жобаның атауын бас. Басқаша жасап көргің келсе, көшірме жаса.',
     saved:'Сақталған жұмыстар', all:'Барлығы', pinned:'Менің жолым', search:'Атауы бойынша іздеу', sort:'Реті',
-    active:'Алдымен ашық жоба', asc:'А-дан Я-ға дейін', desc:'Я-дан А-ға дейін', copy:'Көшірме жасау', version:'Нұсқа',
+    active:'Алдымен ашық жоба', asc:'А-дан Я-ға дейін', desc:'Я-дан А-ға дейін', copy:'Көшірме жасау', shortCopy:'Көшірме', version:'Нұсқа',
     found:'Табылды', miss:'Мұндай атау табылмады.', reset:'Барлығын көрсету',
     empty:'Алғашқы жұмысың осында шығады. Құралды таңда немесе жоба файлын аш.',
     noPins:'Жұмысты ашып, «Менің жолыма» қосу түймесін бас.',
@@ -70,7 +71,7 @@ const words = {
 // not a menu or listbox: open and copy have independent keyboard and touch targets.
 export function V1Projects<K extends string>({
   lang, mode='compare', entries, pins, activeSlot, busy, blocked, failed, tools,
-  onOpen, onCreate, onDuplicate, onHistory, onImport, onRetry, onMove, trashed=[], children
+  onOpen, onCreate, onDuplicate, onHistory, onImport, onRetry, onMove, trashed=[], children, orientation
 }:Props<K>) {
   const t = words[lang]
   const base = useId()
@@ -95,6 +96,14 @@ export function V1Projects<K extends string>({
   const matches = matchingProjects(rows,lang,query,pinned,order,activeSlot)
   const pinCount = rows.filter(row=>row.pin!==undefined).length
   const disabled = busy || blocked || !entries
+  const create = <section className="vp-tools" aria-labelledby="shelf-create">
+    <h2 id="shelf-create">{t.create}</h2>
+    <div className="vp-launch">
+      {tools.map(({id,label})=><button key={id} type="button" data-new-work={id}
+        disabled={disabled} onClick={()=>onCreate(id)}><span aria-hidden="true">+</span>{label}</button>)}
+      <button type="button" data-shelf-import disabled={disabled} onClick={onImport}>{t.bring}</button>
+    </div>
+  </section>
 
   return <section className="vp-space vp-shelf" aria-labelledby="my-projects" aria-busy={busy}>
     <header className="vp-mast">
@@ -105,14 +114,7 @@ export function V1Projects<K extends string>({
     {busy && <p role="status">{t.opening}</p>}
     {!entries && !failed && !busy && <p role="status">{t.reading}</p>}
     <div className="vp-desk">
-      <section className="vp-tools" aria-labelledby="shelf-create">
-        <h2 id="shelf-create">{t.create}</h2>
-        <div className="vp-launch">
-          {tools.map(({id,label})=><button key={id} type="button" data-new-work={id}
-            disabled={disabled} onClick={()=>onCreate(id)}><span aria-hidden="true">+</span>{label}</button>)}
-          <button type="button" data-shelf-import disabled={disabled} onClick={onImport}>{t.bring}</button>
-        </div>
-      </section>
+      {rows.length===0 && create}
       <section className="vp-files" aria-labelledby="shelf-open">
         <h2 id="shelf-open">{t.saved}</h2>
         {mode==='guided' && rows.length>0 && <p>{t.guided}</p>}
@@ -159,7 +161,9 @@ export function V1Projects<K extends string>({
                   </button>
                   <div className="vp-actions">
                     <button type="button" className="vp-copy" data-duplicate-project={slot}
-                      aria-label={t.copy+': '+label} disabled={disabled} onClick={()=>onDuplicate(slot)}>{t.copy}</button>
+                      aria-label={t.copy+': '+label} disabled={disabled} onClick={()=>onDuplicate(slot)}>
+                      <span className="vp-copy-full">{t.copy}</span><span className="vp-copy-short">{t.shortCopy}</span>
+                    </button>
                     {revision!==null&&revision>1&&<button type="button" className="vp-copy" data-history={slot}
                       aria-label={t.history+': '+label} aria-expanded={expanded} disabled={disabled}
                       onClick={()=>void toggle(slot,revision,expanded)}>{t.history}</button>}
@@ -183,7 +187,7 @@ export function V1Projects<K extends string>({
               })}
             </ul>}
         </>}
-        {entries?.length===0 && trashed.length===0 && <p className="vp-empty">{t.empty}</p>}
+        {entries?.length===0 && trashed.length===0 && !busy && !failed && <><p className="vp-empty">{t.empty}</p>{orientation}</>}
         {entries?.map((entry,i)=>entry.title===null && <p key={entry.slot} className="vp-warning">#{i+1} · {t.broken}</p>)}
         {onMove&&trashed.length>0&&<details className="vp-detail" data-local-trash="">
           <summary>{t.trash} · {trashed.length}</summary>
@@ -196,6 +200,7 @@ export function V1Projects<K extends string>({
           </li>)}</ul>
         </details>}
       </section>
+      {rows.length>0 && create}
     </div>
     <details className="vp-detail"><summary>{t.privacy}</summary><p>{t.detail}</p></details>
     {onMove&&<dialog className="modal vp-confirm" ref={dialog} aria-labelledby={base+'-confirm'}

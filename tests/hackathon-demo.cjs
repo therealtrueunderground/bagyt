@@ -4,11 +4,16 @@
 const assert = require('node:assert/strict')
 const {setTimeout: delay} = require('node:timers/promises')
 const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright')
-const root = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179/')
-assert.equal(root.protocol,'http:')
-assert.equal(root.hostname,'127.0.0.1')
-assert.equal(root.pathname + root.search + root.hash,'/')
-assert.equal(root.username + root.password,'')
+function loopback(input) {
+  const url=new URL(input)
+  assert.equal(url.protocol,'http:')
+  assert.equal(url.hostname,'127.0.0.1')
+  assert.equal(url.pathname + url.search + url.hash,'/')
+  assert.equal(url.username + url.password,'')
+  return url
+}
+const root=loopback(process.env.BAGYT_URL || 'http://127.0.0.1:4179/')
+const site=process.env.BAGYT_DEMO_SITE_URL ? loopback(process.env.BAGYT_DEMO_SITE_URL) : null
 const dir = process.env.BAGYT_DEMO_DIR
 
 async function demonstrate(browser,name,steps) {
@@ -19,7 +24,7 @@ async function demonstrate(browser,name,steps) {
   const started = Date.now()
   await ctx.route('**/*',r=>{
     const url = new URL(r.request().url())
-    if (url.origin===root.origin || url.protocol==='blob:') return r.continue()
+    if (url.origin===root.origin || url.origin===site?.origin || url.protocol==='blob:') return r.continue()
     failures.push(url.origin)
     return r.abort()
   })
@@ -46,8 +51,25 @@ async function demonstrate(browser,name,steps) {
   const b = await chromium.launch({executablePath:process.env.BAGYT_BROWSER || undefined})
   try {
     await demonstrate(b,'01-earth-guide',async(p,q,beat)=>{
-      await p.goto(new URL('?lang=ru',root).href)
-      await q('[data-compare-open="phenomenon:space-earth"]').click()
+      if (site) {
+        await p.goto(new URL('?lang=ru',site).href)
+        await q('[data-site-story=earth]').waitFor()
+        await beat('BAĞYT: зачем мне школьные знания?')
+        await q('[data-site-story=earth]').click()
+        await q('[data-earth-view=model]').click()
+        await q('[data-earth-place]').selectOption('1')
+        await q('[data-earth-day="353.75"]').click()
+        await p.waitForFunction(()=>document.querySelector('.earth-routes > .action')?.href.includes('353.75'))
+        await beat('На сайте можно начать с собственного вопроса об освещении Земли')
+        await q('.earth-routes > .action').click()
+        await q('[data-earth=motion]').waitFor()
+        assert.equal(await q('[data-earth-place]').inputValue(),'1')
+        await beat('Сайт передал выбранный опыт в Атлас')
+        await q('[data-earth-mode=surface]').click()
+      } else {
+        await p.goto(new URL('?lang=ru',root).href)
+        await q('[data-compare-open="phenomenon:space-earth"]').click()
+      }
       await q('[data-earth=surface]').waitFor()
       const globe=q('[data-earth-canvas]')
       if (await globe.count()) {
@@ -76,6 +98,9 @@ async function demonstrate(browser,name,steps) {
       const hours=Number(await second.getAttribute('data-after'))
       assert.ok(Math.abs(hours-14.26)<.04,'December Cape Town')
       await beat('Кейптаун опровергает обобщение')
+      assert.match(await q('[data-evidence-application]').innerText(),/маршрут засветло/)
+      await q('[data-evidence-application]').scrollIntoViewIfNeeded()
+      await beat('Задача гида: спланировать время на маршруте')
       await q('[data-evidence-continue]').click()
       await q('[data-earth-source]').waitFor()
       const text=q('[data-guide-text=ru]')
@@ -95,9 +120,18 @@ async function demonstrate(browser,name,steps) {
       await q('[data-guide-text=ru]').waitFor()
       assert.equal(await q('[data-guide-text=ru]').inputValue(),original+added)
       await beat('Работа открылась после перезапуска страницы')
+      await q('[data-v1-pin-project][aria-pressed=false]').click()
+      await q('.v1-nav [data-section=path]').click()
+      await q('[data-v1-path-project]').waitFor()
+      await beat('Гид добавлен в личный путь для возвращения к вопросу')
     })
     await demonstrate(b,'02-charyn-sources',async(p,q,beat)=>{
-      await p.goto(new URL('?lang=ru&topic=phenomenon%3Aevidence-charyn#atlas',root).href)
+      if (site) {
+        await p.goto(new URL('?lang=ru',site).href)
+        await q('[data-site-story=charyn] a').scrollIntoViewIfNeeded()
+        await beat('Другая точка входа: чему можно верить в истории Чарына?')
+        await q('[data-site-story=charyn] a').click()
+      } else await p.goto(new URL('?lang=ru&topic=phenomenon%3Aevidence-charyn#atlas',root).href)
       await q('[data-charyn-question=reserve]').click()
       await q('[data-charyn-source=photo]').click()
       await q('[data-charyn-verdict=unsupported]').waitFor()

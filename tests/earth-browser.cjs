@@ -174,6 +174,33 @@ async function run(browser, lang, width, flat=false) {
     near(await attr('pressure'),1013.25,0.1);
     await q('[data-earth-altitude]').press('End');
     near(await attr('pressure'),0.010525,0.0001);
+    await q('[data-earth-lower-edge]').waitFor();
+    if (!flat) {
+      const canvas=q('[data-earth-canvas]');
+      // Sample a ray well inside each graphic band. A tap above the model
+      // boundary must never result in a fictitious high-altitude reading.
+      const tap=async band=>{
+        await canvas.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+        const box=await canvas.boundingBox();
+        const radius=.303*Math.min(box.width,box.height);
+        const x=box.x+box.width/2+radius*(1+band/10), y=box.y+box.height/2;
+        if (width===320) await page.touchscreen.tap(x,y);
+        else await page.mouse.click(x,y);
+      };
+      await canvas.press('ArrowRight');
+      await tap(1.4);
+      await q('[data-earth-layer=stratosphere][aria-pressed=true]').waitFor({timeout:3000});
+      const altitude=Number(await q('[data-earth-altitude]').inputValue());
+      assert.ok(altitude>=20 && altitude<=34,'ozone ring selected '+altitude);
+      const pressure=await attr('pressure');
+      await canvas.press('ArrowRight');
+      near(await attr('pressure'),pressure,1e-7);
+      await tap(3.5);
+      await q('[data-earth-lower-edge]').waitFor({timeout:3000});
+      near(await attr('pressure'),.010525,.0001);
+      await tap(4.5);
+      await q('[data-earth-layer=exosphere][aria-pressed=true]').waitFor({timeout:3000});
+    }
     await q('[data-earth-layer=exosphere]').click();
     assert.equal(await q('[data-earth-pressure]').count(),0);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
@@ -208,6 +235,28 @@ async function run(browser, lang, width, flat=false) {
       assert.match(await q('[data-weather-result=ridge]').innerText(),/\+1 гПа/);
       await q('[data-weather-explore]').click();
       await q('[data-earth=atmosphere]').waitFor();
+      // The Atlas and a specifically seeded Site link have distinct working
+      // comparisons. Reloading a link is not the same as arriving again.
+      await q('[data-earth-mode=motion]').click();
+      await q('[data-evidence-predict=parallel]').click();
+      const site=root+'/?lang='+lang+'&topic=concept%3Aspace-seasons&earth=v1%3A-33.92%3A18.42%3A353.75%3A12%3A0#atlas';
+      await page.goto(site);
+      await q('[data-evidence-predict=diverge]').click();
+      await page.reload();
+      await q('[data-evidence-forecast=diverge]').waitFor();
+      await q('[data-earth-mode=interior]').click();
+      await q('[data-earth-mode=motion]').click();
+      await q('[data-evidence-forecast=diverge]').waitFor();
+      await page.goto(earth(lang));
+      await q('[data-earth-mode=motion]').click();
+      await q('[data-evidence-forecast=parallel]').waitFor();
+      await page.goto(site);
+      await q('[data-evidence-predict=parallel]').waitFor();
+      assert.equal(await q('[data-evidence-forecast]').count(),0);
+      assert.equal(await q('[data-earth-place]').inputValue(),'1');
+      near(await attr('daylight'),12,1e-7);
+      await page.reload();
+      await q('[data-evidence-predict=diverge]').waitFor();
     }
     assert.deepEqual(failures,[]);
   } finally { await page.close(); }
@@ -378,6 +427,8 @@ async function journey(browser,origin,platform,lang,width) {
       await q('[data-weather-hour="12"][data-weather-station=ridge]').click();
       assert.match(await q('[data-weather-result=ridge]').innerText(),/\+1 гПа/);
       assert.match(await q('[data-role-limit]').innerText(),/дождь|жаңбыр/i);
+      await page.reload();
+      await q('[data-weather-result=ridge]').waitFor();
     } else if (role==='sensing') {
       const initial = await q('[data-water-result=uncertain]').innerText();
       assert.match(initial,/300/); assert.match(initial,/700/);
@@ -393,6 +444,25 @@ async function journey(browser,origin,platform,lang,width) {
       for (const i of [3,1]) await cells.nth(i).click();
       assert.match(await q('[data-water-result=increase]').innerText(),/600/);
       assert.match(await q('[data-role-limit]').innerText(),/глубин|терең/i);
+      const bands=q('[data-water-bands]');
+      await bands.locator(':scope > summary').click();
+      const output=q('[data-band-output]');
+      assert.match(await output.innerText(),/8 %.*8 %/);
+      assert.equal(await bands.locator('[data-cell="?"]').count(),4,'field data invented optical measurements');
+      await q('[data-band-view=infrared]').click();
+      assert.match(await output.innerText(),/2 %.*15 %/);
+      await q('[data-band-view=difference]').click();
+      assert.match(await output.innerText(),/= 6 .* = -7 /);
+      await q('[data-band-cell="3"]').click();
+      assert.match(await output.innerText(),/= 6 .* = -6 /);
+      await q('[data-band-include]').check();
+      await check('bands','[data-water-bands]');
+      await page.reload();
+      await q('[data-water-result=increase]').waitFor();
+      await bands.locator(':scope > summary').click();
+      assert.ok(await q('[data-band-include]').isChecked());
+      assert.match(await output.innerText(),/= 6 .* = -6 /);
+      await bands.locator(':scope > summary').click();
     } else {
       const prediction = q('[data-core-depth]');
       await prediction.press('Home');
@@ -400,6 +470,9 @@ async function journey(browser,origin,platform,lang,width) {
       await q('[data-core-check]').click();
       assert.ok(await prediction.isDisabled());
       assert.match(await q('[data-core-result=checked]').innerText(),/5\s*м.*4\s*м/);
+      await page.reload();
+      await q('[data-core-result=checked]').waitFor();
+      assert.equal(await prediction.inputValue(),'1');
       await q('[data-role-limit]').waitFor();
     }
     await check(role,'[data-earth-role='+role+']');
@@ -439,6 +512,16 @@ async function journey(browser,origin,platform,lang,width) {
       await place.selectOption('1');
       await q('[data-earth-motion]').click();
       near(await daylight(),9.74,0.03);
+      if (!web) {
+        const media=q('[data-earth-media=motion]');
+        await media.locator(':scope > summary').click();
+        const image=media.locator('img');
+        await image.waitFor();
+        assert.ok(await image.evaluate(async el=>{await el.decode();return el.naturalWidth>0;}));
+        assert.equal(await media.locator('video').count(),0);
+        await check('season-still','[data-earth-media=motion]');
+        await media.locator(':scope > summary').click();
+      }
       await place.selectOption('3');
       near(await daylight(),24,0.001);
       await q('[data-earth-day="353.75"]').click();
@@ -488,6 +571,7 @@ async function journey(browser,origin,platform,lang,width) {
         assert.match(observation,/Астана/);
         assert.match(observation,contrast?/Кейптаун/:/12/);
         assert.match(finding,/600/);
+        assert.match(finding,/№6 = 6 .*№4 = -6 /);
       } else {
         assert.match(observation,/10/);
         assert.match(observation,contrast?/35/:/8/);

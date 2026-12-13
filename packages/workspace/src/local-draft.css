@@ -17,3 +17,7 @@
 .app-frame .local-draft-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .65rem; }
 .app-frame .local-draft-actions .btn { min-height: 44px; white-space: normal; flex: 0 1 auto; }
 .app-frame .local-draft :focus-visible { outline: 3px solid #14449a; outline-offset: 3px; }
+.app-frame .studio-history{display:inline-flex;flex:none;align-items:center;gap:2px}
+.app-frame .studio-history button{width:44px;min-height:44px;background:transparent;color:inherit;border:1px solid var(--line);border-radius:7px;font:600 1.45rem/1 system-ui,sans-serif;padding:0}
+.app-frame .studio-history button:enabled:is(:hover,:active){color:var(--accent);background:var(--tint,#e9efff)}
+.app-frame .studio-history button:disabled{opacity:.38}

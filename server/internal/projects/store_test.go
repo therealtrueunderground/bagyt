@@ -20,6 +20,14 @@ func mutation() Mutation {
 		Operation: "40000000-0000-4000-8000-000000000001", Generation: 1, ToolID: "layout", ToolVersion: "1.0.0", SchemaVersion: 1, Payload: []byte("sample")}
 }
 
+func TestPlanFloorCoveringEnvelope(t *testing.T) {
+	const sample = `{"v":1,"id":"test","title":"Оқу","room":{"width":460,"depth":330},"items":[{"id":"table1","kind":"table","label":"Үстел","x":0,"y":0,"width":80,"depth":140}],"extensions":{"plan-rugs-v1":[{"kind":"rug","id":"r","label":"Кілем","width":180,"depth":150,"x":0,"y":0}],"next":{"x":1.00000000000000000001}}}`
+	doc := Document{Artifact: "document", SchemaVersion: 1, Payload: []byte(sample)}
+	if !validProjectEnvelope(doc) || string(doc.Payload) != sample {
+		t.Fatal("floor covering rejected or opaque document changed")
+	}
+}
+
 func TestEnvelope(t *testing.T) {
 	m := mutation()
 	if err := m.validate(owner); err != nil {

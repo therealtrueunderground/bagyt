@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useId,useState} from 'react';
 import {v1Node,type V1NodeId,type V1Tool} from '@bagyt/journeys';
 import type {HomeProps} from './v1-shell';
 import {apollo17} from '../../../ui/media/apollo17';
@@ -35,9 +35,98 @@ const routes={
   studio: readonly (Choice & {tool:V1Tool})[];
 };
 
+// This is a set of entrances, not a checklist or a record of the child's activity.
+// The real Atlas handles predictions, evidence, and the transfer into a Guide.
+type StartingPoint = 'earth' | 'charyn' | 'make' | 'return';
+type Orientation = Pick<HomeProps,'lang'|'mode'|'navigate'|'onSelectNode'> & {
+  initial?: 'earth'|'charyn'; hasWork?:boolean; expanded?:boolean;
+};
+export function FirstSteps({lang,mode,navigate,onSelectNode,initial='earth',hasWork=false,expanded=false}:Orientation) {
+  const id=useId();
+  const t=(ru:string,kk:string)=>lang==='ru'?ru:kk;
+  const [chosen,choose]=useState<StartingPoint>(initial);
+  const [visible,show]=useState(expanded);
+  const guided=mode==='guided';
+  const actions={
+    earth:{
+      label:t('Исследовать','Зерттеу'),
+      title:t('Успеет ли группа на прогулку до темноты?','Топ қараңғы түскенше серуендеп үлгере ме?'),
+      hint:guided
+        ? t('На глобусе выбери Астану. Переключи июнь и декабрь. Когда вечером ещё светло?',
+            'Глобустан Астананы таңда. Маусым мен желтоқсанды кезекпен қара. Қай айда кешке әлі жарық?')
+        : t('Сравни июнь и декабрь в Астане и Кейптауне. В аудиогиде объясни, почему перед прогулкой нужно сверить закат с местным календарём.',
+            'Астана мен Кейптаунда маусым мен желтоқсанды салыстыр. Серуенге шығар алдында күннің бату уақытын жергілікті күнтізбеден неге тексеру керегін аудиогидте түсіндір.'),
+      action:t('Сравнить длину дня','Күн ұзақтығын салыстыру'),
+      open:()=>onSelectNode('concept:space-seasons')
+    },
+    charyn:{
+      label:t('Проверить','Тексеру'),
+      title:t('Что можно доказать снимком Чарына?','Шарынның суреті нені дәлелдейді?'),
+      hint:guided
+        ? t('Покажи на снимке скалы. А можно ли по фото узнать, в каком году ЮНЕСКО включила Чарын в список биосферных резерватов?',
+            'Суреттен жартастарды көрсет. ЮНЕСКО Шарынды биосфералық резерваттар тізіміне қай жылы қосқанын суреттен біле аласың ба?')
+        : t('Как редактор, сравни фото и запись ЮНЕСКО. Выбери утверждение, которое подтверждает источник, и опиши каньон своими словами.',
+            'Редактор сияқты сурет пен ЮНЕСКО жазбасын салыстыр. Дереккөз растайтын тұжырымды таңда да, шатқалды өз сөзіңмен сипатта.'),
+      action:t('Сопоставить источники','Дереккөздерді салыстыру'),
+      open:()=>onSelectNode('phenomenon:evidence-charyn')
+    },
+    make:{
+      label:t('Создать','Жасау'),
+      title:t('Как показать то, что ты придумал?','Ойыңды қалай көрсетесің?'),
+      hint:guided
+        ? t('В Мастерской выбери «Театр света». Подвинь фигурку и посмотри, что станет с тенью.',
+            'Шеберханадан «Жарық театрын» таңда. Пішінді жылжытып, көлеңкенің қалай өзгеретінін байқа.')
+        : t('Начни с чистого листа в Мастерской. Сделай сцену, напиши текст для слушателя или расставь мебель так, чтобы осталось место для прохода.',
+            'Шеберханада өз жобаңа кіріс. Сахна жаса, тыңдаушыға мәтін жаз немесе жиһазды өтуге орын қалатындай етіп орналастыр.'),
+      action:t('Выбрать инструмент','Құралды таңдау'),
+      open:()=>navigate('workshop')
+    },
+    return:{
+      label:t('Продолжить','Жалғастыру'),
+      title:t('Как попробовать иначе и оставить первую идею?','Алғашқы ойыңды сақтап, басқа тәсілді қалай сынайсың?'),
+      hint:t('В Проектах создай копию работы. Открой её и измени одну деталь. Оригинал останется в списке.',
+             'Жобаларда жұмыстың көшірмесін жаса. Оны ашып, бір бөлшегін өзгерт. Түпнұсқа тізімде қалады.'),
+      action:t('К своим проектам','Жобаларыма өту'),
+      open:()=>navigate('projects')
+    }
+  };
+  const active=chosen==='return'&&!hasWork ? initial : chosen;
+  const step=actions[active];
+  const title=t('Как начать свой проект?','Өз жобамды қалай бастаймын?');
+  return <details className="v1-first-steps" data-first-steps="" open={visible}
+    data-i18n-status={lang==='kk'?'kk_review_pending':undefined}
+    onToggle={event=>{show(event.currentTarget.open);if(!event.currentTarget.open)choose(initial)}}
+    onKeyDown={event=>{
+      if(event.key==='Escape'&&event.currentTarget.open){
+        event.preventDefault();
+        // A quick Escape → Enter can coalesce native toggle events into one open.
+        // Do not defer resetting the selected route to the closing toggle.
+        show(false);
+        choose(initial);
+        event.currentTarget.open=false;
+        event.currentTarget.querySelector('summary')?.focus();
+      }
+    }}>
+    <summary onClick={event=>{if(event.currentTarget.closest('details')?.open)choose(initial)}}>{title}</summary>
+    <div className="v1-step-body">
+      <div className="v1-step-choices" role="group" aria-label={title}>
+        {(['earth','charyn','make','return'] as const).map(key=>key==='return'&&!hasWork ? null :
+          <button type="button" key={key} data-step-choice={key} aria-controls={id}
+            aria-pressed={active===key} onClick={()=>choose(key)}>{actions[key].label}</button>)}
+      </div>
+      <div id={id} className="v1-step-result">
+        <div aria-live="polite" aria-atomic="true"><strong>{step.title}</strong><p>{step.hint}</p></div>
+        <button type="button" className="v1-btn v1-primary" data-step-open={active} onClick={step.open}>
+          {step.action} <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </div>
+  </details>;
+}
+
 // The mobile client already has its own photo chooser above this control.
-export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled,withExhibit=false,title}:HomeProps & {
-  withExhibit?:boolean; title?:string;
+export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,navigate,disabled,resume,recent,withExhibit=false,title,mobileScene}:HomeProps & {
+  withExhibit?:boolean; title?:string; mobileScene?:'space'|'canyon';
 }) {
   const t=(ru:string,kk:string)=>lang==='ru'?ru:kk;
   const [chosen,choose]=useState({guided:0,compare:0,studio:0});
@@ -59,8 +148,12 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled,wit
       <option value="studio">{t('Веду проект','Жоба жүргіземін')}</option>
     </select>
   </label>;
+  const initial=canyon||mobileScene==='canyon' ? 'charyn' : 'earth';
+  const orientation=<FirstSteps key={initial} lang={lang} mode={mode} navigate={navigate} onSelectNode={onSelectNode}
+    initial={initial} hasWork={!!resume||!!recent?.length}/>;
   return <section className="v1-approach" data-approach={mode} data-exhibit={withExhibit || undefined}
     data-i18n-status={lang==='kk'?'kk_review_pending':undefined}>
+    {!withExhibit && orientation}
     <div className="v1-choice-line">
       {title && <h1>{title}</h1>}
       {!withExhibit && depth}
@@ -110,5 +203,6 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled,wit
       </details>}
       {depth}
     </div>}
+    {withExhibit && orientation}
   </section>;
 }

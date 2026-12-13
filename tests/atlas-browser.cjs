@@ -18,6 +18,15 @@ async function review(browser, lang, width) {
   const tab = key => q('[data-atlas-catalog="'+key+'"]');
   const open = id => q('[data-atlas-open="'+id+'"]');
   const node = id => q('[data-atlas-node="'+id+'"]');
+  async function exhibit(id, width) {
+    const lead = open(id);
+    const photo = lead.locator('img');
+    assert.equal(await photo.evaluate(async img=>{await img.decode();return img.naturalWidth}),width);
+    assert.ok(await photo.getAttribute('alt'));
+    assert.ok(await q('.va-lead .va-credit a').count());
+    const size = await lead.boundingBox();
+    assert.ok(size && size.height >= 44 && size.width >= 44);
+  }
   async function check(screen) {
     await page.evaluate(()=>document.fonts.ready);
     const overflow = await page.evaluate(()=>document.documentElement.scrollWidth - innerWidth);
@@ -31,10 +40,12 @@ async function review(browser, lang, width) {
     await page.goto(url.origin+'/?lang='+lang+'#atlas');
     await tab('interest').waitFor();
     assert.equal(await q('.v1-atlas [role=tab]').count(), 6);
+    await exhibit('interest:space',540);
     await check('interests');
     const localFilter = q('[data-atlas-filter]');
     const query = lang === 'ru' ? 'Ғарыш' : 'Космос';
     await localFilter.fill(query);
+    assert.equal(await q('.va-lead').count(),0);
     await open('interest:space').click();
     await node('interest:space').waitFor();
     const linked = id => q('[data-atlas-link="'+id+'"]');
@@ -99,6 +110,16 @@ async function review(browser, lang, width) {
     await page.keyboard.press('End');
     await q('[data-atlas-catalog=template][aria-selected=true]:focus').waitFor();
 
+    await tab('phenomenon').click();
+    await exhibit('phenomenon:evidence-charyn',1280);
+    await check('phenomena');
+    await q('[data-atlas-via="concept:evidence"]').click();
+    await node('concept:evidence').waitFor();
+    await q('[data-atlas-return]').click();
+    await q('[data-atlas-open="phenomenon:evidence-charyn"]:focus').waitFor();
+    await tab('profession').click();
+    await exhibit('profession:space-sky',1280);
+    await check('professions');
     // Every route opens actual material. Non-editor branches may not suggest a substitute trial.
     for (const [lens, group] of [['interest','nature'],['profession','evidence'],['phenomenon','print'],['template','plan']]) {
       await tab(lens).click();
@@ -180,6 +201,34 @@ async function review(browser, lang, width) {
     await q('[data-atlas-return]').click();
     await open('phenomenon:guide').click();
     assert.equal(await q('[data-probe-text='+lang+']').inputValue(), 'Астана');
+    await q('[data-atlas-return]').click();
+    await tab('profession').click();
+    await open('profession:guide').click();
+    // Navigating between two pages with identically keyed disclosure/school siblings
+    // used to leave the old controls active as well (one, then two, then three).
+    const depth=q('[data-topic-options]');
+    const oneDepth=async id=>{
+      await node(id).waitFor();
+      assert.equal(await depth.count(),1,id+' should have a single depth chooser');
+      assert.equal(await depth.getAttribute('data-topic-options'),'guide');
+      assert.equal(await depth.getAttribute('open'),null);
+    };
+    await oneDepth('profession:guide');
+    await check('guide-profession');
+    await linked('action:guide').click();
+    await oneDepth('action:guide');
+    await check('guide-action');
+    await linked('profession:guide').click();
+    await oneDepth('profession:guide');
+    await check('guide-return');
+    await q('[data-role-skills="action:guide"] [data-atlas-link="concept:guide-description"]').click();
+    await oneDepth('concept:guide-description');
+    await q('[data-atlas-back]').click();
+    await depth.locator('summary').press('Enter');
+    await q('[data-topic-help]').click();
+    await q('[data-topic-follow="action:guide"]').click();
+    await oneDepth('action:guide');
+    assert.equal(await q('[data-probe-text='+lang+']').inputValue(),'Астана');
     assert.deepEqual(failures, []);
     console.log(lang,width,'Atlas: keyboard, material, graph return, grade, both drafts');
   } finally {

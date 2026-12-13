@@ -1,6 +1,7 @@
 // Production loopback only. Fresh guest contexts, no storage injection.
 // BAGYT_URL=http://127.0.0.1:4179 node tests/v1-home-browser.cjs [chromium|firefox|webkit]
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const engines = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
 const base = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179');
 assert(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname));
@@ -9,7 +10,7 @@ const families = ['guide', 'light', 'plan', 'evidence', 'nature', 'print'];
 const lenses = ['interest', 'subject', 'concept', 'profession', 'template'];
 
 async function check(browser, lang, width) {
-  const page = await browser.newPage({ viewport:{width,height:800}, reducedMotion:'reduce' });
+  const page = await browser.newPage({ viewport:{width,height:800}, hasTouch:width<500, reducedMotion:'reduce' });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', req => {
@@ -17,6 +18,12 @@ async function check(browser, lang, width) {
   });
   page.setDefaultTimeout(6000);
   const q = css => page.locator(css);
+  const help=q('[data-first-steps] > summary');
+  const shot=async name=>{
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflow');
+    if(process.env.BAGYT_V1_SHOTS)await page.screenshot({animations:'disabled',
+      path:path.join(process.env.BAGYT_V1_SHOTS,'orientation-'+lang+'-'+width+'-'+name+'.png')});
+  };
   const goHome = async () => {
     await q('.v1-nav [data-section=home]').click();
     await q('.v1-home').waitFor();
@@ -24,7 +31,38 @@ async function check(browser, lang, width) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   };
   try {
-    await page.goto(base.href);
+    await page.goto(new URL('?lang='+lang+'#home',base).href);
+    await help.waitFor();
+    assert.equal(await q('[data-first-steps][open]').count(),0,'no compulsory lesson');
+    if(width<500)await help.tap();else await help.press('Enter');
+    await q('[data-step-open=earth]').waitFor();
+    assert.equal(await q('[data-step-choice=return]').count(),0,'no phantom work');
+    await q('[data-step-choice=charyn]').press('Enter');
+    await q('[data-step-open=charyn]').press('Escape');
+    await q('[data-first-steps]:not([open]) > summary:focus').waitFor();
+    await help.press('Enter');
+    await q('[data-step-open=earth]').waitFor();
+    await q('[data-first-steps]').scrollIntoViewIfNeeded();
+    assert(await q('[data-first-steps] button').evaluateAll(buttons=>buttons.every(button=>{
+      const rect=button.getBoundingClientRect();
+      return rect.width>=44&&rect.height>=44;
+    })),'small orientation target');
+    await shot('home');
+    await q('[data-step-open=earth]').click();
+    await q('[data-atlas-node="concept:space-seasons"] [data-earth=motion]').waitFor();
+    await q('.v1-nav [data-section=projects]').click();
+    await q('.vp-shelf [data-first-steps][open]').waitFor();
+    assert.equal(await q('[data-project-slot]').count(),0,'a visit cannot create work');
+    await shot('empty-shelf');
+    await q('[data-step-choice=charyn]').click();
+    await q('[data-step-open=charyn]').click();
+    await q('[data-atlas-node="phenomenon:evidence-charyn"] [data-charyn-question=reserve]').waitFor();
+    await q('.v1-nav [data-section=path]').click();
+    await q('.vp-path [data-first-steps] > summary').click();
+    await q('[data-step-choice=make]').click();
+    await q('[data-step-open=make]').click();
+    await q('[data-v1-start-tool=guide]').waitFor();
+    await goHome();
     const prompts = new Set();
     for (const depth of ['guided','studio','compare']) {
       await q('.v1-top button').filter({hasText:/Настройки|Баптаулар/}).click();
@@ -122,6 +160,16 @@ async function check(browser, lang, width) {
     await q('.v1-resume').waitFor();
     await page.reload();
     await q('.v1-resume').waitFor();
+    await q('.v1-top button').filter({hasText:/Настройки|Баптаулар/}).click();
+    await q('.web-settings [data-first-steps] > summary').click();
+    await q('[data-step-choice=return]').click();
+    await q('[data-first-steps]').scrollIntoViewIfNeeded();
+    await shot('resume');
+    await q('[data-step-open=return]').click();
+    await q('[data-project-slot]').waitFor();
+    assert.equal(await q('[data-project-slot]').count(),1);
+    await shot('shelf');
+    await goHome();
     await q('.v1-find').click();
     await q('[data-search-scope=own]').click();
     const input = q('dialog [role=searchbox]');
@@ -145,7 +193,8 @@ async function check(browser, lang, width) {
 }
 
 (async () => {
-  const browser = await engines[process.argv[2] || 'chromium'].launch();
+  const engine=process.argv[2] || 'chromium';
+  const browser = await engines[engine].launch(engine==='chromium'?{executablePath:process.env.BAGYT_CHROMIUM||process.env.BAGYT_BROWSER||undefined}:{});
   try {
     await check(browser,'ru',1366);
     await check(browser,'kk',320);

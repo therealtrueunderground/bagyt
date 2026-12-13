@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useState,type ReactNode} from 'react';
 import type {ShelfEntry} from '@bagyt/project-store';
 import {V1Thumb} from './v1-thumb';
 import {projectRows} from './v1-projects-model';
@@ -57,9 +57,10 @@ type Props = {
   open:(slot:string)=>void
   projects:()=>void
   family:()=>void
+  orientation:ReactNode
 }
 
-export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDirty,open,projects,family}:Props) {
+export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDirty,open,projects,family,orientation}:Props) {
   const t = words[lang]
   const [newer,setNewer] = useState<PathNote|null>(null)
   const clean = state ? newer??pathNote(state) : null
@@ -89,7 +90,7 @@ export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDir
           </ul>
           <p className="vp-caption">{t.held}</p>
         </>}
-        {state.pins.length===0 ? <p className="vp-empty">{t.none}</p>
+        {state.pins.length===0 ? <><p className="vp-empty">{t.none}</p>{!failed&&orientation}</>
           :failed || (entries && shown.length<state.pins.length) ? <p role="alert">{t.missing}</p>
           :!entries && <p role="status">{t.loading}</p>}
       </section>

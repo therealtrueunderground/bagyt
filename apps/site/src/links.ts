@@ -16,7 +16,7 @@ export const topics = {
   curator:'profession:evidence-curator',
   game:'interest:game', code:'interest:game-code', robot:'interest:robot',
   clinic:'interest:clinic', transit:'interest:transit', space:'interest:space', poster:'interest:print-art',
-  earth:'phenomenon:space-earth', seasons:earthLaunchTopic,
+  earth:'phenomenon:space-earth', seasons:earthLaunchTopic, charyn:'phenomenon:evidence-charyn',
   orbit:'phenomenon:space-orbit', sky:'template:space-sky', year:'phenomenon:space-planet',
   algorithms:'subject:game', contrast:'concept:print-contrast', illustrator:'profession:clinic', timetable:'template:transit',
 } as const;
@@ -38,13 +38,35 @@ export function pageFrom(path: string): Page | 'missing' {
 export const pageLink = (page: Page, lang: Language, project: Project) =>
   '/' + (page === 'home' ? '' : page + '/') + '?lang=' + lang + '&project=' + project;
 
+export const isLoopback = (hostname: string) => ['localhost','127.0.0.1','[::1]'].includes(hostname);
+
+// A separately configured exact origin is required for a non-loopback preview.
+// DNS names only: do not use TLS to opt into a redirect to a LAN device.
+function allowedEditor(url: URL, previewOrigin?: string): boolean {
+  if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) return false;
+  if (isLoopback(url.hostname)) return url.protocol === 'http:' || url.protocol === 'https:';
+  if (!previewOrigin || url.protocol !== 'https:' || !url.hostname.includes('.') ||
+      !/^[a-z0-9][a-z0-9.-]*\.[a-z][a-z0-9-]*$/.test(url.hostname) ||
+      /\.(?:local|localhost|internal|home)$/.test(url.hostname)) return false;
+  // Compare with the canonical origin exactly. No path, userinfo, query or
+  // wildcard originates from a browser request or a fragment.
+  return previewOrigin === url.origin;
+}
+
+export function editorBase(hostname: string, configured?: string, previewOrigin?: string): string | undefined {
+  if (isLoopback(hostname)) return configured;
+  try {
+    if (!configured) return '';
+    const url = new URL(configured);
+    return !isLoopback(url.hostname) && allowedEditor(url,previewOrigin) ? configured : '';
+  } catch { return ''; }
+}
+
 // Only authored public hints cross into the Atlas. No arbitrary query copying.
-export function editorLink(base: string | undefined, lang: Language, route: Destination, charyn = false, depth?: LightDistance, earth?: EarthState): string | null {
+export function editorLink(base: string | undefined, lang: Language, route: Destination, charyn = false, depth?: LightDistance, earth?: EarthState, previewOrigin?: string): string | null {
   try {
     const url = new URL(base ?? 'http://127.0.0.1:4179/');
-    if (!['http:', 'https:'].includes(url.protocol) ||
-        !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ||
-        url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
+    if (!allowedEditor(url, previewOrigin)) return null;
     if (lang !== 'kk' && lang !== 'ru') return null;
     if (depth !== undefined && (route !== 'shadows' || charyn || !lightDistances.includes(depth))) return null;
     if (earth !== undefined) {

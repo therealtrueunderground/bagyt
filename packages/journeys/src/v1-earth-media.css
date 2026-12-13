@@ -15,18 +15,48 @@
 .be-earth .be-seismic-body p+p {margin-block-start:.6rem}
 .be-earth .be-seismic-body a {color:var(--be-highlight); text-underline-offset:.18em}
 .be-earth .be-seismic-body button {min-width:56px;min-height:44px}
+.be-earth .be-media-credit small {display:block;padding-bottom:.45rem}
+.be-earth .be-media-credit summary {font-size:.875rem;font-weight:500;color:var(--be-muted);overflow-wrap:anywhere}
+.be-earth .be-media-credit cite {font-style:normal}
 /* Centre the square diagram inside the pillarboxed USGS frame. */
 .be-earth .be-seismic video {
   display:block; width:100%; max-width:22rem; justify-self:center;
   aspect-ratio:1; object-fit:cover; background:#071b2c; border-radius:.5rem;
 }
 .be-earth .be-seismic video:fullscreen {object-fit:contain; max-width:none}
+.be-earth .be-seasons :is(video,img) {
+  display:block;width:100%;max-width:32rem;justify-self:center;
+  aspect-ratio:4/3;object-fit:contain;background:#000;border-radius:.5rem;
+}
+/* Source JPEGs retain the original 720 × 480 samples. The NASA file uses
+   non-square (8:9) pixels, so show the same 4:3 picture as the WebM. */
+.be-earth .be-seasons img {object-fit:fill;height:auto}
+.be-earth .be-seasons video:fullscreen {max-width:none}
+.be-earth .be-shoot {display:grid;gap:.45rem;min-width:0;font-variant-numeric:tabular-nums}
+.be-earth .be-shoot button {
+  display:grid;gap:.27rem;flex:1 1 7.25rem;grid-template-columns:minmax(0,1fr);min-width:0;
+  text-align:start;overflow-wrap:anywhere;padding:.55rem .65rem;line-height:1.22
+}
+.be-earth .be-shoot button strong {font-size:1.12rem}
+.be-earth .be-shoot small {font-size:.85rem}
+.be-earth .be-light-length {
+  display:block;position:relative;height:.55rem;background:#34536f;border-radius:.5rem;margin-block:.35rem;
+}
+.be-earth .be-light-length i {display:block;height:100%;background:#ffcf68;border-radius:inherit}
+.be-earth .be-light-length::after {
+  content:"";position:absolute;left:calc(100% * 10 / 24);inset-block:-.22rem;
+  width:2px;background:white;box-shadow:0 0 0 1px #071b2c;
+}
 .be-earth [data-earth-media-source] span {user-select:text;overflow-wrap:anywhere}
 @container be-earth (min-width:43rem) {
-  .be-earth .be-seismic-body:has(video) {
+  .be-earth .be-seismic-body:has(video,img) {
     grid-template-columns:minmax(15rem,.85fr) minmax(0,1.2fr);
     grid-template-rows:auto auto auto auto 1fr;
     column-gap:clamp(1rem,3cqi,2.1rem); max-width:65rem;
   }
-  .be-earth .be-seismic-body:has(video) .be-seismic-figure {grid-column:1;grid-row:1/6}
+  .be-earth .be-seismic-body:has(video,img) .be-seismic-figure {grid-column:1;grid-row:1/6}
+}
+@media (forced-colors:active) {
+  .be-earth .be-shoot button[aria-pressed=true] {outline:2px solid Highlight}
+  .be-earth .be-light-length {display:none}
 }

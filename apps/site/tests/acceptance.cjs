@@ -1,8 +1,16 @@
 // Build & serve Site (4180) and Web (4179) on loopback. Synthetic profiles only.
 const assert = require('node:assert/strict');
 const { chromium, firefox, webkit } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
-const site = 'http://127.0.0.1:4180';
-const web = 'http://127.0.0.1:4179';
+function loopback(name, port) {
+  const address = new URL(process.env[name] || 'http://127.0.0.1:'+port);
+  assert.equal(address.protocol,'http:');
+  assert.equal(address.hostname,'127.0.0.1');
+  assert.equal(address.pathname+address.search+address.hash,'/');
+  assert.equal(address.username+address.password,'');
+  return address.origin;
+}
+const site = loopback('BAGYT_SITE_ORIGIN',4180);
+const web = loopback('BAGYT_WEB_ORIGIN',4179);
 const targets = ['profession:guide', 'interest:nature', 'template:print'];
 const sections = ['home','atlas','workshop','projects','path'];
 const shots = process.env.BAGYT_SITE_SHOTS;
@@ -55,12 +63,21 @@ async function check(browser, width, lang) {
     await checkPage('home');
     assert.equal(await q('.introduction .entry a.action').getAttribute('href'), web + '/?lang=' + lang + '#home');
     assert.ok(!page.url().includes('irrelevant'));
+    const charyn = new URL(await q('[data-site-story=charyn] a').getAttribute('href'));
+    assert.deepEqual(Object.fromEntries(charyn.searchParams),{lang,topic:'phenomenon:evidence-charyn'});
+    assert.equal(charyn.origin+charyn.hash,web+'#atlas');
+    await q('[data-site-story=earth]').click();
+    assert.equal(new URL(page.url()).hash,'#earth');
+    await q('#earth:focus').waitFor();
     assert.equal(await q('.openings li').count(),5);
     const study = await q('.openings a').evaluateAll(items=>items.map(a=>a.href));
     assert.deepEqual(study.map(url=>new URL(url).searchParams.get('topic')),[
       'interest:robot','subject:game','concept:print-contrast','profession:clinic','template:transit']);
     const earth = q('.earth-study img');
     await earth.scrollIntoViewIfNeeded();
+    // Firefox schedules lazy requests after the scroll; decode() before that
+    // request exists can reject even for an image the user can see a frame later.
+    await page.waitForFunction(()=>document.querySelector('.earth-study img')?.naturalWidth>0);
     assert.equal(await earth.evaluate(async image=>{await image.decode();return image.naturalWidth}),540);
     if (shots) await q('.earth-study').screenshot({path:shots+'/earth-'+lang+'-'+width+'.png'});
     assert.deepEqual(sceneRequests, [], 'photo must not load the globe');

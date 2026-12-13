@@ -73,35 +73,36 @@
   padding-inline: .7rem; color: inherit; background: var(--panel);
   border: 1px solid var(--field-line); border-radius: 8px;
 }
-.va-lead {
-  display: flex; flex-direction: column;
-  background: var(--topic-color,var(--accent)); color: white;
-  border-radius: var(--radius); min-width: 0;
+.va-lead { min-width: 0; border-bottom: 1px solid var(--line); }
+.va-lead button, .va-assignment button {
+  display: grid; align-items: center; width: 100%; min-width:0; text-align: start;
+  padding: 0; gap: .4rem .8rem; line-height: 1.45; border: 0; cursor: pointer;
+  border-radius: 6px; color: inherit; background: none;
 }
-.va-lead button {
-  display: flex; flex-direction: column; align-items: start;
-  width: 100%; text-align: start; padding: var(--gutter); gap: .75rem;
-  border-radius: inherit; line-height: 1.48;
+.va-lead button:first-child, .va-assignment button { grid-template-columns: minmax(0,34%) minmax(0,1fr); }
+.va-lead img, .va-assignment img {
+  display: block; width: 100%; height: auto; border-radius: var(--radius);
 }
+.va-lead img { grid-row: span 2; }
+.va-lead button:first-child strong {
+  align-self: end; font-size: 1.22rem; letter-spacing: -.026em; line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.va-lead strong [aria-hidden] { color: var(--accent); }
+#va-lead-question { font-size:.94rem; color:var(--muted); align-self:start; }
+.va-lead button + button {
+  display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem .6rem;
+  margin-top:.7rem; padding-top:.65rem; border-top:1px solid var(--line); border-radius:0;
+}
+.va-lead button + button strong { font-size:.94rem; color:var(--accent); }
+.va-credit { display:flex; flex-wrap:wrap; align-items:center; gap:0 .35rem; font-size:.81rem; color:var(--muted); }
+.va-credit a { display:inline-flex; align-items:center; min-height:var(--hit); color:inherit; text-underline-offset:.2em; }
+.va-assignment { margin-top:.7rem; }
+.va-assignment button { font-size: .96rem; font-weight: 480; }
+.va-assignment strong { display:block; margin-bottom:.22rem; font-size:1.06rem; color:var(--accent); }
 .va-kicker {
   display:block; font-size: .83rem; font-weight: 710;
   line-height: 1.35; letter-spacing: .02em; color: var(--topic-color,var(--accent));
-}
-.va-lead .va-kicker { color: inherit; opacity: .9; }
-.va-lead button:first-child { flex: 1; }
-.va-lead button:first-child strong {
-  display: block; font-size: clamp(1.5rem, 3.8cqi, 2.5rem);
-  letter-spacing: -.034em; line-height: 1.14; text-wrap: balance;
-}
-.va-lead button + button {
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: #0002; gap: .28rem;
-}
-.va-cta {
-  display: inline-flex; align-items:center; gap: 1rem;
-  color: var(--topic-color,var(--accent)); background: white;
-  margin-top: auto; padding: .55rem .9rem; border-radius: 8px;
-  line-height: 1.35; font-weight: 700;
 }
 .va-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
 .va-list li { min-width: 0; }
@@ -123,7 +124,7 @@
 .va-arrow { color: var(--topic-color,var(--accent)); font-size: 1.28rem; }
 .va-page:not([hidden]) {
   display: grid;
-  grid-template-areas: "intro" "trial" "links";
+  grid-template-areas: "intro" "trial" "lesson" "links";
   grid-template-columns: minmax(0,1fr);
   gap: 1.25rem;
   align-items: start;
@@ -131,10 +132,7 @@
 .va-intro { grid-area: intro; min-width: 0; }
 .va-intro.va-lesson { grid-area: lesson; }
 .va-lesson .va-finding { margin-top: 0; }
-.va-page[data-topic=space]:not([hidden]),
-.va-page[data-atlas-explore]:not([hidden]) {
-  grid-template-areas: "intro" "trial" "lesson" "links";
-}
+.va-lesson > .v1-btn { margin-top:1rem; }
 .va-page[data-atlas-node="interest:space"]:not([hidden]) {
   grid-template-areas: "intro" "trial" "links" "lesson";
 }
@@ -142,8 +140,7 @@
   .va-page[data-topic=space] .va-meta { gap: 0 .55rem; }
   .va-page[data-topic=space] .va-meta button { font-size: .87rem; }
   .va-page[data-topic=space] [data-space-home] span { display: none; }
-  .va-page[data-topic=space] .va-actions { margin-top: .15rem; }
-  .va-page[data-topic=space]:not([hidden]) { row-gap: .7rem; }
+  .va-page:not([hidden]) { row-gap: .7rem; }
 }
 .va-meta { display: flex; flex-wrap: wrap; gap: 0 .8rem; margin-bottom: .6rem; }
 .va-meta button, .va-jump {
@@ -159,7 +156,7 @@
 .va-intro p, .va-outside p, .va-source p {
   margin: 0; font-size: 1rem; max-width: 60ch; line-height: 1.52;
 }
-.va-actions { display:flex; align-items:center; gap:4px 12px; margin-top: 1rem; flex-wrap:wrap; }
+.va-meta .va-jump { margin-inline-start:auto; }
 .va-try { grid-area: trial; min-width: 0; }
 .va-try > [hidden] { display: none; }
 .va-earth {
@@ -238,6 +235,8 @@
   line-height: 1.35; margin: 0 0 .5rem;
 }
 .va-links .va-list { margin-inline: -.55rem; }
+.va-links .va-list + h2 { margin-top: 1rem; }
+.va-links h2 { scroll-margin-block-start:calc(var(--bar) + 1rem); }
 .va-links .va-row strong { color: var(--topic-color,var(--accent)); font-size: 1rem; }
 .va-outside {
   margin-top: 1.3rem; padding-inline-start: 1rem;
@@ -284,7 +283,7 @@
 .v1-atlas[data-atlas-mode=guided] :is(.va-intro p, .va-source p, .va-row strong) { font-size: 1.1rem; }
 @media (hover:hover) {
   .va-tabs button:hover, .va-row:hover { color: var(--accent); background: var(--tint); }
-  .va-meta button:hover, .va-jump:hover, .va-lead button:hover strong, .va-row:hover strong {
+  .va-meta button:hover, .va-jump:hover, .va-lead button:hover strong, .va-assignment button:hover strong, .va-row:hover strong {
     text-decoration: underline; text-underline-offset: .15em;
   }
 }
@@ -301,8 +300,14 @@
 }
 @container atlas (min-width: 46rem) {
   .va-spread { grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); align-items: start; }
-  .va-lead button:first-child { min-height: 19rem; padding: 2rem; gap: 1.1rem; }
-  .va-lead button + button { padding-inline: 2rem; }
+  .va-lead { border:0; }
+  .va-lead button:first-child { grid-template-columns:minmax(0,1fr); gap:.6rem; }
+  .va-lead img { grid-row:auto; max-height:18rem; object-fit:contain; background:var(--exhibit); }
+  .va-lead[data-topic=space] img[width="540"] { background:black; }
+  .va-lead button:first-child strong { font-size:1.85rem; margin-top:.3rem; }
+  #va-lead-question { font-size:1.06rem; }
+  .va-lead button + button { padding-block-start:.85rem; margin-block-start:1rem; }
+  .va-lead button + button strong { font-size:1rem; }
   .va-directory .va-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 2rem; }
   .va-directory .va-row { height: 100%; }
   .va-directory li:nth-child(2) .va-row::before { display: none; }
@@ -313,17 +318,11 @@
 }
 @container atlas (min-width: 790px) {
   .va-jump { display:none; }
-  .va-page[data-topic=space]:not([hidden]) {
+  .va-page:not([hidden]), .va-page[data-atlas-node="interest:space"]:not([hidden]) {
     grid-template-areas: "intro trial" "lesson trial" "links trial";
-    grid-template-rows: auto auto 1fr;
-    row-gap: 1rem;
-  }
-  .va-page[data-topic=space] .va-actions { display:none; }
-  .va-page:not([hidden]) {
-    grid-template-areas: "intro trial" "links trial";
     grid-template-columns: minmax(0,1fr) minmax(370px, 48%);
-    grid-template-rows: auto 1fr;
-    gap: 1.6rem 2.2rem;
+    grid-template-rows: auto auto 1fr;
+    gap: 1rem 2.2rem;
   }
   .va-page[data-atlas-explore]:not([hidden]) {
     grid-template-areas: "intro" "trial" "lesson" "links";
@@ -336,15 +335,15 @@
 @container atlas (max-width: 375px) {
   .va-heading span { display: none; }
   .va-tabs button { font-size: .865rem; }
-  .va-actions { gap: 0 8px; margin-top: 10px; }
-  .va-actions .v1-btn { font-size:.89rem; padding-inline:.55rem; white-space: normal; }
+  .va-lesson .v1-btn { font-size:.89rem; padding-inline:.55rem; white-space: normal; }
   .va-source th, .va-source td { padding-inline: .3rem; }
 }
 /* Let the first interaction fit above the fold. The live question is inside
    the model; keep navigable depth, replay and attribution controls intact. */
 .va-page[data-atlas-earth]:not([hidden]) { row-gap:.55rem; }
 @container atlas (max-width: 520px) {
-  .va-page[data-atlas-earth] .va-intro:not(.va-lesson) > :is(.va-kicker,p,.va-actions) { display:none; }
+  .va-page[data-atlas-earth] .va-intro:not(.va-lesson) > :is(.va-kicker,p),
+  .va-page[data-atlas-earth] .va-jump { display:none; }
 }
 .va-page[data-atlas-node="phenomenon:space-earth"] .va-intro:not(.va-lesson) > :is(.va-kicker,p) { display:none; }
 .va-page[data-atlas-earth] .va-intro:not(.va-lesson) h1 { font-size:clamp(1.35rem,4cqi,1.65rem); margin:0; }

@@ -50,7 +50,8 @@ export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) 
         <figure>
           {missing ? <p>{alt}</p> :
             <img src={canyon} width={1280} height={960} alt={alt} onError={()=>setMissing(true)}/>}
-          <figcaption>{guide.title} · kalpaktravel · <a href={guide.licenseUrl} target="_blank" rel="noopener noreferrer">CC BY 2.0</a></figcaption>
+          <figcaption>{guide.title} · kalpaktravel · <a href={guide.licenseUrl} target="_blank" rel="noopener noreferrer">CC BY 2.0</a>
+            {' · '}{t('уменьшенная копия','кішірейтілген көшірме')}</figcaption>
         </figure>
         <div className="vc-prompt">
           {mode === 'guided' ? t('Что видно на фото? О чём расскажет только документ?',
@@ -91,6 +92,18 @@ export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) 
             <p>{report.witness ? sources[report.witness].name[lang] + ' · ' + sources[report.witness].year : report.evidence[lang]}</p>
             {report.limitation && <p>{report.limitation[lang]}</p>}
           </div>
+          {report.alternatives.length>0 && <div className="vc-reframe">
+            <strong>{t('Другая дата не обязательно ошибка.', 'Басқа жыл көрсетілсе, бұл міндетті түрде қате емес.')}</strong>
+            <small>{t('Измени вопрос, не меняя источники. Какую фразу можно оставить в гиде?',
+              'Дереккөздерді сақтап, сұрақты өзгерт. Гидке қай сөйлемді енгізуге болады?')}</small>
+            {report.alternatives.map(({year,answers})=><button type="button" key={answers}
+              data-charyn-reframe={answers} onClick={event=>{
+                event.currentTarget.closest('.vc-desk')?.querySelector<HTMLButtonElement>('[data-charyn-question="'+answers+'"]')?.focus()
+                setRecord({...record,question:answers})
+              }}>
+              <strong>{year}</strong> {questions[answers][lang]}
+            </button>)}
+          </div>}
         </> : <>
           <h2>{t('Подпись для посетителя','Келушіге арналған жазу')}</h2>
           <p>{t('Скалы видны на фото. «Башни» — сравнение, а не свидетельство того, что здесь стоял замок.',
@@ -134,7 +147,7 @@ export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) 
         target="_blank" rel="noopener noreferrer">
         {t('Минэкологии Казахстана · включение в сеть резерватов', 'ҚР Экология министрлігі · резерваттар желісіне ену')}</a>
       <a href={guide.attributionUrl} target="_blank" rel="noopener noreferrer">
-        Kazakhstan, Charyn Canyon · {guide.credit} Wikimedia Commons</a>
+        Kazakhstan, Charyn Canyon · {guide.credit} Wikimedia Commons · {t('публикация и история файла','жарияланған күні мен файл тарихы')}</a>
       <a href="https://muragat-bko.gov.kz/ru/metodologiya/metodicheskie-rekomendatsii/metodicheskie-rekomendacii-po-organizacii-i-provedeniyu-vystavok-v-gosudarstvennom-arhive-zapadno-kazahstanskoj-oblasti"
         hrefLang="ru" target="_blank" rel="noopener noreferrer">
         {t('Госархив Западно-Казахстанской области · как отбирают материалы для выставок',

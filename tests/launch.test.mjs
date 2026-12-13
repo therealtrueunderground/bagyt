@@ -23,7 +23,8 @@ test('launcher describes the shared entry without compiling; no public host or a
   assert.equal(help.status, 0);
   assert.match(help.stdout, /both\|web\|desktop/);
   for (const args of [['other'], ['web', 'desktop'], ['--host', '0.0.0.0'], ['desktop', '--port', '4181'],
-    ['--port', '443'], ['--port', '65536'], ['--port', '4179.1']]) {
+    ['--port', '443'], ['--port', '65536'], ['--port', '4179.1'], ['demo','--site-port','4179'],
+    ['web','--site-port','4180'], ['demo','--site-port','http://localhost']]) {
     assert.notEqual(launch(args).status, 0, args.join(' '));
   }
 });
@@ -47,4 +48,25 @@ test('occupied loopback origin fails before builds and leaves its owner alone', 
   assert.match(run.stderr, /EADDRINUSE/);
   assert.match(run.stderr, new RegExp('127\\.0\\.0\\.1:' + port));
   assert.equal(owner.listening, true);
+});
+
+test('an occupied demo Site port leaves its owner and releases the reserved Web port', async t => {
+  const owner = createServer();
+  t.after(() => owner.close());
+  owner.listen(0, '127.0.0.1');
+  await once(owner, 'listening');
+  const free = createServer();
+  free.listen(0, '127.0.0.1');
+  await once(free, 'listening');
+  const other = String(free.address().port);
+  await new Promise(done => free.close(done));
+  const port = String(owner.address().port);
+  const run = launch(['demo','--no-open','--port',other,'--site-port',port]);
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, new RegExp('EADDRINUSE.*127\\.0\\.0\\.1:' + port,'s'));
+  assert.equal(owner.listening, true);
+  const bound = createServer();
+  t.after(() => bound.close());
+  bound.listen(Number(other),'127.0.0.1');
+  await once(bound,'listening');
 });

@@ -1,4 +1,4 @@
-import type { PlanProject as Project, Item, RouteResult } from '@bagyt/project-domain';
+import { planObjects, type PlanProject as Project, type PlanObject as Item, type RouteResult } from '@bagyt/project-domain';
 import { pick, pixels, proposal, referenceEdges, viewOf, wallGuides, type Guides, type Placement, type Point } from './geometry';
 import type { paint as drawPlan } from './draw';
 
@@ -31,6 +31,7 @@ interface Drag {
 export function mount(canvas: HTMLCanvasElement, initial: PlanCanvasProps, paint: typeof drawPlan,
   onZoom?: (percent: number) => void) {
   let props = initial;
+  let objects = planObjects(props.project);
   let drag: Drag | null = null;
   let pan: { pointer: number; start: Point; focus: Point } | null = null;
   let stop = 0;
@@ -115,13 +116,15 @@ export function mount(canvas: HTMLCanvasElement, initial: PlanCanvasProps, paint
     }
     if (e.button !== 0) return;
     const start = local(e);
+    // A rug is below furniture even while it is selected. A completely
+    // covered rug is still editable through the outline and inspector.
     const active = props.project.items.find(i => i.id === props.selected);
     const hit = (active && pick([active], view, start, false)) ??
-      pick(props.project.items, view, start, e.pointerType === 'touch');
+      pick(objects, view, start, e.pointerType === 'touch');
     if (hit) {
       canvas.setPointerCapture(e.pointerId);
       const snapping = placement === 'edges'
-        ? referenceEdges(props.project.items, hit.id, view, width, height)
+        ? referenceEdges(objects, hit.id, view, width, height)
         : placement;
       drag = { pointer: e.pointerId, start, item: hit, snapping };
       canvas.dataset.dragging = 'true';
@@ -142,7 +145,7 @@ export function mount(canvas: HTMLCanvasElement, initial: PlanCanvasProps, paint
     }
     if (!drag) {
       if (!lost && e.pointerType === 'mouse') {
-        const hit = String(Boolean(pick(props.project.items, view, local(e), false)));
+        const hit = String(Boolean(pick(objects, view, local(e), false)));
         if (hit !== canvas.dataset.hit) canvas.dataset.hit = hit;
       }
       return;
@@ -230,6 +233,7 @@ export function mount(canvas: HTMLCanvasElement, initial: PlanCanvasProps, paint
       const resized = props.project.room !== next.project.room;
       const changed = props.project !== next.project || props.selected !== next.selected ||
         props.route !== next.route || props.overlaps !== next.overlaps;
+      if (props.project !== next.project) objects = planObjects(next.project);
       props = next;
       if (reset && stop) {
         stop = 0;

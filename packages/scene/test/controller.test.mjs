@@ -69,6 +69,17 @@ function fixture(t, desktopCamera) {
     connected:() => connected, captured:() => capture };
 }
 
+test('a selected covering stays behind the desk, with exposed edges directly draggable', t => {
+  const {fire, selections, moves, stage, props} = fixture(t);
+  const rug={...item, id:'mat',kind:'rug',label:'Кілем', x:70,y:135,width:225,depth:150};
+  stage.update({...props, selected:rug.id, project:{...project, extensions:{'plan-rugs-v1':[rug]}}});
+  fire('pointerdown'); fire('pointerup');
+  assert.deepEqual(selections,['desk']);
+  fire('pointerdown', -70); fire('pointerup', -90);
+  assert.deepEqual(selections,['desk','mat']);
+  assert.deepEqual(moves,[['mat',50,135]]);
+});
+
 test('one preview frame, no command before release, no other-pointer interference', t => {
   const {fire, canvas, flush, selections, moves, frames, draws} = fixture(t);
   assert.equal(canvas.width,1452);

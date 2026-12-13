@@ -43,6 +43,12 @@
 }
 .vc-records strong { color: var(--accent); font-variant-numeric: tabular-nums; }
 .vc-records p { margin: .45rem .7rem; }
+.vc-reframe { display:grid; gap:.42rem; margin-block:.85rem; }
+.vc-reframe button {
+  background:transparent; border:1px solid var(--line); text-align:start;
+  padding:.5rem .65rem; font-weight:550; line-height:1.35;
+}
+.vc-reframe button strong { margin-inline-end:.45rem; font-variant-numeric:tabular-nums; }
 .vc-history button.vc-start {
   width: 100%; background: var(--accent); color: var(--on-accent,#fff); padding: .78rem;
 }

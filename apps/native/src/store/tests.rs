@@ -12,6 +12,20 @@ fn write(dir: &Path, expected: Option<Token>, document: &str) -> Result<Token> {
 const SAMPLE: &str = r#"{"v":1,"id":"test","title":"Оқу","room":{"width":460,"depth":330},"items":[{"id":"table1","kind":"table","label":"Үстел","x":0,"y":0,"width":80,"depth":140}],"extensions":{"next":{"x":1.00000000000000000001}}}"#;
 
 #[test]
+fn plan_floor_covering_reopens_as_exact_opaque_extension() {
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+    let first = write(path, None, SAMPLE).unwrap();
+    let text = SAMPLE.replace(
+        r#""next":"#,
+        r#""plan-rugs-v1":[{"kind":"rug","id":"r","label":"Кілем","width":180,"depth":150,"x":0,"y":0}],"next":"#,
+    );
+    let second = write(path, Some(first.clone()), &text).unwrap();
+    assert_eq!(read(path, None), Ok(Some((second, text))));
+    assert_eq!(read(path, Some(1)), Ok(Some((first, SAMPLE.into()))));
+}
+
+#[test]
 fn tool_document_has_no_room_and_does_not_rewrite_legacy_revisions() {
     let dir = tempdir().unwrap();
     let path = dir.path();

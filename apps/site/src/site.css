@@ -61,6 +61,15 @@ nav a:hover, nav [aria-current], footer a:hover { color: var(--active); text-dec
 .introduction p { font-size: clamp(1.08rem,1.57vw,1.38rem); line-height: 1.44; letter-spacing: -.025em; max-width: 46ch; color: var(--dim) }
 .entry { gap: .8rem 1.1rem; margin-top: 1.45rem; flex-wrap: wrap }
 .entry > span { font-size: .88rem; color: var(--dim) }
+.story-entries { margin-top: .85rem; max-width: 31rem }
+.story-entries .plain-link {
+  width: 100%; min-height: 44px; text-align: start; justify-content: space-between;
+  padding-block: .55rem; border-block-end: 1px solid var(--rule); line-height: 1.35
+}
+.story-entries .plain-link > span { flex: none }
+.story-entries + .entry { margin-top: 1rem }
+#earth { scroll-margin-block-start: 1.5rem }
+#earth:focus-visible { outline: 2px solid #c4e9ff; outline-offset: .55rem }
 .field {
   display: grid; grid-template-columns: minmax(0,1.32fr) minmax(0,1fr);
   background: #f3f4f8; border-radius: 1rem; scroll-margin-top: 1rem;
@@ -361,7 +370,10 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
   .entry { margin-top: 1.25rem; align-items: flex-start; flex-direction: column; gap: .55rem }
   .field { border-radius: .7rem }
   .field-photo { aspect-ratio: 1.94; border-radius: .7rem .7rem 0 0 }
-  .field-photo > span { right: .5rem; bottom: .5rem; padding: .5rem .7rem; min-height: 40px; font-size: .8rem }
+  .field-photo > span { right: .5rem; bottom: .5rem; padding: .5rem .7rem; min-height: 44px; font-size: .8rem }
+  .story-entries { margin-top: .4rem }
+  .story-entries .plain-link { font-size: .96rem }
+  .story-entries + .entry { flex-direction: row; align-items: center; gap: .15rem 1rem }
   figcaption { padding: .85rem 1rem 0 }
   figcaption span { font-size: .75rem }
   .study { padding: 1.25rem 1rem 1.5rem }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { relatedV1, searchV1, v1Node } from '../src/v1-graph.ts'
 import { notes } from '../src/v1-atlas-notes.ts'
 import { examples } from '../src/v1-atlas-content.ts'
-import { contactReport, lakeReport } from '../src/v1-earth-observations.ts'
+import { bandComparison, contactReport, isCoreView, isLakeView, lakeReport } from '../src/v1-earth-observations.ts'
 import { startHistory, isCharynRecord, charynReport } from '../src/v1-charyn.ts'
 
 test('every entity has a distinct bilingual consequence, not a repeated title or trial prompt', () => {
@@ -133,6 +133,44 @@ test('all partial cloud checks bound all remaining maps, including a tie and an 
   assert.equal(lakeReport(spots).range,'600')
 })
 
+test('two measured channels of the July scene are independent from shore observations', () => {
+  const green=[9,null,null,14,8,8,15,null,11,12,18,null]
+  const infrared=[32,null,null,20,15,2,4,null,28,17,7,null]
+  const difference=[-23,null,null,-6,-7,6,11,null,-17,-5,11,null]
+  const cloudy=[1,2,7,11]
+  for (const [channel,values] of Object.entries({green,infrared,difference})) {
+    for (const point of [0,3,4,6,8,9,10]) {
+      const pair=bandComparison(channel,point)
+      assert.deepEqual(pair.values,values)
+      assert.equal(pair.water,values[5])
+      assert.equal(pair.sample,values[point])
+      assert.equal(pair.target,[6,10].includes(point)?'W':'L')
+      // A different combination of bands cannot create data under a cloud.
+      for (const checked of [[],[1,7],cloudy]) {
+        const summary=lakeReport(checked,pair)
+        assert.equal(summary.range,lakeReport(checked).range)
+        for (const i of cloudy) assert.equal(pair.values[i],null)
+        for (const lang of ['ru','kk']) {
+          assert.ok(summary.finding[lang].includes(pair.caption[lang]))
+          assert.ok(summary.finding[lang].length<=600)
+        }
+      }
+    }
+    for (const point of [...cloudy,5,4.5,NaN,-1,12]) assert.throws(()=>bandComparison(channel,point),RangeError)
+  }
+  assert.throws(()=>bandComparison('forecast',4),RangeError)
+})
+
+test('only reachable choices from the role trials restore; never trust a stored answer', () => {
+  const lake={channel:'green',point:4,checked:[1,7],include:true}
+  assert.ok(isLakeView(lake))
+  for (const v of [undefined,null,{}, {...lake,channel:'other'}, {...lake,point:11}, {...lake,point:5},
+    {...lake,checked:[0]}, {...lake,checked:[1,1]}, {...lake,include:1}, {...lake,answer:600}]) assert.equal(isLakeView(v),false)
+  for (const depth of [null,1,7]) assert.ok(isCoreView({depth,opened:true}))
+  for (const depth of [undefined,0,8,1.5,'5']) assert.equal(isCoreView({depth,opened:true}),false)
+  assert.equal(isCoreView({depth:4,opened:false,difference:0}),false)
+})
+
 test('Charyn dates attach to different events; no combination proves a first visit', () => {
   const page = 'phenomenon:evidence-charyn'
   const criteria = {
@@ -150,6 +188,15 @@ test('Charyn dates attach to different events; no combination proves a first vis
         const before = JSON.stringify(record)
         const report = charynReport(record,lang)
         assert.equal(report.witness,docs[witness]?witness:undefined)
+        const otherQuestions=Object.entries(criteria)
+          .filter(([key,[id]])=>key!==question && docs[id]).map(([key])=>key)
+        assert.deepEqual(report.alternatives.map(x=>x.answers),otherQuestions)
+        for (const next of otherQuestions) {
+          const reframed=charynReport({...record,question:next},lang)
+          assert.deepEqual(reframed.selected,report.selected)
+          assert.equal(reframed.witness,criteria[next][0])
+          if (next==='photo') assert.match(reframed.stops[0][lang],/Flickr.*2019.*2024/)
+        }
         assert.equal(JSON.stringify(record),before)
         const script = report.stops[0][lang]
         if (report.witness) {

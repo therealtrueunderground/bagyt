@@ -11,7 +11,7 @@ function offlineShell(): Plugin {
     generateBundle(_options,bundle){
       if (!bundle['index.html']) throw new Error('offline shell: index.html missing')
       const files=Object.values(bundle).filter(entry=>entry.fileName==='index.html'||
-        entry.fileName.startsWith('assets/'))
+        (entry.fileName.startsWith('assets/')&&!/\.(?:mp4|webm)$/.test(entry.fileName)))
       const paths=files.map(entry=>'/'+entry.fileName).sort()
       // Filenames of scripts and styles carry content hashes, include the HTML.
       const html=bundle['index.html']

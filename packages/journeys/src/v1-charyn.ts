@@ -7,7 +7,7 @@ const pair = (ru: string, kk: string) => ({ru, kk})
 export const questions = {
   park: pair('Когда приняли решение создать парк?', 'Парк құру туралы шешім қашан қабылданды?'),
   reserve: pair('Когда Чарын стал биосферным резерватом ЮНЕСКО?', 'Шарын қашан ЮНЕСКО-ның биосфералық резерваты болды?'),
-  photo: pair('Когда опубликовали фотографию?', 'Фотосурет қашан жарияланды?'),
+  photo: pair('Когда снимок опубликовали на Flickr?', 'Сурет Flickr-де қашан жарияланды?'),
   visitors: pair('Когда парк принял первых гостей?', 'Парк алғашқы қонақтарын қашан қабылдады?')
 }
 export const sources = {
@@ -30,8 +30,10 @@ export const sources = {
   photo: {
     year: 2019, answers: 'photo',
     name: pair('Фото · kalpaktravel', 'Фото · kalpaktravel'),
-    fact: pair('В карточке Wikimedia Commons датой публикации фотографии kalpaktravel указано 2 июля 2019 года.',
-      'Wikimedia Commons дерегінде kalpaktravel фотосуретінің жарияланған күні 2019 жылғы 2 шілде деп көрсетілген.'),
+    // Commons structured data: publication on Flickr vs file history:
+    // a later import of the same image, not independent eyewitnesses.
+    fact: pair('По данным Wikimedia Commons, kalpaktravel опубликовал снимок на Flickr 2 июля 2019 года. В Commons его перенесли 9 февраля 2024 года.',
+      'Wikimedia Commons дерегі бойынша, kalpaktravel суретті Flickr-де 2019 жылғы 2 шілдеде жариялаған. Оны Commons-қа 2024 жылғы 9 ақпанда көшірген.'),
     limit: pair('Дата публикации не доказывает, когда нажали кнопку камеры или когда образовался каньон.',
       'Жарияланған күн суреттің қашан түсірілгенін де, шатқалдың қашан пайда болғанын да дәлелдемейді.')
   }
@@ -71,6 +73,7 @@ export function isCharynRecord(value: unknown): value is CharynRecord {
 export function charynReport({question,documents,kept}: CharynRecord, lang: Language) {
   const selected = sourceIds.filter(id=>documents[id])
   const witness = selected.find(id=>sources[id].answers === question)
+  const alternatives = selected.filter(id=>id!==witness).map(id=>sources[id])
   const title = questions[question]
   const evidence = witness ? sources[witness].fact : question === 'visitors'
     ? pair('В этих материалах нет даты первого визита. Нужен, например, журнал посещений, который вели с самого начала.',
@@ -85,7 +88,7 @@ export function charynReport({question,documents,kept}: CharynRecord, lang: Lang
       (kept.image ? ' Жартастардың шығыңқы тұстары мұнараға ұқсайды.' : ''))
   const script = (locale: Language) => [title[locale], evidence[locale], limitation?.[locale]].filter(Boolean).join(' ')
   return {
-    selected, witness, evidence, limitation, caption,
+    selected, witness, evidence, limitation, caption, alternatives,
     stops:[
       {title:pair('Проверка даты','Жылды тексеру')[lang],ru:script('ru'),kk:script('kk')},
       {title:pair('Подпись к снимку','Сурет астындағы жазу')[lang],...caption}

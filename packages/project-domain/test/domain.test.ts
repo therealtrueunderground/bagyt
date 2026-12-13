@@ -1,9 +1,55 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { analyze, apply, decodeProject, encodeProject, floorIntersection, MAX_ITEMS, MAX_PROJECT_BYTES, newProject, type Item, type Project } from '../src/index.ts'
+import { analyze, apply, decodeProject, encodeProject, floorIntersection, MAX_ITEMS, MAX_PROJECT_BYTES, newProject, planObjects, planRoute, planRugs, type Item, type Project, type Rug } from '../src/index.ts'
 
 const initial = newProject('Көрме • Экспозиция', 'show')
 const canonical = encodeProject(initial)
+
+const rug: Rug = {id:'rug-1', kind:'rug', label:'Кілем', x:0, y:0, width:640, depth:420}
+
+test('flat coverings: obstacle envelopes unchanged, walk through a rug, never through furniture', () => {
+  const covered = apply(initial, {type:'add', item:rug})
+  assert.deepEqual(covered.items, initial.items)
+  assert.deepEqual(planObjects(covered), [rug, ...initial.items])
+  assert.deepEqual(analyze(covered), analyze(initial))
+  assert.deepEqual(planRoute(covered, 60), planRoute(initial, 60))
+  assert.equal(planRoute(covered, 60).status, 'found')
+  const collide = apply(covered, {type:'move', id:'display-1', x:110, y:170})
+  assert.deepEqual(analyze(collide).overlaps, [['table-1','display-1']])
+  assert.throws(() => apply(covered, {type:'add', item:rug}), /duplicate item/)
+  assert.throws(() => apply(covered, {type:'add', item:{...rug,kind:'plant'}}), /duplicate item/)
+  assert.throws(() => apply(covered, {type:'add', item:{...rug,id:'table-1'}}), /duplicate item/)
+  assert.throws(() => apply(covered, {type:'rotate', id:rug.id}), /outside room/)
+  assert.throws(() => apply(covered, {type:'room', width:639, depth:420}), /outside room/)
+  assert.throws(() => apply(covered, {type:'move', id:rug.id,x:1,y:0}), /outside room/)
+  assert.throws(() => apply(covered, {type:'resize', id:'table-1',width:641,depth:20}), /outside room/)
+  const smaller = apply(covered, {type:'resize',id:rug.id,width:140,depth:60})
+  const rotated = apply(smaller, {type:'rotate',id:rug.id})
+  const placed = apply(rotated, {type:'move',id:rug.id,x:580,y:280})
+  const bumped = apply(placed, {type:'resize',id:'table-1',width:310,depth:50})
+  assert.equal(bumped.items[0].width, 310)
+  assert.deepEqual(planRugs(decodeProject(encodeProject(bumped))), [{...rug,x:580,y:280,width:60,depth:140}])
+  assert.deepEqual(planRugs(apply(bumped, {type:'remove',id:rug.id})), [])
+  assert.deepEqual(planRugs(covered), [rug])
+  assert.equal(encodeProject(initial), canonical)
+  assert.throws(() => decodeProject(JSON.stringify({...initial, items:[rug]})), /kind/)
+})
+
+test('opaque siblings, unfamiliar rug blocks and out-of-room older edits are never overwritten', () => {
+  const future = '"other":{ "integer":9007199254740993, "z":[] }'
+  const raw = (block:string) => '{"extensions":{'+future+',"plan-rugs-v1":'+block+'},'+canonical.slice(1)
+  const restored = decodeProject(raw(JSON.stringify([rug])))
+  assert(encodeProject(apply(restored,{type:'resize', id:rug.id, width:420, depth:170})).includes(future))
+  for (const block of ['null','{}','[null]',JSON.stringify([{...rug, extra:1}]),
+    JSON.stringify([{...rug, id:'table-1'}]), JSON.stringify([{...rug, width:641}]),
+    JSON.stringify([rug]).replace('"x":0','"x":1e-500')]) {
+    const stored = decodeProject(raw(block))
+    assert.equal(planRugs(stored), null)
+    assert.throws(() => apply(stored, {type:'add', item:rug}))
+    assert.throws(() => apply(stored, {type:'remove', id:rug.id}))
+    assert(encodeProject(apply(stored, {type:'move', id:'table-1', x:9, y:11})).includes(future+',"plan-rugs-v1":'+block))
+  }
+})
 
 test('resize validates exact bounds without moving or dropping objects', () => {
   const expanded = apply(initial, { type:'room', width:780, depth:480 })

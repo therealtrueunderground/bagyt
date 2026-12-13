@@ -1,4 +1,4 @@
-import {useId, useState} from 'react'
+import {useId, useLayoutEffect, useRef, useState} from 'react'
 import type {Language, ReadingMode} from './model'
 import type {EarthState} from './earth-model'
 import {
@@ -10,6 +10,8 @@ import './earth-evidence.css'
 type Props = {
   lang: Language
   depth: ReadingMode
+  site?: boolean
+  fresh?: boolean
   state: EarthState
   onChange: (state:EarthState) => void
   onEvidence?: (pair:{ru:string;kk:string}, state:EarthState, snapshot:EarthEvidenceSnapshot) => void
@@ -39,16 +41,28 @@ function load(key:string, branch:Branch, replay:Props['replay']): {raw:string|nu
 }
 
 export function EarthEvidence(props:Props) {
+  // A new Site link is not a replay of the learner's previous prediction.
+  // Consume this only on arrival, not when switching layers in the same view.
+  const [arrival,setArrival]=useState(!!props.site && !!props.fresh && !props.replay)
+  useLayoutEffect(()=>{if (arrival) setArrival(false)},[arrival])
   const mode=props.state.mode
   if (mode!=='motion'&&mode!=='atmosphere') return null
   const replay=props.replay
   const key=replay?mode+':saved:'+JSON.stringify(replay):mode
-  return <Experiment {...props} branch={mode} key={key}/>
+  return <Experiment {...props} fresh={arrival} branch={mode} key={key}/>
 }
 
-function Experiment({state,branch,depth,lang,onChange,onEvidence,replay}:Props&{branch:Branch}) {
-  const key='bagyt:earth-evidence:v1:'+branch
+function Experiment({state,branch,depth,lang,onChange,onEvidence,replay,site,fresh}:Props&{branch:Branch}) {
+  const key='bagyt:earth-evidence:v1:'+(site&&branch==='motion'?'site:':'')+branch
   const [session,setSession]=useState(()=>load(key,branch,replay))
+  const incoming=useRef(fresh)
+  useLayoutEffect(()=>{
+    if (!incoming.current) return
+    incoming.current=false
+    // Use the same guarded write as a manual reset. A malformed or newer
+    // record is never deleted, nor is the separate ordinary Atlas experiment.
+    if (session.record) save(null)
+  },[])
   const {record,temporary}=session
   const id=useId()
   const air=branch==='atmosphere'
@@ -170,6 +184,9 @@ function Experiment({state,branch,depth,lang,onChange,onEvidence,replay}:Props&{
           <a href={air?'https://ntrs.nasa.gov/citations/19770009539':'https://gml.noaa.gov/grad/solcalc/solareqns.PDF'}
             target="_blank" rel="noopener noreferrer">{air?'NASA / NOAA · USSA 1976':'NOAA · Solar Position (PDF)'}</a>
         </details>
+        {!air&&<p data-evidence-application>{t(
+          'Задача гида: успеет ли группа пройти маршрут засветло? Оцени запас дневного света, а точное время заката уточни в календаре для места и даты.',
+          'Гидтің міндеті: топ жолды жарықта жүріп өте ала ма? Күн жарығы қаншаға жететінін бағала да, сол орын мен күнге арналған күнтізбеден күннің нақты бату уақытын тексер.')}</p>}
         <p data-evidence-outside>{air?t('Вне экрана: сравни два показания одного термометра в тени в разное время. Что менялось, если высота та же?',
           'Экраннан тыс: бір термометрдің көлеңкедегі көрсеткішін екі уақытта салыстыр. Биіктік сол қалпында болса, не өзгерді?'):
           t('Вне экрана: найди в календаре восход и закат в своём городе в июне и декабре. Вычти время восхода. Как изменился день?',

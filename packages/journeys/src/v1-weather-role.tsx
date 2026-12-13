@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useTabView } from './use-tab-view'
 import type { RoleProps } from './v1-earth-observations'
 import './v1-weather-role.css'
 
@@ -8,12 +8,19 @@ const sites = {
   ridge: { ru:'Перевал', kk:'Асу', metres:1500, 9:840, 12:841 },
 }
 type Site = keyof typeof sites
+type Shift = {before:Site; after:Site; chosen:boolean}
+function isShift(value: unknown): value is Shift {
+  if (!value || typeof value !== 'object' || Object.keys(value).length !== 3) return false
+  const v = value as Shift
+  const valid = (site: unknown) => site === 'valley' || site === 'ridge'
+  return valid(v.before) && valid(v.after) && typeof v.chosen === 'boolean' &&
+    (v.chosen || (v.before === 'valley' && v.after === 'ridge'))
+}
 
-export function WeatherRole({lang,onExplore}: RoleProps) {
+export function WeatherRole({lang,fresh,onExplore}: RoleProps) {
   const t = (ru:string, kk:string) => lang === 'ru' ? ru : kk
-  const [before,setBefore] = useState<Site>('valley')
-  const [after,setAfter] = useState<Site>('ridge')
-  const [chosen,setChosen] = useState(false)
+  const [{before,after,chosen}, setShift, temporary] = useTabView<Shift>('profession:space-weather',
+    {before:'valley',after:'ridge',chosen:false}, isShift, fresh)
   const delta = sites[after][12] - sites[before][9]
   const mixed = before !== after
   const change = (delta < 0 ? '−' : '+') + Math.abs(delta) + ' гПа'
@@ -36,7 +43,7 @@ export function WeatherRole({lang,onExplore}: RoleProps) {
         {(['valley','ridge'] as const).map(site => <button type="button" key={site}
           data-weather-hour={hour} data-weather-station={site}
           aria-pressed={(hour===9?before:after)===site}
-          onClick={()=>{ setChosen(true); if (hour===9) setBefore(site); else setAfter(site) }}>
+          onClick={()=>setShift({chosen:true, before:hour===9?site:before, after:hour===12?site:after})}>
           <span>{sites[site][lang]} · {sites[site].metres} м</span>
           <strong>{sites[site][hour]} гПа</strong>
         </button>)}
@@ -50,6 +57,7 @@ export function WeatherRole({lang,onExplore}: RoleProps) {
         : t('Теперь место одно. Запиши разность показаний барометра: в 12:00 минус в 09:00. Узнаем ли мы по этому числу, пойдёт ли дождь? Нет. Проверь и вторую станцию.',
             'Енді орын бірдей. Барометрдің сағат 12:00-дегі көрсеткішінен 09:00-дегі мәнін шегер. Жаңбыр жауа ма? Оны бір саннан біле алмаймыз. Екінші станцияны да тексер.')}</p>
     </div>
+    {temporary&&<p role="alert">{t('При выходе эта проба может сброситься.', 'Беттен шыққанда таңдауың сақталмауы мүмкін.')}</p>}
     <button className="va-topic" type="button" data-weather-explore="" data-role-explore="action:space-weather" data-atlas-link="action:space-weather"
       onClick={()=>onExplore('action:space-weather',finding)}>
       {t('Проверить, как высота влияет на давление','Биіктік қысымға қалай әсер ететінін тексеру')} →

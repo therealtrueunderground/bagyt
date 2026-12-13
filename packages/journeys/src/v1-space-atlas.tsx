@@ -20,6 +20,13 @@ export function spaceBranch(id: V1NodeId): Branch | 'signal' | undefined {
 }
 
 const text = (ru: string, kk: string) => ({ru, kk})
+export const paranalPhoto = {
+  src: paranal, width: 1280, height: 852, credit: 'ESO/F. Kamphues',
+  source: 'https://www.eso.org/public/images/potw2040a/',
+  license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  alt: text('Дуги разной длины над обсерваторией Параналь в Чили. С горы тянется прямой луч.',
+    'Чилидегі Параналь обсерваториясының үстінде ұзындығы әртүрлі доғалар көрінеді. Таудан тік сәуле шығады.')
+} as const
 export const spaceOutside = {
   hub: {
     guided: text('Найди на снимке белые облака и ледяной край Антарктиды. Чем они отличаются?', 'Суреттен ақ бұлттар мен Антарктиданың мұзды шетін тап. Қандай айырмашылық байқадың?'),
@@ -114,13 +121,12 @@ export function SpaceReading({branch, lang, mode}: Props & {branch: Branch}) {
   if (branch === 'planet') return <Years lang={lang} mode={mode}/>
   if (branch === 'star') return <Starlight lang={lang} mode={mode}/>
   if (branch === 'sky') return <figure className="va-earth va-trails">
-    <img src={paranal} width="1280" height="852"
-      alt={text('Дуги разной длины над обсерваторией Параналь в Чили. С горы тянется прямой луч.', 'Чилидегі Параналь обсерваториясының үстінде ұзындығы әртүрлі доғалар көрінеді. Таудан тік сәуле шығады.')[lang]}/>
+    <img src={paranalPhoto.src} width={paranalPhoto.width} height={paranalPhoto.height} alt={paranalPhoto.alt[lang]}/>
     <figcaption>
       {text('Найди центр дуг. В Чили виден южный полюс неба, не Полярная звезда. Здесь совмещены несколько длинных выдержек. Прямой луч дал лазер телескопа.',
         'Доғалардың ортасын тап. Чилиден Темірқазық емес, аспанның оңтүстік полюсі көрінеді. Ұзақ түсірілген бірнеше кадр біріктірілген. Түзу сәуле телескоптың лазерінен шыққан.')[lang]}
-      <div><a href="https://www.eso.org/public/images/potw2040a/" target="_blank" rel="noopener noreferrer">ESO/F. Kamphues</a>
-      {' · '}<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></div>
+      <div><a href={paranalPhoto.source} target="_blank" rel="noopener noreferrer">{paranalPhoto.credit}</a>
+      {' · '}<a href={paranalPhoto.licenseUrl} target="_blank" rel="noopener noreferrer">{paranalPhoto.license}</a></div>
     </figcaption>
   </figure>
   return <figure className="va-earth">

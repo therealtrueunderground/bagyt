@@ -302,6 +302,45 @@ body:has(.v1-search[open]) { overflow: hidden; }
 .v1-exhibit-foot a { display:inline-block; color:var(--accent); }
 .v1-exhibit-foot p { margin:.2rem 0; }
 .v1-exhibit-foot .v1-depth { margin-inline-start:auto; }
+/* Optional orientation links to the actual activities, never an overlay on the object. */
+.v1-first-steps { color:var(--ink); container:first-steps / inline-size; }
+.v1-first-steps > summary {
+  display:flex; justify-content:space-between; align-items:center; gap:.6rem;
+  min-height:var(--hit); padding:.5rem .15rem; cursor:pointer; list-style:none;
+  border-block:1px solid var(--line); color:var(--accent); font-weight:670;
+}
+.v1-first-steps > summary::-webkit-details-marker { display:none; }
+.v1-first-steps > summary::after { content:'+'; font-size:1.3rem; line-height:1; }
+.v1-first-steps[open] > summary::after { content:'−'; }
+.v1-step-body { display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:1rem; padding-block:.7rem 1rem; }
+.v1-step-choices { display:flex; flex-wrap:wrap; gap:0 .75rem; }
+.v1-first-steps .v1-step-choices button {
+  min-height:var(--hit); min-width:44px; max-width:100%; padding:.45rem .25rem;
+  font:inherit; font-size:.95rem; font-weight:630; color:var(--muted); text-align:start;
+  border:0; border-bottom:3px solid transparent; background:none; overflow-wrap:anywhere;
+}
+.v1-first-steps .v1-step-choices button[aria-pressed=true] { color:var(--accent); border-color:currentColor; }
+.v1-step-result strong { display:block; font-size:clamp(1.14rem,2.5cqi,1.44rem); line-height:1.2; letter-spacing:-.02em; }
+.v1-first-steps .v1-step-result p { margin:.45rem 0 .9rem; color:var(--muted); line-height:1.45; max-width:57ch; }
+.v1-step-result .v1-btn { display:inline-flex; justify-content:space-between; align-items:center; gap:.75rem; }
+@container first-steps (min-width:36rem) {
+  .v1-step-body { grid-template-columns:minmax(9.5rem,25%) minmax(0,1fr); gap:clamp(1.4rem,5cqi,4rem); }
+  .v1-step-choices { display:grid; }
+  .v1-first-steps .v1-step-choices button { border:0; border-inline-start:3px solid transparent; padding-inline:.85rem; }
+}
+@container first-steps (max-width:25rem) {
+  .v1-step-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .v1-step-result .v1-btn { width:100%; }
+}
+@media (hover:hover) {
+  .v1-first-steps > summary:hover, .v1-first-steps .v1-step-choices button:hover { text-decoration:underline; text-underline-offset:.23em; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .v1-step-choices button { transition:border-color .16s,color .16s; }
+}
+@media (forced-colors:active) {
+  .v1-step-choices button[aria-pressed=true] { outline:2px solid Highlight; }
+}
 /* Let the black edge of the original photograph meet the background:
    never tint features, add false stars, clip or stretch the disc. */
 .v1-earth-entry {

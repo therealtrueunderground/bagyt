@@ -7,7 +7,10 @@ import type { V1NodeId, V1Result, V1Tool } from './v1-graph'
 import { useTopicDepth } from './v1-topic-depth'
 import { copy, examples } from './v1-atlas-content'
 import { notes } from './v1-atlas-notes'
-import { SpaceReading, spaceBranch, spaceOutside } from './v1-space-atlas'
+import { SpaceReading, paranalPhoto, spaceBranch, spaceOutside } from './v1-space-atlas'
+import { fieldBrief } from './discovery'
+import { apollo17 } from '../../../ui/media/apollo17'
+import canyon from '../../../ui/media/charyn.jpg'
 import { describeEarth, type EarthMode, type EarthState } from './earth-model'
 import type { EarthEvidenceSnapshot } from './earth-evidence-state'
 import { EarthRole, earthOutside } from './v1-earth-role'
@@ -18,7 +21,6 @@ import './v1-atlas.css'
 
 const lenses = ['interest', 'phenomenon', 'subject', 'concept', 'profession', 'template'] as const
 type Lens = typeof lenses[number]
-type Group = V1Result['group']
 const trials = ['light', 'guide'] as const
 type Pair = Record<Language, string>
 type FieldNote = {role: V1NodeId, text: Pair}
@@ -107,10 +109,30 @@ function School({lang, id, grade, select}: {lang: Language, id: string, grade: n
   </details>
 }
 
-// Presentation choices only. The visible records and their explanations always come from the graph.
-const feature: Record<Lens, Group> = {
-  interest: 'nature', profession: 'evidence', phenomenon: 'print',
-  template: 'plan', subject: 'guide', concept: 'light'
+// Feature a real object, not whichever item sorts first in the current language.
+// Filtered results and school indexes stay compact, without a promotional tile.
+const feature: Partial<Record<Lens, V1NodeId>> = {
+  interest: 'interest:space', phenomenon: 'phenomenon:evidence-charyn', profession: 'profession:space-sky'
+}
+
+function exhibit(id:V1NodeId, lang:Language) {
+  if (id === 'interest:space') return {...apollo17, alt:apollo17.alt[lang],
+    prompt:lang==='ru'?'Что осталось за краем снимка?':'Суретке не сыймай қалды?'}
+  if (id === 'profession:space-sky') return {...paranalPhoto, alt:paranalPhoto.alt[lang],
+    prompt:lang==='ru'?'Как снять звёзды, чтобы вместо точек получились дуги?':'Жұлдыздар нүкте емес, доға болып көрінуі үшін қалай суретке түсіру керек?'}
+  if (id === 'phenomenon:evidence-charyn') {
+    const brief = fieldBrief(lang,'guide')!
+    return {src:canyon, width:1280, height:960, alt:brief.alt, source:brief.attributionUrl,
+      credit:'kalpaktravel', license:'CC BY 2.0', licenseUrl:brief.licenseUrl,
+      prompt:lang==='ru'?'Можно ли по фотографии узнать, когда создали парк?':'Суретке қарап саябақтың қашан құрылғанын білуге бола ма?'}
+  }
+}
+
+function Credit({photo}: {photo: NonNullable<ReturnType<typeof exhibit>>}) {
+  return <small className="va-credit">
+    <a href={photo.source} target="_blank" rel="noopener noreferrer">{photo.credit}</a>
+    {'license' in photo && <> · <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a></>}
+  </small>
 }
 
 function neighbor(row: V1Result, lens: Lens, lang: Language) {
@@ -152,7 +174,7 @@ interface CatalogProps extends Pick<V1AtlasProps, 'lang' | 'mode' | 'onSelect' |
   onQuery: (value: string) => void
   grade: number
   onGrade: (grade: number) => void
-  enter: PickRow
+  enter: (id:string, from?:string) => void
 }
 
 function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, query, onQuery}: CatalogProps) {
@@ -164,7 +186,9 @@ function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, que
   const matches = query.trim() ? searchV1(query, lang).filter(item => item.id.startsWith(lens + ':')) : group
   const rows = matches.filter(item => !filter || item.grades.includes(filter))
   if (!query.trim()) rows.sort((a,b) => a.title.localeCompare(b.title, lang))
-  const lead = !school && !query.trim() && rows.find(item => item.group === feature[lens])
+  const featured = feature[lens]
+  const photo = !query.trim() && featured ? exhibit(featured,lang) : undefined
+  const lead = photo && rows.find(item => item.id === featured)
   const adjacent = lead && neighbor(lead, lens, lang)
   // One filter and list. The handset uses its native picker so the first
   // result stays near the top, even with long Kazakh category names.
@@ -185,18 +209,19 @@ function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, que
     </div>}
     {!rows.length && <p role="status">{t.empty}</p>}
     <div className={lead ? 'va-spread' : 'va-directory'}>
-      {lead && <section data-topic={lead.group} className="va-lead">
-        <button type="button" data-atlas-open={lead.id} onClick={() => enter(lead.id)}>
-          <span className="va-kicker">{lead.kind}</span>
-          <strong>{lead.title}</strong>
-          <span>{lead.detail}</span>
-          <span className="va-cta">{t.open} <span aria-hidden="true">→</span></span>
+      {lead && photo && <section data-topic={lead.group} className="va-lead">
+        <button type="button" data-atlas-open={lead.id} onClick={() => enter(lead.id)}
+          aria-label={lead.title} aria-describedby="va-lead-question">
+          <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}/>
+          <strong>{lead.title} <span aria-hidden="true">→</span></strong>
+          <span id="va-lead-question">{photo.prompt}</span>
         </button>
         {adjacent && <button type="button" data-atlas-via={adjacent.id}
-          onClick={() => enter(adjacent.id)}>
+          onClick={() => enter(adjacent.id,lead.id)}>
           <span className="va-kicker">{adjacent.kind}</span>
           <strong>{adjacent.title} <span aria-hidden="true">→</span></strong>
         </button>}
+        <Credit photo={photo}/>
       </section>}
       <ul className="va-list">
         {rows.filter(item => item !== lead).map(item => {
@@ -264,7 +289,7 @@ function earthReport(state: EarthState, lang: Language, note?: FieldNote, compar
 export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, freshEntry, earthLaunch, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay}: V1AtlasProps) {
   const t = copy[lang]
   const node = v1Node(selected, lang)
-  const {mode, controls} = useTopicDepth(node, lang, preset)
+  const {mode, controls} = useTopicDepth(node, lang, preset, follow)
   const lens = lenses.find(key => 'catalog:' + key === selected)
   const [grade, setGrade] = useState(0)
   const [filter, setFilter] = useState({lens:'',query:''})
@@ -324,12 +349,17 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
   const paths = node ? relatedV1(selected, lang) : []
   const assignment = node?.id === 'profession:evidence' || node?.id === 'profession:evidence-curator'
     ? paths.find(link => link.id === 'phenomenon:evidence-charyn') : undefined
+  const taskPhoto = assignment && exhibit(assignment.id,lang)
   const roles = hub || selected === 'phenomenon:space-earth' ? paths.filter(link =>
     link.relation === 'careers' || link.relation === 'investigates') : []
   // Professional trials already offer their action with the user's finding.
   // A second link to the same action would discard that observation.
   const related = paths.filter(link => link !== assignment && link.id !== space?.id && !roles.includes(link) &&
     !((weather || profession) && link.relation === 'performs'))
+  // A profession is not itself a course objective. Trace a concrete action to
+  // the concepts it uses; don't infer grades, qualifications or new edges.
+  const action = node?.id.startsWith('profession:') ? paths.find(link=>link.relation==='performs') : undefined
+  const skills = action ? relatedV1(action.id,lang).filter(link=>link.relation==='uses') : []
   const finding = node && <div className="va-finding" data-finding={node.id}>
     <span className="va-kicker">{t.finding}</span>
     <p>{notes[node.id][lang]}</p>
@@ -354,8 +384,8 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
       <Catalog lang={lang} mode={mode} mobile={mobile} lens={lens ?? 'interest'} grade={grade} onGrade={setGrade}
         query={filter.lens===(lens ?? 'interest')?filter.query:''}
         onQuery={query=>setFilter({lens:lens ?? 'interest',query})}
-        onSelect={id=>{ setFilter({lens:'',query:''}); onSelect(id) }} enter={id => {
-          setTrail({target:id, origin:lens ?? 'interest', first:id, back:[]})
+        onSelect={id=>{ setFilter({lens:'',query:''}); onSelect(id) }} enter={(id,from) => {
+          setTrail({target:id, origin:lens ?? 'interest', first:from ?? id, back:[]})
           onSelect(id)
         }}/>
     </>}
@@ -377,23 +407,22 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
           {space && !hub && <button type="button" data-space-home onClick={() => follow(space.id)}>
             {space.title}<span> · {lang === 'ru' ? 'все направления' : 'барлық бағыт'}</span>
           </button>}
-        </div>
-        <span className="va-kicker">{node.kind}</span>
-        <h1 ref={title} tabIndex={-1}>{subjectLabel(node, focusGrade, lang)}</h1>
-        <p>{mode === 'guided' && exercise && node.id.startsWith('phenomenon:') ? t.first[exercise] : node.detail}</p>
-        {controls}
-        {!branch && !explorer && finding}
-        {!explorer && <School key={node.id} id={node.id} lang={lang} select={follow} grade={focusGrade}/>}
-        <div className="va-actions">
-          {assignment && <button type="button" className="v1-btn" data-atlas-link={assignment.id}
-            onClick={()=>follow(assignment.id)}>{assignment.why} →</button>}
-          {tool && <button className="v1-btn" type="button" data-atlas-blank={tool} disabled={disabled}
-            onClick={() => onStart(tool)}>{t.start[tool]}</button>}
           <button type="button" className="va-jump" onClick={() => {
             links.current?.focus({preventScroll:true})
             links.current?.scrollIntoView({block:'start'})
           }}>{hub ? (lang === 'ru' ? 'Выбрать направление' : 'Бағыт таңдау') : t.links} <span aria-hidden="true">↓</span></button>
         </div>
+        <span className="va-kicker">{node.kind}</span>
+        <h1 ref={title} tabIndex={-1}>{subjectLabel(node, focusGrade, lang)}</h1>
+        <p>{mode === 'guided' && exercise && node.id.startsWith('phenomenon:') ? t.first[exercise] : node.detail}</p>
+        {controls}
+        {assignment && taskPhoto && <div className="va-assignment">
+          <button type="button" data-atlas-link={assignment.id} onClick={()=>follow(assignment.id)}>
+            <img src={taskPhoto.src} alt={taskPhoto.alt} width={taskPhoto.width} height={taskPhoto.height}/>
+            <span><strong>{assignment.title}</strong>{assignment.why} <span aria-hidden="true">→</span></span>
+          </button>
+          <Credit photo={taskPhoto}/>
+        </div>}
       </header>}
       <div className="va-try">
         {onProbe && trials.map(trial => (trial === exercise || tried.includes(trial)) &&
@@ -416,8 +445,8 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
         {charyn && <CharynHistory key={charynReplay?'saved':'open'} lang={lang} mode={mode}
           fresh={freshEntry} initial={last==='profession:evidence-curator'?'curator':'historian'}
           onCreate={disabled?undefined:onCharynProject} replay={charynReplay}/>}
-        {weather && <WeatherRole lang={lang} onExplore={exploreAs}/>}
-        {profession && <EarthRole key={profession} id={profession} lang={lang} onExplore={exploreAs}/>}
+        {weather && <WeatherRole lang={lang} fresh={freshEntry} onExplore={exploreAs}/>}
+        {profession && <EarthRole key={profession} id={profession} lang={lang} fresh={freshEntry} onExplore={exploreAs}/>}
         {roles.length > 0 && <section className="va-roles" data-role-paths aria-labelledby="va-roles-heading">
           <h2 id="va-roles-heading">{lang === 'ru' ? 'Кто изучает Землю?' : 'Жерді кім зерттейді?'}</h2>
           <ul className="va-list">{roles.map(role => <Row key={role.id} item={role}
@@ -426,16 +455,24 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
         {node && !explorer && (!branch || branch === 'signal') && node.group !== 'light' && node.group !== 'guide' &&
           <Evidence key={node.id} lang={lang} group={node.id.endsWith(':print-art')||node.id==='concept:print-contrast'?'art':node.group}/>}
       </div>
-      {(branch || explorer) && <div className="va-intro va-lesson">
+      {node && <div className="va-intro va-lesson">
         {finding}
-        {explorer && node && <School key={node.id} id={node.id} lang={lang} select={follow} grade={focusGrade}/>}
+        <School key={node.id} id={node.id} lang={lang} select={follow} grade={focusGrade}/>
+        {tool && <button className="v1-btn" type="button" data-atlas-blank={tool} disabled={disabled}
+          onClick={() => onStart(tool)}>{t.start[tool]}</button>}
       </div>}
       {node && <section className="va-links" aria-labelledby="va-related">
-        <h2 id="va-related" ref={links} tabIndex={-1}>{hub ? (lang === 'ru' ? 'Что тебе интересно?' : 'Саған не қызық?') : t.related}</h2>
+        <h2 id="va-related" ref={links} tabIndex={-1}>{hub ? (lang === 'ru' ? 'Что тебе интересно?' : 'Саған не қызық?') :
+          action ? (lang==='ru'?'Что можно попробовать?':'Нені байқап көруге болады?') : t.related}</h2>
         <ul className="va-list">{related.map(link =>
           <Row key={link.id} item={hub ? {...link, title:link.why} : link} description={hub ? link.title : link.why}
             meta={hub ? undefined : link.kind} select={follow} related/>
         )}</ul>
+        {skills.length > 0 && <>
+          <h2>{lang==='ru'?'Какие знания пригодятся?':'Қандай білім қажет?'}</h2>
+          <ul className="va-list" data-role-skills={action?.id}>{skills.map(skill=>
+            <Row key={skill.id} item={skill} description={skill.why} select={follow} related/>)}</ul>
+        </>}
         <aside className="va-outside"><h2>{t.outside}</h2><p>{outside}</p></aside>
       </section>}
     </article>

@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useId, useState} from 'react'
 import type {Language,ReadingMode} from './model'
 import {relatedV1,type V1Result} from './v1-graph'
 
@@ -26,26 +26,31 @@ function read(key:string) {
 
 // A request for a starting example is separate from the depth selector.
 // Use an adjacent real use case, not a second hand-written catalogue.
-function StartingPoint({node,mode,lang}:{node:V1Result,mode:ReadingMode,lang:Language}) {
+function StartingPoint({node,mode,lang,follow}:{node:V1Result,mode:ReadingMode,lang:Language,follow:(id:string)=>void}) {
   const [show,setShow]=useState(false)
+  const id=useId()
   const t=text[lang]
-  const links=relatedV1(node.id,lang)
+  const paths=relatedV1(node.id,lang)
+  // On an Earth field assignment only its own action can carry the finding.
+  const fieldRole=paths.some(link=>link.relation==='investigates' && link.id==='phenomenon:space-earth')
+  const links=fieldRole ? paths.filter(link=>link.relation!=='performs') : paths
   const order=mode==='guided'?['phenomenon','action','interest']:
     mode==='compare'?['concept','subject','action']:['profession','action','template']
   const example=order.map(prefix=>links.find(link=>link.id.startsWith(prefix+':'))).find(Boolean) ?? links[0]
   if (!example) return null
   return <>
-    <button type="button" className="va-topic" data-topic-help aria-expanded={show}
+    <button type="button" className="va-topic" data-topic-help aria-expanded={show} aria-controls={id}
       onClick={()=>setShow(!show)}>{show?t.hide:t.help}</button>
-    {show && <div data-topic-example={example.id} aria-live="polite">
-      <strong>{example.title}</strong>
+    <div id={id} aria-live="polite">{show && <div data-topic-example={example.id}>
       <p>{mode==='guided'?example.why:example.detail}</p>
       {mode==='studio' && <p>{example.why}</p>}
-    </div>}
+      <button type="button" className="va-topic" data-topic-follow={example.id}
+        onClick={()=>follow(example.id)}>{example.title} <span aria-hidden="true">→</span></button>
+    </div>}</div>
   </>
 }
 
-export function useTopicDepth(node:V1Result|undefined,lang:Language,preset:ReadingMode) {
+export function useTopicDepth(node:V1Result|undefined,lang:Language,preset:ReadingMode,follow:(id:string)=>void) {
   const [memory,setMemory]=useState<Partial<Record<string,ReturnType<typeof level>>>>({})
   if (!node) return {mode:preset,controls:null}
   // Print economics and visual composition share an activity, not a discipline.
@@ -62,7 +67,7 @@ export function useTopicDepth(node:V1Result|undefined,lang:Language,preset:Readi
       else sessionStorage.setItem(key,next)
     }catch { /* Navigation within this Atlas remains usable even without storage. */ }
   }
-  const controls=<details key={node.id} className="va-depth" data-topic-options={domain}
+  const controls=<details key={'depth:'+node.id} className="va-depth" data-topic-options={domain}
       data-i18n-status={lang==='kk'?'kk_review_pending':undefined}>
     <summary>{t.label} · {t[mode]}</summary>
     <label>{t.area}
@@ -72,7 +77,7 @@ export function useTopicDepth(node:V1Result|undefined,lang:Language,preset:Readi
       </select>
     </label>
     <small>{t.scope}</small>
-    <StartingPoint node={node} mode={mode} lang={lang}/>
+    <StartingPoint node={node} mode={mode} lang={lang} follow={follow}/>
   </details>
   return {mode,controls}
 }

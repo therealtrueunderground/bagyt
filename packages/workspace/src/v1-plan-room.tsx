@@ -1,5 +1,5 @@
 import {useRef} from 'react'
-import {floorIntersection, type Command, type PlanProject} from '@bagyt/project-domain'
+import {floorIntersection, planObjects, type Command, type PlanObject, type PlanProject} from '@bagyt/project-domain'
 import {FirstAction} from './first-action'
 import {useLocalDraft} from './local-draft'
 
@@ -12,8 +12,8 @@ export function PlanStart({lang,empty,addTable}:{lang:Lang; empty:boolean; addTa
       ? 'Подвинь стол к правой стене. Как меняется свободное место? Попробуй оставить 120 см, затем проверь, можно ли пройти от A до B.'
       : 'Үстелді оң жақ қабырғаға жақындат. Бос орын қалай өзгерді? 120 см қалдырып көр. Сосын A нүктесінен B нүктесіне өтуге бола ма, тексер.'}</p>
     <p>{ru
-      ? 'На плане все предметы стоят на полу. Края могут касаться. Крест показывает, где два предмета занимают одно место.'
-      : 'Жоспарда барлық зат еденде тұр. Шеттері түйісуі мүмкін. Айқыш екі заттың бір орынды алып тұрғанын көрсетеді.'}</p>
+      ? 'Мебель может касаться краями. Крест отмечает пересечение. Положи ковёр под стол: почему ширина прохода не меняется?'
+      : 'Жиһаздың шеттері түйісуі мүмкін. Айқыш қабаттасқан жерді көрсетеді. Үстелдің астына кілем төсеп көр. Өтетін жолдың ені неге өзгермейді?'}</p>
     {empty&&<button type="button" data-plan-first-table onClick={addTable}>{ru?'Поставить стол':'Үстел қою'}</button>}
   </FirstAction>
 }
@@ -35,14 +35,20 @@ export function PlanConflict({lang,plan,pair}:{lang:Lang; plan:PlanProject; pair
 export function planRejection(plan:PlanProject, command:Command, lang:Lang, fallback:string) {
   const ru=lang==='ru'
   if (command.type==='room') {
-    const w=Math.max(0,...plan.items.map(o=>o.x+o.width)), d=Math.max(0,...plan.items.map(o=>o.y+o.depth))
+    const objects=planObjects(plan)
+    const w=Math.max(0,...objects.map(o=>o.x+o.width)), d=Math.max(0,...objects.map(o=>o.y+o.depth))
     if (command.width<w || command.depth<d) return ru
       ? 'Для этой расстановки нужно не меньше '+w+' × '+d+' см. Сначала передвинь предметы.'
       : 'Заттар осылай тұрса, кемінде '+w+' × '+d+' см қажет. Алдымен заттарды жылжыт.'
   }
-  if (command.type!=='move' && command.type!=='rotate') return fallback
-  const o=plan.items.find(i=>i.id===command.id)
+  if (command.type!=='move' && command.type!=='rotate' && command.type!=='resize') return fallback
+  const o=planObjects(plan).find(i=>i.id===command.id)
   if (!o) return fallback
+  if(command.type==='resize') {
+    const w=plan.room.width-o.x, d=plan.room.depth-o.y
+    return ru?'Размер в целых сантиметрах: ширина 1–'+w+', глубина 1–'+d+'. Для большего размера отодвинь от стены.':
+      'Өлшемді бүтін сантиметрмен бер: ені 1–'+w+', тереңдігі 1–'+d+'. Үлкейту үшін қабырғадан алыстат.'
+  }
   const turn=command.type==='rotate'
   const x=plan.room.width-(turn?o.depth:o.width), y=plan.room.depth-(turn?o.width:o.depth)
   if (x<0 || y<0) return ru?'После поворота на 90° предмет не поместится даже у стены. Увеличь зал.'
@@ -50,6 +56,43 @@ export function planRejection(plan:PlanProject, command:Command, lang:Lang, fall
   if (turn && o.x<=x && o.y<=y) return fallback
   const lead=turn?(ru?'Для поворота на 90° сначала передвинь предмет. ':'90° бұру үшін алдымен затты жылжыт. '):''
   return lead+(ru?'Целые сантиметры: слева 0–'+x+', сверху 0–'+y+'.':'Бүтін сантиметрмен: сол жақтан 0–'+x+', жоғарыдан 0–'+y+'.')
+}
+
+/** Commit a single change on blur/Enter, not every half-typed number. Both
+ * position and size keep the upper-left anchor. Escape abandons the input. */
+export function PlanGeometry({lang,plan,item,edit}:{
+  lang:Lang; plan:PlanProject; item:PlanObject; edit:(command:Command)=>boolean
+}) {
+  const ru=lang==='ru', room=plan.room
+  const labels=ru?{x:'Слева',y:'Сверху',width:'Ширина',depth:'Глубина'}:
+    {x:'Сол жақтан',y:'Жоғарыдан',width:'Ені',depth:'Тереңдігі'}
+  const max={x:room.width-item.width,y:room.depth-item.depth,width:room.width-item.x,depth:room.depth-item.y}
+  const area=(item.width*item.depth/10000).toLocaleString(ru?'ru-RU':'kk-KZ',{maximumFractionDigits:4})
+  return <>
+    <div className="coordinate" key={item.id}>{(['x','y','width','depth'] as const).map(k=>{
+      const position=k==='x'||k==='y'
+      return <label key={k}>{labels[k]} (см)
+        <input data-coordinate={position?k:undefined} data-size={position?undefined:k} type="number" inputMode="numeric"
+          min={position?0:1} max={max[k]} step="1" key={item[k]} defaultValue={item[k]}
+          onBlur={event=>{
+            const input=event.currentTarget, n=input.valueAsNumber
+            if (n===item[k]) {input.value=String(item[k]);return}
+            const ok=edit(position?{type:'move',id:item.id,x:k==='x'?n:item.x,y:k==='y'?n:item.y}:
+              {type:'resize',id:item.id,width:k==='width'?n:item.width,depth:k==='depth'?n:item.depth})
+            input.value=String(ok?n:item[k])
+          }}
+          onKeyDown={event=>{
+            if(event.nativeEvent.isComposing)return
+            if(event.key==='Escape')event.currentTarget.value=String(item[k])
+            if(event.key==='Escape'||event.key==='Enter')event.currentTarget.blur()
+          }}/>
+      </label>
+    })}</div>
+    <div className="plan-area">
+      <span>{ru?'Площадь на плане':'Жоспардағы аудан'}</span>
+      <b data-plan-area>{area} м²</b>
+    </div>
+  </>
 }
 
 type Fields = {width:string; depth:string}

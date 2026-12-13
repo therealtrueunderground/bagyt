@@ -10,8 +10,9 @@ import { parseArgs } from 'node:util';
 
 const root = resolve(import.meta.dirname, '..');
 const host = '127.0.0.1';
-const usage = `node scripts/launch.mjs [both|web|desktop] [--port 4179] [--no-open]
+const usage = `node scripts/launch.mjs [both|web|desktop|demo] [--port 4179] [--site-port 4180] [--no-open]
 По умолчанию: Web и нативный Desktop. Ctrl+C останавливает запуск.
+demo: сайт и Web на loopback без регистрации и внешних зависимостей.
 Готовый Desktop: задайте BAGYT_DESKTOP и доверенный BAGYT_DESKTOP_SHA256.`;
 
 function options() {
@@ -19,22 +20,26 @@ function options() {
   if (args[0] === '--') args.shift(); // pnpm run start -- web
   const { positionals, values } = parseArgs({
     args, allowPositionals: true,
-    options: { port: { type: 'string' }, 'no-open': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
+    options: { port: { type: 'string' }, 'site-port': { type: 'string' }, 'no-open': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
   });
   const [mode = 'both'] = positionals;
   const port = values.port ?? '4179';
-  if (positionals.length > 1 || !['both', 'web', 'desktop'].includes(mode) ||
-      !/^[1-9][0-9]{3,4}$/.test(port) || +port < 1024 || +port > 65535 ||
+  const sitePort = values['site-port'] ?? '4180';
+  const validPort = value => /^[1-9][0-9]{3,4}$/.test(value) && +value >= 1024 && +value <= 65535;
+  if (positionals.length > 1 || !['both', 'web', 'desktop', 'demo'].includes(mode) ||
+      !validPort(port) || (mode === 'demo' ? !validPort(sitePort) || +port === +sitePort : values['site-port'] !== undefined) ||
       (mode === 'desktop' && (values.port || values['no-open']))) throw new Error(usage);
-  return { mode, port: Number(port), open: !values['no-open'], help: values.help };
+  return { mode, port: Number(port), sitePort: Number(sitePort), open: !values['no-open'], help: values.help };
 }
 
-let child, web, reservation;
+let child, web, site;
+const reservations = [];
 let stopping = false;
 function stop() {
   stopping = true;
   child?.kill('SIGTERM');
   void web?.close();
+  void site?.close();
 }
 process.once('SIGINT', stop);
 process.once('SIGTERM', stop);
@@ -57,15 +62,15 @@ async function run(command, args, env = process.env) {
 }
 
 // A separate process releases bundler memory before the guarded GTK compile.
-function assets(app, ...args) {
+function assets(app, args = [], overrides = {}) {
   return run(process.execPath, ['node_modules/vite/bin/vite.js', 'build', 'apps/' + app, ...args],
-    { ...process.env, NODE_ENV: 'production', VITE_BAGYT_SYNTHETIC_ACCOUNTS: '0' });
+    { ...process.env, NODE_ENV: 'production', VITE_BAGYT_SYNTHETIC_ACCOUNTS: '0', ...overrides });
 }
 
-async function webOutput(port) {
+async function output(app, port) {
   // Do not empty another preview's dist, or follow a link outside the cache.
   let dir = root;
-  for (const name of ['.cache', 'launch', 'web-' + port]) {
+  for (const name of ['.cache', 'launch', app + '-' + port]) {
     dir = join(dir, name);
     await mkdir(dir, { recursive: true, mode: 0o700 });
     if (!(await lstat(dir)).isDirectory()) throw new Error('Небезопасный путь кеша: ' + dir);
@@ -108,28 +113,49 @@ async function desktopBinary() {
   return join(target, 'debug', process.platform === 'win32' ? 'bagyt-desktop.exe' : 'bagyt-desktop');
 }
 
-async function launch({ mode, port, open, help }) {
+async function reserve(port) {
+  const reservation = createServer(socket => socket.destroy());
+  reservations.push(reservation);
+  reservation.listen({host, port, exclusive:true});
+  await once(reservation, 'listening');
+}
+
+async function launch({ mode, port, sitePort, open, help }) {
   if (help) return console.log(usage);
   if (mode !== 'desktop') {
     // Reserve the port while building so two launchers cannot empty the same output.
-    reservation = createServer(socket => socket.destroy());
-    reservation.listen({ host, port, exclusive: true });
-    await once(reservation, 'listening');
+    await reserve(port);
+    if (mode === 'demo') await reserve(sitePort);
   }
-  const binary = mode === 'web' ? undefined : await desktopBinary();
+  const binary = mode === 'web' || mode === 'demo' ? undefined : await desktopBinary();
   if (mode !== 'desktop') {
-    const outDir = await webOutput(port);
-    await assets('web', '--outDir', outDir, '--emptyOutDir');
+    const outDir = await output('web',port);
+    await assets('web', ['--outDir', outDir, '--emptyOutDir']);
+    const siteDir = mode === 'demo' ? await output('site',sitePort) : undefined;
+    if (siteDir) await assets('site',['--outDir',siteDir,'--emptyOutDir'],{
+      VITE_BAGYT_WEB_URL: `http://${host}:${port}/`,
+      VITE_BAGYT_PREVIEW_WEB_ORIGIN: '',
+    });
     const { preview } = await import('vite');
-    await new Promise(resolve => reservation.close(resolve));
+    await new Promise(resolve => reservations[0].close(resolve));
     if (stopping) return;
     web = await preview({
       root: join(root, 'apps/web'), configFile: false, envDir: false,
       build: { outDir },
-      preview: { host, port, open, strictPort: true, cors: false },
+      preview: { host, port, open:open && !siteDir, strictPort: true, cors: false },
     });
     if (stopping) return;
     console.log(`BAĞYT Web: http://${host}:${port}/`);
+    if (siteDir) {
+      await new Promise(resolve => reservations[1].close(resolve));
+      if (stopping) return;
+      site = await preview({
+        root:join(root,'apps/site'), configFile:false, envDir:false, appType:'mpa',
+        build:{outDir:siteDir}, preview:{host,port:sitePort,open,strictPort:true,cors:false},
+      });
+      if (stopping) return;
+      console.log(`BAĞYT Site: http://${host}:${sitePort}/`);
+    }
   }
   if (binary) await run(binary, []);
   else await once(web.httpServer, 'close');
@@ -140,10 +166,11 @@ try {
 } catch (err) {
   if (!stopping) {
     console.error(err.message);
-    if (err.code === 'EADDRINUSE') console.error('Задайте другой порт: --port 4181. Действующий процесс не остановлен.');
+    if (err.code === 'EADDRINUSE') console.error('Выберите свободный --port или --site-port для demo. Действующий процесс не остановлен.');
     process.exitCode ??= 1;
   }
 } finally {
-  if (reservation?.listening) reservation.close();
+  for (const reservation of reservations) if (reservation.listening) reservation.close();
   await web?.close();
+  await site?.close();
 }

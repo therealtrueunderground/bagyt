@@ -147,8 +147,17 @@ async function review(browser,lang,width) {
       await q('[data-'+tool+'-save]').click();
       await q('[data-save=saved]').waitFor();
       await q('[data-family-prepare]').waitFor();
+      // Undo after Apply is a *draft*, never a destructive database rollback.
+      await activate('[data-edit-undo]');
+      assert.equal(await field.inputValue(),light?'49':scripts[lang]);
+      await q('[data-family-prepare]').waitFor({state:'hidden'});
+      await activate('[data-edit-redo]');
+      assert.equal(await field.inputValue(),final);
+      assert(await q('[data-'+tool+'-save]').isDisabled());
+      await q('[data-family-prepare]').waitFor();
       await page.reload();
       assert.equal(await field.inputValue(),final,'reload lost saved edit');
+      assert(await q('[data-edit-undo]').isDisabled(),'undo crossed the session boundary');
       await shot(tool+'-editor');
       await go('projects');
       const entries = q('[data-project-slot]');
@@ -232,6 +241,38 @@ async function review(browser,lang,width) {
       }
       await activate('[data-first-skip]');
       assert.equal(await field.inputValue(),value,'closing help lost a real edit');
+      const count=()=>q(light?'.ls-inspector [aria-pressed]':'[data-guide-stop]').count();
+      assert.equal(await count(),1);
+      await activate('[data-'+tool+'-copy]');
+      assert.equal(await count(),2);
+      assert.equal(await field.inputValue(),value);
+      await activate('[data-edit-undo]');
+      assert.equal(await count(),1);
+      await activate('[data-edit-redo]');
+      assert.equal(await count(),2);
+      await activate('[data-edit-undo]');
+      assert.equal(await count(),1);
+      if(light&&!touch) {
+        // A continuous direct manipulation is one step, not 16 micro-edits.
+        const stage=q('[data-light-canvas=live]');
+        await stage.scrollIntoViewIfNeeded();
+        const rect=await stage.boundingBox();
+        const centre=q('[data-light-centre]');
+        const before=await centre.textContent();
+        await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+        await page.mouse.down();
+        await page.mouse.move(rect.x+rect.width*.68,rect.y+rect.height/2,{steps:16});
+        await page.mouse.up();
+        const moved=await centre.textContent();
+        assert.notEqual(moved,before);
+        assert(await q('[data-edit-redo]').isDisabled(),'new operation retained a stale branch');
+        await field.press('Control+z');
+        assert.equal(await centre.textContent(),before);
+        await field.press('Control+Shift+z');
+        assert.equal(await centre.textContent(),moved);
+        await activate('[data-edit-undo]');
+      }
+      console.log(lang,width,tool,'copy + undo/redo; applied versions remain intact'+(light&&!touch?'; one drag = one action':''));
       if (!light) {
         if(touch){
           await activate('[data-guide-add]');

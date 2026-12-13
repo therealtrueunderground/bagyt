@@ -1,5 +1,5 @@
 import {useLayoutEffect,useRef,useState} from 'react'
-import {useLocalDraft} from './local-draft'
+import {useDraftSteps,useLocalDraft} from './local-draft'
 import {FirstAction} from './first-action'
 import {lightDraft} from './light-model'
 import type {PointerEvent} from 'react'
@@ -138,11 +138,12 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
   const work=draft?.value??stored
   const [index,select]=useState((work?.scene.pieces.length??0)-1)
   const [shape,setShape]=useState<Shape>('star')
-  const [removed,setRemoved]=useState<Cutout|null>(null)
   const [failed,setFailed]=useState(false)
   const [sheet,setSheet]=useState<Sheet>('scene')
   const focusAfterAdd=useRef(false)
   const shapeMenu=useRef<HTMLSelectElement>(null)
+  const steps=useDraftSteps(lang,work,index,journal.pending||conflict,
+    value=>{setDirty(journal.edit(value));setFailed(false)},select)
   if(!work)return <p data-light-unknown role="alert">{t.unknown}</p>
   const {scene,before}=work
   const {pieces,lamp}=scene
@@ -151,7 +152,7 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
   const image=piece&&project(lamp,piece)
   const clipped=image&&extent(image)!=='inside'
   function edit(changes:Partial<LightArtifact>) {
-    setDirty(journal.edit({...work!,...changes}));setFailed(false)
+    steps.edit({...work!,...changes})
   }
   function change(fields:Partial<Scene>) {edit({scene:{...scene,...fields}})}
   function patch(values:Partial<Cutout>,index=selected) {
@@ -167,21 +168,30 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
   }
   function drop() {
     if(!piece)return
-    setRemoved(piece);change({pieces:pieces.filter((_,i)=>i!==selected)})
+    change({pieces:pieces.filter((_,i)=>i!==selected)})
     select(Math.min(selected,pieces.length-2))
+  }
+  function duplicate() {
+    if (!piece||!image)return
+    // Offset on the projection screen, then invert the same rays as a drag.
+    const margin=Math.min(image.width/2,screen.width/4)
+    const x=image.x<screen.width/2?Math.min(screen.width-margin,Math.max(margin,image.x+image.width+4)):
+      Math.max(margin,Math.min(screen.width-margin,image.x-image.width-4))
+    const y=extent(image)==='outside'?screen.height/2:image.y
+    add({...piece,...place(lamp,piece.z,{x,y})})
   }
   function submit() {
     if(conflict||!draft)return
     if(!validateLightArtifact(work) || !journal.submit(ack=>save(work,ack))){setFailed(true);return}
     // Workspace alone owns the durable commit indicator.
-    setDirty(false);setFailed(false)
+    steps.close();setDirty(false);setFailed(false)
   }
   // Same draft, scene and commit boundary on every platform. Only the controls
   // in the lower deck change on a phone. The live stage retains pointer capture.
   const m=phone[lang], stepLabel=mobile&&mode==='studio'?m.step:undefined
   const discard=<button className="btn plain" type="button" disabled={!draft} onClick={()=>{
     if(window.confirm(t.reset) && journal.discard()){
-      setDirty(false);setRemoved(null);setFailed(false);select((stored?.scene.pieces.length??0)-1)
+      steps.reset();setDirty(false);setFailed(false);select((stored?.scene.pieces.length??0)-1)
     }
   }}>{t.discard}</button>
   const apply=<button className="btn solid" type="button" disabled={conflict||!draft} data-light-save
@@ -252,7 +262,7 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
   </div>
   const comparison=!simple&&before&&<div className="ls-pair">
     <figure><Stage t={t} scene={before}/><figcaption>{t.before}</figcaption></figure>
-    <div><button className="btn secondary" data-light-swap onClick={()=>{edit({scene:before,before:scene});select(before.pieces.length-1);setRemoved(null)}}>{t.swap}</button></div>
+    <div><button className="btn secondary" data-light-swap onClick={()=>{edit({scene:before,before:scene});select(before.pieces.length-1)}}>{t.swap}</button></div>
   </div>
   const pin=!simple&&<div className="ls-row">
     <button type="button" data-light-pin className="btn secondary" onClick={()=>{
@@ -274,11 +284,11 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
       </details>
       <div className="ls-row">
         <button className="btn secondary" onClick={()=>patch(place(lamp,piece.z,{x:80,y:45}))}>{t.center}</button>
+        <button type="button" className="btn secondary" data-light-copy disabled={pieces.length>=limits.count}
+          onClick={duplicate}>{lang==='ru'?'Копия':'Көшірме'}</button>
         <button className="btn plain" data-light-remove onClick={drop}>{t.drop}</button>
       </div>
     </>}
-    {removed&&<button className="btn secondary" disabled={pieces.length>=limits.count}
-      onClick={()=>{add(removed);setRemoved(null)}}>{t.undo}</button>}
   </>
   const rays=mode==='studio'&&piece&&<Diagram t={t} lamp={lamp} piece={piece}/>
   const log=<div className="ls-log">
@@ -296,8 +306,8 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
   })
   if(mobile) {
     const panels:Record<Sheet,string>={scene:simple?m.shadow:m.scene,pieces:t.shapes,lamp:t.lamp,notes:m.notes}
-    return <>{recovery}<section inert={journal.pending} className="light-studio ls-phone" data-light-studio={mode} aria-labelledby="light-head">
-      <header className="ls-head"><h1 id="light-head">{t.title}</h1>{apply}</header>
+    return <>{recovery}<section {...steps.bindings} inert={journal.pending} className="light-studio ls-phone" data-light-studio={mode} aria-labelledby="light-head">
+      <header className="ls-head"><h1 id="light-head">{t.title}</h1>{steps.buttons}{apply}</header>
       {notices}
       <div className="ls-pinned">
         {stage}
@@ -327,10 +337,10 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
       </section>
     </section></>
   }
-  return <>{recovery}<section inert={journal.pending} className="light-studio" data-light-studio={mode} aria-labelledby="light-head">
+  return <>{recovery}<section {...steps.bindings} inert={journal.pending} className="light-studio" data-light-studio={mode} aria-labelledby="light-head">
     <header className="ls-head">
       <div><p className="kicker">{t.kicker}</p><h1 id="light-head">{t.title}</h1></div>
-      <div className="ls-row">{discard}{apply}</div>
+      <div className="ls-row">{steps.buttons}{apply}</div>
     </header>
     {notices}
     <div className="ls-grid">
@@ -352,7 +362,7 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
         </section>
         {rays}
       </aside>
-      <div className="ls-work">{comparison}{log}</div>
+      <div className="ls-work">{comparison}{log}{draft&&discard}</div>
     </div>
   </section></>
 }

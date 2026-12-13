@@ -100,7 +100,8 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
       {earthModes.map(tab => <button key={tab} type="button" data-earth-mode={tab} aria-pressed={mode===tab} onClick={()=>update({mode:tab})}>{labels[tab]}</button>)}
     </div>}
     <div className="be-earth-layout">
-      <EarthGlobe reading={activeLayer ? activeLayer.name[lang]+(mode==='atmosphere' && airReading ? ' · '+number(alt)+' км' : '') : undefined}
+      <EarthGlobe reading={activeLayer ? activeLayer.name[lang]+(mode==='atmosphere' && airReading ?
+        (air===3?t(' · у нижней границы',' · төменгі шекарада'):'')+' · '+number(alt)+' км' : '') : undefined}
         lang={lang} mode={mode} camera={camera} actualCrust={actualCrust}
         sampleKm={airReading ? alt : undefined} onBand={update} latitude={state.latitude} longitude={state.longitude}
         sunLatitude={sun.lat} sunLongitude={sun.lon}
@@ -183,6 +184,8 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
             </div>}
           </div>}
           {mode==='atmosphere' && (airReading ? <div className="be-earth-label">
+            {air===3&&<small data-earth-lower-edge>{t('Показания только на границе 80 км. Выше модель не считает.',
+              'Көрсеткіштер тек 80 км шекарасында берілген. Одан жоғарыда есеп жүргізілмейді.')}</small>}
             <label className="be-earth-label">
             <span>{t('Расчётная высота (0–80 км)','Есептеу биіктігі (0–80 км)')} · <output>{number(alt)} км</output></span>
             <input data-earth-altitude type="range" min={0} max={80} step={.5} value={alt} onChange={e=>{
@@ -200,7 +203,8 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
           </>)}
         </>}
         {activeLayer && <p>{activeLayer.detail[lang]}</p>}
-        {mode==='atmosphere' && <small>{t('Стандартная атмосфера, не прогноз погоды. Расчёт только до 80 км.', 'Стандартты атмосфера, ауа райы болжамы емес. Есеп тек 80 км-ге дейін.')}</small>}
+        {mode==='atmosphere' && <small>{t('Стандартная атмосфера до 80 км. Профиль одинаков над всеми точками карты. Это не прогноз погоды.',
+          '80 км-ге дейінгі стандартты атмосфера. Картаның барлық нүктесінде бірдей үлгі қолданылады. Бұл ауа райы болжамы емес.')}</small>}
         {!compact && onCapture && <button type="button" data-earth-capture onClick={()=>onCapture(state)}>
           {t('В гид только это наблюдение','Гидке тек осы бақылауды қосу')} →
         </button>}
@@ -226,7 +230,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
       {!compact && <small>{t('Источники · Модель Земли','Дереккөздер · Жер моделі')} v{state.version}</small>}
       {!compact && <ul>{earthSources.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul>}
     </div>
-    {!compact && <EarthMedia lang={lang} mode={state.mode} videoPlayback={videoPlayback}/>}
+    {!compact && <EarthMedia lang={lang} mode={state.mode} videoPlayback={videoPlayback} state={state} onChange={setState}/>}
   </>
   return <section className="be-earth" data-earth-version={state.version} data-i18n-status={lang==='kk'?'kk_review_pending':undefined}
     aria-labelledby={id+'-title'} data-earth={mode} data-compact={compact||undefined}>
@@ -235,6 +239,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
       {stage}
     </dialog> : <div className="be-earth-stage">{stage}</div>}
     {!compact && depth && <EarthEvidence lang={lang} depth={depth} state={state} onChange={setState}
+      site={initialState?.mode==='motion'} fresh={fresh}
       onEvidence={onEvidence} replay={start ? {snapshot:replayEvidence,state:start} : undefined}/>}
   </section>
 }

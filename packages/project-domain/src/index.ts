@@ -12,6 +12,11 @@ export type Item = {
   width: number
   depth: number
 }
+// A flat rug changes the drawing, never the traversable floor. Keep it OUT of
+// v1.items: older TS, Rust and Go readers all restrict that list to obstacles.
+export type Rug = Omit<Item, 'kind'> & { kind: 'rug' }
+export type PlanObject = Item | Rug
+const rugsKey = 'plan-rugs-v1'
 type ProjectHeader = {
   id: string
   title: string
@@ -31,8 +36,9 @@ export type ToolProject = ProjectHeader & {
 }
 export type Project = PlanProject | ToolProject
 export type Command =
-  | { type: 'add'; item: Item }
+  | { type: 'add'; item: PlanObject }
   | { type: 'move'; id: string; x: number; y: number }
+  | { type: 'resize'; id: string; width: number; depth: number }
   | { type: 'rotate'; id: string }
   | { type: 'remove'; id: string }
   | { type: 'title'; title: string }
@@ -109,22 +115,45 @@ function validate(p: unknown): asserts p is Project {
   length(p.room.width)
   length(p.room.depth)
   requireValid(Array.isArray(p.items) && p.items.length <= MAX_ITEMS, 'items')
-  const ids = new Set<unknown>()
-  for (const item of p.items) {
+  validateObjects(p.items, p.room.width, p.room.depth, new Set(), false)
+}
+
+function validateObjects(items: unknown[], width: number, depth: number, ids: Set<unknown>, rugs: boolean) {
+  for (const item of items) {
     shape(item, ['id', 'kind', 'label', 'x', 'y', 'width', 'depth'])
     identifier(item.id)
     requireValid(!ids.has(item.id), 'duplicate item')
     ids.add(item.id)
-    requireValid(item.kind === 'table' || item.kind === 'display' ||
+    requireValid(rugs ? item.kind === 'rug' : item.kind === 'table' || item.kind === 'display' ||
       item.kind === 'plant' || item.kind === 'bench', 'kind')
     caption(item.label)
     length(item.x, 0)
     length(item.y, 0)
     length(item.width)
     length(item.depth)
-    requireValid(item.x + item.width <= p.room.width &&
-      item.y + item.depth <= p.room.depth, 'outside room')
+    requireValid(item.x + item.width <= width && item.y + item.depth <= depth, 'outside room')
   }
+}
+
+// An unknown or damaged block remains opaque. In particular, resaving a plan
+// edited by an older client must never silently crop a rug or drop future data.
+export function planRugs(plan: PlanProject): readonly Rug[] | null {
+  const ext = plan.extensions
+  if (!ext || !Object.hasOwn(ext, rugsKey)) return []
+  const rugs = ext[rugsKey]
+  if (!Array.isArray(rugs) || rugs.length + plan.items.length > MAX_ITEMS) return null
+  try {
+    const raw = opaque.get(ext)
+    if (raw && !knownRugNumbers(ext, raw)) return null
+    validateObjects(rugs, plan.room.width, plan.room.depth, new Set(plan.items.map(i => i.id)), true)
+    return rugs
+  } catch { return null }
+}
+
+/** Rendering order only. Do not persist this list or use it for pathfinding. */
+export function planObjects(plan: PlanProject): readonly PlanObject[] {
+  const rugs = planRugs(plan)
+  return rugs?.length ? [...rugs, ...plan.items] : plan.items
 }
 
 export function newToolProject(title: string, extensions: Record<string, unknown>, id: string = crypto.randomUUID()): ToolProject {
@@ -155,28 +184,31 @@ export function apply(project: Project, command: Command): Project {
     validate(next)
     return next
   }
+  const rugs = planRugs(project)
   let update: Partial<PlanProject>
   switch (command.type) {
     case 'title':
       update = { title: command.title }
       break
     case 'room':
+      if (rugs) validateObjects([...rugs], command.width, command.depth, new Set(), true)
       update = { room: { width: command.width, depth: command.depth } }
       break
     case 'add':
+      requireValid(project.items.length + (rugs?.length ?? 0) < MAX_ITEMS, 'items')
+      requireValid(!rugs?.some(r => r.id === command.item.id), 'duplicate item')
+      if (command.item.kind === 'rug') {
+        requireValid(rugs, 'unknown floor covering')
+        return replaceRugs(project, [...rugs, command.item])
+      }
       update = { items: [...project.items, { ...command.item }] }
       break
     case 'move':
+    case 'resize':
     case 'rotate':
     case 'remove': {
-      const items = project.items.slice()
-      const index = items.findIndex(item => item.id === command.id)
-      const item = items[index]
-      requireValid(item, 'missing item')
-      if (command.type === 'remove') items.splice(index, 1)
-      else if (command.type === 'rotate') items[index] = { ...item, width: item.depth, depth: item.width }
-      else items[index] = { ...item, x: command.x, y: command.y }
-      update = { items }
+      if (rugs?.some(r => r.id === command.id)) return replaceRugs(project, transform(rugs, command))
+      update = { items: transform(project.items, command) }
       break
     }
     default:
@@ -184,6 +216,25 @@ export function apply(project: Project, command: Command): Project {
   }
   const next = { ...project, ...update }
   validate(next)
+  return next
+}
+
+function transform<T extends PlanObject>(list: readonly T[], command: Extract<Command, {id:string}>) {
+  const items = list.slice()
+  const index = items.findIndex(item => item.id === command.id)
+  const item = items[index]
+  requireValid(item, 'missing item')
+  if (command.type === 'remove') items.splice(index, 1)
+  else if (command.type === 'rotate') items[index] = { ...item, width: item.depth, depth: item.width }
+  else if (command.type === 'resize') items[index] = { ...item, width: command.width, depth: command.depth }
+  else items[index] = { ...item, x: command.x, y: command.y }
+  return items
+}
+
+function replaceRugs(plan: PlanProject, rugs: Rug[]) {
+  validateObjects(rugs, plan.room.width, plan.room.depth, new Set(plan.items.map(i => i.id)), true)
+  const next = setProjectExtension(plan, rugsKey, rugs)
+  requireValid(next.v === 1, 'plan')
   return next
 }
 
@@ -301,6 +352,30 @@ export function setProjectExtension(project: Project, key: string, value: unknow
   const raw=opaque.get(existing)
   if(!raw) return decodeProject(encodeProject({...project,extensions:{...existing,[key]:value}}))
 
+  const span = extensionSpan(raw, key)
+  const payload = span ? raw.slice(0,span[0])+replacement+raw.slice(span[1]) :
+    raw.slice(0,-1)+(Object.keys(existing).length?',':'')+JSON.stringify(key)+':'+replacement+'}'
+  const {extensions:_old,...known}=project
+  return decodeProject(JSON.stringify(known).slice(0,-1)+',"extensions":'+payload+'}')
+}
+
+// JSON.parse may round 1.00000000000000001 to 1. Verify this owned slot's
+// original integer tokens once per frozen extension, never reformat siblings.
+const rugNumbers = new WeakMap<object, boolean>()
+function knownRugNumbers(ext: object, raw: string): boolean {
+  const cached = rugNumbers.get(ext)
+  if (cached !== undefined) return cached
+  const span = extensionSpan(raw, rugsKey)
+  if (!span) return false
+  let exact = true
+  for (const [token] of raw.slice(...span).matchAll(/"(?:[^"\\]|\\.)*"|[-\d][\deE.+-]*/g)) {
+    if (token[0] !== '"' && !/^\d+$/.test(token)) { exact = false; break }
+  }
+  rugNumbers.set(ext, exact)
+  return exact
+}
+
+function extensionSpan(raw: string, key: string): [number,number] | undefined {
   let index=1
   const skip=()=>{while(index<raw.length&&/\s/.test(raw[index]!))index++}
   const stringEnd=()=>{
@@ -312,7 +387,6 @@ export function setProjectExtension(project: Project, key: string, value: unknow
     }
   }
   skip()
-  let payload:string|undefined
   while(raw[index]==='"'){
     const keyStart=index
     stringEnd()
@@ -328,11 +402,8 @@ export function setProjectExtension(project: Project, key: string, value: unknow
       else if(ch==='}'||ch===']')depth--
       index++
     }
-    if(member===key){payload=raw.slice(0,valueStart)+replacement+raw.slice(index);break}
+    if(member===key) return [valueStart,index]
     if(raw[index]!==',')break
     index++;skip()
   }
-  if(payload===undefined)payload=raw.slice(0,-1)+(Object.keys(existing).length?',':'')+JSON.stringify(key)+':'+replacement+'}'
-  const {extensions:_old,...known}=project
-  return decodeProject(JSON.stringify(known).slice(0,-1)+',"extensions":'+payload+'}')
 }

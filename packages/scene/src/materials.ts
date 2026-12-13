@@ -1,4 +1,4 @@
-import type { Item } from '@bagyt/project-domain';
+import type { PlanObject as Item } from '@bagyt/project-domain';
 import { footprint, type View } from './geometry';
 
 type Ink = CanvasRenderingContext2D;
@@ -162,13 +162,32 @@ function rosette(g: Ink, w: number, h: number) {
   g.restore();
 }
 
+function rug(g: Ink, w: number, h: number, d: number) {
+  g.fillStyle = '#286887';
+  g.fillRect(0,0,w,h);
+  if (d < 10) return;
+  const edge = Math.min(10,d * .09);
+  g.lineWidth = Math.max(1,edge * .3);
+  g.strokeStyle = '#f1d9ae';
+  g.strokeRect(edge,edge,w-2*edge,h-2*edge);
+  g.setLineDash([edge * .5,edge * .45]);
+  g.strokeStyle = '#92c8c7';
+  g.strokeRect(edge*1.7,edge*1.7,w-3.4*edge,h-3.4*edge);
+  // Woven stripes, not floor-grid or measurement lines.
+  g.fillStyle = '#a4c7d036';
+  const step = Math.max(3,h / 70);
+  for (let y = edge * 2; y < h - edge * 2; y += step) g.fillRect(edge*2,y,w-edge*4,1);
+}
+
 /** The short edge bounds all detail. Very small objects stay legible as silhouettes. */
 export function furniture(g: Ink, view: View, item: Item, raised: boolean) {
   const { x, y, width: w, height: h } = footprint(item, view);
   const d = Math.min(w, h);
   g.save();
   g.translate(x, y);
-  if (d < 10) {
+  if (item.kind === 'rug') {
+    rug(g,w,h,d);
+  } else if (d < 10) {
     g.fillStyle = item.kind === 'bench' ? '#a34732' : item.kind === 'table' ? '#b97334' : pine;
     g.fillRect(0, 0, Math.max(1, w), Math.max(1, h));
   } else {

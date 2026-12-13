@@ -1,4 +1,4 @@
-import {useRef, useState} from 'react'
+import {useRef, useState, type KeyboardEvent, type PointerEvent} from 'react'
 import {readDrafts, removeExact, stillCurrent, writeDraft} from './local-draft-store'
 import type {Check, DraftEntry, DraftTool, WorkingCopy} from './local-draft-store'
 import './local-draft.css'
@@ -145,4 +145,67 @@ export function useLocalDraft<T>(slot: string, tool: DraftTool, clean: T | null,
     </section>
   }
   return {draft, conflict, pending: !!candidate, notice, edit, discard, submit, acknowledgment}
+}
+
+// Session history for the two explicit-Apply studios. Historical values pass
+// through the same recovery journal as edits: undo never rolls back a saved
+// revision behind the user's back. Text fields retain their native shortcuts.
+export function useDraftSteps<T>(lang:Lang, value:T|null, selection:number, locked:boolean,
+  write:(next:T)=>void, select:(index:number)=>void) {
+  type Step={value:T; selection:number}
+  const [past,setPast]=useState<Step[]>([])
+  const [future,setFuture]=useState<Step[]>([])
+  const group=useRef<{pointer:number|null; started:boolean}|null>(null)
+  const close=()=>{group.current=null}
+  const reset=()=>{close();setPast([]);setFuture([])}
+  function edit(next:T) {
+    if(!value||same(value,next))return
+    if(!group.current?.started) {
+      if(group.current)group.current.started=true
+      setPast(old=>[...old.slice(-31),{value,selection}])
+      setFuture([])
+    }
+    write(next)
+  }
+  function step(redo:boolean) {
+    const target=(redo?future:past).at(-1)
+    if(!target||!value||locked||group.current?.pointer!=null)return
+    close()
+    const here={value,selection}
+    if(redo){setFuture(future.slice(0,-1));setPast([...past,here])}
+    else {setPast(past.slice(0,-1));setFuture([...future,here])}
+    write(target.value)
+    select(target.selection)
+  }
+  function keys(event:KeyboardEvent) {
+    if(event.defaultPrevented||event.nativeEvent.isComposing||event.altKey||!(event.ctrlKey||event.metaKey)||
+      (event.target as HTMLElement).closest('input:not([type=range]),textarea,[contenteditable]'))return
+    if(event.code==='KeyZ')step(event.shiftKey)
+    else if(event.code==='KeyY'&&!event.shiftKey)step(true)
+    else return
+    event.preventDefault()
+  }
+  function end(event:PointerEvent){if(group.current?.pointer===event.pointerId)close()}
+  const bindings={
+    onKeyDown:keys,
+    onFocusCapture:(event:{target:EventTarget})=>{
+      if((event.target as HTMLElement).matches('textarea,input:not([type])'))group.current={pointer:null,started:false}
+    },
+    onBlurCapture:()=>{if(group.current?.pointer===null)close()},
+    onPointerDownCapture:(event:PointerEvent)=>{
+      if(!event.isPrimary||event.button!==0)return
+      const target=event.target as HTMLElement
+      if(target.matches('canvas,input[type=range]'))group.current={pointer:event.pointerId,started:false}
+      else if(!target.matches('textarea,input:not([type])'))close()
+    },
+    onPointerUp:end,onPointerCancel:end,onLostPointerCapture:end
+  }
+  const undo=lang==='ru'?'Отменить':'Болдырмау', redo=lang==='ru'?'Повторить':'Қайталау'
+  const buttons=<div className="studio-history" role="group" aria-label={lang==='ru'?'Правки':'Өзгерістер'}>
+    <button type="button" data-edit-undo disabled={locked||!past.length} onClick={()=>step(false)}
+      aria-label={undo} title={undo+' · Ctrl+Z'} aria-keyshortcuts="Control+Z Meta+Z">↶</button>
+    <button type="button" data-edit-redo disabled={locked||!future.length} onClick={()=>step(true)}
+      aria-label={redo} title={redo+' · Ctrl+Shift+Z'} aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y">↷</button>
+  </div>
+  return {buttons,bindings,edit,reset,close}
 }

@@ -238,7 +238,7 @@ export function V1Home({ lang, mode, onMode, onSelectNode, navigate, onStart, re
     </section>}
 
     <HomeApproach lang={lang} mode={mode} onMode={onMode} onSelectNode={onSelectNode} onStart={onStart}
-      disabled={disabled} navigate={navigate} withExhibit title={resume || recent?.length ? undefined : t.start[mode]}/>
+      disabled={disabled} navigate={navigate} resume={resume} recent={recent} withExhibit title={resume || recent?.length ? undefined : t.start[mode]}/>
     {!!interests.length && <section className="v1-interest-start" aria-labelledby="v1-interests-heading">
       <div className="v1-home-title">
         <h2 id="v1-interests-heading">{t.interests}</h2>

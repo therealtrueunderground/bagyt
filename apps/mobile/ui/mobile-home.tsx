@@ -150,7 +150,7 @@ export function MobileHome({ lang, mode, onMode, onStart, resume, recent, disabl
     {scene === 'space' ? <Earth lang={lang} mode={mode} onSelectNode={onSelectNode}/> :
       <HomeField lang={lang} mode={mode} onSelectNode={onSelectNode}/>}
     <HomeApproach lang={lang} mode={mode} onMode={onMode} onSelectNode={onSelectNode} onStart={onStart}
-      disabled={disabled} navigate={navigate}/>
+      disabled={disabled} navigate={navigate} resume={resume} recent={recent} mobileScene={scene}/>
     <section className="pocket-links">
       <h2>{t.atlas}</h2>
       {lenses.map(id =>

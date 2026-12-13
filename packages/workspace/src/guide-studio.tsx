@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {useLocalDraft} from './local-draft';
+import {useDraftSteps,useLocalDraft} from './local-draft';
 import {FirstAction} from './first-action';
 import {audiences,defaultReadingPace,emptyGuide,emptyStop,guideLimits,isGuide,isGuideDraft,moveStop,readingCopy,readingSeconds,strategies} from './guide-model';
 import type {Guide,GuideLanguage,GuideStop} from './guide-model';
@@ -122,6 +122,11 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
   const journal=useLocalDraft(draftSlot,'guide',stored,isGuideDraft);
   const {draft}=journal;
   const guide=draft?.value??stored;
+  const steps=useDraftSteps(lang,guide,index,journal.pending||journal.conflict,value=>{
+    setConfirm(null);
+    setFailed(false);
+    setDirty(journal.edit(value));
+  },setIndex);
   useEffect(()=>{
     const rail=strip.current;
     const active=rail?.querySelector<HTMLElement>('[aria-pressed=true]');
@@ -139,11 +144,7 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
   const gap=copy.lines.indexOf('');
   const invalid=!!draft && !isGuide(draft.value);
 
-  const edit=(value:Guide)=>{
-    setConfirm(null);
-    setFailed(false);
-    setDirty(journal.edit(value));
-  };
+  const edit=steps.edit;
   const changeStop=(patch:Partial<GuideStop>)=>{
     edit({...guide,stops:guide.stops.map((s,i)=>i===current?{...s,...patch}:s)});
   };
@@ -160,6 +161,7 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
   const commit=()=>{
     if(!draft || changed || invalid) return;
     if(!journal.submit(ack=>save(draft.value,ack))){setFailed(true);return;}
+    steps.close();
     reset();
   };
   const confirmAction=()=>{
@@ -169,6 +171,7 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
       select(Math.min(current,stops.length-1),true);
     }else if(confirm==='discard'){
       if(!journal.discard())return;
+      steps.reset();
       reset();
       select(0,true);
     }
@@ -201,7 +204,7 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
       setWriting(target);
       setJump(target);
     })}
-    <section inert={journal.pending} className="guide-studio" data-guide-mode={mode} data-guide-brief={hasBrief||undefined} aria-label={t.heading}>
+    <section {...steps.bindings} inert={journal.pending} className="guide-studio" data-guide-mode={mode} data-guide-brief={hasBrief||undefined} aria-label={t.heading}>
     <header className="guide-head"><h1>{t.heading}</h1>{hasBrief?saveControls:<p>{t[mode]}</p>}</header>
     <div className="guide-track">
       <div className="guide-stops" ref={strip} role="group" aria-label={t.stop}>
@@ -209,6 +212,7 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
           aria-label={t.stop+' '+(i+1)+' · '+(s.title.trim()||t.untitled)}
           onClick={()=>select(i)}><b>{String(i+1).padStart(2,'0')}</b><span>{s.title.trim()||t.untitled}</span></button>)}
       </div>
+      {steps.buttons}
       <button className="btn secondary" type="button" data-guide-add disabled={guide.stops.length>=guideLimits.stops}
         onClick={()=>{edit({...guide,stops:[...guide.stops,emptyStop()]});select(guide.stops.length,true);}}>{t.add}</button>
     </div>
@@ -250,14 +254,23 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
           <details><summary>{t.audience} · {languages[l]}</summary>{audience}</details>
         </div>})}
       </div>
-      {guide.stops.length>1&&<div className="guide-row">
-        <b role="status">{t.stop} {current+1} / {guide.stops.length}</b>
+      <div className="guide-row">
+        {guide.stops.length>1&&<b role="status">{t.stop} {current+1} / {guide.stops.length}</b>}
+        {guide.stops.length>1&&<>
         <button type="button" className="btn secondary" data-guide-move="up" disabled={!current}
           onClick={()=>{edit(moveStop(guide,current,-1));select(current-1);}}>{t.up}</button>
         <button type="button" className="btn secondary" data-guide-move="down" disabled={current===guide.stops.length-1}
           onClick={()=>{edit(moveStop(guide,current,1));select(current+1);}}>{t.down}</button>
-        <button type="button" className="btn plain" data-guide-remove onClick={()=>setConfirm('remove')}>{t.remove}</button>
-      </div>}
+        </>}
+        <button type="button" className="btn secondary" data-guide-copy disabled={guide.stops.length>=guideLimits.stops}
+          onClick={()=>{
+            const stops=guide.stops.slice();
+            stops.splice(current+1,0,{...stop});
+            edit({...guide,stops});
+            select(current+1,true);
+          }}>{lang==='ru'?'Копия остановки':'Аялдаманың көшірмесі'}</button>
+        {guide.stops.length>1&&<button type="button" className="btn plain" data-guide-remove onClick={()=>setConfirm('remove')}>{t.remove}</button>}
+      </div>
       {confirm==='remove' && <Confirmation lang={lang} action={confirm} cancel={()=>setConfirm(null)} accept={confirmAction}/>}
       {guided?<details><summary>{t.decision}</summary>{translator}</details>:translator}
       {!hasBrief&&saveControls}

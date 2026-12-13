@@ -99,9 +99,9 @@ export function evidenceReport(snapshot:EarthEvidenceSnapshot,state:EarthState) 
   const air=branch==='atmosphere'
   const report=(locale:Language)=>{
     const w=wording(locale,branch)
-    return [w.t('Моё предположение: ','Менің болжамым: ')+w.forecast[prediction],
-      air?w.t('Расчёт по стандарту USSA 1976.','USSA 1976 стандарты бойынша есеп.'):w.t('Модель длины дня.','Күн ұзақтығының моделі.'),
-      w.describe(a).summary,w.describe(b).summary,w.rounding,w.finding(opposite),w.limit].join(' ')
+    return [air?w.t('Расчёт по стандарту USSA 1976.','USSA 1976 стандарты бойынша есеп.'):w.t('Модель длины дня.','Күн ұзақтығының моделі.'),
+      w.finding(opposite),w.describe(a).summary,w.describe(b).summary,w.rounding,
+      w.t('Первоначальное предположение: ','Алғашқы болжам: ')+w.forecast[prediction],w.limit].join(' ')
   }
   return {pair:{ru:report('ru'),kk:report('kk')},end:b.end}
 }

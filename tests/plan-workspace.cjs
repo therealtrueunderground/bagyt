@@ -195,8 +195,66 @@ async function verify(browser, lang, width) {
     assert.equal(await coordinate('x').inputValue(),'193');
     assert.equal(await coordinate('y').inputValue(),'240');
     assert(await q('[data-placement=grid]').isChecked(), 'Placement is not project data');
+    // Cover a real desk then extend the rug into the aisle. It is editable but
+    // must not occlude the desk, count as a collision or block a valid route.
+    const passage=await q('[data-passage]').getAttribute('data-passage');
+    await q('[data-add=rug]').click();
+    await saved();
+    const rugId=await canvas.getAttribute('data-selected');
+    assert(rugId && rugId!==id);
+    await position(170,215);
+    const cover=q('button.object[data-kind=rug]');
+    const w=q('[data-size=width]');
+    assert.equal(await w.inputValue(),'180');
+    await w.fill('200');
+    await w.press('Enter');
+    await saved();
+    assert.match(await q('[data-plan-area]').textContent(),/2[,.]2\s*м²/);
+    await w.fill('561');
+    await w.press('Enter');
+    assert.equal(await w.inputValue(),'200');
+    assert.match(await q('.plan-notice').textContent(), /1–560/);
+    await q('.project-actions button').nth(0).click();
+    await saved();
+    assert.equal(await w.inputValue(),'180');
+    await q('.project-actions button').nth(1).click();
+    await saved();
+    assert.equal(await w.inputValue(),'200');
+    await ready();
+    await canvas.scrollIntoViewIfNeeded();
+    const [l,t,s]=(await canvas.getAttribute('data-bounds')).split(',').map(Number);
+    const desk={x:l+263*s,y:t+275*s};
+    if(width<600)await canvas.tap({position:desk});else await canvas.click({position:desk});
+    assert.equal(await canvas.getAttribute('data-selected'),id);
+    await cover.click();
+    await q('[data-selection-copy]').click();
+    await saved();
+    assert.equal(await cover.count(),2);
+    await q('[data-action=remove]').click();
+    await saved();
+    assert.equal(await cover.count(),1);
+    await cover.click();
+    await position(530,0);
+    assert.equal(await q('[data-passage]').getAttribute('data-passage'),passage);
+    await q('[data-overlaps=false]').waitFor();
+    await q('.route-lab summary').click();
+    await q('[data-route-run]').click();
+    await q('[data-route-state=found]').waitFor();
+    await position(170,215);
+    await ready();
+    await canvas.scrollIntoViewIfNeeded();
+    await shot('floor-cover');
+    await page.reload();
+    await ready();
+    await saved();
+    assert.equal(await cover.getAttribute('data-id'),rugId);
+    await cover.click();
+    assert.equal(await coordinate('y').inputValue(),'215');
+    assert.equal(await w.inputValue(),'200');
+    assert.equal(await q('[data-passage]').getAttribute('data-passage'),passage);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     assert.deepEqual(errors,[]);
-    console.log({lang, width, room:[730,455], snapped:[193,240], undoRedo:true, rotatedOverlap:[37,40], bounds:true, route:true, png:true, reloaded:true});
+    console.log({lang, width, room:[730,455], snapped:[193,240], undoRedo:true, rotatedOverlap:[37,40], bounds:true, route:true, png:true, reloaded:true, rugUnderDesk:true, widthCm:200});
   } finally { await page.close(); }
 }
 
