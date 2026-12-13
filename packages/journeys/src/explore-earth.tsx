@@ -1,11 +1,12 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Language, ReadingMode } from './model'
-import { EarthGlobe } from './earth-globe'
+import { EarthMedia } from './v1-earth-media'
+import { EarthGlobe, type EarthCamera } from './earth-globe'
 import { EarthEvidence } from './earth-evidence'
 import { useTabView } from './use-tab-view'
 import type { EarthEvidenceSnapshot } from './earth-evidence-state'
 import {
-  airLayer, atmosphereLayers, earthClock, earthLayers, earthLimits, earthModes,
+  airLayer, atmosphereAt, atmosphereLayers, earthClock, earthDaylightIntervals, earthLayers, earthLimits, earthModes,
   earthSources, earthText, initialEarth, isEarthState, places, readEarth,
   type EarthMode, type EarthState,
 } from './earth-model'
@@ -15,7 +16,10 @@ export type { EarthMode } from './earth-model'
 type Props = {
   lang: Language
   initial?: EarthMode
+  initialState?: EarthState
+  onStateChange?: (state: EarthState) => void
   compact?: boolean
+  videoPlayback?: boolean
   depth?: ReadingMode
   start?: EarthState
   topic?: string
@@ -30,11 +34,29 @@ const seasons = [
   [262.5,'Сентябрь','Қыркүйек'], [353.75,'Декабрь','Желтоқсан'],
 ] as const
 
-export function ExploreEarth({lang, initial='surface', compact=false, depth, start, topic, fresh, replayEvidence, onCapture, onEvidence}: Props) {
+export function ExploreEarth({lang, initial='surface', initialState, onStateChange, compact=false, videoPlayback, depth, start, topic, fresh, replayEvidence, onCapture, onEvidence}: Props) {
   const id = useId()
   const [state,setState,temporary] = useTabView(
     start !== undefined || compact ? undefined : topic,
-    isEarthState(start) ? start : initialEarth(initial), isEarthState, fresh)
+    isEarthState(start) ? start : isEarthState(initialState) ? initialState : initialEarth(initial), isEarthState, fresh)
+  useEffect(()=>{
+    if (start === undefined) onStateChange?.(state)
+  },[state,onStateChange,start])
+  const camera = useRef<EarthCamera | null>(null)
+  const [actualCrust,setActualCrust] = useState(false)
+  const [immersed,setImmersed] = useState(false)
+  const modal = useRef<HTMLDialogElement>(null)
+  const expand = useRef<HTMLButtonElement>(null)
+  const returnToView = useRef(false)
+  useLayoutEffect(()=>{
+    if (immersed) {
+      returnToView.current = true
+      modal.current?.showModal()
+    } else if (returnToView.current) {
+      returnToView.current = false
+      expand.current?.focus({preventScroll:true})
+    }
+  },[immersed])
   const {mode,day,hour,tilt,interior,air,alt} = state
   const [more,setMore] = useState(false)
   const t = (ru: string, kk: string) => lang === 'ru' ? ru : kk
@@ -56,24 +78,31 @@ export function ExploreEarth({lang, initial='surface', compact=false, depth, sta
     }
   }
   const headings = {
-    surface:t('Что не видно на одном снимке Земли?','Жердің бір суретінде не көрінбейді?'),
+    surface:t('Что можно узнать по снимку Земли?','Жердің суретінен нені білуге болады?'),
     interior:t('Что находится под земной корой?','Жер қыртысының астында не бар?'),
     atmosphere:t('Как меняется воздух с высотой?','Биіктеген сайын ауа қалай өзгереді?'),
     motion:t('Почему летом день длиннее?','Жазда күн неге ұзағырақ?'),
   }
-  return <section className="be-earth" data-earth-version={state.version} data-i18n-status={lang==='kk'?'kk_review_pending':undefined}
-    aria-labelledby={id+'-title'} data-earth={mode} data-compact={compact||undefined}>
-    <div className="be-earth-title">
-      <span>{t('Модель Земли','Жер моделі')}</span>
-      <h2 id={id+'-title'}>{headings[mode]}</h2>
-    </div>
+  const stage = <>
+    <header className="be-earth-heading">
+      <div className="be-earth-title">
+        <h2 id={id+'-title'}>{headings[mode]}</h2>
+      </div>
+      {!compact && <button type="button" ref={expand} className="be-earth-focus" data-earth-focus
+        onClick={()=>setImmersed(v=>!v)} aria-haspopup={immersed ? undefined : 'dialog'}>
+        <span aria-hidden="true">{immersed?'×':'⛶'}</span>
+        {immersed ? t('Вернуться','Оралу') : t('На весь экран','Толық экран')}
+      </button>}
+    </header>
     {temporary && <p role="alert">{t('При выходе с этой страницы настройки модели могут сброситься.',
       'Бұл беттен шыққанда модель баптаулары сақталмауы мүмкін.')}</p>}
     {!compact && <div className="be-earth-modes" aria-label={t('Что исследуем','Нені зерттейміз')} role="group">
       {earthModes.map(tab => <button key={tab} type="button" data-earth-mode={tab} aria-pressed={mode===tab} onClick={()=>update({mode:tab})}>{labels[tab]}</button>)}
     </div>}
     <div className="be-earth-layout">
-      <EarthGlobe lang={lang} mode={mode} latitude={state.latitude} longitude={state.longitude}
+      <EarthGlobe reading={activeLayer ? activeLayer.name[lang]+(mode==='atmosphere' && airReading ? ' · '+number(alt)+' км' : '') : undefined}
+        lang={lang} mode={mode} camera={camera} actualCrust={actualCrust}
+        sampleKm={airReading ? alt : undefined} onBand={update} latitude={state.latitude} longitude={state.longitude}
         sunLatitude={sun.lat} sunLongitude={sun.lon}
         onPick={(latitude,longitude)=>update({latitude,longitude})}
         layer={mode==='interior'||mode==='atmosphere'?layer:undefined} onLayer={mode==='interior'||mode==='atmosphere'?setLayer:undefined}/>
@@ -92,8 +121,8 @@ export function ExploreEarth({lang, initial='surface', compact=false, depth, sta
         </>}
         {mode==='surface' && <>
           <p>{activeLocation===places[0] ?
-            t('Астана в Казахстане. Найди Каспий к юго-западу от метки. Можно ли узнать по этой карте, где сегодня облака?',
-              'Астана Қазақстанда орналасқан. Белгіден оңтүстік-батысқа қарай Каспийді тап. Бұл картадан бүгін қай жерде бұлт барын білуге бола ма?') :
+            t('Выбери Кейптаун вместо Астаны и сравни, какие материки видны с двух сторон Земли.',
+              'Астананың орнына Кейптаунды таңдап, Жердің екі жағынан қандай материктер көрінетінін салыстыр.') :
             t('Сравни цвет суши и океана. Видна ли на этой карте граница между днём и ночью?',
               'Құрлық пен мұхиттың түсін салыстыр. Картада күн мен түннің шекарасы көріне ме?')}</p>
           <small>{t('Это мозаика снимков, а не вид с одного спутника в один момент.',
@@ -117,8 +146,15 @@ export function ExploreEarth({lang, initial='surface', compact=false, depth, sta
           </div>
           <label className="be-earth-label">
             <span>{t('Время модели','Модель уақыты')} · <output>{earthClock(hour)}</output></span>
+            {!compact && !observed.horizonAllDay && <span className="be-day-strip" aria-hidden="true">
+              {earthDaylightIntervals(state.longitude,observed.daylightHours).map(([a,b])=>
+                <span key={a} style={{left:a/24*100+'%',width:(b-a)/24*100+'%'}}/>)}
+              <i style={{left:hour/24*100+'%'}}/>
+            </span>}
             <input data-earth-hour type="range" min={0} max={23.5} step={0.5} value={hour} aria-valuetext={earthClock(hour)} onChange={e=>update({hour:e.currentTarget.valueAsNumber})}/>
           </label>
+          {!compact && !observed.horizonAllDay && <small>{t('Жёлтым отмечен день на выбранной широте. Шкала: 0–24 ч по нулевому меридиану.',
+            'Таңдалған ендіктегі күндізгі уақыт сары түспен белгіленген. Шкала: нөлдік меридиан бойынша 0–24 сағ.')}</small>}
           <button className="be-earth-toggle" type="button" data-earth-tilt aria-pressed={tilt===0} onClick={()=>update({tilt:tilt===0?23.44:0})}>
             {tilt===0 ? t('Вернуть наклон оси','Осьтің көлбеулігін қайтару') : t('Убрать наклон оси','Осьтің көлбеулігін алып тастау')} · {number(tilt)}°
           </button>
@@ -128,29 +164,45 @@ export function ExploreEarth({lang, initial='surface', compact=false, depth, sta
             {currentLayers.map((item,i)=><button key={item.id} type="button" data-earth-layer={item.id} aria-pressed={layer===i}
               onClick={()=>setLayer(i)}>{item.name[lang]}</button>)}
           </div>
-          {activeLayer && <div className="be-earth-metric">
+          {mode==='interior' && <button type="button" className="be-earth-toggle" data-earth-actual
+            aria-pressed={actualCrust} onClick={()=>setActualCrust(v=>!v)}>
+            {t('Кора в масштабе планеты','Жер қыртысы ғаламшар масштабында')}
+          </button>}
+          {mode==='atmosphere' && <button type="button" className="be-earth-toggle" data-earth-ozone
+            onClick={()=>update({air:1,alt:25})}>
+            <span className="be-ozone-key" aria-hidden="true"/>{t('Где больше озона?','Озон қай жерде көп?')} · 25 км
+          </button>}
+          {activeLayer && <div className="be-earth-metric" aria-live="polite">
             <strong>{activeLayer.name[lang]}</strong>
             <small>{mode==='interior'?t('Глубина','Тереңдік'):t('Высота','Биіктік')} · {number(Math.min(activeLayer.topKm,activeLayer.bottomKm))}–{number(Math.max(activeLayer.topKm,activeLayer.bottomKm))} км</small>
             {mode==='interior' && <small>{t('Толщина слоя в модели','Модельдегі қабаттың қалыңдығы')} · {number(activeLayer.bottomKm-activeLayer.topKm)} км</small>}
-            <p>{activeLayer.detail[lang]}</p>
+            {mode==='interior' && <div className="be-earth-ruler" role="img"
+              aria-label={t('Толщина всех слоёв в масштабе, от поверхности к центру','Барлық қабаттың қалыңдығы масштабта, жер бетінен ортасына қарай')}>
+              {earthLayers.map(item=><span key={item.id} data-active={item.id===activeLayer.id||undefined}
+                style={{flexGrow:item.bottomKm-item.topKm}}/>)}
+            </div>}
           </div>}
-          {mode==='atmosphere' && (airReading ? <label className="be-earth-label">
+          {mode==='atmosphere' && (airReading ? <div className="be-earth-label">
+            <label className="be-earth-label">
             <span>{t('Расчётная высота (0–80 км)','Есептеу биіктігі (0–80 км)')} · <output>{number(alt)} км</output></span>
             <input data-earth-altitude type="range" min={0} max={80} step={.5} value={alt} onChange={e=>{
               const height = e.currentTarget.valueAsNumber
               update({alt:height,air:airLayer(height)})
             }}/>
+            </label>
             <small aria-live="polite" data-earth-pressure={airReading.pressureHpa}>{pressure(airReading.pressureHpa)} гПа · {number(airReading.temperatureC)} °C</small>
-          </label> : <>
+            <AirProfile lang={lang} alt={alt}/>
+          </div> : <>
             <small>{t('Выше 80 км модель не вычисляет давление.','Модель 80 км-ден жоғарыда қысымды есептемейді.')}</small>
             <button type="button" className="be-earth-toggle" onClick={()=>setLayer(3)}>
               {t('Вернуться к расчёту на высоте 80 км','80 км биіктіктегі есепке оралу')}
             </button>
           </>)}
         </>}
-        {mode==='atmosphere' && <small>{t('Стандартная атмосфера, не прогноз погоды.', 'Стандартты атмосфера, ауа райы болжамы емес.')}</small>}
+        {activeLayer && <p>{activeLayer.detail[lang]}</p>}
+        {mode==='atmosphere' && <small>{t('Стандартная атмосфера, не прогноз погоды. Расчёт только до 80 км.', 'Стандартты атмосфера, ауа райы болжамы емес. Есеп тек 80 км-ге дейін.')}</small>}
         {!compact && onCapture && <button type="button" data-earth-capture onClick={()=>onCapture(state)}>
-          {t('Наблюдение в новый аудиогид','Бақылауды жаңа аудиогидке қосу')} →
+          {t('В гид только это наблюдение','Гидке тек осы бақылауды қосу')} →
         </button>}
         <button data-earth-depth className="be-earth-toggle" type="button" aria-expanded={more} aria-controls={id+'-more'}
           onClick={()=>setMore(v=>!v)}>{t('Как это устроено','Бұл қалай жұмыс істейді?')}</button>
@@ -174,8 +226,59 @@ export function ExploreEarth({lang, initial='surface', compact=false, depth, sta
       {!compact && <small>{t('Источники · Модель Земли','Дереккөздер · Жер моделі')} v{state.version}</small>}
       {!compact && <ul>{earthSources.map(source=><li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a></li>)}</ul>}
     </div>
+    {!compact && <EarthMedia lang={lang} mode={state.mode} videoPlayback={videoPlayback}/>}
+  </>
+  return <section className="be-earth" data-earth-version={state.version} data-i18n-status={lang==='kk'?'kk_review_pending':undefined}
+    aria-labelledby={id+'-title'} data-earth={mode} data-compact={compact||undefined}>
+    {immersed ? <dialog className="be-earth-stage" ref={modal} aria-labelledby={id+'-title'}
+      onCancel={event=>{event.preventDefault();setImmersed(false)}}>
+      {stage}
+    </dialog> : <div className="be-earth-stage">{stage}</div>}
     {!compact && depth && <EarthEvidence lang={lang} depth={depth} state={state} onChange={setState}
       onEvidence={onEvidence} replay={start ? {snapshot:replayEvidence,state:start} : undefined}/>}
   </section>
 }
 
+
+// Separate linear scales: hPa and °C must never be read against one axis.
+// A linked marker follows the actual altitude, not the exaggerated shell.
+const airSamples = Array.from({length:161},(_,i)=>atmosphereAt(i/2))
+function AirProfile({lang,alt}:{lang:Language;alt:number}) {
+  const plot = useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(()=>{
+    const el=plot.current, ctx=el?.getContext('2d')
+    if (!el || !ctx) return
+    const w=el.width,h=el.height
+    ctx.clearRect(0,0,w,h)
+    const x=(km:number)=>8+(w-16)*km/80
+    ctx.fillStyle='rgba(195,150,255,.15)'
+    ctx.fillRect(x(15),0,x(35)-x(15),h)
+    ctx.strokeStyle='#e4ebf6'
+    ctx.lineWidth=2
+    ctx.beginPath()
+    ctx.moveTo(x(alt),0)
+    ctx.lineTo(x(alt),h)
+    ctx.stroke()
+    for (const [key,low,high,color] of [
+      ['pressureHpa',0,1014,'#85daff'],['temperatureC',-90,20,'#ffd16c'],
+    ] as const) {
+      const y=(v:number)=>h-8-(h-16)*(v-low)/(high-low)
+      ctx.beginPath()
+      ctx.strokeStyle=color
+      ctx.lineWidth=3
+      airSamples.forEach((s,i)=>ctx.lineTo(x(i/2),y(s[key])))
+      ctx.stroke()
+      ctx.fillStyle=color
+      ctx.beginPath()
+      ctx.arc(x(alt),y(airSamples[alt*2]![key]),6,0,Math.PI*2)
+      ctx.fill()
+    }
+  },[alt])
+  return <div className="be-air-chart">
+    <canvas width={600} height={136} ref={plot} role="img"
+      aria-label={lang==='ru'?'Давление падает с высотой, а температура то снижается, то растёт. Фиолетовая полоса: 15–35 км.':'Биіктеген сайын қысым төмендейді, ал температура бірде төмендеп, бірде көтеріледі. Күлгін жолақ: 15–35 км.'}/>
+    <small>0 км <span>80 км</span></small>
+    <small>{lang==='ru'?'Давление':'Қысым'} · 0–1014 гПа</small>
+    <small>Температура · −90…+20 °C</small>
+  </div>
+}

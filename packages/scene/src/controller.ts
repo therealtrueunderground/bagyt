@@ -1,5 +1,5 @@
 import type { PlanProject as Project, Item, RouteResult } from '@bagyt/project-domain';
-import { pick, pixels, proposal, referenceEdges, viewOf, type Guides, type Placement, type Point } from './geometry';
+import { pick, pixels, proposal, referenceEdges, viewOf, wallGuides, type Guides, type Placement, type Point } from './geometry';
 import type { paint as drawPlan } from './draw';
 
 export interface PlanCanvasProps {
@@ -13,6 +13,7 @@ export interface PlanCanvasProps {
   /** Show placement controls in the host language. No camera dependency. */
   language?: 'ru' | 'kk';
   route?: RouteResult | null;
+  overlaps?: readonly [string, string][] | undefined;
   /** Desktop opts in with its UI language. Not part of the project. */
   desktopCamera?: 'ru' | 'kk';
 }
@@ -51,7 +52,7 @@ export function mount(canvas: HTMLCanvasElement, initial: PlanCanvasProps, paint
       if (lost || disposed || width <= 0 || height <= 0) return;
       const g = canvas.getContext('2d');
       if (!g || g.isContextLost?.()) return;
-      paint(g, width, height, view, props.project, props.selected, preview, drag ? null : props.route, !!props.desktopCamera);
+      paint(g, width, height, view, props.project, props.selected, preview, drag ? null : props.route, !!props.desktopCamera, props.overlaps);
       if (!drag && !pan && !preview) canvas.dataset.planReady = 'true';
     });
   }
@@ -147,8 +148,10 @@ export function mount(canvas: HTMLCanvasElement, initial: PlanCanvasProps, paint
       return;
     }
     if (drag.pointer !== e.pointerId) return;
-    const next = proposal(props.project.room, drag.item, view, drag.start, local(e), drag.snapping);
-    preview = next && { ...drag.item, ...next };
+    const cursor = local(e);
+    const next = proposal(props.project.room, drag.item, view, drag.start, cursor, drag.snapping);
+    const walls = wallGuides(props.project.room, drag.item, view, drag.start, cursor);
+    preview = next || walls.wallX !== undefined || walls.wallY !== undefined ? { ...drag.item, ...next, ...walls } : null;
     invalidate();
   }
 
@@ -225,7 +228,8 @@ export function mount(canvas: HTMLCanvasElement, initial: PlanCanvasProps, paint
         props.project.room.width !== next.project.room.width || props.project.room.depth !== next.project.room.depth;
       if (reset || props.project !== next.project || (drag && drag.item.id !== next.selected)) release();
       const resized = props.project.room !== next.project.room;
-      const changed = props.project !== next.project || props.selected !== next.selected || props.route !== next.route;
+      const changed = props.project !== next.project || props.selected !== next.selected ||
+        props.route !== next.route || props.overlaps !== next.overlaps;
       props = next;
       if (reset && stop) {
         stop = 0;

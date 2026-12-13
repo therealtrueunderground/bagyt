@@ -9,6 +9,91 @@ assert.match(base.hostname,/^(127\.0\.0\.1|localhost|\[::1\])$/);
 const root = base.origin;
 const earth = lang=>root+'/?lang='+lang+'&topic=phenomenon%3Aspace-earth#atlas';
 const near = (actual,expected,tol)=>assert.ok(Math.abs(actual-expected)<=tol,`${actual} ≠ ${expected}`);
+// The former shader kept the exposed face over the same pixels while only
+// the geography moved. Check both the image *and* independent hit testing.
+async function exploreSection(page,shot,touch) {
+  const q=s=>page.locator(s);
+  const globe=q('[data-earth-canvas]');
+  const ready=async()=>{
+    await q('[data-earth-globe=webgl2]').waitFor();
+    await globe.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+  };
+  async function centre() {
+    await ready();
+    const {x,y,width,height}=await globe.boundingBox();
+    return {x:Math.round(x+width/2),y:Math.round(y+height/2)};
+  }
+  async function coreImage() {
+    const {x,y}=await centre();
+    return page.screenshot({clip:{x:x-9,y:y-9,width:18,height:18}});
+  }
+  const selected=async id=>q('[data-earth-layer='+id+'][aria-pressed=true]').waitFor({timeout:3000});
+  const tapCentre=async()=>{
+    const {x,y}=await centre();
+    if(touch) await page.touchscreen.tap(x,y);
+    else await page.mouse.click(x,y);
+  };
+  const turn=async n=>{for(let k=0;k<n;k++) await globe.press('ArrowRight');};
+  await q('[data-earth-focus]').click();
+  await q('dialog.be-earth-stage[open]').waitFor();
+  await ready();
+  assert.ok(await q('dialog.be-earth-stage').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await shot('immersed-section');
+  await tapCentre();
+  await selected('inner-core');
+  await q('[data-earth-layer=outer-core]').click();
+  await q('[data-earth-actual]').click();
+  await q('[data-earth-actual][aria-pressed=true]').waitFor();
+  const front=await coreImage();
+  await turn(2);
+  await ready();
+  await shot('rotated-section');
+  await turn(13); // 15 x 12 degrees: Cape Town's cut now lies behind the centre.
+  assert.notDeepEqual(await coreImage(),front,'a screen-space core stayed visible');
+  await tapCentre();
+  await selected('outer-core');
+  await q('[data-earth-mode=surface]').click();
+  await q('[data-earth-mode=interior]').click();
+  await tapCentre();
+  await selected('outer-core');
+  await page.keyboard.press('Escape');
+  await q('dialog.be-earth-stage').waitFor({state:'detached'});
+  const back=await coreImage();
+  await tapCentre();
+  await selected('outer-core');
+  await q('[data-earth-zoom=reset]').click();
+  assert.notDeepEqual(await coreImage(),back,'reset button did not restore section');
+  await tapCentre();
+  await selected('inner-core');
+  if (touch) {
+    // Chromium touch input, never labelled a native Android run.
+    const session=await page.context().newCDPSession(page);
+    const {x,y}=await centre();
+    const send=(type,...offsets)=>session.send('Input.dispatchTouchEvent',{
+      type,touchPoints:offsets.map((dx,id)=>({x:x+dx,y,id})),
+    });
+    const before=await globe.screenshot();
+    await send('touchStart',-24,24);
+    await send('touchMove',-41,41);
+    await send('touchEnd');
+    await ready();
+    assert.notDeepEqual(await globe.screenshot(),before,'pinch did not zoom');
+    await selected('inner-core');
+    await q('[data-earth-zoom=reset]').click();
+    await ready();
+    const reset=await globe.screenshot();
+    await send('touchStart',0);
+    await send('touchMove',-45);
+    await send('touchEnd');
+    await ready();
+    assert.notDeepEqual(await globe.screenshot(),reset,'one-finger drag did not rotate');
+    await selected('inner-core');
+    await session.detach();
+  }
+  await q('[data-earth-zoom=reset]').click();
+}
+
 async function run(browser, lang, width, flat=false) {
   const page = await browser.newPage({viewport:{width,height:width===320?700:900},hasTouch:width===320,reducedMotion:'reduce'});
   const failures = [];
@@ -18,7 +103,16 @@ async function run(browser, lang, width, flat=false) {
   const attr = async (key)=>Number(await q('[data-earth-'+key+']').getAttribute('data-earth-'+key));
   async function shot(name) {
     if(process.env.BAGYT_EARTH_SHOTS) {
-      await q('[data-earth]').evaluate(el=>el.scrollIntoView({block:'start'}));
+      await q('[data-earth]').evaluate(el=>{
+        const dialog=el.querySelector('dialog[open]');
+        if (dialog) dialog.scrollTop=0;
+        else {
+          el.scrollIntoView({block:'start',behavior:'instant'});
+          const bar=document.querySelector('.v1-top');
+          if (bar && getComputedStyle(bar).position==='sticky')
+            scrollBy({top:Math.min(0,el.getBoundingClientRect().top-bar.getBoundingClientRect().bottom-6),behavior:'instant'});
+        }
+      });
       await page.screenshot({path:join(process.env.BAGYT_EARTH_SHOTS,`earth-${lang}-${width}-${name}.png`)});
     }
   }
@@ -63,8 +157,19 @@ async function run(browser, lang, width, flat=false) {
     await q('[data-earth-mode=interior]').click();
     await q('[data-earth-layer=outer-core]').click();
     assert.equal(await q('[data-earth-layer=outer-core]').getAttribute('aria-pressed'),'true');
-    if(!flat) await shot('interior');
+    if(!flat) {
+      await shot('interior');
+      await exploreSection(page,shot,width===320);
+    } else {
+      await q('[data-earth-profile=interior] button').last().click();
+      await q('[data-earth-layer=inner-core][aria-pressed=true]').waitFor();
+    }
     await q('[data-earth-mode=atmosphere]').click();
+    await q('[data-earth-ozone]').click();
+    await q('[data-earth-layer=stratosphere][aria-pressed=true]').waitFor();
+    assert.equal(await q('[data-earth-altitude]').inputValue(),'25');
+    near(await attr('pressure'),25.49,.02);
+    if(!flat) await shot('ozone');
     await q('[data-earth-altitude]').press('Home');
     near(await attr('pressure'),1013.25,0.1);
     await q('[data-earth-altitude]').press('End');
@@ -302,12 +407,30 @@ async function journey(browser,origin,platform,lang,width) {
     await topic('action:space-'+role).waitFor();
     await q('[data-earth-finding="profession:space-'+role+'"] summary').click();
     await q('[data-earth-finding] p').waitFor();
+    if (web && role==='sensing') {
+      const observation=await q('[data-earth-finding] p').innerText();
+      await page.reload();
+      await q('[data-earth-finding="profession:space-'+role+'"] summary').click();
+      assert.equal(await q('[data-earth-finding] p').innerText(),observation);
+    }
     await q('.va-outside p').waitFor();
     assert.equal(await q('[data-probe]:visible,[data-guide-mode]').count(),0);
     if (role==='geologist') {
       await q('[data-earth=interior]').waitFor();
       await q('[data-earth-layer=outer-core]').click();
       await endpoint('interior',true);
+      if (!web) {
+        // Opening a media element used to stall native Arch WebKit when the
+        // system audio sink was missing, even though this clip has no audio.
+        await q('[data-earth-media] > summary').click();
+        const source = q('[data-earth-media-source]');
+        await source.waitFor();
+        assert.match(await source.innerText(),/https:\/\/www\.usgs\.gov\/media\/videos\/shadow-zone/);
+        assert.equal(await q('[data-earth-media] video').count(),0);
+        await q('[data-earth-station="120"]').click();
+        await q('[data-earth-station="120"][aria-pressed=true]').waitFor();
+        await q('[data-earth-media] > summary').click();
+      }
       await check('interior','[data-earth=interior]');
       return 'interior';
     }

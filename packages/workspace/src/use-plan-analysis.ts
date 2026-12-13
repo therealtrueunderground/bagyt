@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
 import {analyze,type PlanProject} from '@bagyt/project-domain';
 
 export function usePlanAnalysis(project: PlanProject|null) {
@@ -21,5 +21,6 @@ export function usePlanAnalysis(project: PlanProject|null) {
    return ()=>{w.removeEventListener('message',onMessage);w.removeEventListener('error',onError);++version.current;};
   } catch (_) {setState({project,result:null});}
  },[project]);
- return project&&project.items.length<48 ? analyze(project) : state?.project===project?state?.result:undefined;
+ const immediate=useMemo(()=>project&&project.items.length<48 ? analyze(project) : undefined,[project]);
+ return immediate ?? (state?.project===project?state?.result:undefined);
 }

@@ -47,7 +47,7 @@
 .guide-studio :is(textarea,select):focus-visible{outline:3px solid var(--green);outline-offset:3px}
 .guide-studio textarea{resize:vertical;min-height:5em}
 .guide-studio .guide-columns{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
-.guide-studio .guide-version{min-width:0;display:grid;gap:8px;grid-template-rows:auto 1fr auto auto}
+.guide-studio .guide-version{min-width:0;display:grid;gap:8px;align-content:start}
 .guide-studio .guide-version small{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
 .guide-studio .guide-version p,.guide-studio .guide-editorial p{color:var(--muted);font-size:.93rem}
 .guide-studio .guide-editorial{display:grid;gap:10px;background:#eee9db;border-radius:10px;padding:14px}
@@ -81,3 +81,24 @@
   .guide-studio .guide-row>b{flex-basis:100%}
 }
 .guide-rehearsal li[aria-current=step]{border-inline-start:3px solid #f9c980;padding-inline-start:.45rem;}
+.guide-paper:has([data-first-open][aria-expanded=true]) [data-guide-writing] {
+  box-shadow:0 0 0 2px #164fc4;
+}
+.guide-rehearsal li:focus{outline:2px solid #f9c980;outline-offset:2px}
+/* Keep neighbouring stops visible even on a narrow handset. The number
+   switches stops; only the separate move commands change their order. */
+@media(max-width:560px) {
+  .guide-studio .guide-track:has([data-guide-stop="1"]) .guide-stops {gap:4px}
+  .guide-studio .guide-stops:has([data-guide-stop="1"]) button {
+    flex:0 0 44px;justify-content:center;padding-inline:2px;
+  }
+  .guide-studio .guide-stops:has([data-guide-stop="1"]) button span {display:none}
+  .guide-studio .guide-stops:has([data-guide-stop="1"]) button b {font-family:inherit;font-size:1rem}
+  .guide-studio .guide-paper,.guide-studio .guide-head,.guide-studio {gap:.5rem}
+  .guide-studio .guide-track>.btn {min-height:44px;padding-inline:.6rem}
+  .guide-studio .guide-track .guide-stops button {min-height:44px}
+  .guide-studio .guide-version {gap:.25rem}
+  .guide-studio .guide-paper {padding:.75rem}
+  .guide-studio .guide-paper :is(textarea,input,select) {scroll-margin-block:6rem}
+  .guide-studio .guide-head p {font-size:.95rem;line-height:1.35}
+}

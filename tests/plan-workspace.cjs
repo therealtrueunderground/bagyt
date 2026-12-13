@@ -1,12 +1,14 @@
 // Served Web build, synthetic guest only. No preloaded project or storage mocks.
 // BAGYT_URL=http://127.0.0.1:4179 node tests/plan-workspace.cjs [chromium|firefox|webkit]
+// Optional BAGYT_PLAN_SHOTS: capture real viewports at entry and after rotation.
 const assert = require('node:assert/strict');
+const {join} = require('node:path');
 const engines = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
 const base = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179');
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname));
 
 async function verify(browser, lang, width) {
-  const page = await browser.newPage({viewport:{width, height:860}, reducedMotion:'reduce'});
+  const page = await browser.newPage({viewport:{width, height:860}, hasTouch:width<600, reducedMotion:'reduce'});
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', req => {
@@ -18,6 +20,14 @@ async function verify(browser, lang, width) {
   const ready = () => q('canvas[data-plan-ready=true][data-dragging=false]').waitFor();
   const saved = () => q('[data-save=saved]').waitFor();
   const coordinate = axis => q('[data-coordinate=' + axis + ']');
+  const shot = async name => {
+    if (!process.env.BAGYT_PLAN_SHOTS) return;
+    if (name==='overlap') await q('.collision-note').evaluate(el=>{
+      window.scrollBy(0,el.getBoundingClientRect().top-84);
+    });
+    await page.screenshot({animations:'disabled',
+      path:join(process.env.BAGYT_PLAN_SHOTS,['b','plan',lang,width,name].join('-')+'.png')});
+  };
   async function position(x, y) {
     for (const [axis, value] of [['x',x], ['y',y]]) {
       await coordinate(axis).fill(String(value));
@@ -39,6 +49,14 @@ async function verify(browser, lang, width) {
     assert.equal(await q('.v1-shell').getAttribute('lang'),lang);
     assert.equal(await q('button.object').count(),0);
     assert.equal(await q('[data-family-prepare]').count(),0);
+    const hint=q('.board [data-first-open]');
+    assert.equal(await hint.count(),1);
+    await shot('start');
+    if (width<600) await hint.tap(); else await hint.click();
+    await q('[data-plan-first-table]').waitFor();
+    await q('.board [data-first-skip]').click();
+    assert.equal(await hint.getAttribute('aria-expanded'),'false');
+    assert.equal(await q('button.object').count(),0,'hiding help must not create anything');
     await q('.v1-plan-room summary').click();
     await q('[data-plan-room-width]').fill('730');
     await q('[data-plan-room-depth]').fill('455');
@@ -46,7 +64,10 @@ async function verify(browser, lang, width) {
     await saved();
     const dimensions = q('.measurement b');
     assert.match(await dimensions.textContent(), /730 × 455/);
-    await q('[data-add=table]').click();
+    await hint.click();
+    await q('[data-plan-first-table]').click();
+    await q('.board [data-first-skip]').press('Escape');
+    assert.equal(await hint.getAttribute('aria-expanded'),'false');
     await position(333,100);
     // The 140 cm table fits alone, but its right edge would be cut off.
     await q('[data-plan-room-width]').fill('400');
@@ -56,6 +77,7 @@ async function verify(browser, lang, width) {
     assert.equal(await q('[data-family-prepare]').count(),0);
     await q('[data-plan-room-apply]').click();
     await q('.foot p').filter({hasText:/\S/}).waitFor();
+    assert.match(await q('.foot p').textContent(), /473 × 170/);
     assert.match(await dimensions.textContent(), /730 × 455/);
     assert.equal(await coordinate('x').inputValue(),'333');
     assert.equal(await q('[data-plan-room-width]').inputValue(),'400');
@@ -90,6 +112,52 @@ async function verify(browser, lang, width) {
     // 125 + 65 would be 190. The active right edge must align to 333 instead.
     assert.equal(await coordinate('x').inputValue(),String(333 - 140));
     assert.equal(await coordinate('y').inputValue(),'240');
+    const step = async (forward,expectedX) => {
+      await q('.project-actions button').nth(forward ? 1 : 0).click();
+      await saved();
+      assert.equal(await coordinate('x').inputValue(), String(expectedX));
+    };
+    await step(false,125);
+    await step(true,193);
+
+    // Desk 1: [333,473) × [100,170). Desk 2 becomes [300,370) × [0,140).
+    await position(300,0);
+    await q('[data-overlaps=false]').waitFor();
+    const turn=q('[data-action=rotate]');
+    await turn.click();
+    await saved();
+    await ready();
+    const conflict=q('.collision-note');
+    assert.match(await conflict.textContent(), /37 × 40 см/);
+    assert.equal(await q('.object[data-overlap=true]').count(),2);
+    assert.equal(await q('[data-pass=true][data-overlaps=true]').count(),1);
+    assert.match(await q('[data-pass=true] span').first().textContent(), /≥ 120/);
+    assert.ok(await canvas.evaluate(c=>{
+      const [left,top,s]=c.dataset.bounds.split(',').map(Number);
+      const rect=c.getBoundingClientRect();
+      const x=(left+351.5*s)*c.width/rect.width, y=(top+120*s)*c.height/rect.height;
+      const pixels=c.getContext('2d').getImageData(Math.round(x)-2,Math.round(y)-2,5,5).data;
+      return pixels.some((red,i)=>i%4===0 && red>125 && red-pixels[i+1]>80 && red-pixels[i+2]>60);
+    }),'the shared patch must be marked on the real canvas');
+    await shot('overlap');
+    await position(263,0);
+    await q('[data-overlaps=false]').waitFor();
+    assert.equal(await conflict.count(),0,'touch is not overlap');
+    await position(264,0);
+    assert.match(await conflict.textContent(), /1 × 40 см/);
+    await position(660,0);
+    await turn.click();
+    assert.match(await q('.foot p').textContent(), /90°.*0–590/);
+    await coordinate('x').fill('661');
+    await coordinate('x').press('Enter');
+    assert.match(await q('.foot p').textContent(), /0–660/);
+    assert.equal(await coordinate('x').inputValue(),'660');
+    await step(false,264); // rejected turn and coordinate did not pollute undo
+    await step(true,660);
+    await position(193,240);
+    await turn.click();
+    await saved();
+    await q('[data-overlaps=false]').waitFor();
     await q('.route-lab summary').click();
     await q('[data-route-run]').click();
     await q('[data-route-state=found]').waitFor();
@@ -122,12 +190,13 @@ async function verify(browser, lang, width) {
     await saved();
     assert.match(await dimensions.textContent(), /730 × 455/);
     assert.equal(await q('button.object').count(),2);
+    assert.equal(await hint.count(),1,'one hint after edits, navigation and reload');
     await q('button.object[data-id="' + id + '"]').click();
     assert.equal(await coordinate('x').inputValue(),'193');
     assert.equal(await coordinate('y').inputValue(),'240');
     assert(await q('[data-placement=grid]').isChecked(), 'Placement is not project data');
     assert.deepEqual(errors,[]);
-    console.log({lang, width, room:[730,455], snapped:[193,240], route:true, png:true, reloaded:true});
+    console.log({lang, width, room:[730,455], snapped:[193,240], undoRedo:true, rotatedOverlap:[37,40], bounds:true, route:true, png:true, reloaded:true});
   } finally { await page.close(); }
 }
 

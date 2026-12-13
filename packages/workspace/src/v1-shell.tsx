@@ -32,7 +32,7 @@ const words = {
     find: 'Поиск по BAĞYT', hint: 'Тема, профессия или проект',
     suggestions: 'Разделы Атласа', matches: 'Найдено', notFound: 'Ничего не нашлось. Попробуй другой запрос или раздел.',
     scope: 'Где искать', scopes: { all: 'Везде', knowledge: 'Атлас', roles: 'Профессии', own: 'Мои проекты' },
-    interests: 'Открой то, что тебе интересно', allInterests: 'Все интересы',
+    interests: 'Что ещё исследовать?', allInterests: 'Все интересы',
     start: { guided: 'Что тебе интересно?', compare: 'Что хочется узнать?', studio: 'Над чем поработаем?' },
     returning: 'Продолжить работу', more: 'Другие проекты', resume: 'Открыть проект',
     questions: 'Вопросы из Атласа', create: 'Создать с нуля',
@@ -46,7 +46,7 @@ const words = {
     find: 'BAĞYT ішінен іздеу', hint: 'Тақырып, мамандық немесе жоба',
     suggestions: 'Атлас бөлімдері', matches: 'Нәтиже саны', notFound: 'Ештеңе табылмады. Басқа сөзді не бөлімді таңдап көр.',
     scope: 'Іздеу аясы', scopes: { all: 'Бәрі', knowledge: 'Атлас', roles: 'Мамандықтар', own: 'Менің жобаларым' },
-    interests: 'Өзіңе қызық бағытты аш', allInterests: 'Барлық қызығушылық',
+    interests: 'Тағы нені зерттейміз?', allInterests: 'Барлық бағыт',
     start: { guided: 'Саған не қызық?', compare: 'Не білгің келеді?', studio: 'Бүгін немен айналысамыз?' },
     returning: 'Жұмысты жалғастыру', more: 'Басқа жобалар', resume: 'Жобаны ашу',
     questions: 'Атластағы сұрақтар', create: 'Жаңадан бастау',
@@ -135,7 +135,8 @@ function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
 
   return <>
     <button className="v1-find" type="button" aria-label={t.search} aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={show}>
-      {t.search}<span className="v1-find-hint">{t.hint}</span><kbd>Ctrl K</kbd>
+      <span className="v1-loupe" aria-hidden="true"/><span className="v1-find-name">{t.search}</span>
+      <span className="v1-find-hint">{t.hint}</span><kbd>Ctrl K</kbd>
     </button>
     <dialog ref={dialog} className="v1-search" aria-labelledby="v1-search-title" onKeyDown={move} onClose={() => {setQuery('');setScope('all');}}>
       <div className="v1-search-line">
@@ -211,7 +212,8 @@ export function V1Home({ lang, mode, onMode, onSelectNode, navigate, onStart, re
     (mode!=='guided'||['phenomenon:space-earth','phenomenon:guide','phenomenon:nature'].includes(node.id)));
   const interests = firstInterests.flatMap(key => {
     const item = v1Node('interest:' + key, lang);
-    return item ? [item] : [];
+    const example = item && relatedV1(item.id, lang).find(link => link.relation === 'notices');
+    return item ? [{...item, example}] : [];
   });
   const launch = <div className="v1-launch">
     {tools.map(tool => <button type="button" key={tool} className="v1-btn" data-home-start={tool} disabled={disabled}
@@ -222,10 +224,10 @@ export function V1Home({ lang, mode, onMode, onSelectNode, navigate, onStart, re
     : <section className="v1-start"><h2>{t.create}</h2>{launch}</section>;
 
   return <div className="v1-home">
-    <div className="v1-home-title">
+    {(resume || !!recent?.length) && <div className="v1-home-title">
       <h1>{resume ? t.returning : t.start[mode]}</h1>
-      {(resume || !!recent?.length) && <button type="button" className="v1-all" onClick={() => navigate('projects')}>{t.all}</button>}
-    </div>
+      <button type="button" className="v1-all" onClick={() => navigate('projects')}>{t.all}</button>
+    </div>}
     {resume && <button type="button" className="v1-resume" disabled={disabled} onClick={resume.open}>
       <strong dir="auto">{resume.title}</strong><span>{t.resume} <span aria-hidden="true">→</span></span>
     </button>}
@@ -236,14 +238,19 @@ export function V1Home({ lang, mode, onMode, onSelectNode, navigate, onStart, re
     </section>}
 
     <HomeApproach lang={lang} mode={mode} onMode={onMode} onSelectNode={onSelectNode} onStart={onStart}
-      disabled={disabled} navigate={navigate} withExhibit/>
+      disabled={disabled} navigate={navigate} withExhibit title={resume || recent?.length ? undefined : t.start[mode]}/>
     {!!interests.length && <section className="v1-interest-start" aria-labelledby="v1-interests-heading">
       <div className="v1-home-title">
         <h2 id="v1-interests-heading">{t.interests}</h2>
         <button type="button" className="v1-all" onClick={() => onSelectNode('catalog:interest')}>{t.allInterests} <span aria-hidden="true">→</span></button>
       </div>
-      <ul>{interests.map(item => <li key={item.id}><button className="v1-btn" type="button" data-home-interest={item.id}
-        onClick={() => onSelectNode(item.id)}>{item.title}</button></li>)}</ul>
+      <ul>{interests.map(item => <li key={item.id}>
+        <button type="button" data-home-interest={item.id} onClick={() => onSelectNode(item.id)}>
+          <strong>{item.title}</strong>
+          {item.example && <span>{item.example.title}</span>}
+          <span aria-hidden="true">→</span>
+        </button>
+      </li>)}</ul>
     </section>}
     <div className="v1-directory">
       <section className="v1-categories">

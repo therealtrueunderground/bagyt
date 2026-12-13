@@ -10,12 +10,6 @@
 .mobile-launch button {
   min-height:48px; border:1px solid #758497; border-radius:8px;background:#fff;color:#172331;font-weight:650;
 }
-/* Touch entry stays usable in a narrow handset; Web keeps its own dialog sizing. */
-.v1-shell[data-platform=mobile] .v1-search {
-  max-height:calc(100vh - var(--safe-top) - var(--safe-bottom) - .75rem);
-  max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom) - .75rem);
-}
-.v1-shell[data-platform=mobile] .v1-search[open] {overscroll-behavior:contain;}
 /* API 33's stock WebView 101 ignores @container and cqi. A 16rem inspector
    beside the globe would leave almost no map at phone widths. */
 @supports not (container-type:inline-size) {
@@ -24,16 +18,6 @@
     .v1-shell[data-platform=mobile] .eg canvas[data-earth-canvas] {height:min(82vw,68vh,27rem);}
     .v1-shell[data-platform=mobile] .eg .eg-bar {flex-wrap:wrap;justify-content:center;}
   }
-}
-/* A resized WebView can be shorter than the filter rows. Scroll the whole
-   dialog, not a zero-height results pane, while preserving touch targets. */
-@media (max-height:30rem) {
-  .v1-shell[data-platform=mobile] .v1-search[open] {display:block;overflow:auto;padding:.5rem;}
-  .v1-shell[data-platform=mobile] .v1-search-line {margin-bottom:.25rem;}
-  .v1-shell[data-platform=mobile] .v1-search p {margin:.25rem;}
-  .v1-shell[data-platform=mobile] .v1-search-scopes {flex-wrap:nowrap;overflow-x:auto;margin-top:.25rem;}
-  .v1-shell[data-platform=mobile] .v1-search-scopes button {flex:none;white-space:nowrap;outline-offset:-3px;}
-  .v1-shell[data-platform=mobile] .v1-matches {overflow:visible;}
 }
 .v1-shell[data-platform=mobile]:not([data-help-mode=guided]) {--hit:48px;}
 .v1-shell[data-platform=mobile] .va-heading {margin:0;align-items:center;gap:.35rem .6rem;}
@@ -112,36 +96,40 @@ body:has(.app-frame[data-platform=mobile]) { background:#f8f9fc; }
 }
 .pocket-resume strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);}
 .pocket-choice {display:flex;gap:.12rem;align-items:stretch;flex-wrap:wrap;}
-.pocket-choice button {padding:.35rem clamp(.6rem,3vw,1rem);border-radius:1.5rem;}
-.pocket-choice button[aria-pressed=true] {color:white;background:var(--ink);}
+.pocket-choice button {padding:.35rem clamp(.38rem,2vw,1rem);color:var(--muted);}
+.pocket-choice button[aria-pressed=true] {color:var(--accent);box-shadow:inset 0 -3px currentColor;}
 .pocket-choice button:last-child {color:var(--accent);margin-inline-start:auto;padding-inline:.2rem;}
-.pocket-earth {background:#020709;color:white;overflow:hidden;border-radius:18px;}
+.pocket-earth {background:#000;color:white;overflow:hidden;border-radius:var(--radius);}
 .pocket-earth>p {margin:0;padding:1rem 1rem 0;}
 .pocket-view {
   position:relative;display:grid;place-items:center;width:100%;isolation:isolate;overflow:hidden;
-  border:0;padding:0;background:#000;color:white;
+  border:0;padding:0;background:#000;color:white;user-select:none;
 }
 .pocket-view img {display:block;width:min(100%,clamp(11rem,31vh,20rem));width:min(100%,clamp(11rem,31dvh,20rem));height:auto;}
+.v1-shell[data-platform=mobile] .pocket-view {touch-action:pan-y pinch-zoom;}
 /* The island centre in the 540 px original is x=310, y=231. At 2× the displacement
    from centre is doubled: a translation of (-80, 78) / 540 recentres it. */
-.pocket-view[aria-pressed=true] img {transform:translate(-14.81%,14.44%) scale(2);}
+.pocket-view[data-photo-view=island] img {transform:translate(-14.81%,14.44%) scale(2);}
+/* Southern Africa at (180,238), same scale. */
+.pocket-view[data-photo-view=africa] img {transform:translate(33.33%,11.85%) scale(2);}
 .pocket-view span {
   position:absolute;right:.75rem;bottom:.65rem;background:#071526db;border:1px solid #abc1db;
   border-radius:1.4rem;padding:.38rem .75rem;font-size:.87rem;
 }
 .pocket-earth .pocket-caption {
   display:flex;flex-wrap:wrap;gap:.5rem;padding:1rem;
-  background:linear-gradient(#07101c,#132d42);
+  background:linear-gradient(#000,var(--exhibit));
 }
 .pocket-caption>div {width:100%;}
 .pocket-caption p {font-size:.97rem;color:#e5eef4;margin:.42rem 0;line-height:1.4;}
 .pocket-caption button {
-  display:flex;flex:1 0 auto;max-width:100%;align-items:center;justify-content:space-between;
-  color:#132d42;border:1px solid white;background:white;border-radius:10px;padding:.6rem .9rem;
+  display:flex;flex:1 1 auto;max-width:100%;align-items:center;justify-content:space-between;
+  color:#fff;border:1px solid #7594ae;background:none;border-radius:8px;padding:.55rem .65rem;font-size:.94rem;
   gap:.5rem;text-align:start;
 }
-.pocket-caption button[data-mobile-scale] {background:none;color:white;border-color:#abc1db;}
-.pocket-globe-link {min-height:44px;text-decoration:underline;text-underline-offset:.2em;cursor:pointer;font:inherit;font-weight:650;color:var(--accent);}
+.pocket-caption button[data-mobile-globe] {background:var(--ice);color:var(--exhibit);border:0;}
+.pocket-caption .pocket-gesture {margin:0;font-size:.9rem;color:var(--ice);}
+.pocket-caption [data-photo-compare] {flex-basis:100%;}
 .pocket-earth button:focus-visible {outline:3px solid #ffd698;outline-offset:-4px;}
 .pocket-home .v1-field-copy button {width:100%;}
 .pocket-home .v1-field-foot summary {display:list-item;line-height:var(--hit);}
@@ -170,11 +158,12 @@ body:has(.app-frame[data-platform=mobile]) { background:#f8f9fc; }
 }
 @media (orientation:landscape) and (max-height:35rem) {
   .v1-shell[data-platform=mobile] .v1-main:has(.pocket-home) {padding-top:.2rem;}
-  .pocket-home h1 {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  .pocket-home .pocket-caption {padding:.65rem;gap:.35rem;}
+  .pocket-caption button {padding-inline:.45rem;}
 }
 @media(prefers-reduced-motion:no-preference) {
   .pocket-view img {transition:transform .28s ease-in-out;}
-  .pocket-choice button {transition:background-color .15s,color .15s;}
+  .pocket-choice button {transition:box-shadow .15s,color .15s;}
 }
 @media(forced-colors:active) {
   .pocket-choice button[aria-pressed=true] {outline:2px solid Highlight;}

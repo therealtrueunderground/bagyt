@@ -2,6 +2,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { lightDistances, type LightDistance } from '@bagyt/journeys/light-launch';
+import type { EarthState } from '@bagyt/journeys/earth-model';
 import { copy } from './content';
 import { editorLink, pageFrom, pageLink, preferences, projects, sections, type Destination, type Language, type Page, type Project } from './links';
 import { directory, families, ages, type Family } from './directory';
@@ -14,10 +15,10 @@ const initial = preferences(location.search);
 const page = pageFrom(location.pathname);
 const editor = import.meta.env.VITE_BAGYT_WEB_URL;
 
-function WebAction({ lang, route, label, contextual = false, plain = false, hint, depth }: {
-  lang: Language; route: Destination; label: string; contextual?: boolean; plain?: boolean; hint?: string; depth?: LightDistance;
+function WebAction({ lang, route, label, contextual = false, plain = false, hint, depth, earth }: {
+  lang: Language; route: Destination; label: string; contextual?: boolean; plain?: boolean; hint?: string; depth?: LightDistance; earth?: EarthState;
 }) {
-  const href = editorLink(editor, lang, route, contextual, depth);
+  const href = editorLink(editor, lang, route, contextual, depth, earth);
   return href ? (
     <a className={plain ? 'plain-link' : 'action'} href={href} referrerPolicy="no-referrer">
       {label}{hint && <span className="sr-only">: {hint}</span>}<span aria-hidden="true">↗</span>
@@ -166,6 +167,7 @@ const SiteEarth = lazy(() => import('@bagyt/journeys/earth')
 function EarthStudy({lang}: {lang:Language}) {
   const t = copy[lang].earth;
   const [view, setView] = useState<'photo' | 'model'>('photo');
+  const [earthState, setEarthState] = useState<EarthState>();
   const [selected, select] = useState<keyof typeof t.questions | null>(null);
   return <section className="earth-study frame" aria-labelledby="earth-title">
     <header>
@@ -180,7 +182,7 @@ function EarthStudy({lang}: {lang:Language}) {
       </div>
       <div id="earth-view">
         {view==='model' ? <Suspense fallback={<p role="status">{t.loading}</p>}>
-          <SiteEarth lang={lang} initial="motion" compact/>
+          <SiteEarth lang={lang} initial="motion" initialState={earthState} onStateChange={setEarthState} compact/>
         </Suspense> : <figure>
           <img loading="lazy" src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}/>
           <figcaption>{t.caption}
@@ -190,7 +192,7 @@ function EarthStudy({lang}: {lang:Language}) {
       </div>
     </div>
     <div className="earth-routes">
-      <WebAction lang={lang} route={view==='model' ? 'seasons' : 'earth'} label={view==='model' ? t.seasons : t.launch}/>
+      <WebAction lang={lang} route={view==='model' ? 'seasons' : 'earth'} earth={view==='model' ? earthState : undefined} label={view==='model' ? t.seasons : t.launch}/>
       {(['reading','orbit','sky','year'] as const).map(route=>{
         const [question, explanation, action] = t.questions[route];
         const shown = selected===route;

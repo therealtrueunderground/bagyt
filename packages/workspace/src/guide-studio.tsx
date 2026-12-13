@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {useLocalDraft} from './local-draft';
+import {FirstAction} from './first-action';
 import {audiences,defaultReadingPace,emptyGuide,emptyStop,guideLimits,isGuide,isGuideDraft,moveStop,readingCopy,readingSeconds,strategies} from './guide-model';
 import type {Guide,GuideLanguage,GuideStop} from './guide-model';
 import './guide.css';
@@ -21,7 +22,10 @@ const labels = {
     compare:'Сравни две версии одной прогулки. Что понятно другу, а гостю нужно объяснить?',
     studio:'Собери маршрут как автор. Как переводчик реши, что сохранить дословно, а где изменить образ для слушателя.',
     stop:'Остановка',add:'+ Остановка',limit:'Достигнут предел: 24 остановки.',title:'Что показываем?',untitled:'Без названия',
-    up:'Раньше',down:'Позже',remove:'Убрать',cancel:'Отмена',discard:'Отменить правки',
+    up:'Переместить раньше',down:'Переместить позже',remove:'Убрать',cancel:'Отмена',discard:'Отменить правки',
+    first:'Как начать рассказ?',lead:'Назови одну деталь, которую слушатель может найти сам. Например: «Видишь след на песке?»',
+    coach:'Прочитай фразу вслух. Успеет ли слушатель найти деталь? Дай ему паузу или сократи фразу.',
+    estimate:'Эта остановка без пауз, примерно',write:'К тексту',other:'Другой язык',read:'К репетиции',
     confirmRemove:'Убрать эту остановку вместе с обоими текстами и заметкой?',confirmDiscard:'Отменить все правки в сценарии с последнего применения?',
     audience:'Для кого весь маршрут?',family:'Для семьи',friends:'Для друзей',visitors:'Для гостей города',
     hints:{family:'Вспомни знакомую деталь. Что вы заметили вместе?',friends:'Можно ли объяснить это без специального слова?',visitors:'Какой местный образ стоит пояснить тому, кто здесь впервые?'},
@@ -47,7 +51,10 @@ const labels = {
     compare:'Бір серуеннің екі нұсқасын салыстыр. Досыңа таныс қандай нәрсені қонаққа түсіндіру керек?',
     studio:'Автор ретінде бағыт құрастыр. Аудармашы ретінде қай тұста бейнені сақтау, қай тұста оны тыңдаушыға лайықтап өзгерту керегін шеш.',
     stop:'Аялдама',add:'+ Аялдама',limit:'Ең көбі 24 аялдама қосуға болады.',title:'Нені көрсетеміз?',untitled:'Атаусыз',
-    up:'Ертерек',down:'Кейінірек',remove:'Алып тастау',cancel:'Бас тарту',discard:'Өзгерістерді қайтару',
+    up:'Жоғары жылжыту',down:'Төмен жылжыту',remove:'Алып тастау',cancel:'Бас тарту',discard:'Өзгерістерді қайтару',
+    first:'Әңгімені қалай бастаймын?',lead:'Тыңдаушы өзі таба алатын бір белгіні ата. Мысалы: «Құмдағы ізді көрдің бе?»',
+    coach:'Сөйлемді дауыстап оқы. Тыңдаушы сол белгіні тауып үлгере ме? Кідіріс жаса немесе сөйлемді қысқарт.',
+    estimate:'Осы аялдамадағы мәтінді кідіріссіз оқуға кететін уақыт шамамен',write:'Мәтінге өту',other:'Басқа тіл',read:'Оқып көру',
     confirmRemove:'Осы аялдаманы екі мәтінімен және жазбаңмен бірге алып тастайсың ба?',confirmDiscard:'Сценарийді жобаға соңғы рет енгізгеннен кейінгі өзгерістердің бәрін қайтарасың ба?',
     audience:'Бағыт кімге арналған?',family:'Отбасыма',friends:'Достарыма',visitors:'Қала қонақтарына',
     hints:{family:'Таныс бір нәрсені есіңе түсір. Бірге не байқадыңдар?',friends:'Арнайы терминсіз қалай түсіндірер едің?',visitors:'Мұнда алғаш келген адамға қандай жергілікті ұғымды түсіндіру керек?'},
@@ -70,6 +77,25 @@ const labels = {
 };
 const languages = {kk:'Қазақша',ru:'Русский'};
 
+function GuideLesson({lang,guide,stop,pace,writing,write,rehearse}:{
+  lang:GuideLanguage; guide:Guide; stop:GuideStop; pace:number; writing:GuideLanguage;
+  write:(language:GuideLanguage)=>void; rehearse:()=>void
+}) {
+  const t=labels[lang],other=writing==='ru'?'kk':'ru';
+  // Timing and rehearsal use the same editorial rules. Never read out cues,
+  // substitute another language, or include unrelated stops in this estimate.
+  const seconds=readingSeconds({...guide,stops:[stop]},writing,pace);
+  return <>
+    <p>{seconds?t.coach:t.lead}</p>
+    <p role="status" data-guide-estimate>{seconds>0?
+      <>{t.estimate} <strong>{seconds} {t.seconds}</strong> ({pace} {lang==='ru'?'слов/мин':'сөз/мин'}).</>:
+      <>{languages[writing]} · {t.missing}</>}</p>
+    <button type="button" data-guide-write onClick={()=>write(writing)}>{t.write} · {languages[writing]}</button>
+    {seconds>0&&<button type="button" data-guide-rehearse onClick={rehearse}>{t.read}</button>}
+    <button type="button" data-guide-other onClick={()=>write(other)}>{t.other} · {languages[other]}</button>
+  </>
+}
+
 export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot}:Props) {
   const t=labels[lang];
   const guided=mode==='guided';
@@ -80,6 +106,11 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
   const [pace,setPace]=useState(defaultReadingPace);
   const [jump,setJump]=useState<GuideLanguage|null>(null);
   const scripts=useRef<Partial<Record<GuideLanguage,HTMLTextAreaElement|null>>>({});
+  const activeLine=useRef<HTMLLIElement>(null);
+  const focusReading=useRef(false);
+  useEffect(()=>{
+    if(focusReading.current){focusReading.current=false;activeLine.current?.focus();}
+  },[preview]);
   useEffect(()=>{
     if(jump){scripts.current[jump]?.focus();setJump(null);}
   },[jump]);
@@ -175,6 +206,7 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
     <div className="guide-track">
       <div className="guide-stops" ref={strip} role="group" aria-label={t.stop}>
         {guide.stops.map((s,i)=><button type="button" key={i} data-guide-stop={i} aria-pressed={current===i}
+          aria-label={t.stop+' '+(i+1)+' · '+(s.title.trim()||t.untitled)}
           onClick={()=>select(i)}><b>{String(i+1).padStart(2,'0')}</b><span>{s.title.trim()||t.untitled}</span></button>)}
       </div>
       <button className="btn secondary" type="button" data-guide-add disabled={guide.stops.length>=guideLimits.stops}
@@ -182,19 +214,20 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
     </div>
     {guide.stops.length===guideLimits.stops && <p className="guide-limit">{t.limit}</p>}
     <div className="guide-paper">
-      {(!hasBrief||guide.stops.length>1)&&<div className="guide-row">
-        <b role="status">{t.stop} {current+1} / {guide.stops.length}</b>
-        {guide.stops.length>1 && <>
-          <button type="button" className="btn secondary" data-guide-move="up" disabled={!current}
-            onClick={()=>{edit(moveStop(guide,current,-1));select(current-1);}}>← {t.up}</button>
-          <button type="button" className="btn secondary" data-guide-move="down" disabled={current===guide.stops.length-1}
-            onClick={()=>{edit(moveStop(guide,current,1));select(current+1);}}>{t.down} →</button>
-          <button type="button" className="btn plain" data-guide-remove onClick={()=>setConfirm('remove')}>{t.remove}</button>
-        </>}
-      </div>}
-      {confirm==='remove' && <Confirmation lang={lang} action={confirm} cancel={()=>setConfirm(null)} accept={confirmAction}/>}
       <label>{t.title}<input ref={titleInput} data-guide-title maxLength={guideLimits.title} value={stop.title}
         onChange={e=>changeStop({title:e.target.value})}/></label>
+      <FirstAction lang={lang} question={t.first}>
+        <GuideLesson lang={lang} guide={guide} stop={stop} pace={pace} writing={writing}
+          write={language=>{
+            setWriting(language);
+            if(scripts.current[language]) scripts.current[language]?.focus();
+            else setJump(language);
+          }}
+          rehearse={()=>{
+            if(writing===preview)activeLine.current?.focus();
+            else {focusReading.current=true;setPreview(writing);}
+          }}/>
+      </FirstAction>
       {guided && <div className="guide-row">{order.map(l=>
         <button key={l} type="button" lang={l} className="btn secondary" data-guide-language={l} aria-pressed={writing===l}
           onClick={()=>setWriting(l)}>{languages[l]}</button>)}</div>}
@@ -208,15 +241,24 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
           </label>
           <p>{t.hints[guide.audience[l]]}</p></>;
           return <div key={l} className="guide-version">
-          {!hasBrief&&audience}
           <label>{t.text} · {languages[l]}
-            <textarea data-guide-text={l} ref={el=>{scripts.current[l]=el;}} lang={l} rows={guided?3:5} value={stop[l]} maxLength={guideLimits.script}
+            <textarea data-guide-text={l} data-guide-writing={writing===l||undefined} onFocus={()=>setWriting(l)}
+              ref={el=>{scripts.current[l]=el;}} lang={l} rows={guided?3:5} value={stop[l]} maxLength={guideLimits.script}
               onChange={e=>changeStop({[l]:e.target.value})}/>
           </label>
           {!guided && <small>{stop[l].length} / {guideLimits.script}</small>}
-          {hasBrief&&<details><summary>{t.audience} · {languages[l]}</summary>{audience}</details>}
+          <details><summary>{t.audience} · {languages[l]}</summary>{audience}</details>
         </div>})}
       </div>
+      {guide.stops.length>1&&<div className="guide-row">
+        <b role="status">{t.stop} {current+1} / {guide.stops.length}</b>
+        <button type="button" className="btn secondary" data-guide-move="up" disabled={!current}
+          onClick={()=>{edit(moveStop(guide,current,-1));select(current-1);}}>{t.up}</button>
+        <button type="button" className="btn secondary" data-guide-move="down" disabled={current===guide.stops.length-1}
+          onClick={()=>{edit(moveStop(guide,current,1));select(current+1);}}>{t.down}</button>
+        <button type="button" className="btn plain" data-guide-remove onClick={()=>setConfirm('remove')}>{t.remove}</button>
+      </div>}
+      {confirm==='remove' && <Confirmation lang={lang} action={confirm} cancel={()=>setConfirm(null)} accept={confirmAction}/>}
       {guided?<details><summary>{t.decision}</summary>{translator}</details>:translator}
       {!hasBrief&&saveControls}
       {confirm==='discard' && <Confirmation lang={lang} action={confirm} cancel={()=>setConfirm(null)} accept={confirmAction}/>}
@@ -242,8 +284,12 @@ export function GuideStudio({lang,mode,artifact,save,setDirty,hasBrief,draftSlot
         </b>)}</div>
       </div>}
       <ol data-guide-script lang={preview}>
-        {copy.lines.map((line,i)=><li key={i} aria-current={i===current?'step':undefined}>{line || <em lang={lang}>{t.missing}</em>}</li>)}
+        {copy.lines.map((line,i)=><li key={i} tabIndex={i===current?-1:undefined} ref={i===current?activeLine:null}
+          aria-current={i===current?'step':undefined}>{line || <em lang={lang}>{t.missing}</em>}</li>)}
       </ol>
+      <button className="btn secondary" type="button" data-guide-return onClick={()=>{setWriting(preview);setJump(preview);}}>
+        {t.write} · {languages[preview]}
+      </button>
       <p>{t.outside}</p>
     </section>
   </section></>;

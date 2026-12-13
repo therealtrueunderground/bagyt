@@ -101,12 +101,35 @@ async function check(browser, lang, mode, width, height) {
   const cta = await q('[data-home-interest]').boundingBox();
   const nav = await q('.v1-nav').boundingBox();
   assert(cta.y + cta.height <= nav.y, JSON.stringify({cta,nav}));
+  await exposed('[data-mobile-globe]');
   assert(await q('.pocket-home button:visible').evaluateAll(items => items.every(item => item.offsetHeight >= 48)));
   const before = await frame.boundingBox();
   await q('.pocket-view').tap();
   await q('.pocket-view[aria-pressed=true]').waitFor();
   await shot('near');
   assert(Math.abs((await frame.boundingBox()).width - 2 * before.width) < 1);
+  // Chromium touch events on the bundled Mobile client, not Android-device evidence.
+  // Pan between two landmarks, then return with the non-gesture control. A
+  // synthetic click after the drag must not accidentally reset the zoom.
+  const island = await frame.boundingBox();
+  const photo = await q('.pocket-view').boundingBox();
+  assert.equal(await q('.pocket-view').evaluate(el=>getComputedStyle(el).touchAction),'pan-y pinch-zoom');
+  const touch = await page.context().newCDPSession(page);
+  const send = (type, fraction) => touch.send('Input.dispatchTouchEvent', {type,
+    touchPoints: fraction === undefined ? [] : [{x:photo.x+photo.width*fraction, y:photo.y+photo.height*.44}]});
+  try {
+    await send('touchStart',.30);
+    await send('touchMove',.48);
+    await send('touchMove',.70);
+    await send('touchEnd');
+  } finally { await touch.detach(); }
+  await q('[data-photo-view=africa]').waitFor();
+  const mainland = await frame.boundingBox();
+  assert(Math.abs(mainland.width-island.width)<1 && mainland.x > island.x+before.width*.42);
+  await shot('mainland');
+  await q('[data-photo-compare=island]').press('Enter');
+  await q('[data-photo-view=island]').waitFor();
+  assert(Math.abs((await frame.boundingBox()).x-island.x)<1);
   if (mode === 'guided') {
     assert.equal(await q('[data-mobile-scale]').count(), 0);
   } else {

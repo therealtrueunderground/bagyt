@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { airLayer, describeEarth, initialEarth, isEarthState, readEarth, nightBand,
+import { earthDaylightIntervals, earthBasis, earthSection, earthSectionRadius, earthRadii, airBandAt, airBandPick,
+  airLayer, describeEarth, initialEarth, isEarthState, readEarth, nightBand,
   atmosphereAt, atmosphereLayers, earthLayers, earthObservation, earthSun, EARTH_RADIUS_KM } from '../src/earth-model.ts'
 
 function near(value, expected, tolerance = 1e-8) {
@@ -145,6 +146,70 @@ test('flat-map night shading crosses the date line and agrees with rotated globe
         const u = (lon+180)/360
         if (Math.abs(incidence)<1e-12) continue // boundary
         assert.equal([u-1,u,u+1].some(px=>px>=left && px<left+width),incidence<0)
+      }
+    }
+  }
+})
+
+test('a section stays fixed to the planet, not to the glass, including when hidden', () => {
+  const anchor = earthBasis(0,0)
+  const headOn = earthSection(anchor,anchor)
+  near(earthSectionRadius(headOn,.72,0),.72)
+  near(earthSectionRadius(headOn,-.1,0),Math.hypot(.1,.1/.43))
+  assert.equal(earthSectionRadius(headOn,-.8,0),undefined)
+  // A point on the second exposed plane, (x,y,z)=(.72,.1,0),
+  // must follow the geographic longitude under orthographic projection.
+  // The old screen-fixed cut gave radius .374, not .727, at 60°.
+  for (const angle of [0,12,35,60,85]) {
+    const view = earthBasis(0,angle)
+    const projected = .72*Math.cos(angle*Math.PI/180)
+    near(earthSectionRadius(earthSection(view,anchor),projected,.1),Math.hypot(.72,.1))
+  }
+  const reverse = earthSection(earthBasis(0,180),anchor)
+  assert.equal(earthSectionRadius(reverse,0,0),undefined)
+  assert.equal(earthSectionRadius(reverse,.5,.1),undefined)
+  // A sightline entirely within a rotated void has no selectable layer.
+  assert.equal(earthSectionRadius(earthSection(earthBasis(0,-60),anchor),.95,0),undefined)
+})
+
+test('inclined and polar sections recover radius on both sides of the date line', () => {
+  for (const [lat,lon] of [[51.17,71.43],[-89.9,97],[90,-180],[-40,179.9]]) {
+    const camera=earthBasis(lat,lon)
+    const faces=earthSection(camera,camera)
+    for (const face of faces) near(Math.hypot(...face),1)
+    near(earthSectionRadius(faces,.25,.6),.65)
+    const back=earthSection(earthBasis(-lat,lon>0?lon-180:lon+180),camera)
+    assert.equal(earthSectionRadius(back,0,0),undefined)
+  }
+  const [crust,...other]=earthRadii(true)
+  near((1-crust)*EARTH_RADIUS_KM,30)
+  near(earthRadii(false)[0],.96)
+  assert.deepEqual(earthRadii(false).slice(1),other)
+})
+
+test('ozone, pointer height and recalculated samples agree at every restorable altitude', () => {
+  near(airBandAt(15),1+3/38)
+  near(airBandAt(35),1+23/38)
+  for (let alt=0;alt<=80;alt+=.5) {
+    const sample=airBandPick(airBandAt(alt))
+    assert.deepEqual(sample,{alt,air:airLayer(alt)})
+    assert.equal(isEarthState({...initialEarth('atmosphere'),...sample}),true)
+  }
+  for (const band of [-.01,5,Infinity,NaN]) assert.equal(airBandPick(band),undefined)
+  assert.deepEqual(airBandPick(2.999),{air:2,alt:79.5})
+  const exosphere={...initialEarth('atmosphere'),...airBandPick(4.5)}
+  assert.equal(readEarth(exosphere).airReading,undefined)
+})
+
+test('the daylight ruler wraps at midnight, matches solar altitude and never invents polar daylight',()=>{
+  for (const latitude of [90,79,51.17,0,-33.92,-90]) for (const longitude of [-180,-154,0,71.43,180]) {
+    for (const day of [80,171.25,353.75]) {
+      const {daylightHours}=earthObservation(latitude,longitude,day,0)
+      const intervals=earthDaylightIntervals(longitude,daylightHours)
+      near(intervals.reduce((sum,[a,b])=>sum+b-a,0),daylightHours)
+      for (let h=.25;h<24;h+=.5) {
+        const above=earthObservation(latitude,longitude,day,h).elevationDeg>0
+        assert.equal(intervals.some(([a,b])=>h>a && h<b),above)
       }
     }
   }

@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent, ComponentType, ReactNode } from 'react';
-import { apply, decodeProject, encodeProject, newProject, newToolProject, setProjectExtension } from '@bagyt/project-domain';
+import { apply, decodeProject, encodeProject, floorIntersection, newProject, newToolProject, setProjectExtension } from '@bagyt/project-domain';
 import {usePlanAnalysis} from './use-plan-analysis';
 import type { Item, Kind, PlanProject, Project } from '@bagyt/project-domain';
 import type { IndexedStore, ShelfEntry, Store } from '@bagyt/project-store';
@@ -9,6 +9,7 @@ import { PlanCanvas } from '@bagyt/scene';
 import { Explore, fieldBrief, isKnownArtifact, v1Node, isCharynRecord, type CharynRecord } from '@bagyt/journeys';
 import type { EvidenceArtifact } from '@bagyt/journeys';
 import {isEarthState,type EarthState} from '@bagyt/journeys/earth-model';
+import {earthLaunchQuery,earthLaunchTopic,readEarthLaunch} from '@bagyt/journeys/earth-launch';
 import {isEarthEvidenceSnapshot,type EarthEvidenceSnapshot} from '@bagyt/journeys/earth-evidence-state';
 import {RouteLab,useRouteLab} from './route-lab';
 import {WebSettings} from './web-settings';
@@ -18,7 +19,7 @@ import {V1Family,V1FamilyViewer} from './v1-family';
 import {V1Path,readPath,writePath,changePathNote} from './v1-path';
 import type {PathState} from './v1-path';
 import {V1Thumb,removeV1Thumbnail,storeV1Thumbnail} from './v1-thumb';
-import {PlanRoom} from './v1-plan-room';
+import {PlanRoom,PlanConflict,PlanStart,planRejection} from './v1-plan-room';
 import {ProjectTitle} from './project-title';
 import {V1Projects} from './v1-projects';
 import {LEGACY_SLOT} from '@bagyt/project-store';
@@ -120,8 +121,8 @@ const editingModes={
 type SaveState = 'loading' | 'local' | 'changed' | 'saving' | 'saved' | 'error' | 'storeConflict';
 type History = { present: Project; before: Project[]; after: Project[] };
 const words = {
- ru:{brand:'Мастерская исследований',module:'Пространственный редактор',head:'Спроектируй выставку',sub:'Расставь экспонаты так, чтобы посетителям хватило места пройти.',newTitle:'Моя выставка',project:'Название проекта',plan:'План зала',room:'Внутренний размер',canvas:'План помещения. Для перемещения с клавиатуры выбери объект в списке и используй поля координат.',items:'Объекты',inspect:'Положение объекта',empty:'Выбери объект на плане или в списке.',add:'Добавить объект',rotate:'Повернуть',remove:'Убрать',undo:'Отменить',redo:'Повторить',import:'Импорт проекта',export:'Скачать проект',guide:'Как устроен проход',guideBody:'Показан запас между самым правым объектом и стеной. В этом упражнении оставь справа 120 см. Это условие задания, а не строительная норма.',units:'см',loading:'Открываю проект…',local:'Черновик',changed:'Есть несохранённые правки',saving:'Сохраняю…',saved:'Сохранено',error:'Не удалось сохранить. Скачай копию своей работы.',readError:'Старая работа не прочиталась. Новая не заменит её без восстановления хранилища.',draft:'Новая работа',conflict:'Есть пересекающиеся объекты',clear:'Объекты не пересекаются',aisle:'Запас справа',have:'Достаточно по условию',need:'По условию нужно 120 см',analyzing:'Проверяю план',noAnalysis:'Расчёт временно недоступен',exported:'Проект скачан',invalid:'Файл не подходит: проверь формат, размер и границы объектов.',replace:'Открыть другой проект?',replaceBody:'Текущая работа будет заменена в этом редакторе. Сначала при необходимости скачай её.',cancel:'Остаться',open:'Заменить проект',titleApply:'Переименовать',blocked:'Это изменение выходит за границы зала или уже достигнут предел.',x:'Слева',y:'Сверху',start:'Готовые формы помогают начать; их можно убрать, повернуть или заменить.',modeDesktop:'Рабочее пространство',modeMobile:'Сенсорный редактор',modeWeb:'Редактор в браузере',table:'Стол',display:'Стенд',bench:'Скамья',plant:'Растение'},
- kk:{brand:'Зерттеу шеберханасы',module:'Кеңістік редакторы',head:'Көрмені жоспарла',sub:'Келушілер еркін өтуі үшін заттарды орналастыр.',newTitle:'Менің көрмем',project:'Жоба атауы',plan:'Зал жоспары',room:'Ішкі өлшем',canvas:'Бөлме жоспары. Пернетақтамен жылжыту үшін нысанды тізімнен таңдап, координат өрістерін қолдан.',items:'Нысандар',inspect:'Нысанның орны',empty:'Жоспардан не тізімнен бір нысанды таңда.',add:'Нысан қосу',rotate:'Бұру',remove:'Алып тастау',undo:'Болдырмау',redo:'Қайталау',import:'Жобаны импорттау',export:'Жобаны жүктеп алу',guide:'Өтетін орын қалай есептеледі?',guideBody:'Ең оң жақ нысан мен қабырға арасы көрсетілген. Бұл жұмыста оң жақта 120 см қалдыр. Бұл құрылыс нормасы емес, осы жұмыстың шарты.',units:'см',loading:'Жоба ашылып жатыр…',local:'Нобай',changed:'Сақталмаған өзгерістер бар',saving:'Сақталып жатыр…',saved:'Сақталды',error:'Сақталмады. Жоба көшірмесін жүктеп ал.',readError:'Алдыңғы жоба ашылмады. Сақтау орны қалпына келмейінше жаңа жоба оны алмастырмайды.',draft:'Жаңа жоба',conflict:'Қабаттасқан нысандар бар',clear:'Нысандар қабаттаспайды',aisle:'Оң жақтағы бос орын',have:'Жұмыстың шартына сай',need:'Жұмыстың шарты — 120 см',analyzing:'Жоспар тексеріліп жатыр',noAnalysis:'Есеп уақытша қолжетімсіз',exported:'Жоба жүктеп алынды',invalid:'Файл жарамсыз: пішімін, көлемін және нысан шектерін тексер.',replace:'Басқа жобаны ашу керек пе?',replaceBody:'Редактордағы жобаның орнына басқа жоба ашылады. Қажет болса, алдымен осы жобаны жүктеп ал.',cancel:'Қалу',open:'Жобаны ауыстыру',titleApply:'Атауын өзгерту',blocked:'Өзгеріс зал шегінен шығады немесе рұқсат етілген шекке жетті.',x:'Сол жақтан',y:'Жоғарыдан',start:'Дайын пішіндер бастауға көмектеседі. Оларды алып тастауға, бұруға немесе ауыстыруға болады.',modeDesktop:'Жұмыс кеңістігі',modeMobile:'Сенсорлы редактор',modeWeb:'Браузер редакторы',table:'Үстел',display:'Көрме тұғыры',bench:'Орындық',plant:'Өсімдік'}
+ ru:{brand:'Мастерская исследований',module:'Пространственный редактор',head:'Спроектируй выставку',sub:'Расставь экспонаты так, чтобы посетителям хватило места пройти.',newTitle:'Моя выставка',project:'Название проекта',plan:'План зала',room:'Внутренний размер',canvas:'План помещения. Для перемещения с клавиатуры выбери объект в списке и используй поля координат.',items:'Объекты',inspect:'Положение объекта',empty:'Выбери объект на плане или в списке.',add:'Добавить объект',rotate:'Повернуть на 90°',remove:'Убрать',undo:'Отменить',redo:'Повторить',import:'Импорт проекта',export:'Скачать проект',guide:'Как устроен проход',guideBody:'Показан запас между самым правым объектом и стеной. В этом упражнении оставь справа 120 см. Это условие задания, а не строительная норма.',units:'см',loading:'Открываю проект…',local:'Черновик',changed:'Есть несохранённые правки',saving:'Сохраняю…',saved:'Сохранено',error:'Не удалось сохранить. Скачай копию своей работы.',readError:'Старая работа не прочиталась. Новая не заменит её без восстановления хранилища.',draft:'Новая работа',conflict:'Есть пересекающиеся объекты',clear:'Объекты не пересекаются',aisle:'Запас справа',have:'Полоса справа ≥ 120 см',need:'Полоса справа < 120 см',analyzing:'Проверяю план',noAnalysis:'Расчёт временно недоступен',exported:'Проект скачан',invalid:'Файл не подходит: проверь формат, размер и границы объектов.',replace:'Открыть другой проект?',replaceBody:'Текущая работа будет заменена в этом редакторе. Сначала при необходимости скачай её.',cancel:'Остаться',open:'Заменить проект',titleApply:'Переименовать',blocked:'Это изменение выходит за границы зала или уже достигнут предел.',x:'Слева',y:'Сверху',start:'Планировщик измеряет место на полу. Поворот на 90° меняет ширину и глубину местами, сохраняя верхний левый угол. Ковры и предметы на столах здесь не моделируются.',modeDesktop:'Рабочее пространство',modeMobile:'Сенсорный редактор',modeWeb:'Редактор в браузере',table:'Стол',display:'Стенд',bench:'Скамья',plant:'Растение'},
+ kk:{brand:'Зерттеу шеберханасы',module:'Кеңістік редакторы',head:'Көрмені жоспарла',sub:'Келушілер еркін өтуі үшін заттарды орналастыр.',newTitle:'Менің көрмем',project:'Жоба атауы',plan:'Зал жоспары',room:'Ішкі өлшем',canvas:'Бөлме жоспары. Пернетақтамен жылжыту үшін нысанды тізімнен таңдап, координат өрістерін қолдан.',items:'Нысандар',inspect:'Нысанның орны',empty:'Жоспардан не тізімнен бір нысанды таңда.',add:'Нысан қосу',rotate:'90° бұру',remove:'Алып тастау',undo:'Болдырмау',redo:'Қайталау',import:'Жобаны импорттау',export:'Жобаны жүктеп алу',guide:'Өтетін орын қалай есептеледі?',guideBody:'Ең оң жақ нысан мен қабырға арасы көрсетілген. Бұл жұмыста оң жақта 120 см қалдыр. Бұл құрылыс нормасы емес, осы жұмыстың шарты.',units:'см',loading:'Жоба ашылып жатыр…',local:'Нобай',changed:'Сақталмаған өзгерістер бар',saving:'Сақталып жатыр…',saved:'Сақталды',error:'Сақталмады. Жоба көшірмесін жүктеп ал.',readError:'Алдыңғы жоба ашылмады. Сақтау орны қалпына келмейінше жаңа жоба оны алмастырмайды.',draft:'Жаңа жоба',conflict:'Қабаттасқан нысандар бар',clear:'Нысандар қабаттаспайды',aisle:'Оң жақтағы бос орын',have:'Оң жақтағы жолақ ≥ 120 см',need:'Оң жақтағы жолақ < 120 см',analyzing:'Жоспар тексеріліп жатыр',noAnalysis:'Есеп уақытша қолжетімсіз',exported:'Жоба жүктеп алынды',invalid:'Файл жарамсыз: пішімін, көлемін және нысан шектерін тексер.',replace:'Басқа жобаны ашу керек пе?',replaceBody:'Редактордағы жобаның орнына басқа жоба ашылады. Қажет болса, алдымен осы жобаны жүктеп ал.',cancel:'Қалу',open:'Жобаны ауыстыру',titleApply:'Атауын өзгерту',blocked:'Өзгеріс зал шегінен шығады немесе рұқсат етілген шекке жетті.',x:'Сол жақтан',y:'Жоғарыдан',start:'Жоспар заттың еденде алатын орнын көрсетеді. 90° бұрғанда жоғарғы сол жақ бұрышы орнында қалады, ені мен тереңдігі орын ауыстырады. Кілемдер мен үстел үстіндегі заттар есепке алынбайды.',modeDesktop:'Жұмыс кеңістігі',modeMobile:'Сенсорлы редактор',modeWeb:'Браузер редакторы',table:'Үстел',display:'Көрме тұғыры',bench:'Орындық',plant:'Өсімдік'}
 } as const;
 const conflictText:Record<Lang,string>={ru:'Другая вкладка или устройство уже сохранили свою версию. Здесь правка не записана; скачай её отдельно.',kk:'Басқа қойынды немесе құрылғы өз нұсқасын сақтады. Мұндағы өзгеріс жазылмады; оны бөлек жүктеп ал.'};
 const kinds: Kind[]=['table','display','bench','plant'];
@@ -179,6 +180,8 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  });
  const [atlasNode,setAtlasNode]=useState(arrival.topic);
  const [freshEntry,setFreshEntry]=useState(arrival.fresh);
+ const [earthLaunch,setEarthLaunch]=useState(()=>platform==='web'&&view==='explore' ?
+  readEarthLaunch(new URL(window.location.href)) : undefined);
  const lightDepth=useLightLaunch(platform==='web',view==='explore',atlasNode);
  const [pathState,setPathState]=useState<PathState|null>(readPath);
  // Refresh other windows' accepted notes and pins only on entry, never during typing.
@@ -468,7 +471,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    if(encodeProject(next)===encodeProject(h.present))return false;
    setNext({present:next,before:[...h.before.slice(1-limit),h.present],after:[]},ack);
    return true;
-  }catch {setMessage(t.blocked);return false;}
+  }catch {setMessage(h.present.v===1?planRejection(h.present,command,language,t.blocked):t.blocked);return false;}
  }
  function undo(){
   const h=historyRef.current;const back=h?.before.at(-1);if(!h||!back)return;
@@ -483,12 +486,15 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   const [width,depth]=copy?[copy.width,copy.depth] as const:size[kind];const {room,items}=h.present;
   const id=crypto.randomUUID();
   const maxX=room.width-width, maxY=room.depth-depth;
-  if(maxX<0||maxY<0){setMessage(t.blocked);return;}
+  if(maxX<0||maxY<0){
+   setMessage(language==='ru'?'Предмет не помещается. Нужно не меньше '+width+' × '+depth+' см.':'Зат сыймайды. Кемінде '+width+' × '+depth+' см қажет.');return;
+  }
   let x=Math.min(maxX,copy?copy.x+copy.width+10:70), y=Math.min(maxY,copy?.y??65);
   const xs=[x,0,maxX,...items.map(i=>i.x+i.width+10).filter(v=>v<=maxX)].slice(0,24);
   const ys=[y,0,maxY,...items.map(i=>i.y+i.depth+10).filter(v=>v<=maxY)].slice(0,24);
   find:for(const top of ys)for(const left of xs){
-   if(items.every(i=>left+width<=i.x||i.x+i.width<=left||top+depth<=i.y||i.y+i.depth<=top)){x=left;y=top;break find;}
+   const candidate={x:left,y:top,width,depth};
+   if(items.every(i=>!floorIntersection(i,candidate))){x=left;y=top;break find;}
   }
   edit({type:'add',item:{id,kind,label:copy?.label??t[kind],width,depth,x,y}});
   if(historyRef.current?.present.v===1&&historyRef.current.present.items.some(v=>v.id===id))setSelected(id);
@@ -497,7 +503,10 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  function move(id:string,x:number,y:number){edit({type:'move',id,x,y});}
  function nudge(o:Item,dx:number,dy:number){
   const room=historyRef.current?.present.v===1?historyRef.current.present.room:null;
-  if(room)move(o.id,Math.max(0,Math.min(room.width-o.width,o.x+dx)),Math.max(0,Math.min(room.depth-o.depth,o.y+dy)));
+  if(!room)return;
+  const x=Math.max(0,Math.min(room.width-o.width,o.x+dx)), y=Math.max(0,Math.min(room.depth-o.depth,o.y+dy));
+  if(x===o.x && y===o.y)setMessage(language==='ru'?'Предмет уже у стены. Попробуй другое направление.':'Зат қабырғаға тіреліп тұр. Басқа бағытты таңда.');
+  else move(o.id,x,y);
  }
  function saveCopy(){
   const project=historyRef.current?.present;if(!project)return;
@@ -568,6 +577,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const launchLabel=language==='ru'?'Начать отдельную работу':'Бөлек жұмысты бастау';
  const conflictIds=new Set<string>();
  if(stats)for(const [a,b] of stats.overlaps){conflictIds.add(a);conflictIds.add(b);}
+ const pair=(selected&&stats?.overlaps.find(([a,b])=>a===selected||b===selected))||stats?.overlaps[0];
  const toolsLabel=language==='ru'?'Файл и название проекта':'Файл және жоба атауы';
  const desktopWorkbench=platform==='desktop'&&view==='workshop'&&!differentWork&&!!DesktopLayout;
  const desktopDocument=platform==='desktop'&&!differentWork&&(desktopWorkbench||probeTool(view))&&!!DesktopDocuments;
@@ -590,7 +600,10 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   if(platform==='web'){
    const address=new URL(window.location.href);
    if(id)address.searchParams.set('topic',id);else address.searchParams.delete('topic');
-   window.history.replaceState(window.history.state,'',address);
+   if(id!==earthLaunchTopic){address.searchParams.delete(earthLaunchQuery);setEarthLaunch(undefined);}
+   window.history.replaceState({...window.history.state,bagytEarthFindingV1:undefined},'',address);
+  }else if(window.history.state?.bagytEarthFindingV1){
+   window.history.replaceState({...window.history.state,bagytEarthFindingV1:undefined},'');
   }
   return true;
  }
@@ -615,10 +628,12 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   </button>}
   <button className="btn plain" disabled={toolDraftDirty} onClick={saveCopy}>{t.export}</button>
  </>;
+ const planStart=<PlanStart key={'hint:'+(activeSlot??p?.id)} lang={language} empty={!count} addTable={()=>add('table')}/>;
  const objectList=p?.v===1&&plan&&<section className="rail-block">
   <div className="rail-title"><h2>{t.items}</h2><span>{count}</span></div>
   <ul className="objects">{p.items.map(o=><li key={o.id}><button type="button" className="object" data-id={o.id} data-overlap={conflictIds.has(o.id)} aria-pressed={selected===o.id} onClick={()=>setSelected(o.id)}><span className={'swatch '+o.kind}/><span>{o.label}</span><small>{o.width} × {o.depth} {t.units}</small></button></li>)}</ul>
   <div className="add"><p>{t.add}</p><div>{kinds.map(kind=><button type="button" key={kind} className="btn secondary" data-add={kind} disabled={count>=256} onClick={()=>add(kind)}>+ {t[kind]}</button>)}</div></div>
+  {desktopWorkbench&&planStart}
   {count>0&&(mode==='guided'?<ol className="editor-steps">{guideMode.steps.map(step=><li key={step}>{step}</li>)}</ol>:mode==='compare'?<p className="editor-question">{guideMode.question}</p>:null)}
  </section>;
 
@@ -635,7 +650,9 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    open={slot=>void selectProject(slot)} projects={()=>open('projects')} workshop={()=>open('library')}/>}
   {view==='home'?<Home lang={language} mode={mode} onMode={setMode} navigate={navigate} recent={projectLinks?.filter(item=>item.slot!==activeSlot)} onSelectNode={openNode} onStart={startV1} resume={savedResume} disabled={switchBlocked||shelfBusy}/>
   :view==='explore'&&replaySlot&&saveState==='loading'?<p role="status">{t.loading}</p>
-  :view==='explore'?<ToolScreen key="atlas" lang={language}><Suspense fallback={<p role="status">{language==='ru'?'Открываю Атлас…':'Атлас ашылып жатыр…'}</p>}><V1Atlas lang={language} mode={mode} mobile={pocket} selected={atlasNode} freshEntry={freshEntry} onSelect={selectAtlas} onStart={startV1} disabled={switchBlocked||shelfBusy}
+  :view==='explore'?<ToolScreen key="atlas" lang={language}><Suspense fallback={<p role="status">{language==='ru'?'Открываю Атлас…':'Атлас ашылып жатыр…'}</p>}><V1Atlas lang={language} mode={mode} mobile={pocket}
+   videoPlayback={platform!=='desktop'}
+   selected={atlasNode} freshEntry={freshEntry} earthLaunch={atlasNode===earthLaunchTopic?earthLaunch:undefined} onSelect={selectAtlas} onStart={startV1} disabled={switchBlocked||shelfBusy}
    onEarthProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,report):undefined}
    onCharynProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,{record:report.record}):undefined}
    charynReplay={savedCharyn&&activeSlot&&activeSlot===replaySlot&&atlasNode==='phenomenon:evidence-charyn'?{record:savedCharyn,back:()=>open('guide')}:undefined}
@@ -718,7 +735,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
      <div className="project-actions"><button className="btn secondary" onClick={undo} disabled={!history.before.length}>{planLabel('undo')}</button><button className="btn secondary" onClick={redo} disabled={!history.after.length}>{planLabel('redo')}</button><button ref={importButton} hidden={!toolsVisible} disabled={toolDraftDirty} className="btn secondary" onClick={()=>attach.current?.click()}>{planLabel('import')}</button><button className="btn solid" hidden={!toolsVisible} disabled={toolDraftDirty} onClick={saveCopy}>{planLabel('export')}</button></div>
     </section>
     <p className="save-note" role="status" data-save={shownSave}><span aria-hidden="true">●</span> {readFailed?t.readError:shownSave==='storeConflict'?conflictText[language]:t[shownSave]}</p>
-    {conflictIds.size>0&&<p className="collision-note" role="status">{t.conflict}</p>}
+    {pair&&<PlanConflict lang={language} plan={p} pair={pair}/>}
     <PlanLayout lang={language} mode={mode} outline={objectList} undo={undo} redo={redo}
      selection={desktopWorkbench&&item&&!readFailed&&!shelfBusy?{
       label:item.label,x:item.x,y:item.y,copy:count<256?()=>add(item.kind,item):undefined,nudge:(dx,dy)=>nudge(item,dx,dy),
@@ -727,16 +744,18 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
      }:undefined}>
      <section className="board" aria-labelledby="plan-heading"><div className="board-head"><div><p className="kicker">{t.module}</p><h2 id="plan-heading">{t.plan}</h2></div><div className="measurement"><span>{t.room}</span><b>{p.room.width} × {p.room.depth} {t.units}</b></div></div>
       {(!desktopWorkbench&&(pocket||compact))&&<div className="v1-plan-fast" aria-label={t.add} role="group">{kinds.slice(0,2).map(kind=><button className="btn secondary" type="button" key={kind} onClick={()=>add(kind)} disabled={count>=256}>+ {t[kind]}</button>)}</div>}
-      <PlanCanvas key={activeSlot??p.id} project={p} selected={item?.id??null} onSelect={setSelected} onMove={move} label={t.canvas} route={route.route} language={language} {...(desktopWorkbench?{desktopCamera:language}:{})}/>
+      {!desktopWorkbench&&planStart}
+      <PlanCanvas key={activeSlot??p.id} project={p} selected={item?.id??null} onSelect={setSelected} onMove={move} overlaps={stats?.overlaps} label={t.canvas} route={route.route} language={language} {...(desktopWorkbench?{desktopCamera:language}:{})}/>
       <div className="readouts" aria-live="polite"><div><span>{t.aisle}</span><strong data-passage={stats?.rightPassage}>{stats===undefined?t.analyzing:stats===null?t.noAnalysis:stats.rightPassage+' '+t.units}</strong></div>{stats&&<div className="summary-checks" data-pass={stats.rightPassage>=120} data-overlaps={stats.overlaps.length>0}><span>{stats.rightPassage>=120?t.have:t.need}</span><span>{stats.overlaps.length?t.conflict:t.clear}</span></div>}</div>
       <RouteLab lang={language} mode={mode} state={route} onToggle={setRouteOpen}/>
      </section>
      <aside className="rail" aria-label={t.inspect}>
       {!desktopWorkbench&&objectList}
+      {message&&<div className="foot plan-notice"><p role="status">{message}</p></div>}
       <PlanRoom key={activeSlot??p.id} draftSlot={activeSlot??p.id} setDirty={setEvidenceDirty} lang={language} width={p.room.width} depth={p.room.depth} onApply={(width,depth,ack)=>edit({type:'room',width,depth},ack)}/>
       <section className="rail-block" aria-labelledby="inspect-heading"><div className="rail-title"><h2 id="inspect-heading">{t.inspect}</h2></div>{item?<><p className="selected-name">{item.label}</p>
        {mode==='guided'&&<div className="nudge" aria-label={guideMode.nudge} role="group">{([[-10,0],[10,0],[0,-10],[0,10]] as const).map(([dx,dy],i)=><button className="btn secondary" type="button" key={i} onClick={()=>nudge(item,dx,dy)}>{guideMode.directions[i]}</button>)}</div>}
-       <details className="precision" open={mode!=='guided'} key={mode}><summary>{guideMode.precision}</summary><div className="coordinate" key={item.id}>{(['x','y'] as const).map(k=><label key={k}>{t[k]} ({t.units})<input data-coordinate={k} type="number" step="1" min="0" max={k==='x'?p.room.width-item.width:p.room.depth-item.depth} key={item[k]} defaultValue={item[k]} onBlur={event=>{const val=event.currentTarget.valueAsNumber; if(Number.isFinite(val))move(item.id,k==='x'?val:item.x,k==='y'?val:item.y);const latest=historyRef.current?.present;event.currentTarget.value=String((latest?.v===1?latest.items.find(v=>v.id===item.id)?.[k]:undefined)??item[k]);}} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/></label>)}</div></details><div className="inspect-actions"><button type="button" className="btn secondary" data-action="rotate" onClick={()=>edit({type:'rotate',id:item.id})}>{t.rotate}</button><button type="button" className="btn plain" data-action="remove" onClick={()=>edit({type:'remove',id:item.id})}>{t.remove}</button></div></>:<p className="muted">{t.empty}</p>}</section>
+       <details className="precision" open={mode!=='guided'} key={mode}><summary>{guideMode.precision}</summary><div className="coordinate" key={item.id}>{(['x','y'] as const).map(k=><label key={k}>{t[k]} ({t.units})<input data-coordinate={k} type="number" step="1" min="0" max={k==='x'?p.room.width-item.width:p.room.depth-item.depth} key={item[k]} defaultValue={item[k]} onBlur={event=>{const val=event.currentTarget.valueAsNumber; move(item.id,k==='x'?val:item.x,k==='y'?val:item.y);const latest=historyRef.current?.present;event.currentTarget.value=String((latest?.v===1?latest.items.find(v=>v.id===item.id)?.[k]:undefined)??item[k]);}} onKeyDown={event=>{if(event.key==='Enter')event.currentTarget.blur();}}/></label>)}</div></details><div className="inspect-actions"><button type="button" className="btn secondary" data-action="rotate" disabled={item.width===item.depth} onClick={()=>edit({type:'rotate',id:item.id})}>{t.rotate}</button><button type="button" className="btn plain" data-action="remove" onClick={()=>edit({type:'remove',id:item.id})}>{t.remove}</button></div></>:<p className="muted">{t.empty}</p>}</section>
       {mode==='studio'&&stats&&<section className="rail-block"><p className="kicker">{guideMode.pairs}</p><p><strong>{stats.overlaps.length}</strong></p></section>}
       <details className="guide"><summary>{t.guide}</summary><p>{t.guideBody}</p><p>{t.start}</p></details>
       {isKnownArtifact(artifact) && <section className="rail-block evidence-card"><p className="kicker">{artifact.confirmed?nav.confirmed:nav.draft}</p><h2>{nav.history}</h2><p>{artifact.text}</p></section>}
@@ -747,7 +766,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
       <V1Family key={limitedSlot} lang={language} projectId={limitedSlot} tool="plan" saved={!readFailed&&saveState==='saved'&&!toolDraftDirty&&p.items.length>0}/></section>}
    </>:<p className="loading">{t.loading}</p>}
    </>}
-   <footer className="foot"><p aria-live="polite">{message}</p></footer>
+   {!(plan&&view==='workshop'&&!differentWork)&&<footer className="foot"><p aria-live="polite">{message}</p></footer>}
   </V1Shell>
   <input ref={attach} hidden type="file" accept=".json,application/json" onChange={importFile}/>
   <dialog ref={modal} className="modal" onCancel={closeImport}><h2>{separateImport?separateImportLabel:t.replace}</h2><p>{separateImport?forkHint:t.replaceBody}</p><div><button autoFocus className="btn secondary" onClick={closeImport}>{t.cancel}</button><button className="btn solid" data-action="accept-import" disabled={separateImport&&!shelf} onClick={replace}>{separateImport?separateImportLabel:t.open}</button></div></dialog>

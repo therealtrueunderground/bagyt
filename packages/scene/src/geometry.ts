@@ -67,7 +67,20 @@ export function pick(items: readonly Item[], view: View, point: Point, touch: bo
 export type Placement = 'grid' | 'unit' | 'edges';
 type Edges = { x: number[]; y: number[] };
 type Snapping = 'grid' | 'unit' | Edges;
-export type Guides = { guideX?: number; guideY?: number };
+export type Guides = { guideX?: number; guideY?: number; wallX?: number; wallY?: number };
+
+/** Flag a push past the wall even if clamping leaves a stationary object.
+ * Mere edge contact, subpixel jitter and grid alignment aren't violations. */
+export function wallGuides(room: Room, item: Item, view: View, start: Point, cursor: Point): Guides {
+  const dx = cursor.x - start.x, dy = cursor.y - start.y;
+  const guides: Guides = {};
+  if (!(view.scale > 0) || !Number.isFinite(dx + dy)) return guides;
+  if (dx < -item.x * view.scale - 3) guides.wallX = 0;
+  if (dx > (room.width - item.x - item.width) * view.scale + 3) guides.wallX = room.width;
+  if (dy < -item.y * view.scale - 3) guides.wallY = 0;
+  if (dy > (room.depth - item.y - item.depth) * view.scale + 3) guides.wallY = room.depth;
+  return guides;
+}
 
 /** Capture visible reference edges once. Camera/room/document changes cancel the drag. */
 export function referenceEdges(items: readonly Item[], moving: string, view: View,

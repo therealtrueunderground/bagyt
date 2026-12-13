@@ -1,5 +1,6 @@
 import {useLayoutEffect,useRef,useState} from 'react'
 import {useLocalDraft} from './local-draft'
+import {FirstAction} from './first-action'
 import {lightDraft} from './light-model'
 import type {PointerEvent} from 'react'
 import {extent,firstLight,limits,palettes,place,project,screen,shapes,validateLightArtifact} from './light-model'
@@ -103,6 +104,31 @@ function Diagram({t,lamp,piece}:{t:Words;lamp:Point;piece:Cutout}) {
   </figure>
 }
 
+// Keep only a distance in the disclosure, never a second scene or a saved
+// comparison. Both readings come from the live projection, before cropping.
+function ShadowLesson({lang,lamp,piece,change}:{
+  lang:Props['lang'];lamp:Point;piece:Cutout;change:(z:number)=>void
+}) {
+  const [start]=useState(piece.z)
+  const ru=lang==='ru', changed=piece.z!==start
+  const target=changed?start:start>=60?40:80
+  const width=(z:number)=>number(project(lamp,{...piece,z}).width)
+  return <>
+    <p role="status" data-light-reading>{changed?<>
+      <strong>{width(start)} → {width(piece.z)} см.</strong>{' '}
+      {ru?'Лучи расходятся веером. Ближе к лампе фигура закрывает более широкий угол, и тень растёт.':'Сәулелер жан-жаққа таралады. Шамға жақын пішін сәулелердің кеңірек шоғын бөгейді де, көлеңке үлкейеді.'}
+    </>:ru?
+      'Сейчас ширина тени '+width(start)+' см. При расстоянии '+target+' см она вырастет или уменьшится?':
+      'Қазір көлеңкенің ені '+width(start)+' см. Арақашықтық '+target+' см болса, көлеңке кеңейе ме, тарыла ма?'}
+    </p>
+    <button type="button" data-light-try onClick={()=>change(target)}>
+      {changed?(ru?'Вернуть ':'Қайтару: '):(ru?'Поставить на ':'Жылжыту: ')}{target} см
+    </button>
+    <p>{ru?'Сдвинь ползунок пальцем или стрелками ← →. Сравни 80 и 40 см. Как удвоить тень без новой декорации?':
+      'Жүгірткіні саусағыңмен не ← → пернелерімен жылжыт. 80 және 40 см-ді салыстыр. Пішінді ауыстырмай, көлеңкені қалай екі есе үлкейтесің?'}</p>
+  </>
+}
+
 export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draftSlot}:Props) {
   const t=copy[lang], simple=mode==='guided'
   const [starter]=useState(firstLight)
@@ -116,12 +142,14 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
   const [failed,setFailed]=useState(false)
   const [sheet,setSheet]=useState<Sheet>('scene')
   const focusAfterAdd=useRef(false)
+  const shapeMenu=useRef<HTMLSelectElement>(null)
   if(!work)return <p data-light-unknown role="alert">{t.unknown}</p>
   const {scene,before}=work
   const {pieces,lamp}=scene
   const selected=Math.min(Math.max(0,index),pieces.length-1)
   const piece=pieces[selected]
   const image=piece&&project(lamp,piece)
+  const clipped=image&&extent(image)!=='inside'
   function edit(changes:Partial<LightArtifact>) {
     setDirty(journal.edit({...work!,...changes}));setFailed(false)
   }
@@ -143,7 +171,7 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
     select(Math.min(selected,pieces.length-2))
   }
   function submit() {
-    if(conflict)return
+    if(conflict||!draft)return
     if(!validateLightArtifact(work) || !journal.submit(ack=>save(work,ack))){setFailed(true);return}
     // Workspace alone owns the durable commit indicator.
     setDirty(false);setFailed(false)
@@ -156,7 +184,7 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
       setDirty(false);setRemoved(null);setFailed(false);select((stored?.scene.pieces.length??0)-1)
     }
   }}>{t.discard}</button>
-  const apply=<button className="btn solid" type="button" disabled={conflict} data-light-save
+  const apply=<button className="btn solid" type="button" disabled={conflict||!draft} data-light-save
     title={t.save} onClick={submit}>{mobile?m.apply:t.save}</button>
   const notices=<>
     {conflict&&<p role="alert">{t.conflict}</p>}
@@ -169,14 +197,14 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
         <select aria-label={t.shapes} value={selected} onChange={e=>select(Number(e.target.value))}>
           {pieces.map((p,i)=><option key={i} value={i}>{label(t,p,i)}</option>)}
         </select>:<strong>{label(t,piece,selected)}</strong>}
-      <span>{t.shade} <b data-light-width>{number(image.width)} см</b></span>
+      <span>{clipped?(lang==='ru'?'Без обрезки':'Толық ені'):t.shade} <b data-light-width>{number(image.width)} см</b></span>
+      {clipped&&<div className="ls-crop">
+        {extent(image)==='outside'?t.hidden:t.off}
+        <button type="button" data-light-recenter onClick={()=>patch(place(lamp,piece.z,{x:80,y:45}))}>{t.center}</button>
+      </div>}
     </div>}
   </div>
-  const focus=piece&&image&&<div className="ls-first" ref={node=>{
-    if(!node||!focusAfterAdd.current)return
-    focusAfterAdd.current=false
-    node.querySelector<HTMLInputElement>('[data-light-depth]')?.focus({preventScroll:true})
-  }}>
+  const depth=piece&&image&&<>
     <Slider stepLabel={stepLabel} depth name={t.depth} min={limits.near} max={limits.far} value={piece.z} change={z=>patch({z})}/>
     {simple?<div className="ls-row">
       <button className="btn secondary" disabled={piece.z===limits.near} onClick={()=>patch({z:Math.max(limits.near,piece.z-10)})}>{t.light}</button>
@@ -184,28 +212,44 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
     </div>:null}
     <p className="ls-prompt">{t[mode]}</p>
     {simple?<p>{t.enlarge}</p>:<p>{t.scale}: <strong>×{number(image.scale)}</strong> · {t.image}: <strong data-light-centre>({number(image.x)}; {number(image.y)}) см</strong></p>}
-    {extent(image)!=='inside'&&<p className="ls-warn">{extent(image)==='outside'?t.hidden:t.off}</p>}
-  </div>
+  </>
   const palette=<label className="ls-select"><span>{t.colour}</span><select value={scene.palette} onChange={e=>change({palette:e.target.value as Scene['palette']})}>
     {palettes.map(s=><option value={s} key={s}>{t[s]}</option>)}
   </select></label>
   const addShape=<>
     <div className="ls-row ls-add">
-      <label className="ls-select"><span>{t.addShape}</span><select value={shape} onChange={e=>setShape(e.target.value as Shape)}>
+      <label className="ls-select"><span>{t.addShape}</span><select ref={shapeMenu} value={shape} onChange={e=>setShape(e.target.value as Shape)}>
         {shapes.map(s=><option value={s} key={s}>{t[s]}</option>)}
       </select></label>
       <button type="button" className="btn solid" data-light-add disabled={pieces.length>=limits.count}
         onClick={event=>{
-          // Only this sheet replaces the button. Continue a keyboard or
-          // assistive activation on its replacement, never a pointer tap.
+          // On the first insertion the empty-state button is replaced by
+          // the depth control. Preserve keyboard focus without hijacking a tap.
           const pointer='pointerType' in event.nativeEvent&&event.nativeEvent.pointerType
-          focusAfterAdd.current=mobile&&sheet==='scene'&&event.detail===0&&!pointer
+          focusAfterAdd.current=!piece&&sheet==='scene'&&event.detail===0&&!pointer
           add({shape,z:80,width:18,...place(lamp,80,{x:80,y:45})})
         }}>+ {t.plus}</button>
       {!mobile&&palette}
     </div>
     {pieces.length===limits.count&&<p>{t.limit}</p>}
   </>
+  const focus=<div className="ls-first" ref={node=>{
+    if(!node||!focusAfterAdd.current)return
+    focusAfterAdd.current=false
+    node.querySelector<HTMLInputElement>('[data-light-depth]')?.focus({preventScroll:true})
+  }}>
+    {piece?depth:addShape}
+    <FirstAction lang={lang} dark={mobile} question={lang==='ru'?'Как изменить тень?':'Көлеңкені қалай өзгертемін?'}>
+      {piece?<ShadowLesson key={[pieces.length,selected,piece.shape,piece.width].join(':')}
+        lang={lang} lamp={lamp} piece={piece} change={z=>patch({z})}/>:<>
+        <p>{lang==='ru'?'Выбери фигуру и нажми «+ Добавить». Её тень появится в центре экрана.':
+          'Пішінді таңдап, «+ Қосу» түймесін бас. Оның көлеңкесі экранның ортасында пайда болады.'}</p>
+        <button type="button" data-light-choose onClick={()=>shapeMenu.current?.focus()}>
+          {lang==='ru'?'Выбрать фигуру':'Пішінді таңдау'}
+        </button>
+      </>}
+    </FirstAction>
+  </div>
   const comparison=!simple&&before&&<div className="ls-pair">
     <figure><Stage t={t} scene={before}/><figcaption>{t.before}</figcaption></figure>
     <div><button className="btn secondary" data-light-swap onClick={()=>{edit({scene:before,before:scene});select(before.pieces.length-1);setRemoved(null)}}>{t.swap}</button></div>
@@ -265,7 +309,7 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
       </div>
       <section className="ls-sheet" key={sheet} id="light-sheet" aria-label={panels[sheet]}>
         {sheet==='scene'&&<>
-          {piece?focus:<>{addShape}<p className="ls-prompt">{t.blank}</p></>}
+          {focus}
           {comparePanel}
           {rays}
         </>}
@@ -292,7 +336,7 @@ export function LightStudio({lang,mode,save,setDirty,artifact,mobile=false,draft
     <div className="ls-grid">
       {stage}
       <aside className="ls-inspector">
-        {focus}{addShape}
+        {focus}{piece&&addShape}
         <details key={mode} open={!simple}>
           <summary>{t.lamp}</summary>
           {pin}{lampControls}

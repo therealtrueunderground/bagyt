@@ -22,6 +22,14 @@ type Group = V1Result['group']
 const trials = ['light', 'guide'] as const
 type Pair = Record<Language, string>
 type FieldNote = {role: V1NodeId, text: Pair}
+const earthRoles = ['profession:space-weather','profession:space-geologist','profession:space-sensing'] as const
+function fieldNoteAt(target: string): FieldNote | undefined {
+  const entry = window.history.state?.bagytEarthFindingV1
+  if (entry?.target !== target || !earthRoles.some(role=>role===entry.note?.role)) return
+  const text = entry.note.text
+  if (text && ['ru','kk'].every(lang=>typeof text[lang]==='string' && text[lang].length>0 && text[lang].length<=600))
+    return entry.note as FieldNote
+}
 const earthRoutes: Partial<Record<V1NodeId, EarthMode>> = {
   'phenomenon:space-earth': 'surface',
   'concept:space-seasons': 'motion',
@@ -35,10 +43,12 @@ const ExploreEarth = lazy(() => import('./explore-earth').then(m => ({default: m
 
 export interface V1AtlasProps {
   mobile?: boolean
+  videoPlayback?: boolean
   lang: Language
   mode: ReadingMode
   selected: string
   freshEntry?: boolean
+  earthLaunch?: EarthState
   disabled?: boolean
   onSelect: (id: string) => void
   onStart: (tool: V1Tool) => void
@@ -251,7 +261,7 @@ function earthReport(state: EarthState, lang: Language, note?: FieldNote, compar
   return {title:topic, state, evidence, stops}
 }
 
-export function V1Atlas({lang, mode: preset, mobile, selected, freshEntry, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay}: V1AtlasProps) {
+export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, freshEntry, earthLaunch, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay}: V1AtlasProps) {
   const t = copy[lang]
   const node = v1Node(selected, lang)
   const {mode, controls} = useTopicDepth(node, lang, preset)
@@ -287,11 +297,16 @@ export function V1Atlas({lang, mode: preset, mobile, selected, freshEntry, disab
   function follow(id: string, note?: FieldNote) {
     setTrail({target: id, origin, first: current?.first ?? selected, back: [...(current?.back ?? []), selected].slice(-16), note})
     onSelect(id)
+    if (note) {
+      try {
+        window.history.replaceState({...window.history.state,bagytEarthFindingV1:{target:id,note}},'')
+      } catch { /* The current investigation still works without a navigation receipt. */ }
+    }
   }
   function exploreAs(id: V1NodeId, text?: Pair) {
     follow(id, node && text ? {role:node.id, text} : undefined)
   }
-  const note = current?.note
+  const note = replay || freshEntry ? undefined : current?.note ?? fieldNoteAt(selected)
   const record = onEarthProject && !disabled
     ? (state: EarthState, pair?: Pair, evidence?: EarthEvidenceSnapshot) => onEarthProject(earthReport(state,lang,note,pair,evidence))
     : undefined
@@ -393,8 +408,8 @@ export function V1Atlas({lang, mode: preset, mobile, selected, freshEntry, disab
             <button className="va-topic" type="button" onClick={replay.back}>← {lang === 'ru' ? 'Вернуться к аудиогиду' : 'Аудиогидке оралу'}</button>
             <p>{lang === 'ru' ? 'Это вид из проекта. Новые опыты не меняют исходный аудиогид.' : 'Бұл жобада сақталған көрініс. Жаңа тәжірибелер бастапқы аудиогидті өзгертпейді.'}</p>
           </div>}
-          <ExploreEarth key={selected+(replay?':replay':'')} lang={lang} initial={earth} depth={mode}
-            topic={selected} fresh={freshEntry} start={replay?.state} replayEvidence={replay?.evidence} onCapture={record}
+          <ExploreEarth key={selected+(replay?':replay':'')} lang={lang} initial={earth} depth={mode} videoPlayback={videoPlayback}
+            topic={selected} fresh={freshEntry} initialState={earthLaunch} start={replay?.state} replayEvidence={replay?.evidence} onCapture={record}
             onEvidence={record ? (pair,state,evidence)=>record(state,pair,evidence) : undefined}/>
         </Suspense>}
         {reading && <SourceComparison lang={lang}/>}

@@ -36,7 +36,9 @@ const routes={
 };
 
 // The mobile client already has its own photo chooser above this control.
-export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled,withExhibit=false}:HomeProps & {withExhibit?:boolean}) {
+export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled,withExhibit=false,title}:HomeProps & {
+  withExhibit?:boolean; title?:string;
+}) {
   const t=(ru:string,kk:string)=>lang==='ru'?ru:kk;
   const [chosen,choose]=useState({guided:0,compare:0,studio:0});
   const [photoFailed,setPhotoFailed]=useState(false);
@@ -45,47 +47,68 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled,wit
   const target=v1Node(route.id,lang);
   const other='other' in route && v1Node(route.other,lang);
   const earth=withExhibit && route.id===earthStart.id;
-  return <>
-  <section className="v1-approach" data-approach={mode} data-exhibit={withExhibit || undefined} data-i18n-status={lang==='kk'?'kk_review_pending':undefined}>
-    <div>
-      {onMode && <label><span>{t('Как работать','Жұмыс тәсілі')}</span>
-        <select data-home-mode value={mode} onChange={e=>{
-          const value=e.currentTarget.value;
-          if(value==='guided'||value==='compare'||value==='studio')onMode(value);
-        }}>
-          <option value="guided">{t('Читаем вместе','Бірге оқимыз')}</option>
-          <option value="compare">{t('Пробую сам','Өзім байқап көремін')}</option>
-          <option value="studio">{t('Веду проект','Жоба жүргіземін')}</option>
-        </select>
-      </label>}
+  const canyon=withExhibit && route.id==='phenomenon:evidence-charyn';
+  const depth=onMode && <label className="v1-depth">
+    <span>{t('Как работать','Жұмыс тәсілі')}</span>
+    <select data-home-mode value={mode} onChange={e=>{
+      const value=e.currentTarget.value;
+      if(value==='guided'||value==='compare'||value==='studio')onMode(value);
+    }}>
+      <option value="guided">{t('Читаем вместе','Бірге оқимыз')}</option>
+      <option value="compare">{t('Пробую сам','Өзім байқап көремін')}</option>
+      <option value="studio">{t('Веду проект','Жоба жүргіземін')}</option>
+    </select>
+  </label>;
+  return <section className="v1-approach" data-approach={mode} data-exhibit={withExhibit || undefined}
+    data-i18n-status={lang==='kk'?'kk_review_pending':undefined}>
+    <div className="v1-choice-line">
+      {title && <h1>{title}</h1>}
+      {!withExhibit && depth}
       <div className="v1-intents" role="group" aria-label={t('Выбери направление','Бағыт таңда')}>
         {options.map((item,i)=><button key={item.id} type="button" aria-pressed={route===item}
-          {...{['data-'+mode+'-choice']:item.id}}
+          aria-controls="v1-exhibit" {...{['data-'+mode+'-choice']:item.id}}
           onClick={()=>choose({...chosen,[mode]:i})}>{item.title[lang]}</button>)}
       </div>
     </div>
-    {earth && target ? <button className="v1-field-body v1-earth-entry" type="button" {...{['data-'+mode+'-open']:target.id}}
-      onClick={()=>onSelectNode(target.id)}>
-      {photoFailed ? <span className="v1-field-copy">{apollo17.alt[lang]}</span> :
-        <img src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}
-          fetchPriority="high" onError={()=>setPhotoFailed(true)}/>}
-      <span className="v1-field-copy">
-        <span className="v1-field-kicker">{apollo17.credit}</span>
-        <strong aria-live="polite">{mode==='compare' ?
-          t('Почему на снимке не видно всей Земли?', 'Неге бір суреттен бүкіл Жерді көре алмаймыз?') :
-          t('Что на другой стороне Земли?', 'Жердің арғы бетінде не бар?')}</strong>
-        <span className="v1-earth-go">{t('Открыть глобус','Глобусты ашу')} <span aria-hidden="true">→</span></span>
-      </span>
-    </button> : <div>
-      <p aria-live="polite">{route.prompt[lang]}</p>
-      {target && <button className="v1-btn" type="button" {...{['data-'+mode+'-open']:target.id}}
-        onClick={()=>onSelectNode(target.id)}>{target.title} →</button>}
-      {other && <button className="v1-btn" type="button" data-compare-other={other.id}
-        onClick={()=>onSelectNode(other.id)}>{other.title} →</button>}
-      {'tool' in route && <button className="v1-btn v1-primary" type="button" data-studio-new={route.tool}
-        disabled={disabled} onClick={()=>onStart(route.tool)}>{t('Создать с нуля','Жаңадан жасау')}</button>}
+    <div id="v1-exhibit">
+      {earth && target ? <button className="v1-earth-entry" type="button" {...{['data-'+mode+'-open']:target.id}}
+        onClick={()=>onSelectNode(target.id)}>
+        {photoFailed ? <span className="v1-field-copy">{apollo17.alt[lang]}</span> :
+          <img src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}
+            fetchPriority="high" onError={()=>setPhotoFailed(true)}/>}
+        <span className="v1-field-copy">
+          <strong aria-live="polite">{mode==='compare' ?
+            t('Почему на снимке не видно всей Земли?', 'Неге бір суреттен бүкіл Жерді көре алмаймыз?') :
+            t('Что на другой стороне Земли?', 'Жердің арғы бетінде не бар?')}</strong>
+          <span>{mode==='compare'
+            ? t('Посмотри на Землю со стороны Астаны и Кейптауна. Что скроется за краем?',
+                'Жерге Астана мен Кейптаун тұсынан қара. Қай жер көзден таса болады?')
+            : t('На снимке видна Африка. А где Тихий океан? Проверь на глобусе.',
+                'Суретте Африка көрінеді. Ал Тынық мұхиты қайда? Глобустан қарап көр.')}</span>
+          <span className="v1-earth-go">{t('Открыть глобус','Глобусты ашу')} <span aria-hidden="true">→</span></span>
+        </span>
+      </button> : <>
+        {canyon && <HomeField lang={lang} mode={mode} onSelectNode={onSelectNode}/>}
+        <div className="v1-inquiry">
+          <p aria-live="polite">{route.prompt[lang]}</p>
+          {target && <button className="v1-btn" type="button" {...{['data-'+mode+'-open']:target.id}}
+            onClick={()=>onSelectNode(target.id)}>{target.title} →</button>}
+          {other && <button className="v1-btn" type="button" data-compare-other={other.id}
+            onClick={()=>onSelectNode(other.id)}>{other.title} →</button>}
+          {'tool' in route && <button className="v1-btn v1-primary" type="button" data-studio-new={route.tool}
+            disabled={disabled} onClick={()=>onStart(route.tool)}>{t('Создать с нуля','Жаңадан жасау')}</button>}
+        </div>
+      </>}
+    </div>
+    {withExhibit && <div className="v1-exhibit-foot">
+      {earth && !photoFailed && <details>
+        <summary>{t('Снимок','Сурет')} · NASA, Apollo 17</summary>
+        <p>{apollo17.credit} · {t('7 декабря 1972 года','1972 жылғы 7 желтоқсан')}</p>
+        <a href={apollo17.source} target="_blank" rel="noopener noreferrer">
+          {t('Оригинал в архиве NASA','NASA мұрағатындағы түпнұсқа')} ↗
+        </a>
+      </details>}
+      {depth}
     </div>}
-  </section>
-  {withExhibit && route.id==='phenomenon:evidence-charyn' && <HomeField lang={lang} mode={mode} onSelectNode={onSelectNode}/>}
-  </>;
+  </section>;
 }

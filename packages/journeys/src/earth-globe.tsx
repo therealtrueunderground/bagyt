@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { Language } from './model'
-import { EARTH_RADIUS_KM, earthLayers, atmosphereLayers, nightBand, type EarthMode } from './earth-model'
+import { earthBasis, earthNormal, earthSection, earthSectionRadius, earthRadii,
+  airBandAt, airBandPick, earthLayers, atmosphereLayers, nightBand, type EarthMode } from './earth-model'
 import fragment from './earth-globe.frag?raw'
 import dayMap from './earth-daymap.jpg'
 import './earth-globe.css'
@@ -8,7 +9,13 @@ import './earth-globe.css'
 // Original, unchanged JPEG: https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg
 // SHA-256 767ee1dc6eb3802699bfccf6f264880f8acd0b80de3191cd24984fe279b07b7c
 // Solar System Scope / INOVE, CC BY 4.0. Credit and rendering changes below.
+export type EarthCamera = {lat:number; lon:number; zoom:number}
 type Props = {
+  camera: {current:EarthCamera | null}
+  reading?: string
+  actualCrust?: boolean
+  sampleKm?: number
+  onBand?: (sample:{alt:number;air:number}) => void
   lang: Language
   mode: EarthMode
   latitude: number
@@ -26,7 +33,8 @@ const text = {
     interior: 'Коснись слоя на разрезе', atmosphere: 'Выбери высоту над поверхностью',
     enlarge: 'Приблизить', shrink: 'Отдалить', restore: 'Вернуться к выбранной точке и исходному масштабу',
     cut: 'Кора увеличена до 4 % радиуса, цвета условны.',
-    air: 'Высоты не в масштабе. Фиолетовым показано, где больше озона.',
+    actual: 'Толщина слоёв в масштабе. Цвета условны.',
+    air: 'Высоты не в масштабе. Фиолетовый пояс: много озона, примерно 15–35 км.',
     spin: 'Вращай одним пальцем или мышью. Для увеличения разведи два пальца. Клавиши: стрелки для поворота, + и − для масштаба, Home для возврата.',
     enter: 'Enter выбирает точку в центре.', next: 'Enter выбирает следующий слой.',
     loading: 'Открываем карту…', map: 'Карта Земли', flat: '3D недоступно. Выбери точку на плоской карте или стрелками.',
@@ -40,7 +48,8 @@ const text = {
     interior: 'Қимадағы қабатты таңда', atmosphere: 'Жер бетінен биіктікті таңда',
     enlarge: 'Жақындату', shrink: 'Алыстату', restore: 'Таңдалған нүкте мен бастапқы масштабқа оралу',
     cut: 'Жер қыртысы радиустың 4 %-ына дейін үлкейтілген, түстері шартты.',
-    air: 'Биіктіктер масштабқа сай емес. Озон көбірек шоғырланған аймақ күлгін түспен көрсетілген.',
+    actual: 'Қабаттардың қалыңдығы масштабқа сай. Түстер шартты.',
+    air: 'Биіктіктер масштабқа сай емес. Күлгін белдеуде озон көп, шамамен 15–35 км.',
     spin: 'Бір саусақпен немесе тінтуірмен айналдыр. Үлкейту үшін екі саусағыңды алшақтат. Көрсеткі пернелер бұрады, + және − масштабты өзгертеді, Home бастапқы көрініске қайтарады.',
     enter: 'Enter ортадағы нүктені таңдайды.', next: 'Enter келесі қабатты таңдайды.',
     loading: 'Карта ашылып жатыр…', map: 'Жер картасы', flat: '3D қолжетімсіз. Жазық картадан нүкте таңда немесе көрсеткі пернелерін бас.',
@@ -54,18 +63,8 @@ const text = {
 const radians = Math.PI / 180
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x))
 const longitude = (deg: number) => ((deg + 180) % 360 + 360) % 360 - 180
-const cuts = [.96, 1 - earthLayers[1].bottomKm / EARTH_RADIUS_KM, 1 - earthLayers[2].bottomKm / EARTH_RADIUS_KM]
 const modes = { surface: 0, interior: 1, atmosphere: 2, motion: 3 }
 const sizeFactor = (mode: Props['mode']) => mode === 'atmosphere' ? .303 : .446
-
-function normal(lat: number, lon: number) {
-  const a = lat * radians, b = lon * radians
-  return [Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)] as const
-}
-
-function basis(lat: number, lon: number) {
-  return [...normal(0, lon + 90), ...normal(lat + 90, lon), ...normal(lat, lon)] as const
-}
 
 // One analytic sphere and two clipping planes. One full-screen triangle,
 // no scene graph, per-frame mesh allocation, or continuous animation loop.
@@ -103,7 +102,8 @@ function renderer(gl: WebGL2RenderingContext, image: HTMLImageElement) {
     const u = (key: string) => gl.getUniformLocation(program, key)
     const size = u('uSize'), radius = u('uRadius'), scale = u('uScale'), camera = u('uBasis')
     const mode = u('uMode'), layer = u('uLayer'), sun = u('uSun'), pin = u('uPin')
-    gl.uniform3fv(u('uCuts'), cuts)
+    const cuts = u('uCuts'), faceA = u('uFaceA'), faceB = u('uFaceB'), sample = u('uSample')
+    gl.uniform2f(u('uOzone'),airBandAt(15),airBandAt(35))
     return {
       dispose,
       draw(props: Props, lat: number, lon: number, zoom: number, dpr: number) {
@@ -112,11 +112,19 @@ function renderer(gl: WebGL2RenderingContext, image: HTMLImageElement) {
         gl.uniform2f(size, w, h)
         gl.uniform1f(radius, sizeFactor(props.mode) * Math.min(w, h) * zoom)
         gl.uniform1f(scale, dpr)
-        gl.uniformMatrix3fv(camera, false, basis(lat, lon))
+        const frame = earthBasis(lat, lon)
+        gl.uniformMatrix3fv(camera, false, frame)
+        if (props.mode === 'interior') {
+          const [a,b] = earthSection(frame, earthBasis(props.latitude, props.longitude))
+          gl.uniform3f(faceA,...a)
+          gl.uniform3f(faceB,...b)
+          gl.uniform3f(cuts,...earthRadii(!!props.actualCrust))
+        }
+        if (props.mode === 'atmosphere') gl.uniform1f(sample,props.sampleKm === undefined ? -1 : airBandAt(props.sampleKm))
         gl.uniform1i(mode, modes[props.mode])
         gl.uniform1i(layer, props.layer ?? 0)
-        gl.uniform3f(sun, ...normal(props.sunLatitude, props.sunLongitude))
-        gl.uniform3f(pin, ...normal(props.latitude, props.longitude))
+        gl.uniform3f(sun, ...earthNormal(props.sunLatitude, props.sunLongitude))
+        gl.uniform3f(pin, ...earthNormal(props.latitude, props.longitude))
         gl.drawArrays(gl.TRIANGLES, 0, 3)
       }
     }
@@ -130,7 +138,8 @@ type Status = 'loading' | 'webgl2' | 'flat' | 'missing'
 type Zoom = 'in' | 'out' | 'reset'
 
 function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status) => void) {
-  let props = initial, lat = props.latitude, lon = props.longitude, zoom = 1
+  let props = initial
+  let {lat,lon,zoom} = props.camera.current ?? {lat:props.latitude,lon:props.longitude,zoom:1}
   let gpu: ReturnType<typeof renderer> | undefined
   let frame = 0, stopped = false
   let w = canvas.clientWidth, h = canvas.clientHeight
@@ -199,19 +208,19 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
     const y = (rect.height / 2 - event.clientY + rect.top) / radius
     const r = Math.hypot(x, y)
     if (props.mode === 'atmosphere') {
-      if (r >= 1 && r < 1.5) props.onLayer?.(Math.floor((r - 1) * 10))
+      const sample = airBandPick((r - 1) * 10)
+      if (sample) props.onBand?.(sample)
       return
     }
     if (r > 1) return
     const z = Math.sqrt(1 - r * r)
     if (props.mode === 'interior') {
-      if (x > -.43 * z) {
-        const length = Math.hypot(r, Math.max(0, -x / .43))
-        props.onLayer?.(cuts.filter(boundary => length < boundary).length)
-      }
+      const planes = earthSection(earthBasis(lat,lon),earthBasis(props.latitude,props.longitude))
+      const length = earthSectionRadius(planes,x,y)
+      if (length !== undefined) props.onLayer?.(earthRadii(!!props.actualCrust).filter(boundary=>length < boundary).length)
       return
     }
-    const [ex,ey,ez,nx,ny,nz,fx,fy,fz] = basis(lat, lon)
+    const [ex,ey,ez,nx,ny,nz,fx,fy,fz] = earthBasis(lat, lon)
     const a = Math.asin(clamp(ey*x + ny*y + fy*z, -1, 1))
     const b = Math.atan2(ex*x + nx*y + fx*z, ez*x + nz*y + fz*z)
     props.onPick(a / radians, longitude(b / radians))
@@ -287,8 +296,10 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
   return {
     magnify,
     update(next: Props) {
-      if (props.mode !== next.mode) zoom = 1
-      if (next.mode !== props.mode || next.latitude !== props.latitude || next.longitude !== props.longitude) {
+      // A mode changes the observation, not the observer. Fit the whole
+      // atmosphere when entering it; keep the camera orientation.
+      if (next.mode !== props.mode && next.mode === 'atmosphere') zoom = 1
+      if (next.latitude !== props.latitude || next.longitude !== props.longitude) {
         lat = next.latitude
         lon = next.longitude
       }
@@ -296,6 +307,7 @@ function attach(canvas: HTMLCanvasElement, initial: Props, setStatus: (s: Status
       paint()
     },
     dispose() {
+      props.camera.current = {lat,lon,zoom}
       stopped = true
       image.onload = image.onerror = null
       resize.disconnect()
@@ -334,7 +346,7 @@ function NightMask({sunLatitude, sunLongitude}: Pick<Props,'sunLatitude'|'sunLon
   return <canvas aria-hidden="true" data-earth-night="" ref={mask} width={720} height={360}/>
 }
 
-function FlatProfile({mode, layer, lang}: Props) {
+function FlatProfile({mode, layer, lang, onLayer}: Props) {
   const air = mode === 'atmosphere'
   const layers = air ? atmosphereLayers : earthLayers
   const active = layers[layer ?? 0]
@@ -343,8 +355,10 @@ function FlatProfile({mode, layer, lang}: Props) {
     <strong>{air ? (t ? '↑ Высота' : '↑ Биіктік') : (t ? '↓ Глубина' : '↓ Тереңдік')}</strong>
     <ol>
       {(air ? [...layers].reverse() : layers).map(item=><li key={item.id} aria-current={item===active?'true':undefined}>
-        <span>{item.name[lang]}</span>
-        <span>{Math.min(item.topKm,item.bottomKm)}–{Math.max(item.topKm,item.bottomKm)} км</span>
+        <button type="button" aria-pressed={item===active} onClick={()=>onLayer?.(layers.findIndex(candidate=>candidate.id===item.id))}>
+          <span>{item.name[lang]}</span>
+          <span>{Math.min(item.topKm,item.bottomKm)}–{Math.max(item.topKm,item.bottomKm)} км</span>
+        </button>
       </li>)}
     </ol>
     <span>{t ? 'Схема слоёв, не в масштабе' : 'Қабаттар сұлбасы масштабқа сай емес'}</span>
@@ -402,16 +416,16 @@ export function EarthGlobe(props: Props) {
       {status === 'flat' && !sections && <FlatMap {...props}/>}
       {(status === 'flat' || status === 'missing') && sections && <FlatProfile {...props}/>}
       <div className="eg-bar">
-        <span>{status === 'flat' ? (sections ? t.still : t.flat) : status === 'webgl2' ? t[mode] : t[status]}</span>
+        <span>{live && props.reading && <strong className="eg-reading">{props.reading}</strong>}{status === 'flat' ? (sections ? t.still : t.flat) : status === 'webgl2' ? t[mode] : t[status]}</span>
         {live && <div className="eg-controls">
-          {([['out', t.shrink, '−'], ['in', t.enlarge, '+'], ['reset', t.restore, '↺']] as const)
+          {([['out', t.shrink, '−'], ['in', t.enlarge, '+'], ['reset', mode==='interior' ? (lang==='ru' ? 'Повернуть к разрезу' : 'Қимаға бұру') : t.restore, '↺']] as const)
             .map(([action, label, glyph]) => <button type="button" key={action} data-earth-zoom={action}
               aria-label={label} title={label} onClick={() => scene.current?.magnify(action)}>{glyph}</button>)}
         </div>}
       </div>
     </div>
     <figcaption>
-      {live && sections && <div className="eg-limit">{mode === 'interior' ? t.cut : t.air}</div>}
+      {live && sections && <div className="eg-limit">{mode === 'interior' ? (props.actualCrust ? t.actual : t.cut) : t.air}</div>}
       <details className="eg-credits">
         <summary>Solar System Scope · CC BY 4.0</summary>
         <div>{t.source}</div>

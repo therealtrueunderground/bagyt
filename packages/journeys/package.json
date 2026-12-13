@@ -7,6 +7,7 @@
     ".": "./src/index.tsx",
     "./atlas": "./src/v1-atlas.tsx",
     "./light-launch": "./src/light-launch.ts",
+    "./earth-launch": "./src/earth-launch.ts",
     "./earth-evidence-state": "./src/earth-evidence-state.ts",
     "./earth-model": "./src/earth-model.ts",
     "./earth": "./src/explore-earth.tsx"

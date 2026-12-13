@@ -42,6 +42,20 @@ export function earthObservation(lat: number, lon: number, day: number, utcHour:
   return { elevationDeg, daylightHours, horizonAllDay }
 }
 
+// Model hours on the reference meridian, never local clock time. Around
+// the date line, one continuous daylight interval crosses the ruler's ends.
+export function earthDaylightIntervals(longitude: number, hours: number): [number,number][] {
+  check(longitude,-180,180)
+  check(hours,0,24)
+  if (hours===0) return []
+  if (hours===24) return [[0,24]]
+  const noon=12-longitude/15
+  const start=noon-hours/2, end=noon+hours/2
+  if (start<0) return [[0,end],[start+24,24]]
+  if (end>24) return [[0,end-24],[start,24]]
+  return [[start,end]]
+}
+
 // A latitude row in an equirectangular map uses exactly the same horizon
 // crossing as the solar clock. Its illuminated arc is centred on sun.lon.
 function lightBand(lat: number, declination: number) {
@@ -192,6 +206,7 @@ export const earthSources = [
   { label: 'USGS · P & S waves', url: 'https://www.usgs.gov/media/images/p-wave-and-s-wave-paths-through-earth' },
   { label: 'USGS · Earth’s interior', url: 'https://www.usgs.gov/media/audio/what-do-we-know-about-interior-earth' },
   { label: 'NASA · Layers of the atmosphere', url: 'https://science.nasa.gov/earth/earth-atmosphere/earths-atmosphere-a-multi-layered-cake/' },
+  { label: 'EPA · Ozone (15–35 km)', url: 'https://www.epa.gov/ozone-layer-protection/information-ozone-and-ozone-depletion' },
   { label: 'NOAA · Ozone (Q1)', url: 'https://csl.noaa.gov/assessments/ozone/2022/twentyquestions/' },
   { label: 'NASA / NOAA · U.S. Standard Atmosphere 1976', url: 'https://ntrs.nasa.gov/citations/19770009539' },
 ] as const
@@ -305,4 +320,67 @@ export function describeEarth(state: EarthState, lang: 'ru'|'kk'): string {
   const result = observed.horizonAllDay ? t('центр Солнца весь день на горизонте','Күннің ортасы күні бойы көкжиекте') :
     number(observed.daylightHours)+t(' ч света в сутки',' сағ жарық')+' · '+t('высота Солнца ','Күннің биіктігі ')+number(observed.elevationDeg)+'°'
   return point+t('. В модели (','. Модельде (')+position+'): '+result+'.'
+}
+
+// View geometry only. These inputs never enter the public observation format.
+// Columns of the camera-to-globe matrix: east, north, toward the observer.
+export function earthNormal(lat: number, lon: number) {
+  const a = lat * rad, b = lon * rad
+  return [Math.cos(a) * Math.sin(b), Math.sin(a), Math.cos(a) * Math.cos(b)] as const
+}
+export function earthBasis(lat: number, lon: number) {
+  return [...earthNormal(0,lon+90), ...earthNormal(lat+90,lon), ...earthNormal(lat,lon)] as const
+}
+
+type Frame = ReturnType<typeof earthBasis>
+type Vector = ReturnType<typeof earthNormal>
+function project([ex,ey,ez,nx,ny,nz,fx,fy,fz]: Frame, [x,y,z]: Vector): Vector {
+  return [x*ex+y*ey+z*ez, x*nx+y*ny+z*nz, x*fx+y*fy+z*fz]
+}
+
+// The wedge is defined ONCE in the selected point's frame, not in screen
+// coordinates. Both planes go through the same origin as the day map.
+export function earthSection(view: Frame, anchor: Frame) {
+  const [ex,ey,ez,,,,fx,fy,fz] = anchor
+  const slope = .43, norm = Math.hypot(1,slope)
+  const a = project(view, [(ex+slope*fx)/norm,(ey+slope*fy)/norm,(ez+slope*fz)/norm])
+  const b = project(view, [fx,fy,fz])
+  return [a,b] as const
+}
+
+// Match the two half-spaces in earth-globe.frag. The front shell can
+// occlude both faces; a grazing ray can also miss the remaining solid.
+export function earthSectionRadius(faces: ReturnType<typeof earthSection>, x: number, y: number) {
+  if (x*x + y*y > 1) return
+  const front = Math.sqrt(Math.max(0,1 - x*x - y*y))
+  let hit = -Infinity
+  for (const [nx,ny,nz] of faces) {
+    const offset = nx*x + ny*y
+    if (offset + nz*front <= 0) return
+    if (nz > 1e-6) hit = Math.max(hit,-offset/nz)
+  }
+  if (hit >= -front && hit <= front) return Math.hypot(x,y,hit)
+}
+
+export function earthRadii(actual: boolean) {
+  const fraction = (km: number) => 1 - km/EARTH_RADIUS_KM
+  return [actual ? fraction(earthLayers[0].bottomKm) : .96,
+    fraction(earthLayers[1].bottomKm), fraction(earthLayers[2].bottomKm)] as const
+}
+
+// One graphic interval per named layer. Distances are linear only WITHIN
+// an interval. Never extrapolate the 1976 pressure model beyond 80 km.
+export function airBandAt(km: number) {
+  const index = airLayer(km)
+  const {bottomKm,topKm} = atmosphereLayers[index]!
+  return index + (km - bottomKm)/(topKm - bottomKm)
+}
+export function airBandPick(band: number) {
+  const index = Math.floor(band)
+  const layer = atmosphereLayers[index]
+  if (!layer || !Number.isFinite(band)) return
+  if (index >= 3) return {air:index,alt:80}
+  const value = layer.bottomKm + (band-index)*(layer.topKm-layer.bottomKm)
+  // Half-km recording step, without rounding a tap into the next band.
+  return {air:index,alt:Math.min(layer.topKm-.5,Math.round(value * 2)/2)}
 }

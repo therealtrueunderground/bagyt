@@ -81,14 +81,37 @@ async function check(browser, width, lang) {
     assert.ok(await elevation() > 19 && await daylight() > 16, 'Astana June');
     await q('[data-earth-day]').last().press('Space');
     assert.ok(await elevation() < -15 && await daylight() < 8, 'Astana December');
+    await q('[data-earth-place]').selectOption('1');
+    await q('[data-earth-tilt]').click();
+    await q('[data-earth-hour]').press('Home');
+    assert.ok(Math.abs(await daylight()-12) < .01,'untilted Earth');
+    await page.waitForFunction(()=>
+      new URL(document.querySelector('.earth-routes > .action').href).searchParams.get('earth')==='v1:-33.92:18.42:353.75:0:0');
     const seasons = new URL(await q('.earth-routes > .action').getAttribute('href'));
-    assert.deepEqual(Object.fromEntries(seasons.searchParams),{lang,topic:'concept:space-seasons'});
+    assert.deepEqual(Object.fromEntries(seasons.searchParams),
+      {lang,topic:'concept:space-seasons',earth:'v1:-33.92:18.42:353.75:0:0'});
     assert.equal(seasons.origin,web);
     assert.equal(seasons.hash,'#atlas');
     study.push(seasons.href);
+    const linked = await ctx.newPage();
+    try {
+      const verifyInputs = async () => {
+        await linked.locator('[data-earth=motion]').waitFor();
+        assert.equal(await linked.locator('[data-earth-place]').inputValue(),'1');
+        assert.equal(await linked.locator('[data-earth-day="353.75"]').getAttribute('aria-pressed'),'true');
+        assert.equal(await linked.locator('[data-earth-tilt]').getAttribute('aria-pressed'),'true');
+        assert.equal(await linked.locator('[data-earth-hour]').inputValue(),'0');
+      };
+      await linked.goto(seasons.href);
+      await verifyInputs();
+      await linked.reload();
+      await verifyInputs();
+      await linked.locator('[data-earth-tilt]').click();
+      const observed = await linked.locator('[data-earth-daylight]').getAttribute('data-earth-daylight');
+      assert.ok(Math.abs(Number(observed)-14.26)<.04,'Cape Town / December with tilt');
+    } finally { await linked.close(); }
     await q('[data-earth-tilt]').click();
-    assert.ok(Math.abs(await daylight()-12) < .01,'untilted Earth');
-    await q('[data-earth-tilt]').click();
+    await q('[data-earth-place]').selectOption('0');
     await q('[data-earth-day]').first().click();
     assert.ok(await q('#earth-view').evaluate(el => el.scrollWidth<=el.clientWidth &&
       [...el.querySelectorAll('button, output, select')].filter(c=>c.offsetWidth).every(c=> {

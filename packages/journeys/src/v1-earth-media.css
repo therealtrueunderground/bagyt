@@ -1,0 +1,32 @@
+.be-earth .be-seismic {
+  min-width:0; border-top:1px solid #42566b; color:var(--be-text);
+}
+.be-earth .be-seismic summary {
+  color:var(--be-highlight); min-height:44px; box-sizing:border-box;
+  padding:.64rem 0; cursor:pointer; font-weight:600; font-size:.94rem;
+}
+.be-earth .be-seismic :is(summary,video):focus-visible {
+  outline:3px solid #ffd46b; outline-offset:2px;
+}
+.be-earth .be-seismic-body {display:grid; grid-template-columns:minmax(0,1fr); gap:.75rem; min-width:0; max-width:70ch}
+.be-earth .be-seismic-body>div:empty {position:absolute}
+.be-earth .be-seismic-figure {display:grid; min-width:0; gap:.5rem; align-self:start}
+.be-earth .be-seismic-figure small {font-size:.85rem; line-height:1.45; overflow-wrap:anywhere}
+.be-earth .be-seismic-body p+p {margin-block-start:.6rem}
+.be-earth .be-seismic-body a {color:var(--be-highlight); text-underline-offset:.18em}
+.be-earth .be-seismic-body button {min-width:56px;min-height:44px}
+/* Centre the square diagram inside the pillarboxed USGS frame. */
+.be-earth .be-seismic video {
+  display:block; width:100%; max-width:22rem; justify-self:center;
+  aspect-ratio:1; object-fit:cover; background:#071b2c; border-radius:.5rem;
+}
+.be-earth .be-seismic video:fullscreen {object-fit:contain; max-width:none}
+.be-earth [data-earth-media-source] span {user-select:text;overflow-wrap:anywhere}
+@container be-earth (min-width:43rem) {
+  .be-earth .be-seismic-body:has(video) {
+    grid-template-columns:minmax(15rem,.85fr) minmax(0,1.2fr);
+    grid-template-rows:auto auto auto auto 1fr;
+    column-gap:clamp(1rem,3cqi,2.1rem); max-width:65rem;
+  }
+  .be-earth .be-seismic-body:has(video) .be-seismic-figure {grid-column:1;grid-row:1/6}
+}

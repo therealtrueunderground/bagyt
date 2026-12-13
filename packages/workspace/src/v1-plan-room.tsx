@@ -1,5 +1,56 @@
 import {useRef} from 'react'
+import {floorIntersection, type Command, type PlanProject} from '@bagyt/project-domain'
+import {FirstAction} from './first-action'
 import {useLocalDraft} from './local-draft'
+
+type Lang = 'ru'|'kk'
+
+export function PlanStart({lang,empty,addTable}:{lang:Lang; empty:boolean; addTable:()=>void}) {
+  const ru=lang==='ru'
+  return <FirstAction lang={lang} question={ru?'Как оставить место для прохода?':'Өтуге қалай орын қалдыруға болады?'}>
+    <p>{ru
+      ? 'Подвинь стол к правой стене. Как меняется свободное место? Попробуй оставить 120 см, затем проверь, можно ли пройти от A до B.'
+      : 'Үстелді оң жақ қабырғаға жақындат. Бос орын қалай өзгерді? 120 см қалдырып көр. Сосын A нүктесінен B нүктесіне өтуге бола ма, тексер.'}</p>
+    <p>{ru
+      ? 'На плане все предметы стоят на полу. Края могут касаться. Крест показывает, где два предмета занимают одно место.'
+      : 'Жоспарда барлық зат еденде тұр. Шеттері түйісуі мүмкін. Айқыш екі заттың бір орынды алып тұрғанын көрсетеді.'}</p>
+    {empty&&<button type="button" data-plan-first-table onClick={addTable}>{ru?'Поставить стол':'Үстел қою'}</button>}
+  </FirstAction>
+}
+
+export function PlanConflict({lang,plan,pair}:{lang:Lang; plan:PlanProject; pair:[string,string]}) {
+  const [a,b]=pair.map(id=>plan.items.find(item=>item.id===id))
+  if (!a || !b) return null
+  const box=floorIntersection(a,b)
+  if (!box) return null
+  const name=(item:typeof a)=><bdi>{item.label}{a.label===b.label?' №'+(plan.items.indexOf(item)+1):''}</bdi>
+  return <p className="collision-note" role="status">
+    {name(a)} {lang==='ru'?'и':'және'} {name(b)}: {lang==='ru'?'общий участок пола':'қабаттасқан жер'}
+    {' '}<strong>{box.width} × {box.depth} см</strong>.{' '}
+    {lang==='ru'?'Раздвинь предметы до касания краёв.':'Заттарды шеттері түйіскенше ажырат.'}
+  </p>
+}
+
+/** Explain a rejected edit without changing the geometry or its history. */
+export function planRejection(plan:PlanProject, command:Command, lang:Lang, fallback:string) {
+  const ru=lang==='ru'
+  if (command.type==='room') {
+    const w=Math.max(0,...plan.items.map(o=>o.x+o.width)), d=Math.max(0,...plan.items.map(o=>o.y+o.depth))
+    if (command.width<w || command.depth<d) return ru
+      ? 'Для этой расстановки нужно не меньше '+w+' × '+d+' см. Сначала передвинь предметы.'
+      : 'Заттар осылай тұрса, кемінде '+w+' × '+d+' см қажет. Алдымен заттарды жылжыт.'
+  }
+  if (command.type!=='move' && command.type!=='rotate') return fallback
+  const o=plan.items.find(i=>i.id===command.id)
+  if (!o) return fallback
+  const turn=command.type==='rotate'
+  const x=plan.room.width-(turn?o.depth:o.width), y=plan.room.depth-(turn?o.width:o.depth)
+  if (x<0 || y<0) return ru?'После поворота на 90° предмет не поместится даже у стены. Увеличь зал.'
+    :'90° бұрсаң, зат бөлмеге сыймайды. Бөлмені үлкейт.'
+  if (turn && o.x<=x && o.y<=y) return fallback
+  const lead=turn?(ru?'Для поворота на 90° сначала передвинь предмет. ':'90° бұру үшін алдымен затты жылжыт. '):''
+  return lead+(ru?'Целые сантиметры: слева 0–'+x+', сверху 0–'+y+'.':'Бүтін сантиметрмен: сол жақтан 0–'+x+', жоғарыдан 0–'+y+'.')
+}
 
 type Fields = {width:string; depth:string}
 export function roomFields(value:unknown):value is Fields {

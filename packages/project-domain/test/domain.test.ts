@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import test from 'node:test'
-import { analyze, apply, decodeProject, encodeProject, MAX_ITEMS, MAX_PROJECT_BYTES, newProject, type Item, type Project } from '../src/index.ts'
+import { analyze, apply, decodeProject, encodeProject, floorIntersection, MAX_ITEMS, MAX_PROJECT_BYTES, newProject, type Item, type Project } from '../src/index.ts'
 
 const initial = newProject('Көрме • Экспозиция', 'show')
 const canonical = encodeProject(initial)
@@ -44,6 +44,25 @@ test('legal contact is not overlap; 1 cm intersection is detected', () => {
   assert.throws(() => apply(atBottom, { type: 'rotate', id: a.id }))
 })
 
+test('quarter-turn: exact shared floor area, legal touching and immutable failed rotation', () => {
+  const [desk, stand] = initial.items
+  const flush = apply(initial, { type:'move', id:stand.id, x:180, y:250 })
+  assert.equal(floorIntersection(flush.items[0], flush.items[1]), null)
+  const turned = apply(flush, { type:'rotate', id:desk.id })
+  const [a,b] = turned.items
+  assert.deepEqual(floorIntersection(a,b), { x:180, y:250, width:10, depth:40 })
+  assert.deepEqual(analyze(turned).overlaps, [[a.id,b.id]])
+  const edge = apply(turned, { type:'move', id:b.id, x:190, y:250 })
+  assert.deepEqual(analyze(edge).overlaps, [])
+  const corner = apply(edge, { type:'move', id:b.id, x:190, y:330 })
+  assert.deepEqual(analyze(corner).overlaps, [])
+  const wall = apply(corner, { type:'move', id:a.id, x:560, y:260 })
+  const saved = encodeProject(wall)
+  assert.throws(() => apply(wall, { type:'rotate', id:a.id }), /outside room/)
+  assert.equal(encodeProject(wall), saved)
+  assert.deepEqual(decodeProject(encodeProject(turned)), turned)
+})
+
 test('deterministic geometry fuzz against an independent 1 cm occupancy grid', () => {
   let seed = 42
   const roll = (bound: number) => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) % bound)
@@ -65,7 +84,11 @@ test('deterministic geometry fuzz against an independent 1 cm occupancy grid', (
     const expected = []
     for (const [i, a] of items.entries()) {
       for (const [j, b] of items.entries()) {
-        if (i < j && Array.from(cells[i]).some(index => cells[j].has(index))) expected.push([a.id, b.id])
+        if (i >= j) continue
+        const shared = Array.from(cells[i]).filter(index => cells[j].has(index))
+        const box = floorIntersection(a, b)
+        assert.deepEqual(box ? [...occupied({...a,...box})] : [], shared)
+        if (shared.length) expected.push([a.id, b.id])
       }
     }
     const strip = Math.min(width, ...cells.flatMap(set => [...set].map(index => width - 1 - index % width)))

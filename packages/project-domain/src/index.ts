@@ -187,6 +187,17 @@ export function apply(project: Project, command: Command): Project {
   return next
 }
 
+type Footprint = Pick<Item, 'x' | 'y' | 'width' | 'depth'>
+
+/** V1 items all occupy floor space. Quarter turns already swap the extents.
+ * Edge/corner contact is legal. Never infer height or support from a label. */
+export function floorIntersection(a: Footprint, b: Footprint): Footprint | null {
+  const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y)
+  const width = Math.min(a.x + a.width, b.x + b.width) - x
+  const depth = Math.min(a.y + a.depth, b.y + b.depth) - y
+  return width > 0 && depth > 0 ? { x, y, width, depth } : null
+}
+
 /** The free strip along one wall is not a route or an accessibility judgement. */
 export function analyze(project: PlanProject): { overlaps: readonly [string, string][]; rightPassage: number } {
   const overlaps: [string, string][] = []
@@ -195,10 +206,7 @@ export function analyze(project: PlanProject): { overlaps: readonly [string, str
     rightmost = Math.max(rightmost, a.x + a.width)
     for (let j = i + 1; j < project.items.length; j++) {
       const b = project.items[j]!
-      if (a.x < b.x + b.width && b.x < a.x + a.width &&
-          a.y < b.y + b.depth && b.y < a.y + a.depth) {
-        overlaps.push([a.id, b.id])
-      }
+      if (floorIntersection(a, b)) overlaps.push([a.id, b.id])
     }
   }
   return { overlaps, rightPassage: project.room.width - rightmost }

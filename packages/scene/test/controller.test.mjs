@@ -87,6 +87,25 @@ test('one preview frame, no command before release, no other-pointer interferenc
   assert.deepEqual(moves,[['desk',215,170]]);
 });
 
+test('touch wall feedback follows the clamped corner, clears before commit and never enters project data', t => {
+  const {fire,flush,draws,moves,stage,props} = fixture(t);
+  const touch = {pointerType:'touch',clientY:750};
+  fire('pointerdown',0,1,{pointerType:'touch'});
+  fire('pointermove',630,1,touch);flush();
+  assert.deepEqual(draws.at(-1),{...item,x:480,y:340,wallX:640,wallY:420});
+  fire('pointermove',370,1,{pointerType:'touch',clientY:420});flush();
+  assert.deepEqual(draws.at(-1),{...item,x:480,y:340});
+  fire('pointerup',630,1,touch);flush();
+  assert.deepEqual(moves,[['desk',480,340]]);
+  assert.equal(draws.at(-1),null);
+  stage.update({...props,project:{...project,items:[{...item,x:0}]}});
+  fire('pointerdown',-110);
+  fire('pointermove',-210);flush();
+  assert.deepEqual(draws.at(-1),{...item,x:0,wallX:0});
+  fire('pointerup',-210);flush();
+  assert.equal(moves.length,1,'pushing an item already at the wall is not an edit');
+});
+
 test('drag guides are transient; changing the placement setting cancels, never writes or moves the camera', t => {
   const {fire,canvas,stage,props,draws,captured,flush,moves} = fixture(t, 'kk');
   const target = {...item,id:'bench',x:333,y:80,width:100,depth:40};

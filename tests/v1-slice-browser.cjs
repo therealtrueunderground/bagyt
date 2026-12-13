@@ -76,12 +76,23 @@ async function family(page,tool,shot) {
 
 async function review(browser,lang,width) {
   const errors = [];
-  const ctx = await browser.newContext({viewport:{width,height:width>500?900:780},reducedMotion:'reduce'});
+  const touch=width===320;
+  const ctx = await browser.newContext({viewport:{width,height:width>500?900:780},hasTouch:touch,reducedMotion:'reduce'});
   ctx.setDefaultTimeout(6500);
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   ctx.on('request',r=>{if (/^https?:/.test(r.url()) && new URL(r.url()).origin!==url.origin) errors.push('nonlocal request')});
   const page = await ctx.newPage();
   const q = s=>page.locator(s);
+  let taps=0;
+  async function activate(s) {
+    const button=q(s);
+    if(!touch)return button.press('Enter');
+    await button.waitFor();
+    const bounds=await button.boundingBox();
+    assert(bounds&&bounds.width>=44&&bounds.height>=44,'small touch target: '+s);
+    await button.tap();
+    taps++;
+  }
   const go = id=>q('.v1-nav [data-section='+id+']').click();
   async function shot(name,p=page) {
     await p.evaluate(()=>document.fonts.ready.then(()=>window.scrollTo(0,0)));
@@ -177,15 +188,67 @@ async function review(browser,lang,width) {
       const light = tool==='light';
       const field = q(light?'[data-light-depth]':'[data-guide-text='+lang+']');
       const value = light?'62':lang==='ru'?'Откуда прилетают птицы?':'Құстар қайдан ұшып келеді?';
+      const save=q('[data-'+tool+'-save]');
+      assert(await save.isDisabled());
+      await activate('[data-first-open]');
+      await q('[data-first-skip]').press('Escape');
+      assert(await q('[data-first-open]:focus').count());
+      assert.equal(await q('[data-first-open]').getAttribute('aria-expanded'),'false');
+      await activate('[data-first-open]');
+      assert(await save.isDisabled(),'opening hints must not mutate the draft');
       if (light) {
         assert.equal(await q('[data-light-width]').count(),0);
-        await q('[data-light-add]').click();
+        await activate('[data-light-choose]');
+        await q('.ls-add select:focus').waitFor();
+        await activate('[data-light-add]');
+        if(!touch)await q('[data-light-depth]:focus').waitFor();
+        assert.equal(await field.inputValue(),'80');
+        assert.equal(await q('[data-light-width]').innerText(),'27 см');
+        await activate('[data-light-try]');
+        assert.equal(await field.inputValue(),'40');
+        assert.equal(await q('[data-light-width]').innerText(),'54 см');
+        assert.match(await q('[data-light-reading]').innerText(),/27 → 54/);
+        await activate('[data-light-try]');
+        assert.equal(await field.inputValue(),'80','the comparison must be reversible');
       } else {
         assert.equal(await field.inputValue(),'');
         await q('[data-guide-title]').fill(lang==='ru'?'Озеро':'Көл');
+        await activate('[data-guide-write]');
+        await q('[data-guide-text='+lang+']:focus').waitFor();
       }
       await field.fill(value);
       if (!light) {
+        await activate('[data-guide-rehearse]');
+        const line=q('[data-guide-script] [aria-current=step]:focus');
+        assert.equal(await line.innerText(),value);
+        await activate('[data-guide-return]');
+        await activate('[data-guide-other]');
+        const other=lang==='ru'?'kk':'ru';
+        assert.equal(await q('[data-guide-text='+other+']:focus').inputValue(),'');
+        assert.equal(await q('[data-guide-rehearse]').count(),0,'no substitute translation');
+        await activate('[data-guide-other]');
+        assert.equal(await field.inputValue(),value);
+        assert.match(await q('[data-guide-estimate]').innerText(),/2 с/);
+      }
+      await activate('[data-first-skip]');
+      assert.equal(await field.inputValue(),value,'closing help lost a real edit');
+      if (!light) {
+        if(touch){
+          await activate('[data-guide-add]');
+          const rail=q('.guide-stops');
+          const metrics=await rail.evaluate(r=>{
+            const {left,right}=r.getBoundingClientRect();
+            return Array.from(r.querySelectorAll('button'),el=>{
+              const box=el.getBoundingClientRect();
+              return Math.round(Math.min(right,box.right)-Math.max(left,box.left));
+            });
+          });
+          assert.equal(metrics.length,2);
+          assert(metrics.every(w=>w>=44),'touch stops hidden by chrome');
+          await activate('[data-guide-stop="0"]');
+          assert.equal(await field.inputValue(),value);
+          console.log(lang,'Web 320px, visible guide stops (px):',metrics);
+        }
         // Selecting another saved work via search must not silently discard an editor draft.
         let confirms = 0;
         const cancel = async dialog=>{ if(dialog.type()==='confirm') confirms++; await dialog.dismiss(); };
@@ -206,6 +269,7 @@ async function review(browser,lang,width) {
       await page.reload();
       assert.equal(await field.inputValue(),value);
     }
+    console.log(lang,width,'first actions: reversible light, rehearsal & return, skip, reopen; synthetic Web taps:',taps);
     await go('projects');
     await page.waitForFunction(()=>document.querySelectorAll('[data-project-slot]').length===4 &&
       [...document.querySelectorAll('[data-project-slot] [data-v1-thumb]')].filter(el=>el.naturalWidth>0).length===2);

@@ -32,6 +32,17 @@
 [data-light-canvas=live]:active {cursor:grabbing}
 .ls-foot {padding:.65rem 1rem;justify-content:space-between;font-size:.93rem;font-variant-numeric:tabular-nums}
 .ls-foot b {color:#ffdda3;font-size:1.1em}
+.ls-foot .ls-crop {
+  grid-column:1/-1;display:flex;gap:.5rem;align-items:center;justify-content:space-between;
+  font-size:.9rem;line-height:1.3;color:#ffdda3;
+}
+.ls-crop button {
+  padding:.35rem .6rem;min-height:44px;border-radius:.45rem;font:inherit;
+  background:transparent;color:inherit;border:1px solid;
+}
+.ls-first:has([data-first-open][aria-expanded=true]) :is([data-light-depth],.ls-add select) {
+  box-shadow:0 0 0 2px var(--ls-mint,#164fc4);border-radius:.45rem;
+}
 .ls-first,.ls-inspector>*,.ls-pair {
   min-width:0;
   padding:.75rem 1rem;
@@ -279,3 +290,4 @@
   .ls-phone .ls-pinned {position:static}
   .ls-phone .ls-board [data-light-canvas=live] {max-width:76vh;margin-inline:auto}
 }
+.ls-phone .ls-pinned:has(.ls-crop){position:static}

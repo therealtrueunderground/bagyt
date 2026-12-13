@@ -1,4 +1,6 @@
 import { lightDistances, lightTopic, type LightDistance } from '@bagyt/journeys/light-launch';
+import { earthLaunchQuery, earthLaunchTopic, encodeEarthLaunch } from '@bagyt/journeys/earth-launch';
+import type { EarthState } from '@bagyt/journeys/earth-model';
 
 export const projects = ['guide', 'nature', 'print'] as const;
 export type Project = (typeof projects)[number];
@@ -14,7 +16,7 @@ export const topics = {
   curator:'profession:evidence-curator',
   game:'interest:game', code:'interest:game-code', robot:'interest:robot',
   clinic:'interest:clinic', transit:'interest:transit', space:'interest:space', poster:'interest:print-art',
-  earth:'phenomenon:space-earth', seasons:'concept:space-seasons',
+  earth:'phenomenon:space-earth', seasons:earthLaunchTopic,
   orbit:'phenomenon:space-orbit', sky:'template:space-sky', year:'phenomenon:space-planet',
   algorithms:'subject:game', contrast:'concept:print-contrast', illustrator:'profession:clinic', timetable:'template:transit',
 } as const;
@@ -37,7 +39,7 @@ export const pageLink = (page: Page, lang: Language, project: Project) =>
   '/' + (page === 'home' ? '' : page + '/') + '?lang=' + lang + '&project=' + project;
 
 // Only authored public hints cross into the Atlas. No arbitrary query copying.
-export function editorLink(base: string | undefined, lang: Language, route: Destination, charyn = false, depth?: LightDistance): string | null {
+export function editorLink(base: string | undefined, lang: Language, route: Destination, charyn = false, depth?: LightDistance, earth?: EarthState): string | null {
   try {
     const url = new URL(base ?? 'http://127.0.0.1:4179/');
     if (!['http:', 'https:'].includes(url.protocol) ||
@@ -45,6 +47,11 @@ export function editorLink(base: string | undefined, lang: Language, route: Dest
         url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
     if (lang !== 'kk' && lang !== 'ru') return null;
     if (depth !== undefined && (route !== 'shadows' || charyn || !lightDistances.includes(depth))) return null;
+    if (earth !== undefined) {
+      const encoded = encodeEarthLaunch(earth);
+      if (!encoded || route !== 'seasons' || charyn) return null;
+      url.searchParams.set(earthLaunchQuery, encoded);
+    }
     url.searchParams.set('lang', lang);
     if (Object.hasOwn(topics, route)) {
       if (charyn && !projects.some(item => item === route)) return null;

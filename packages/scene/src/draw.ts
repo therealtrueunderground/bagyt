@@ -1,4 +1,5 @@
 import type { Item, PlanProject as Project, RouteResult } from '@bagyt/project-domain';
+import { floorIntersection } from '@bagyt/project-domain';
 import { footprint, type Guides, type View } from './geometry';
 import { furniture } from './materials';
 
@@ -124,6 +125,64 @@ function alignment(g: Ink, view: View, guides: Guides, room: Project['room']) {
   g.restore();
 }
 
+/** Mark shared floor, not a whole piece of furniture. The cross and white
+ * outline keep the warning legible on wood, dark plants and narrow contacts. */
+function intersections(g: Ink, view: View, project: Project, focused: Item | undefined,
+  pairs: readonly [string,string][]) {
+  if (!focused && !pairs.length) return;
+  let remaining = 64; // Dense imports can have 32,640 pairs; prioritise the selection.
+  g.save();
+  g.beginPath();
+  function mark(a: Item, b: Item) {
+    const box = floorIntersection(a,b);
+    if (!box) return;
+    const x = view.left + box.x * view.scale, y = view.top + box.y * view.scale;
+    const w = box.width * view.scale, h = box.depth * view.scale;
+    g.rect(x,y,w,h);
+    g.moveTo(x,y); g.lineTo(x+w,y+h);
+    g.moveTo(x+w,y); g.lineTo(x,y+h);
+    remaining--;
+  }
+  // The moving footprint supersedes its old position, including on the first
+  // drag frame before the analysis worker has responded.
+  if (focused) for (const other of project.items) {
+    if (other.id !== focused.id) mark(focused, other);
+    if (!remaining) break;
+  }
+  if (remaining && pairs.length) {
+    const items = new Map(project.items.map(item => [item.id,item]));
+    for (const [a,b] of pairs) {
+      if (a === focused?.id || b === focused?.id) continue;
+      mark(items.get(a)!,items.get(b)!);
+      if (!remaining) break;
+    }
+  }
+  if (remaining < 64) {
+    g.fillStyle = '#c5334844'; g.fill();
+    g.strokeStyle = '#fffaf4'; g.lineWidth = 4; g.stroke();
+    g.strokeStyle = '#a32036'; g.lineWidth = 2; g.stroke();
+  }
+  g.restore();
+}
+
+function wallStop(g: Ink, view: View, item: Item & Guides) {
+  if (item.wallX === undefined && item.wallY === undefined) return;
+  const { x, y, width, height } = footprint(item,view);
+  g.save();
+  g.beginPath();
+  if (item.wallX !== undefined) {
+    const edge = view.left + item.wallX * view.scale;
+    g.moveTo(edge,y); g.lineTo(edge,y+height);
+  }
+  if (item.wallY !== undefined) {
+    const edge = view.top + item.wallY * view.scale;
+    g.moveTo(x,edge); g.lineTo(x+width,edge);
+  }
+  g.strokeStyle = '#fffaf4'; g.lineWidth = 7; g.stroke();
+  g.strokeStyle = '#a32036'; g.lineWidth = 4; g.stroke();
+  g.restore();
+}
+
 function selection(g: Ink, view: View, item: Item, moving: boolean, viewport: number, height: number) {
   const { x, y, width: w, height: h } = footprint(item, view);
   g.save();
@@ -201,7 +260,8 @@ type DragLayer = {canvas:HTMLCanvasElement; project:Project; view:View; workbenc
 const dragLayers = new WeakMap<Ink,DragLayer>();
 
 export function paint(g: Ink, width: number, height: number, view: View,
-  project: Project, selected: string | null, preview: (Item & Guides) | null, route?: RouteResult | null, workbench=false) {
+  project: Project, selected: string | null, preview: (Item & Guides) | null, route?: RouteResult | null,
+  workbench=false, overlaps: readonly [string,string][] = []) {
   g.save();
   const pixels = g.canvas;
   g.setTransform(pixels.width / width, 0, 0, pixels.height / height, 0, 0);
@@ -247,11 +307,11 @@ export function paint(g: Ink, width: number, height: number, view: View,
     dragLayers.delete(g);
     paintBackground(g,width,height,view,project,selected,workbench,edge,preview);
   }
-  if (focused) {
-    furniture(g, view, focused, !!preview);
-    if (preview) alignment(g, view, preview, project.room);
-    selection(g, view, focused, !!preview, width, height);
-  }
+  if (focused) furniture(g, view, focused, !!preview);
+  if (preview) alignment(g, view, preview, project.room);
+  intersections(g,view,project,focused,overlaps);
+  if (focused) selection(g, view, focused, !!preview, width, height);
+  if (preview) wallStop(g,view,preview);
   if(route&&route.status!=='too-wide')paintRoute(g,view,route);
   g.restore();
 }
