@@ -1,0 +1,505 @@
+/// <reference types="vite/client" />
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { lightDistances, type LightDistance } from '@bagyt/journeys/light-launch';
+import { copy } from './content';
+import { editorLink, pageFrom, pageLink, preferences, projects, sections, type Destination, type Language, type Page, type Project } from './links';
+import { directory, families, ages, type Family } from './directory';
+import { chapters, destination, tour } from './tour';
+import canyon from '../../../ui/media/charyn.jpg';
+import { apollo17 } from '../../../ui/media/apollo17';
+import './site.css';
+
+const initial = preferences(location.search);
+const page = pageFrom(location.pathname);
+const editor = import.meta.env.VITE_BAGYT_WEB_URL;
+
+function WebAction({ lang, route, label, contextual = false, plain = false, hint, depth }: {
+  lang: Language; route: Destination; label: string; contextual?: boolean; plain?: boolean; hint?: string; depth?: LightDistance;
+}) {
+  const href = editorLink(editor, lang, route, contextual, depth);
+  return href ? (
+    <a className={plain ? 'plain-link' : 'action'} href={href} referrerPolicy="no-referrer">
+      {label}{hint && <span className="sr-only">: {hint}</span>}<span aria-hidden="true">↗</span>
+    </a>
+  ) : <p role="status">{copy[lang].unavailable}</p>;
+}
+
+function Header({ lang, change, href }: { lang: Language; change: (lang: Language) => void; href: Inside }) {
+  const t = copy[lang];
+  const [expanded, toggle] = useState(false);
+  const menu = useRef<HTMLButtonElement>(null);
+  return (
+    <header className="frame header" onKeyDown={event => {
+      if (event.key === 'Escape' && expanded) { toggle(false); menu.current?.focus(); }
+    }}>
+      <a className="wordmark" aria-label={'BAĞYT · ' + t.home} href={page === 'home' ? '#top' : href('home')}>BAĞYT</a>
+      <button ref={menu} type="button" className="menu-toggle" aria-controls="site-sections"
+        aria-expanded={expanded} onClick={() => toggle(!expanded)}>{expanded ? t.close : t.menu}</button>
+      <nav id="site-sections" aria-label={t.nav} data-expanded={expanded} onClick={() => toggle(false)}>
+        {(['how-it-works', 'features', 'parents', 'apps', 'support'] as const).map(key =>
+          <a key={key} href={href(key)} aria-current={page === key ? 'page' : undefined}>{label(lang, key)}</a>)}
+        <WebAction lang={lang} route="home" label={t.open} plain/>
+      </nav>
+      <div className="languages" role="group" aria-label={t.language}>
+        <button type="button" lang="kk" aria-label="Қазақша" aria-pressed={lang === 'kk'} onClick={() => change('kk')}>Қаз</button>
+        <button type="button" lang="ru" aria-label="Русский" aria-pressed={lang === 'ru'} onClick={() => change('ru')}>Рус</button>
+      </div>
+      <WebAction lang={lang} route="home" label={t.open}/>
+    </header>
+  );
+}
+
+function Photograph({ lang }: { lang: Language }) {
+  const t = copy[lang];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const source = <>
+    {t.credit}: <a href="https://commons.wikimedia.org/wiki/File:Kazakhstan,_Charyn_Canyon.jpg" referrerPolicy="no-referrer">kalpaktravel, 2019</a>
+    {' · '}<a href="https://creativecommons.org/licenses/by/2.0/" referrerPolicy="no-referrer">CC BY 2.0</a>. {t.resize}
+  </>;
+  return (
+    <figure>
+      <button className="field-photo" type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+        <img src={canyon} alt={t.photo} width={1280} height={960} fetchPriority="high"/>
+        <span>{t.zoom}<span aria-hidden="true">↗</span></span>
+      </button>
+      <figcaption><strong>{t.place}, {t.country}</strong><span>{source}</span></figcaption>
+      <dialog ref={dialog} aria-label={t.place}>
+        <div><strong>{t.place}</strong><button type="button" onClick={() => dialog.current?.close()}>{t.dismiss} ×</button></div>
+        <img src={canyon} alt={t.photo} width={1280} height={960}/>
+        <small>{source}</small>
+      </dialog>
+    </figure>
+  );
+}
+
+// Material UI Marketing Page / Features: one choice, compact mobile controls,
+// full explanations on large screens. Only the guide editor receives the photo.
+function FieldStudy({ lang, project, choose }: {lang: Language; project: Project; choose: (value: Project) => void}) {
+  const t = copy[lang];
+  const story = t.stories[project];
+  return (
+    <section id="idea" className="frame field" aria-labelledby="pick" tabIndex={-1}>
+      <Photograph lang={lang}/>
+      <div className="study">
+        <h2 id="pick">{t.pick}</h2>
+        <div className="choices" role="group" aria-label={t.choose}>
+          {projects.map(key => <button key={key} type="button" aria-controls="decision"
+            aria-pressed={project === key} onClick={() => choose(key)}>{t.stories[key].role}</button>)}
+        </div>
+        <div id="decision">
+          <div key={project} className="decision-copy">
+            <p className="field-name">{story.field}</p>
+            <h3>{story.prompt}</h3>
+            <p>{story.lesson}</p>
+          </div>
+          <div className="sr-only" role="status">{story.field}. {story.prompt}</div>
+          <WebAction lang={lang} route={project} label={story.launch} contextual />
+          <details key={project + '-outside'}>
+            <summary>{t.beyond}</summary><p>{story.outside}</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// One selected feature, its real screen and a destination in the product.
+// Screens are local, made in isolated Web sessions by tests/capture.cjs.
+function ProductTour({lang}: {lang: Language}) {
+  const t = tour[lang];
+  const [choice, select] = useState<(typeof chapters)[number]>('light');
+  const [depth, setDepth] = useState<LightDistance>(60);
+  const [name, title, body, alt, action] = t.steps[choice];
+  const closer = choice === 'light' && depth === 40;
+  const url = '/workspaces/' + lang + '-' + (closer ? 'near' : choice) + '.png';
+  return <section className="tour" id="workspaces" tabIndex={-1} aria-labelledby="tour-title">
+    <h2 id="tour-title">{t.title}</h2>
+    <div className="tour-launch" role="group" aria-label={t.jump}>
+      {chapters.map(id => <button key={id} type="button" data-screen={id}
+        aria-pressed={choice===id} aria-controls="tour-work" onClick={()=>select(id)}>{t.steps[id][0]}</button>)}
+    </div>
+    <div id="tour-work" data-screen-open={choice}>
+      <div className="tour-copy">
+        <div aria-live="polite" aria-atomic="true"><h3>{title}</h3><p>{body}</p></div>
+        {choice==='light' && <div className="tour-compare" role="group" aria-label={t.compare}>
+          <p>{t.compare}</p>
+          <div>{lightDistances.map(value => <button key={value} type="button"
+            aria-pressed={value===depth} onClick={()=>setDepth(value)}>{value} см</button>)}</div>
+          <output>{t.width}: <strong>{closer ? 48 : 32} см</strong></output>
+        </div>}
+        <WebAction lang={lang} route={destination[choice]} contextual={choice==='guide'}
+          depth={choice==='light' ? depth : undefined} label={choice==='light' ? action+' · '+depth+' см' : action}/>
+      </div>
+      <Capture lang={lang} name={name} src={url} alt={closer ? t.alternate : alt} caption={t.capture} width={1280} height={900}/>
+    </div>
+  </section>;
+}
+
+function Capture({lang,name,src,alt,caption,width,height}: {
+  lang: Language; name:string; src:string; alt:string; caption:string; width:number; height:number;
+}) {
+  const t = tour[lang];
+  const [full, setFull] = useState(false);
+  const zoom = useRef<HTMLDialogElement>(null);
+  const open = () => {setFull(false); zoom.current?.showModal()};
+  const image = <img key={src} src={src} width={width} height={height} loading="lazy" alt={alt}/>;
+  return <>
+    <div className="tour-capture">
+      <button type="button" aria-haspopup="dialog" aria-label={t.zoom + ': ' + name} onClick={open}>{image}</button>
+      <div><span>{caption}</span><button type="button" aria-haspopup="dialog" onClick={open}>{t.zoom} ↗</button></div>
+    </div>
+    <dialog ref={zoom} className="tour-lightbox" aria-label={caption}>
+      <div><button type="button" onClick={()=>setFull(value=>!value)}>{full ? t.fit : t.actual}</button>
+        <button type="button" onClick={()=>zoom.current?.close()}>{copy[lang].dismiss} ×</button></div>
+      <section tabIndex={0} aria-label={name} data-actual={full}>{image}</section>
+    </dialog>
+  </>;
+}
+
+// Do not fetch the renderer or its map until the visitor opts in. If a cached
+// HTML file points to a retired chunk, the photo and Atlas link still work.
+const SiteEarth = lazy(() => import('@bagyt/journeys/earth')
+  .then(({ExploreEarth}) => ({default: ExploreEarth}))
+  .catch(() => ({default: ({lang}: {lang:Language}) => <p role="status">{copy[lang].earth.failed}</p>})));
+
+function EarthStudy({lang}: {lang:Language}) {
+  const t = copy[lang].earth;
+  const [view, setView] = useState<'photo' | 'model'>('photo');
+  const [selected, select] = useState<keyof typeof t.questions | null>(null);
+  return <section className="earth-study frame" aria-labelledby="earth-title">
+    <header>
+      <p>{t.topic}</p><h2 id="earth-title">{t.title}</h2>
+      <p>{t.experiment}</p>
+    </header>
+    <div className="earth-source">
+      <div className="earth-switch" role="group" aria-label={t.choose}>
+        {(['photo','model'] as const).map(key=><button type="button" key={key}
+          aria-pressed={view===key} aria-controls="earth-view" data-earth-view={key}
+          onClick={()=>setView(key)}>{t[key]}</button>)}
+      </div>
+      <div id="earth-view">
+        {view==='model' ? <Suspense fallback={<p role="status">{t.loading}</p>}>
+          <SiteEarth lang={lang} initial="motion" compact/>
+        </Suspense> : <figure>
+          <img loading="lazy" src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}/>
+          <figcaption>{t.caption}
+            <a referrerPolicy="no-referrer" href={apollo17.source}>{t.source}: {apollo17.credit}</a>
+          </figcaption>
+        </figure>}
+      </div>
+    </div>
+    <div className="earth-routes">
+      <WebAction lang={lang} route={view==='model' ? 'seasons' : 'earth'} label={view==='model' ? t.seasons : t.launch}/>
+      {(['reading','orbit','sky','year'] as const).map(route=>{
+        const [question, explanation, action] = t.questions[route];
+        const shown = selected===route;
+        return <div key={route} className="inquiry">
+          <h3><button type="button" aria-expanded={shown} aria-controls={'answer-'+route}
+            onClick={()=>select(shown ? null : route)}>{question}<span aria-hidden="true">{shown?'−':'+'}</span></button></h3>
+          <div id={'answer-'+route} hidden={!shown}>
+            <p>{explanation}</p>
+            <WebAction lang={lang} route={route} label={action!} plain/>
+          </div>
+        </div>;
+      })}
+      <WebAction lang={lang} route="space" label={t.area} plain/>
+    </div>
+  </section>;
+}
+
+const devices = ['web','arch','mobile'] as const;
+function Devices({lang,href}:{lang:Language;href:Inside}) {
+  const [device,select] = useState<typeof devices[number]>(()=>matchMedia('(max-width: 540px)').matches?'mobile':'arch');
+  const t = directory[lang];
+  const [name,body,alt] = t.devices[device];
+  const narrow = device==='mobile';
+  const native = device==='arch';
+  const file = native ? 'arch-plan' : lang + (narrow?'-narrow':'-plan');
+  return <section className="devices" aria-label={t.devices.title} data-device={device}>
+    <div>
+      <div role="group" aria-label={t.devices.title}>
+        {devices.map(key=><button type="button" key={key} aria-pressed={key===device}
+          aria-controls="screen-story" onClick={()=>select(key)}>{t.devices[key][0]}</button>)}
+      </div>
+      <p aria-live="polite" id="screen-story">{body}</p>
+      {native ? <a className="plain-link" href={href('downloads')}>{t.downloads} →</a>
+        : <WebAction lang={lang} route={narrow?'projects':'plan'} label={tour[lang].steps[narrow?'projects':'plan'][4]} plain/>}
+    </div>
+    <Capture lang={lang} name={name} src={'/workspaces/'+file+'.png'} alt={alt}
+      caption={native ? 'Arch Linux · RU · 1280 × 800' : narrow ? 'Web · 390 × 844' : 'Web · 1280 × 900'}
+      width={narrow ? 390 : 1280} height={native ? 800 : narrow ? 844 : 900}/>
+  </section>;
+}
+
+function Home({ lang, project, choose, href }: { lang: Language; project: Project; choose: (value: Project) => void; href: Inside }) {
+  const t = copy[lang];
+  return (
+    <>
+      <section className="frame introduction" aria-labelledby="mission">
+        <h1 id="mission">{t.headline}</h1>
+        <div>
+          <p>{t.intro}</p>
+          <div className="entry"><WebAction lang={lang} route="home" label={t.begin}/>
+            <a className="plain-link" href="#workspaces">{tour[lang].jump} ↓</a></div>
+          <a className="preview-note" href={href('legal')}>{t.guest}. {t.notice}</a>
+        </div>
+      </section>
+      <FieldStudy lang={lang} project={project} choose={choose}/>
+      <div className="frame"><ProductTour lang={lang}/></div>
+      <div className="other-paths">
+        <EarthStudy lang={lang}/>
+        <div className="frame">
+          <h2 id="more">{t.more}</h2>
+          <ul className="openings" aria-labelledby="more">
+            {(['robot','algorithms','contrast','illustrator','timetable'] as const).map((route,index) => {
+              const [name,action] = t.modes[index]!;
+              return <li key={route}><span>{name}</span><WebAction lang={lang} route={route} label={action!} plain/></li>;
+            })}
+          </ul>
+          <div className="entry">
+            <WebAction lang={lang} route="atlas" label={t.explore}/>
+            <a className="plain-link" href={href('features')}>{label(lang,'features')} →</a>
+          </div>
+        </div>
+      </div>
+      <section id="family" className="frame split" aria-labelledby="family-title" tabIndex={-1}>
+        <div>
+          <p className="field-name">{t.family}</p>
+          <h2 id="family-title">{t.familyTitle}</h2>
+          <p>{t.familyBody}</p>
+          <a className="plain-link" href={href('parents')}>{label(lang,'parents')} →</a>
+        </div>
+        <div className="answers">
+          {t.answers.map(([question, answer], index) =>
+            <details key={index}><summary>{question}</summary><p>{answer}</p></details>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Downloads({ lang, href }: { lang: Language; href: Inside }) {
+  const t = copy[lang];
+  return (
+    <section className="frame availability">
+      <p className="field-name">{t.preview}</p>
+      <h1>{t.availability}</h1>
+      <p>{t.notice}</p>
+      <div className="path">
+        <h2>{t.browser}</h2><p>{t.browserInfo}</p><WebAction lang={lang} route="home" label={t.available}/>
+      </div>
+      <div className="path"><h2>{t.desktop}</h2><p>{t.desktopInfo}</p><span>{t.pending}</span></div>
+      <div className="path"><h2>{t.phone}</h2><p>{t.phoneInfo}</p><span>{t.pending}</span></div>
+      <a className="plain-link" href={href('home')}><span aria-hidden="true">←</span> {t.back}</a>
+    </section>
+  );
+}
+
+type Inside = (page: Page) => string;
+type DetailPage = Exclude<ReturnType<typeof pageFrom>, 'home' | 'downloads'>;
+
+function label(lang: Language, page: Page | 'missing') {
+  return page === 'home' ? copy[lang].home : page === 'downloads' ? directory[lang].downloads : directory[lang].intro[page][0];
+}
+
+// micro:bit Make it: code it: expose the medium before the click; a filter
+// and a free text query intersect. No search terms go to the URL or network.
+function Activities({ lang }: { lang: Language }) {
+  const t = directory[lang];
+  const [filter, pick] = useState<'all' | 'tools' | 'model' | 'paper'>('all');
+  const [query, setQuery] = useState('');
+  const normalize = (value: string) => value.normalize('NFC').toLocaleLowerCase(lang).replace(/ё/g, 'е');
+  const terms = normalize(query).trim().split(/\s+/);
+  const results = families.filter(key => {
+    if (filter !== 'all' && filter !== medium(key)) return false;
+    const haystack = normalize([directory.kk.topics[key], directory.ru.topics[key]].flat().join(' '));
+    return terms.every(term => haystack.includes(term));
+  });
+  return <div className="activity-layout">
+    <div className="filters">
+      <label htmlFor="find-topic">{t.search}</label>
+      <input id="find-topic" type="search" autoComplete="off" maxLength={96} value={query}
+        onChange={event => setQuery(event.target.value)} aria-controls="matching"/>
+      <div className="choices" role="group" aria-label={label(lang, 'features')}>
+        {(['all','tools','model','paper'] as const).map(value =>
+          <button type="button" key={value} aria-pressed={filter === value}
+            aria-controls="matching" onClick={() => pick(value)}>{t[value]}</button>)}
+      </div>
+      <div className="tally">
+        <span role="status">{t.found} {results.length}</span>
+        <button type="button" onClick={() => {setQuery(''); pick('all');}}>{t.clear}</button>
+      </div>
+    </div>
+    <div id="matching">
+      {!results.length && <p>{t.none}</p>}
+      {results.map(key => {
+        const [title, subtitle, description] = t.topics[key];
+        return <article key={key} className="subject" data-topic={key}>
+          <p className="field-name">{subtitle}</p>
+          <h2>{title}</h2><p>{description}</p>
+          <div className="tally"><span>{t[medium(key)]}</span>
+            <WebAction lang={lang} route={key} label={t.open} hint={title} plain/></div>
+        </article>;
+      })}
+    </div>
+  </div>;
+}
+
+function medium(key: Family) {
+  if (key === 'space') return 'model';
+  return key === 'light' || key === 'guide' || key === 'plan' ? 'tools' : 'paper';
+}
+
+// GOV.UK pattern for a journey where sequence matters. Keep every step visible
+// and actionable; no forced progression, progress tracking or account.
+function Walkthrough({ lang }: { lang: Language }) {
+  const t = directory[lang];
+  const [choice, choose] = useState<'shadows'|'translation'>('shadows');
+  const actions = ['atlas','workshop','projects','path'] as const;
+  return <div className="reader">
+    <div className="side-note">
+      <div className="choices" role="group" aria-label={t.step}>
+        {(['shadows','translation'] as const).map(key => <button type="button" key={key}
+          aria-controls="route" aria-pressed={choice === key} onClick={() => choose(key)}>{t.how[key].title}</button>)}
+      </div>
+      <p>{t.topics[choice === 'shadows' ? 'light' : 'guide'][2]}</p>
+    </div>
+    <ol id="route" key={choice} className="steps" aria-label={t.how[choice].title}>
+      {t.how[choice].stages.map(([title, text], index) => {
+        const section = actions[index]!;
+        return <li key={section}>
+          <h2>{title}</h2><p>{text}</p>
+          <WebAction lang={lang} route={section === 'atlas' ? choice : section} label={t.applications[section][0]} plain/>
+        </li>;
+      })}
+    </ol>
+  </div>;
+}
+
+function Together({lang}: {lang: Language}) {
+  const t = directory[lang];
+  const [age, select] = useState<(typeof ages)[number]>('6–9');
+  const [prompt, action, outside] = t.ages[age];
+  return <>
+    <div className="reader">
+      <div className="side-note">
+        <div className="choices" role="group" aria-label={label(lang,'parents')}>{ages.map(key =>
+          <button key={key} type="button" aria-pressed={age === key} aria-controls="conversation" onClick={() => select(key)}>{key}</button>)}
+        </div>
+        <WebAction lang={lang} route="settings" label={t.settings} plain/>
+      </div>
+      <div className="conversation" id="conversation" aria-live="polite">
+        <h2>{prompt}</h2><p>{action}</p><strong>{t.offscreen}</strong><p>{outside}</p>
+        <WebAction lang={lang} route="shadows" label={t.open}/>
+      </div>
+    </div>
+    <div className="notes family-note"><h2>{t.legal[2]![0]}</h2><p>{t.legal[2]![1]}</p></div>
+  </>;
+}
+
+function Detail({lang, page, href}: {lang: Language; page: DetailPage; href: Inside}) {
+  const t = directory[lang];
+  const [eyebrow, title, deck] = t.intro[page];
+  const next: Record<DetailPage, Page> = {'how-it-works':'features', features:'apps', apps:'downloads',
+    parents:'legal', support:'downloads', about:'how-it-works', legal:'support', missing:'home'};
+  return <section className="frame detail" data-page={page}>
+    <div className="page-heading">
+      <p className="field-name">{eyebrow}</p>
+      <h1>{title}</h1><p>{deck}</p>
+    </div>
+    {page === 'features' && <Activities lang={lang}/>}
+    {page === 'how-it-works' && <Walkthrough lang={lang}/>}
+    {page === 'parents' && <Together lang={lang}/>}
+    {page === 'apps' && <>
+      <Devices lang={lang} href={href}/>
+      <ProductTour lang={lang}/>
+      <div className="app-destination">
+        {sections.map(key=><WebAction key={key} lang={lang} route={key} label={t.applications[key][0]} hint={t.applications[key][1]} plain/>)}
+      </div>
+      <p className="app-note">{copy[lang].notice}</p>
+    </>}
+    {page === 'support' && <div className="reader">
+      <div className="side-note">
+        <WebAction lang={lang} route="projects" label={t.applications.projects[0]} plain/>
+        <WebAction lang={lang} route="settings" label={t.settings} plain/>
+        <a href={href('features')}>{label(lang,'features')}</a>
+      </div>
+      <div className="answers">{t.help.map(([q, a]) =>
+        <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+    </div>}
+    {(page === 'legal' || page === 'about') && t[page].map(([heading, body]) =>
+      <section className="notes" key={heading}><h2>{heading}</h2><p>{body}</p></section>)}
+    {page === 'legal' && <a className="plain-link" href="/credits.txt">{copy[lang].credits}</a>}
+    <div className="next-page">
+      <a href={href(next[page])}>{label(lang, next[page])} <span aria-hidden="true">→</span></a>
+    </div>
+  </section>;
+}
+
+function Footer({lang, href}: {lang: Language, href: Inside}) {
+  const t = copy[lang];
+  const d = directory[lang];
+  // Marketing Page Footer: brief brand column with grouped product/help
+  // navigation. No newsletter, collection of addresses or social buttons.
+  return <footer className="frame" aria-label={d.menu}>
+    <div className="foot-notice">
+      <a className="wordmark" href={href('home')} aria-label={'BAĞYT · ' + t.home}>BAĞYT</a>
+      <p>{t.preview}. {t.notice}</p>
+    </div>
+    <div><strong>{d.product}</strong>
+      {(['how-it-works','features','apps','downloads'] as const).map(key => <a key={key} href={href(key)}>{label(lang,key)}</a>)}
+    </div>
+    <div><strong>{d.safety}</strong>
+      {(['parents','support','about','legal'] as const).map(key => <a key={key} href={href(key)}>{label(lang,key)}</a>)}
+    </div>
+    <div className="foot-legal">
+      <a href={href('home') + '#idea'}>{d.example}</a>
+      <a href={href('home') + '#family'}>{t.family}</a>
+      <a href="/credits.txt">{t.credits}</a>
+    </div>
+  </footer>;
+}
+
+function Site() {
+  const [lang, setLang] = useState<Language>(initial.lang);
+  const [project, setProject] = useState<Project>(initial.project);
+  const t = copy[lang];
+  const href: Inside = key => pageLink(key, lang, project);
+  const query = new URL(href('home'), location.origin).search;
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title = 'BAĞYT · ' + (page === 'home' ? t.title : label(lang,page));
+    if (location.search !== query) history.replaceState(null, '', location.pathname + query + location.hash);
+  }, [lang, query, t]);
+  useEffect(() => {
+    // The target does not exist until React has mounted the new document.
+    function followSection() {
+      if (!['#idea', '#family', '#workspaces'].includes(location.hash)) return;
+      const section = document.getElementById(location.hash.slice(1));
+      // Native fragment navigation may already have moved focus. A delayed
+      // hashchange must not undo a subsequent Tab into the target section.
+      if (!section || section.contains(document.activeElement)) return;
+      section.focus({ preventScroll: true });
+      section.scrollIntoView();
+    }
+    followSection();
+    window.addEventListener('hashchange', followSection);
+    return () => window.removeEventListener('hashchange', followSection);
+  }, []);
+  return (
+    <div id="top">
+      <a className="skip" href="#content">{t.skip}</a>
+      <Header lang={lang} change={setLang} href={href} />
+      <main id="content" tabIndex={-1}>
+        {page === 'downloads' ? <Downloads lang={lang} href={href} />
+          : page === 'home' ? <Home lang={lang} project={project} choose={setProject} href={href} />
+          : <Detail page={page} lang={lang} href={href} />}
+      </main>
+      <Footer lang={lang} href={href}/>
+    </div>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(<Site />);

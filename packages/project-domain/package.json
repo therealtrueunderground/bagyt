@@ -1,0 +1,8 @@
+{
+  "name": "@bagyt/project-domain",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/*.test.ts" },
+  "exports": "./src/index.ts",
+  "imports": { "#route": "./src/route.ts" }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@bagyt/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm build && cargo run --manifest-path src-tauri/Cargo.toml --features custom-protocol --locked -j 1",
+    "build": "vite build",
+    "native": "tauri build --no-bundle",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@bagyt/native-store": "workspace:*",
+    "@bagyt/workspace": "workspace:*",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "react-resizable-panels": "4.27.2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.0"
+  }
+}

@@ -1,0 +1,187 @@
+// Test two real production bundles in the same isolated browser profile.
+// BAGYT_PREVIOUS_DIST=/.../web BAGYT_CURRENT_DIST=/.../web node tests/document-compat.cjs
+// No server, application mocks, storage writes, service workers or network fallback.
+const assert=require('node:assert/strict')
+const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
+const path=require('node:path')
+const fs=require('node:fs')
+const origin='http://127.0.0.1:4179'
+const previous=fs.realpathSync(process.env.BAGYT_PREVIOUS_DIST)
+const current=fs.realpathSync(process.env.BAGYT_CURRENT_DIST)
+assert.notEqual(previous,current)
+async function read(page,slot) {
+  return page.evaluate(key=>new Promise((resolve,reject)=>{
+    const open=indexedDB.open('bagyt:guest')
+    open.onerror=()=>reject(open.error)
+    open.onsuccess=()=>{
+      const db=open.result
+      const tx=db.transaction(['heads','snapshots'])
+      const head=tx.objectStore('heads').get(key)
+      const snapshots=tx.objectStore('snapshots').getAll(IDBKeyRange.bound([key,1],[key,Number.MAX_SAFE_INTEGER]))
+      tx.oncomplete=()=>{db.close();resolve({head:head.result,bytes:snapshots.result})}
+      tx.onabort=()=>{db.close();reject(tx.error)}
+    }
+  }),slot)
+}
+;(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.BAGYT_CHROMIUM||undefined})
+  try{
+    const ctx=await browser.newContext({serviceWorkers:'block',reducedMotion:'reduce'})
+    ctx.setDefaultTimeout(8500)
+    const errors=[]
+    let page
+    const q=css=>page.locator(css)
+    const open=async (folder,hash)=>{
+      if(page)await page.close()
+      page=await ctx.newPage()
+      page.on('pageerror',error=>errors.push(error.message))
+      await page.route('**/*',async route=>{
+        const url=new URL(route.request().url())
+        if(url.origin!==origin)return route.abort()
+        const name=url.pathname==='/'?'index.html':url.pathname.slice(1)
+        if(!/^(?:index\.html|assets\/[\w.-]+)$/.test(name))return route.fulfill({status:404})
+        const file=fs.realpathSync(path.join(folder,name))
+        assert(file.startsWith(folder+path.sep))
+        return route.fulfill({path:file,headers:{'Cache-Control':'no-store'}})
+      })
+      await page.goto(origin+'/#'+hash)
+    }
+    const save=()=>q('[data-save=saved]').waitFor()
+    const nav=()=>q('.v1-nav [data-section=projects]').click()
+    const slot=()=>page.evaluate(()=>localStorage.getItem('bagyt-active-guest-project'))
+    const project=id=>q('[data-project-slot="'+id+'"]')
+    const write=async text=>{
+      await q('[data-guide-text=ru]').fill(text)
+      await q('[data-guide-save]').click()
+      await save()
+      await q('[data-family-prepare]').waitFor()
+    }
+    await open(previous,'projects')
+    await q('[data-new-work=plan]').click()
+    await save()
+    const plan=await slot()
+    await nav()
+    await q('[data-new-work=guide]').click()
+    await save()
+    const legacy=await slot()
+    await write('Старая редакция')
+    const before=await read(page,legacy)
+    const source=JSON.parse(before.bytes.at(-1))
+    assert.equal(source.v,1)
+    assert(source.room&&Array.isArray(source.items))
+    await open(current,'projects')
+    await q('[data-trash-project="'+legacy+'"]').click()
+    await q('[data-trash-confirm]').click()
+    await q('[data-local-trash] summary').waitFor()
+    const hidden=await read(page,legacy)
+    assert.equal(hidden.head.trashed,true)
+    assert.deepEqual(hidden.bytes,before.bytes)
+    await open(previous,'projects')
+    // A pre-trash build warns; the subsequent v1 build understands Trash.
+    // Neither may offer this row as an editable project.
+    await q('.vp-warning, [data-local-trash] summary').first().waitFor()
+    assert.equal(await project(legacy).count(),0,'old reader exposed a trashed project')
+    await project(plan).click()
+    await save()
+    assert.deepEqual(await read(page,legacy),hidden)
+    await open(current,'projects')
+    await q('[data-local-trash] summary').click()
+    await q('[data-restore-project="'+legacy+'"]').click()
+    await project(legacy).waitFor()
+    const restored=await read(page,legacy)
+    assert.deepEqual(restored.bytes,before.bytes)
+    assert.notEqual(restored.head.stamp,before.head.stamp)
+    await open(previous,'projects')
+    await project(legacy).click()
+    assert.equal(await q('[data-guide-text=ru]').inputValue(),'Старая редакция')
+    assert.deepEqual(await read(page,legacy),restored)
+    assert.deepEqual(errors,[])
+    console.log('Prior reader cannot expose a trashed v1 project; v1 plan and restored guide stay readable')
+    if(process.argv.includes('--trash-only'))return
+    await open(current,'projects')
+    await project(legacy).click()
+    assert.equal(await q('[data-guide-text=ru]').inputValue(),'Старая редакция')
+    await write('Правка старой работы')
+    const after=await read(page,legacy)
+    assert.deepEqual(after.bytes.slice(0,-1),before.bytes)
+    const edited=JSON.parse(after.bytes.at(-1))
+    assert.equal(edited.v,1)
+    assert.deepEqual(edited.room,source.room)
+    assert.deepEqual(edited.items,source.items)
+    await nav()
+    await q('[data-new-work=guide]').click()
+    await save()
+    const guide=await slot()
+    await write('Только новая редакция')
+    const modern=await read(page,guide)
+    for(const text of modern.bytes){
+      const doc=JSON.parse(text)
+      assert.equal(doc.v,2)
+      assert(!Object.hasOwn(doc,'room')&&!Object.hasOwn(doc,'items'))
+    }
+    await nav()
+    await q('[data-new-work=light]').click()
+    await save()
+    const light=await slot()
+    await q('[data-light-note]').fill('Тень / көлеңке')
+    await q('[data-light-save]').click()
+    await save()
+    const optics=await read(page,light)
+    assert.equal(optics.bytes.length,2)
+    for(const text of optics.bytes){
+      const doc=JSON.parse(text)
+      assert.equal(doc.v,2)
+      assert(!Object.hasOwn(doc,'room')&&!Object.hasOwn(doc,'items'))
+    }
+    assert.equal(JSON.parse(optics.bytes.at(-1)).extensions['light-theatre-v1'].note,'Тень / көлеңке')
+    await open(previous,'projects')
+    await q('.vp-warning').first().waitFor()
+    assert.equal(await project(guide).count(),0,'old reader offered an unsupported document')
+    assert.equal(await project(light).count(),0,'old reader offered an unsupported light scene')
+    await project(plan).click()
+    await save()
+    await q('[data-add=table]').click()
+    await save()
+    assert.equal(JSON.parse((await read(page,plan)).bytes.at(-1)).items.length,1)
+    await nav()
+    await project(legacy).click()
+    assert.equal(await q('[data-guide-text=ru]').inputValue(),'Правка старой работы')
+    assert.deepEqual(await read(page,guide),modern)
+    assert.deepEqual(await read(page,light),optics)
+    await open(current,'projects')
+    await project(light).click()
+    assert.equal(await q('[data-light-note]').inputValue(),'Тень / көлеңке')
+    assert.deepEqual(await read(page,light),optics)
+    await nav()
+    await project(guide).click()
+    assert.equal(await q('[data-guide-text=ru]').inputValue(),'Только новая редакция')
+    assert.deepEqual(await read(page,guide),modern)
+    assert.deepEqual(await read(page,legacy),after)
+
+    // A future tool revision within a familiar envelope must never become an
+    // editable empty guide. Import via the real shelf and export via its view.
+    const codec=JSON.parse(modern.bytes.at(-1))
+    codec.extensions['audio-guide-v1'].v=99
+    const opaque='"precise": { "integer":9007199254740993,"x":0.123456789012345678901 }'
+    const future=JSON.stringify(codec).slice(0,-2)+','+opaque+'}}'
+    await nav()
+    const picked=page.waitForEvent('filechooser')
+    await q('[data-shelf-import]').click()
+    await (await picked).setFiles({name:'future.json',mimeType:'application/json',buffer:Buffer.from(future)})
+    await q('[data-action=accept-import]').click()
+    await q('[data-view=preserved]').waitFor()
+    const imported=await slot()
+    assert.notEqual(imported,guide,'same embedded ID overwrote a saved guide')
+    assert.equal(await q('#tool-project-title, [data-guide-save], [data-light-save], [data-plan]').count(),0)
+    assert.deepEqual((await read(page,imported)).bytes,[future])
+    const exported=page.waitForEvent('download')
+    await page.getByRole('button',{name:'Скачать проект',exact:true}).click()
+    const chunks=[]
+    for await(const chunk of await (await exported).createReadStream())chunks.push(chunk)
+    assert.equal(Buffer.concat(chunks).toString(),future,'opaque revision was rewritten')
+    assert.deepEqual(await read(page,guide),modern)
+    assert.deepEqual(errors,[])
+    console.log('V2 guide + light have no room; future guide opens read-only and exports byte-for-byte')
+    console.log('v1→v2→v1→v2: old work stays v1, old reader isolates unfamiliar v2, plan still editable, exact heads and revisions preserved')
+  }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1})

@@ -1,0 +1,76 @@
+.app-frame.v1-active{padding:0;max-width:none;}
+.app-frame.v1-active .v1-shell {
+ min-height:100dvh;
+ --cream:var(--panel,#fff);--green:var(--accent,#214dcc);--rust:#9d342d;--field-line:#8493a5;
+}
+.v1-active .v1-shell :is(.project-shelf,.own-tool-bar,.guide-studio,.light-studio) {font-family:inherit;}
+.v1-active .v1-shell .project-shelf{max-width:60rem;margin-inline:auto;box-shadow:none;}
+.v1-active .v1-shell .project-shelf h1{font-size:clamp(1.8rem,4vw,2.6rem);}
+.v1-local{max-width:59rem;margin-inline:auto;min-width:0;color:var(--ink,#172331);}
+.v1-local header{margin-bottom:1.3rem;}
+.v1-local h1{font-family:inherit;font-size:clamp(1.9rem,4.2vw,2.8rem);margin:0 0 .5rem;letter-spacing:-.026em;}
+.v1-local h2{font-family:inherit;font-size:1.25rem;margin:0 0 .55rem;}
+.v1-local p{margin:.45rem 0 .85rem;color:var(--muted,#505f70);max-width:66ch;}
+.v1-local>section,.v1-local>form,.v1-workshop>div>section{padding:1rem;margin-block:.75rem;border:1px solid var(--line,#d8dfe6);border-radius:var(--radius,12px);background:var(--panel,#fff);}
+.v1-local ul{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.5rem;}
+.v1-local label{display:grid;gap:.35rem;margin-block-end:.7rem;font-weight:650;}
+.v1-local textarea{resize:vertical;width:100%;box-sizing:border-box;font:inherit;color:inherit;background:#fff;border:1px solid #8493a5;border-radius:6px;padding:.6rem;}
+.v1-local .v1-tool-list{display:block;border-block-start:1px solid var(--line);}
+.v1-tool-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.25rem;padding:1rem 0;border-block-end:1px solid var(--line);}
+.v1-tool-intro{min-width:0;}
+.v1-tool-intro p{margin:.2rem 0 .35rem;}
+.v1-tool-context{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;padding:0;background:transparent;border:0;color:var(--accent);font:inherit;font-weight:650;text-align:start;}
+.v1-family-entry{min-height:100dvh;padding:clamp(1rem,5vw,3rem);background:#f6f8fa;}
+.v1-family-entry .v1-local{max-width:46rem;--green:#214dcc;--line:#d8dfe6;}
+.v1-family-entry main>.btn{min-height:44px;border:1px solid #aab7c7;background:#fff;color:#172331;}
+.v1-tool-actions{display:flex;flex-wrap:wrap;gap:.5rem;}
+.v1-active .v1-shell .btn.secondary{border-color:#aab7c7;background:#fff;color:#172331;}
+.v1-active .v1-shell [data-shelf-import],.v1-active .v1-shell .own-tool-bar .btn.plain{color:var(--accent,#214dcc);}
+.v1-active [data-v1-pin-project][aria-pressed=true]{border-color:#214dcc;color:#183b9e;}
+.v1-active :is([data-project-slot],[data-v1-path-project]){display:flex;gap:.65rem;align-items:center;text-align:start;min-height:44px;}
+.v1-active [data-v1-thumb]{width:clamp(76px,18vw,144px);max-width:45%;height:auto;display:block;border-radius:6px;flex:none;}
+.v1-active .v1-search-line>button{flex:0 0 auto;white-space:nowrap;}
+.v1-active .guide-studio{--guide-accent:var(--accent,#214dcc);}
+.v1-active .guide-studio :is(.guide-stops button,.guide-editorial){background:#f6f8fa;}
+.v1-active .guide-studio .guide-stops button[aria-pressed=true]{background:var(--guide-accent);box-shadow:none;}
+.v1-active .guide-studio .guide-paper :is(input,select,textarea){background:#fff;border-color:#8493a5;}
+.v1-active .guide-studio :is(.guide-paper,.guide-rehearsal,.guide-clock){border-radius:var(--radius,12px);}
+.v1-active .guide-studio .guide-rehearsal{background:#172331;color:#f6f8fa;}
+.v1-active .guide-studio .guide-clock{background:#253447;}
+.v1-plan-room{padding:.6rem .7rem;border:1px solid var(--line);border-radius:8px;}
+.v1-plan-room>summary{min-height:44px;align-content:center;font-weight:650;}
+.v1-plan-room form,.v1-plan-fast{display:flex;flex-wrap:wrap;gap:.45rem;align-items:end;}
+.v1-plan-room label{flex:1 1 5.5rem;min-width:0;display:grid;gap:.22rem;}
+.v1-plan-room input{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--field-line);border-radius:5px;background:var(--cream);color:var(--ink);padding:.3rem;}
+.v1-plan-room p{font-size:.84rem;color:var(--muted);margin:.5rem 0 0;}
+.v1-plan-results{margin:1rem 0;}
+.v1-plan-fast{padding:.5rem;}
+.v1-plan-fast .btn{min-height:44px;}
+.app-frame.v1-active:not([data-workbench]) .v1-plan-heading{padding:.15rem 0 .65rem;}
+.app-frame.v1-active:not([data-workbench]) .v1-plan-heading h1{font-family:inherit;font-size:clamp(1.6rem,3.2vw,2.55rem);margin:0 0 .25rem;}
+.v1-active[data-view=workshop]:not([data-workbench]) .project-bar{padding:.4rem 0;gap:.4rem;}
+.v1-active[data-view=workshop]:not([data-workbench]) .save-note{margin:.25rem 0 .55rem;}
+.v1-active[data-view=workshop]:not([data-workbench]) .board-head{padding:.4rem .7rem;}
+.v1-active[data-view=workshop]:not([data-workbench]) .board-head .kicker{display:none;}
+.v1-active[data-view=workshop]:not([data-workbench]) .board-head h2{font-family:inherit;font-size:1.1rem;}
+.v1-active[data-view=workshop] .editor-steps{background:#edf2ff;}
+.v1-active .rail-block :is(.editor-steps,.editor-question) {margin:.75rem 0 0;}
+.v1-active .rail-block .editor-steps {display:grid;gap:.35rem;}
+@media(min-width:60rem) {
+ .v1-active[data-platform=web] .v1-plan-heading>div {display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1rem;}
+ .v1-active[data-platform=web] .v1-plan-heading .sub {font-size:.9rem;}
+ .v1-active[data-platform=web] .bagyt-plan {--bagyt-plan-height:clamp(268px,calc(100dvh - 24rem),min(54svh,680px));}
+}
+.component-credits{margin-block:1rem;}
+.component-credits pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.82rem;}
+.probe-source img{display:block;width:min(100%,26rem);height:auto;margin-block:.4rem;border-radius:7px;}
+.probe-source summary{min-height:44px;align-content:center;}
+.v1-active .guide-studio .guide-rehearsal button[aria-pressed=true]{background:#a9c6ff;color:#172331;border-color:#a9c6ff;}
+@media(max-width:640px){
+ .v1-tool-list li{grid-template-columns:minmax(0,1fr);gap:.3rem;}
+ .v1-active .v1-shell .own-tool-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;padding-block:.2rem;}
+ .v1-active .v1-shell .own-tool-bar .tool-file{grid-column:1/-1;}
+ .v1-active .v1-shell .own-tool-bar button{min-height:44px;white-space:normal;}
+ .v1-active .v1-shell :is(.guide-studio,.light-studio){margin-block:.25rem 1rem;}
+ .v1-active .v1-shell :is(.guide-head h1,.ls-head h1){font-size:clamp(1.4rem,5.8vw,2rem);}
+}

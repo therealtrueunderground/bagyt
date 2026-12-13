@@ -1,0 +1,62 @@
+.va-reading.vc-history { display: block; }
+.vc-work, .vc-desk, .vc-object { min-width: 0; }
+.vc-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(.8rem, 2.5cqi, 2rem);
+  align-items: start;
+}
+.vc-object figure { margin: 0; }
+.vc-object img {
+  display: block;
+  width: 100%; height: auto;
+  max-height: 25rem;
+  object-fit: contain;
+  border-radius: .55rem;
+  background: var(--tint);
+}
+.vc-prompt {
+  font-size: clamp(1rem, 2cqi, 1.3rem);
+  font-weight: 630;
+  line-height: 1.38;
+}
+.vc-desk :is(h2,h3) { margin: 1rem 0 .5rem; line-height: 1.24; font-size: 1.05rem; }
+.vc-questions, .vc-records { display: grid; gap: .4rem; }
+.vc-questions button, .vc-records button {
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: start;
+  font-size: .96rem;
+  line-height: 1.3;
+  font-weight: 570;
+  padding: .58rem .65rem;
+}
+.vc-history :is(.vc-questions,.vc-records) button[aria-pressed=true] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--tint);
+}
+.vc-records button {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto;
+  gap: .6rem; width: 100%; align-items: center;
+}
+.vc-records strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.vc-records p { margin: .45rem .7rem; }
+.vc-history button.vc-start {
+  width: 100%; background: var(--accent); color: var(--on-accent,#fff); padding: .78rem;
+}
+.vc-history button.vc-start:disabled { cursor: not-allowed; opacity: .72; }
+.vc-desk > small { display: block; margin-top: .5rem; }
+.vc-history .vc-references { border-top: 1px solid var(--line); margin-top: .85rem; }
+.vc-references a { display: block; width: fit-content; }
+.vc-back { margin-bottom: .8rem; }
+@container atlas (min-width: 500px) {
+  .vc-questions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container atlas (min-width: 790px) {
+  .vc-work { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+}
+@media (forced-colors: active) {
+  .vc-history button[aria-pressed=true] { border: 2px solid Highlight; }
+}

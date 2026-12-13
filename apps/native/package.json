@@ -1,0 +1,15 @@
+{
+  "name": "@bagyt/native-store",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./store.ts",
+  "dependencies": {
+    "@bagyt/project-domain": "workspace:*",
+    "@bagyt/project-store": "workspace:*",
+    "@tauri-apps/api": "2.13.0"
+  },
+  "scripts": {
+    "test": "node --test --test-isolation=none store.test.mjs"
+  }
+}

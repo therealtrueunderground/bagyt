@@ -1,0 +1,20 @@
+[package]
+name = "bagyt-mobile"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "bagyt_mobile_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+png = "0.18"
+
+[dependencies]
+tauri.workspace = true
+bagyt-native.workspace = true
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

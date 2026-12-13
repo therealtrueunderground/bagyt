@@ -1,0 +1,19 @@
+.app-frame .local-draft {
+  grid-column: 1 / -1;
+  min-width: 0;
+  max-width: 46rem;
+  margin: 0 0 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid #87a5b5;
+  border-inline-start: .25rem solid #185e59;
+  border-radius: .8rem;
+  background: #edf8f6;
+  color: #123b39;
+  overflow-wrap: anywhere;
+}
+.app-frame .local-draft p { margin: .35rem 0; font-size: .94rem; line-height: 1.4; }
+.app-frame .local-draft [role=alert] { color: #81290d; }
+.app-frame .local-draft select { display: block; max-width: 100%; min-height: 44px; }
+.app-frame .local-draft-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .65rem; }
+.app-frame .local-draft-actions .btn { min-height: 44px; white-space: normal; flex: 0 1 auto; }
+.app-frame .local-draft :focus-visible { outline: 3px solid #14449a; outline-offset: 3px; }

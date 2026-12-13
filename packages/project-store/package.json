@@ -1,0 +1,10 @@
+{
+  "name": "@bagyt/project-store",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test test/*.test.ts" },
+  "exports": { ".": "./src/index.ts", "./account": "./src/account.ts" },
+  "dependencies": {
+    "@bagyt/project-domain": "workspace:*"
+  }
+}
