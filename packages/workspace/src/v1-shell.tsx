@@ -3,7 +3,6 @@ import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { atlasLenses, relatedV1, searchV1, v1Node } from '@bagyt/journeys';
 import type { V1Tool } from '@bagyt/journeys';
 import { HomeApproach } from './v1-approach';
-import { HomeField } from './v1-home-field';
 import './v1-shell.css';
 
 const sections = ['home', 'atlas', 'workshop', 'projects', 'path'] as const;
@@ -237,8 +236,7 @@ export function V1Home({ lang, mode, onMode, onSelectNode, navigate, onStart, re
     </section>}
 
     <HomeApproach lang={lang} mode={mode} onMode={onMode} onSelectNode={onSelectNode} onStart={onStart}
-      disabled={disabled} navigate={navigate}/>
-    <HomeField lang={lang} mode={mode} onSelectNode={onSelectNode}/>
+      disabled={disabled} navigate={navigate} withExhibit/>
     {!!interests.length && <section className="v1-interest-start" aria-labelledby="v1-interests-heading">
       <div className="v1-home-title">
         <h2 id="v1-interests-heading">{t.interests}</h2>

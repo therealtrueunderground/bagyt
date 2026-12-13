@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { policies, secureTemplate } from './android-privacy.mjs'
-import { sdk, aapt, checkPackagedPrivacy, checkElf, nativeInventory, checkApkDigest } from './apk-policy.mjs'
+import { sdk, aapt, checkPackagedPrivacy, checkElf, nativeInventory, checkApkDigest, checkReleaseDex, requireUnsigned } from './apk-policy.mjs'
 
 test('Known bad bytes remain denied with a matching expected digest', () => {
   const bad = 'ccde889f9f201d1577c065654d6e42ae6573022e32f6052b26894fdb38c4c521'
@@ -24,6 +24,8 @@ function link(t, alter = {}) {
   const source = '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kz.bagyt.mobile">' +
     '<application android:allowBackup="true" android:usesCleartextTraffic="false">' +
     '<activity android:name="kz.bagyt.mobile.MainActivity" android:windowSoftInputMode="adjustResize" />' +
+    '<provider android:name="androidx.core.content.FileProvider" android:authorities="kz.bagyt.mobile.fileprovider" android:exported="false" android:grantUriPermissions="true">' +
+    '<meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" /></provider>' +
     '</application></manifest>'
   const manifest = secureTemplate(source)
   writeFileSync(join(tmp, 'AndroidManifest.xml'), alter.manifest?.(manifest) ?? manifest)
@@ -44,7 +46,38 @@ function link(t, alter = {}) {
 }
 
 test('AAPT2: linked legacy and modern rules match policy', t => {
-  checkPackagedPrivacy(link(t))
+  const apk = link(t)
+  checkPackagedPrivacy(apk)
+  checkPackagedPrivacy(apk, { release: true })
+})
+
+test('AAPT2: release candidate rejects debug/test builds and swapped FileProvider policy', t => {
+  for (const flag of ['debuggable', 'testOnly']) {
+    const archive = link(t, { manifest: xml => xml.replace('<application', '<application android:' + flag + '="true"') })
+    assert.throws(() => checkPackagedPrivacy(archive, { release: true }), new RegExp(flag))
+  }
+  const swapped = link(t, { manifest: xml => xml.replace('@xml/file_paths', '@xml/bagyt_backup') })
+  assert.throws(() => checkPackagedPrivacy(swapped, { release: true }), /Wrong rule resource: file_paths/)
+})
+
+test('Release DEX requires an R8 release marker, not debug or plain D8', () => {
+  const dex = (compiler, mode) => Buffer.from('dex\n039\x00~~' + compiler +
+    JSON.stringify({ backend: 'dex', 'compilation-mode': mode }) + '\x00')
+  checkReleaseDex(dex('R8', 'release'))
+  assert.throws(() => checkReleaseDex(dex('R8', 'debug')), /release mode/)
+  assert.throws(() => checkReleaseDex(dex('D8', 'release')), /Missing R8 marker/)
+})
+
+test('Unsigned ARM64 inspection never treats a signed, broken or unverifiable APK as unsigned', () => {
+  const stderr = 'DOES NOT VERIFY\nERROR: Missing META-INF/MANIFEST.MF\n'
+  requireUnsigned({ status: 1, stderr })
+  requireUnsigned({ status: 1, stderr: 'Picked up JAVA_TOOL_OPTIONS: -Xmx48m\n' + stderr })
+  for (const result of [
+    { status: 0, stderr: '' }, { status: null, error: new Error('ENOENT') },
+    { status: 1, stderr: 'Could not initialize VM' },
+    { status: 1, stderr: 'DOES NOT VERIFY\nERROR: Digest mismatch' },
+    { status: 1, stderr: stderr + 'ERROR: Invalid signer' },
+  ]) assert.throws(() => requireUnsigned(result))
 })
 
 test('AAPT2: reject dev server LAN permission or cleartext in packaged manifest', t => {

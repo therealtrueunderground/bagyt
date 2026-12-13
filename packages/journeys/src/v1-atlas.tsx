@@ -38,6 +38,7 @@ export interface V1AtlasProps {
   lang: Language
   mode: ReadingMode
   selected: string
+  freshEntry?: boolean
   disabled?: boolean
   onSelect: (id: string) => void
   onStart: (tool: V1Tool) => void
@@ -250,7 +251,7 @@ function earthReport(state: EarthState, lang: Language, note?: FieldNote, compar
   return {title:topic, state, evidence, stops}
 }
 
-export function V1Atlas({lang, mode: preset, mobile, selected, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay}: V1AtlasProps) {
+export function V1Atlas({lang, mode: preset, mobile, selected, freshEntry, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay}: V1AtlasProps) {
   const t = copy[lang]
   const node = v1Node(selected, lang)
   const {mode, controls} = useTopicDepth(node, lang, preset)
@@ -393,12 +394,12 @@ export function V1Atlas({lang, mode: preset, mobile, selected, disabled, onSelec
             <p>{lang === 'ru' ? 'Это вид из проекта. Новые опыты не меняют исходный аудиогид.' : 'Бұл жобада сақталған көрініс. Жаңа тәжірибелер бастапқы аудиогидті өзгертпейді.'}</p>
           </div>}
           <ExploreEarth key={selected+(replay?':replay':'')} lang={lang} initial={earth} depth={mode}
-            start={replay?.state} replayEvidence={replay?.evidence} onCapture={record}
+            topic={selected} fresh={freshEntry} start={replay?.state} replayEvidence={replay?.evidence} onCapture={record}
             onEvidence={record ? (pair,state,evidence)=>record(state,pair,evidence) : undefined}/>
         </Suspense>}
         {reading && <SourceComparison lang={lang}/>}
         {charyn && <CharynHistory key={charynReplay?'saved':'open'} lang={lang} mode={mode}
-          initial={last==='profession:evidence-curator'?'curator':'historian'}
+          fresh={freshEntry} initial={last==='profession:evidence-curator'?'curator':'historian'}
           onCreate={disabled?undefined:onCharynProject} replay={charynReplay}/>}
         {weather && <WeatherRole lang={lang} onExplore={exploreAs}/>}
         {profession && <EarthRole key={profession} id={profession} lang={lang} onExplore={exploreAs}/>}

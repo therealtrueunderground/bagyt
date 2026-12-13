@@ -94,13 +94,13 @@ async function capture(browser, lang) {
 }
 
 (async () => {
-  // Only the visually inspected, synthetic QA2 native capture is approved.
+  // Only the visually inspected, synthetic H/A native capture is approved.
   // Do not silently substitute a screenshot from the browser here.
   if (process.env.BAGYT_ARCH_CAPTURE) {
     const fs = require('node:fs');
     const png = fs.readFileSync(process.env.BAGYT_ARCH_CAPTURE);
     assert.equal(require('node:crypto').createHash('sha256').update(png).digest('hex'),
-      'e515fee48fb5834eeaa6bcdf4f4662718897c30ff8caed7763eb996368177a77');
+      '8649379ca04a117bee27143f14ae034641a6bef893201d7d55d17ad4561881c2');
     fs.writeFileSync(path.join(output,'arch-plan.png'),png);
   }
   const browser = await chromium.launch(process.env.BAGYT_BROWSER ? {executablePath:process.env.BAGYT_BROWSER} : {});

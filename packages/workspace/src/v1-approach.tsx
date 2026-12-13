@@ -1,14 +1,17 @@
 import {useState} from 'react';
 import {v1Node,type V1NodeId,type V1Tool} from '@bagyt/journeys';
 import type {HomeProps} from './v1-shell';
+import {apollo17} from '../../../ui/media/apollo17';
+import {HomeField} from './v1-home-field';
 
 // Editorial alternatives, never a score or an inferred school grade.
 // kk_review_pending
 const pair=(ru:string,kk:string)=>({ru,kk});
 type Choice={title:ReturnType<typeof pair>,prompt:ReturnType<typeof pair>,id:V1NodeId};
+const earthStart={title:pair('Земля','Жер'),prompt:pair('Поверни Землю. Что прячется за краем?','Жерді бұр. Арғы бетінде не бар?'),id:'phenomenon:space-earth'} as const;
 const routes={
   guided:[
-    {title:pair('Земля','Жер'),prompt:pair('Поверни Землю. Что прячется за краем?','Жерді бұр. Арғы бетінде не бар?'),id:'phenomenon:space-earth'},
+    earthStart,
     {title:pair('Тень','Көлеңке'),prompt:pair('Подвинь фигурку. Как сделать тень больше?','Пішінді жылжыт. Көлеңкені қалай үлкейтесің?'),id:'phenomenon:light'},
     {title:pair('Чарын','Шарын'),prompt:pair('Что можно узнать по фотографии скал?','Жартастардың суретінен нені білуге болады?'),id:'phenomenon:evidence-charyn'}
   ],
@@ -32,16 +35,20 @@ const routes={
   studio: readonly (Choice & {tool:V1Tool})[];
 };
 
-export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled}:HomeProps) {
+// The mobile client already has its own photo chooser above this control.
+export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled,withExhibit=false}:HomeProps & {withExhibit?:boolean}) {
   const t=(ru:string,kk:string)=>lang==='ru'?ru:kk;
   const [chosen,choose]=useState({guided:0,compare:0,studio:0});
-  const options=routes[mode];
+  const [photoFailed,setPhotoFailed]=useState(false);
+  const options=withExhibit && mode==='compare' ? [earthStart,...routes.compare] : routes[mode];
   const route=options[chosen[mode]]??options[0];
   const target=v1Node(route.id,lang);
   const other='other' in route && v1Node(route.other,lang);
-  return <section className="v1-approach" data-approach={mode} data-i18n-status={lang==='kk'?'kk_review_pending':undefined}>
+  const earth=withExhibit && route.id===earthStart.id;
+  return <>
+  <section className="v1-approach" data-approach={mode} data-exhibit={withExhibit || undefined} data-i18n-status={lang==='kk'?'kk_review_pending':undefined}>
     <div>
-      {onMode && <label>{t('Как работать','Жұмыс тәсілі')}
+      {onMode && <label><span>{t('Как работать','Жұмыс тәсілі')}</span>
         <select data-home-mode value={mode} onChange={e=>{
           const value=e.currentTarget.value;
           if(value==='guided'||value==='compare'||value==='studio')onMode(value);
@@ -57,7 +64,19 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled}:Ho
           onClick={()=>choose({...chosen,[mode]:i})}>{item.title[lang]}</button>)}
       </div>
     </div>
-    <div>
+    {earth && target ? <button className="v1-field-body v1-earth-entry" type="button" {...{['data-'+mode+'-open']:target.id}}
+      onClick={()=>onSelectNode(target.id)}>
+      {photoFailed ? <span className="v1-field-copy">{apollo17.alt[lang]}</span> :
+        <img src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}
+          fetchPriority="high" onError={()=>setPhotoFailed(true)}/>}
+      <span className="v1-field-copy">
+        <span className="v1-field-kicker">{apollo17.credit}</span>
+        <strong aria-live="polite">{mode==='compare' ?
+          t('Почему на снимке не видно всей Земли?', 'Неге бір суреттен бүкіл Жерді көре алмаймыз?') :
+          t('Что на другой стороне Земли?', 'Жердің арғы бетінде не бар?')}</strong>
+        <span className="v1-earth-go">{t('Открыть глобус','Глобусты ашу')} <span aria-hidden="true">→</span></span>
+      </span>
+    </button> : <div>
       <p aria-live="polite">{route.prompt[lang]}</p>
       {target && <button className="v1-btn" type="button" {...{['data-'+mode+'-open']:target.id}}
         onClick={()=>onSelectNode(target.id)}>{target.title} →</button>}
@@ -65,6 +84,8 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,disabled}:Ho
         onClick={()=>onSelectNode(other.id)}>{other.title} →</button>}
       {'tool' in route && <button className="v1-btn v1-primary" type="button" data-studio-new={route.tool}
         disabled={disabled} onClick={()=>onStart(route.tool)}>{t('Создать с нуля','Жаңадан жасау')}</button>}
-    </div>
-  </section>;
+    </div>}
+  </section>
+  {withExhibit && route.id==='phenomenon:evidence-charyn' && <HomeField lang={lang} mode={mode} onSelectNode={onSelectNode}/>}
+  </>;
 }

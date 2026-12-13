@@ -35,6 +35,27 @@ async function check(browser, lang, width) {
       assert.equal(await q('.v1-nav button').count(),5);
       assert.equal(await q('[data-home-start]').count(),3);
       assert.equal(await q('[data-home-catalog]').count(),lenses.length);
+      if (depth !== 'studio') {
+        const earth = q('[data-'+depth+'-open="phenomenon:space-earth"]');
+        assert(await earth.locator('img').evaluate(async el => {
+          await el.decode();
+          return el.alt && el.naturalWidth === 540 && el.naturalHeight === 540;
+        }));
+        assert.equal(await q('[data-field-point]').count(), 0, 'Earth must not present the canyon');
+        await earth.click();
+        await q('[data-atlas-node="phenomenon:space-earth"] .be-earth').waitFor();
+        await goHome();
+        if (depth === 'compare') {
+          await q('[data-compare-choice="profession:space-sensing"]').click();
+          assert.equal(await q('.v1-earth-entry,[data-field-point]').count(), 0, 'The lake uses a different source');
+          await q('[data-compare-open="profession:space-sensing"]').waitFor();
+        }
+      }
+      const showCanyon = async () => {
+        await q('[data-'+depth+'-choice="phenomenon:evidence-charyn"]').click();
+        assert.equal(await q('.v1-earth-entry').count(), 0);
+      };
+      await showCanyon();
       const photo = q('.v1-field-image img');
       assert(await photo.evaluate(async el => {
         await el.decode();
@@ -60,6 +81,7 @@ async function check(browser, lang, width) {
           await q('[data-field-target]').click();
           await q('[data-atlas-node="'+target+'"]').waitFor();
           await goHome();
+          await showCanyon();
         }
       }
     }
@@ -131,6 +153,7 @@ async function check(browser, lang, width) {
     fallback.setDefaultTimeout(6000);
     await fallback.route('**/*.jpg', route => route.abort());
     await fallback.goto(base.href);
+    await fallback.locator('[data-guided-choice="phenomenon:evidence-charyn"],[data-studio-choice="phenomenon:evidence-charyn"],[data-compare-choice="phenomenon:evidence-charyn"]').click();
     await fallback.locator('.v1-field-image[data-missing=true]').waitFor();
     for (const [key, target] of Object.entries(points)) {
       await fallback.locator('[data-field-point='+key+']').click();

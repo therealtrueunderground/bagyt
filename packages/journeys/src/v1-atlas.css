@@ -340,9 +340,21 @@
   .va-actions .v1-btn { font-size:.89rem; padding-inline:.55rem; white-space: normal; }
   .va-source th, .va-source td { padding-inline: .3rem; }
 }
+/* Let the first interaction fit above the fold. The live question is inside
+   the model; keep navigable depth, replay and attribution controls intact. */
+.va-page[data-atlas-earth]:not([hidden]) { row-gap:.55rem; }
 @container atlas (max-width: 520px) {
   .va-page[data-atlas-earth] .va-intro:not(.va-lesson) > :is(.va-kicker,p,.va-actions) { display:none; }
-  .va-page[data-atlas-earth] .va-intro h1 { font-size:clamp(1.35rem,6cqi,1.8rem);margin:0; }
-  .va-page[data-atlas-earth] .va-meta { margin-bottom:.2rem; }
-  .va-page[data-atlas-earth]:not([hidden]) {row-gap:.55rem}
+}
+.va-page[data-atlas-node="phenomenon:space-earth"] .va-intro:not(.va-lesson) > :is(.va-kicker,p) { display:none; }
+.va-page[data-atlas-earth] .va-intro:not(.va-lesson) h1 { font-size:clamp(1.35rem,4cqi,1.65rem); margin:0; }
+.va-page[data-atlas-earth] .va-meta, .va-page[data-atlas-earth] .va-depth { margin-block:0; }
+.va-page[data-atlas-earth] .be-earth { gap:.5rem; padding-block:1rem; }
+.va-page[data-atlas-earth] .be-earth-title { display:flex; flex-wrap:wrap; align-items:baseline; gap:.2rem .75rem; }
+.va-page[data-atlas-earth] .be-earth-title h2 { font-size:1.35rem; }
+@container atlas (min-width: 790px) {
+  .va-page[data-atlas-node="phenomenon:space-earth"] .va-intro:not(.va-lesson) {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:1rem;
+  }
+  .va-page[data-atlas-earth] .va-meta, .va-page[data-atlas-earth] .va-depth[open] { grid-column:1/-1; }
 }

@@ -7,9 +7,20 @@ cd "$(dirname "$0")/.."
 case ${1:-} in
   aarch64) abi=arm64-v8a; flavor=Arm64 ;;
   x86_64) abi=x86_64; flavor=X86_64 ;;
-  *) echo 'Usage: bash scripts/android-build.sh aarch64|x86_64' >&2; exit 64 ;;
+  *) echo 'Usage: bash scripts/android-build.sh aarch64 [--unsigned-release] | x86_64' >&2; exit 64 ;;
 esac
-[[ $# == 1 ]] || exit 64
+profile=debug
+cargo_args=()
+gradle_args=()
+policy_args=()
+if [[ $# == 2 && $1 == aarch64 && ${2:-} == --unsigned-release ]]; then
+  profile=release
+  cargo_args=(--release)
+  gradle_args=(-PbagytStagedArm64Release=true)
+  policy_args=(--unsigned-release)
+elif [[ $# != 1 ]]; then
+  echo 'Only aarch64 accepts --unsigned-release.' >&2; exit 64
+fi
 target=$1-linux-android
 host=$PWD/apps/mobile/src-tauri/gen/android
 root=$PWD/.cache/android
@@ -18,7 +29,7 @@ scope=/sys/fs/cgroup$(awk -F: '$1==0 {print $3}' /proc/self/cgroup)
 if [[ $scope != */bagyt-android.scope ]]; then
   exec systemd-run --user --scope --expand-environment=no --unit=bagyt-android.scope \
     -p MemoryHigh=1152M -p MemoryMax=1280M -p MemorySwapMax=0 \
-    timeout -k 8 600 nice -n 12 bash "$PWD/scripts/android-build.sh" "$1"
+    timeout -k 8 600 nice -n 12 bash "$PWD/scripts/android-build.sh" "$@"
 fi
 [[ $(<"$scope/memory.high") == 1207959552 && $(<"$scope/memory.max") == 1342177280 &&
    $(<"$scope/memory.swap.max") == 0 ]] || { echo 'Unknown scope limits' >&2; exit 75; }
@@ -68,13 +79,24 @@ export "CARGO_TARGET_${1^^}_LINUX_ANDROID_LINKER=$TARGET_CC"
 export "CARGO_TARGET_${1^^}_LINUX_ANDROID_RUSTFLAGS=-Clink-arg=-landroid -Clink-arg=-llog -Clink-arg=-lOpenSLES"
 export TAURI_ANDROID_PROJECT_PATH="$host" WRY_ANDROID_PACKAGE=kz.bagyt.mobile WRY_ANDROID_LIBRARY=bagyt_mobile_lib
 export WRY_ANDROID_KOTLIN_FILES_OUT_DIR="$host/app/src/main/java/kz/bagyt/mobile/generated"
-cargo build --frozen -j1 -p bagyt-mobile --lib --target "$target" --features tauri/custom-protocol
-library="$CARGO_TARGET_DIR/$target/debug/libbagyt_mobile_lib.so"
+if [[ $profile == release ]]; then
+  export CARGO_PROFILE_RELEASE_OPT_LEVEL=3 CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=symbols
+fi
+cargo build --frozen -j1 "${cargo_args[@]}" -p bagyt-mobile --lib --target "$target" --features tauri/custom-protocol
+library="$CARGO_TARGET_DIR/$target/$profile/libbagyt_mobile_lib.so"
 [[ -s $library ]] || exit 66
 for asset in apps/mobile/dist/index.html apps/mobile/dist/assets/*; do
   grep -Fq "/dist/${asset#apps/mobile/dist/}" "${library%.so}.d" || { echo "Not embedded: $asset" >&2; exit 1; }
 done
-link="$host/app/src/main/jniLibs/$abi/libbagyt_mobile_lib.so"
+variant="$flavor${profile^}"
+if [[ $profile == release ]]; then
+  for dir in build build/bagyt-jni build/bagyt-jni/arm64Release build/bagyt-jni/arm64Release/$abi; do
+    [[ ! -L "$host/app/$dir" ]] || { echo 'Unexpected staged JNI directory link' >&2; exit 66; }
+  done
+  link="$host/app/build/bagyt-jni/arm64Release/$abi/libbagyt_mobile_lib.so"
+else
+  link="$host/app/src/main/jniLibs/$abi/libbagyt_mobile_lib.so"
+fi
 mkdir -p "$(dirname "$link")"
 [[ -L $link ]] || ln -s "$library" "$link"
 [[ $(readlink -f "$link") == "$library" ]] || { echo "Unexpected JNI link" >&2; exit 1; }
@@ -87,12 +109,28 @@ echo "Embedded native library: $sha"
   ./gradlew --offline --no-daemon --max-workers=1 --no-configuration-cache --no-parallel \
     '-Dorg.gradle.jvmargs=-Xmx416m -XX:MaxMetaspaceSize=384m -XX:ReservedCodeCacheSize=80m -XX:+UseSerialGC -XX:ActiveProcessorCount=2 -Dfile.encoding=UTF-8' \
     -Pkotlin.compiler.execution.strategy=in-process -Pandroid.builder.sdkDownload=false \
-    ":app:assemble${flavor}Debug" -x ":app:rustBuild${flavor}Debug"
+    "${gradle_args[@]}" ":app:assemble$variant" -x ":app:rustBuild$variant"
 )
-apk="$host/app/build/outputs/apk/${flavor,}/debug/app-${flavor,}-debug.apk"
-[[ $(unzip -p "$apk" "lib/$abi/libbagyt_mobile_lib.so" | sha256sum | cut -d' ' -f1) == "$sha" ]] ||
-  { echo 'Packaged library differs from fresh Cargo output' >&2; exit 1; }
+out="$host/app/build/outputs"
+if [[ $profile == release ]]; then
+  apk="$out/apk/arm64/release/app-arm64-release-unsigned.apk"
+  grep -q '^# compiler: R8' "$out/mapping/arm64Release/mapping.txt" ||
+    { echo 'No R8 release mapping' >&2; exit 1; }
+else
+  apk="$out/apk/${flavor,}/debug/app-${flavor,}-debug.apk"
+fi
+packaged_sha=$(unzip -p "$apk" "lib/$abi/libbagyt_mobile_lib.so" | sha256sum | cut -d' ' -f1)
+# Rust already strips release symbols. AGP may preserve those bytes or
+# apply NDK strip again. Neither permits JNI from another Cargo build.
+if [[ $profile == release && $packaged_sha != "$sha" ]]; then
+  sha=$("$llvm/llvm-strip" --strip-unneeded -o - "$library" | sha256sum | cut -d' ' -f1)
+fi
+if [[ $packaged_sha != "$sha" ]]; then
+  echo 'Packaged library differs from fresh Cargo output' >&2
+  exit 1
+fi
 unzip -p "$apk" assets/tauri.conf.json | cmp - "$host/app/src/main/assets/tauri.conf.json" ||
   { echo 'Packaged Tauri configuration differs from checked source' >&2; exit 1; }
 apk_sha=$(sha256sum "$apk" | cut -d' ' -f1)
-node apps/mobile/apk-policy.mjs "$apk" "$1" "$apk_sha"
+node apps/mobile/apk-policy.mjs "$apk" "$1" "$apk_sha" "${policy_args[@]}"
+echo "Checked $profile artifact: $apk"

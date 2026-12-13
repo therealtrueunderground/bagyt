@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
@@ -40,7 +40,7 @@ function exclusions(indent) {
     .map(line => ' '.repeat(indent) + line)
 }
 
-export function checkPackagedPrivacy(archive) {
+export function checkPackagedPrivacy(archive, { release = false } = {}) {
   const xml = file => decode(aapt('dump', 'xmltree', archive, '--file', file))
   const manifest = xml('AndroidManifest.xml')
   assert.ok(manifest.some(l => l.trim() === 'A: package="kz.bagyt.mobile"'), 'Unexpected package')
@@ -59,6 +59,11 @@ export function checkPackagedPrivacy(archive) {
   const apps = attributes('application')
   assert.equal(apps.length, 1, 'Expected one application')
   const [attrs] = apps
+  if (release) {
+    for (const flag of ['debuggable', 'testOnly']) {
+      assert.ok(attrs[flag] === undefined || attrs[flag] === 'false', 'Release must not be ' + flag)
+    }
+  }
   const main = attributes('activity').filter(a => a.name === '"kz.bagyt.mobile.MainActivity"')
   assert.equal(main.length, 1, 'Expected one BAĞYT main activity')
   // SOFT_INPUT_ADJUST_RESIZE = 0x10. The linked host must request IME insets;
@@ -68,20 +73,28 @@ export function checkPackagedPrivacy(archive) {
   assert.equal(attrs.usesCleartextTraffic, 'false', 'Cleartext traffic must be disabled')
   assert.equal(attrs.backupAgent, undefined, 'Unexpected backup agent')
   const table = aapt('dump', 'resources', archive).split('\n')
-  function checkRule(ref, name, expected) {
+  function readRule(ref, name) {
     assert.match(ref || '', /^@0x[0-9a-f]{8}$/, 'Missing rule reference: ' + name)
     const id = table.findIndex(l => l.trim() === 'resource ' + ref.slice(1) + ' xml/' + name)
     assert.notEqual(id, -1, 'Wrong rule resource: ' + name)
-    const path = 'res/xml/' + name + '.xml'
-    assert.equal(table[id + 1]?.trim(), '() (file) ' + path + ' type=XML')
+    // R8 can shorten the file path. Resolve the manifest reference through
+    // the resource table and always compare the full compiled rule below.
+    const path = table[id + 1]?.trim().match(/^\(\) \(file\) (res\/(?:xml\/)?[\w.$-]+\.xml) type=XML$/)?.[1]
+    assert.ok(path, 'Missing XML file: ' + name)
+    if (!release) assert.equal(path, 'res/xml/' + name + '.xml')
     assert.doesNotMatch(table[id + 2] || '', /^\s+\(/, 'Unexpected alternative rule: ' + name)
-    assert.deepEqual(xml(path), expected, 'Compiled policy mismatch: ' + name)
+    return xml(path)
+  }
+  function checkRule(ref, name, expected) {
+    assert.deepEqual(readRule(ref, name), expected, 'Compiled policy mismatch: ' + name)
   }
   checkRule(attrs.fullBackupContent, 'bagyt_backup', ['E: full-backup-content', ...exclusions(4)])
   checkRule(attrs.dataExtractionRules, 'bagyt_extraction', [
     'E: data-extraction-rules', '    E: cloud-backup', ...exclusions(8), '    E: device-transfer', ...exclusions(8),
   ])
-  const provider = xml('res/xml/file_paths.xml').map(line => line.trimStart()).filter(line => !line.startsWith('N: '))
+  const metadata = attributes('meta-data').filter(item => item.name === '"android.support.FILE_PROVIDER_PATHS"')
+  assert.equal(metadata.length, 1, 'Expected one FileProvider paths reference')
+  const provider = readRule(metadata[0].resource, 'file_paths').map(line => line.trimStart()).filter(line => !line.startsWith('N: '))
   assert.deepEqual(provider, ['E: paths', 'E: external-files-path',
     'A: name="bagyt_pictures"', 'A: path="Pictures/"'], 'Unexpected FileProvider paths')
 }
@@ -116,13 +129,42 @@ export function checkElf(dump, target) {
   }
 }
 
+// Check the actual primary DEX too: a stale mapping.txt next to the APK is
+// not evidence that the code in this package passed through release R8.
+export function checkReleaseDex(bytes) {
+  assert.match(bytes.subarray(0, 8).toString('latin1'), /^dex\n\d{3}\x00$/)
+  const marker = bytes.toString('latin1').match(/~~R8(\{[^\x00]{1,8192}\})\x00/)?.[1]
+  assert.ok(marker, 'Missing R8 marker in primary DEX')
+  const info = JSON.parse(marker)
+  assert.equal(info.backend, 'dex', 'Unexpected R8 backend')
+  assert.equal(info['compilation-mode'], 'release', 'R8 was not in release mode')
+}
+
+// A verifier startup error or an invalid signature is NOT proof of an unsigned
+// release. Only recognize the explicit no-signature result from Build Tools 36.
+export function requireUnsigned(result) {
+  assert.ifError(result.error)
+  assert.equal(result.status, 1, 'Expected an unsigned APK, not a signed package or verifier failure')
+  const diagnostic = result.stderr.trim().replace(/^Picked up JAVA_TOOL_OPTIONS:[^\n]*\n/, '')
+  assert.match(diagnostic, /^DOES NOT VERIFY\r?\nERROR: Missing META-INF\/MANIFEST\.MF$/,
+    'Could not establish missing signature: ' + result.stderr)
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.length < 3 || process.argv.length > 5) throw new Error('Usage: node apk-policy.mjs path/to/mobile.apk [aarch64|x86_64 [expected SHA-256]]')
+  const unsigned = process.argv.length === 6 && process.argv[3] === 'aarch64' && process.argv[5] === '--unsigned-release'
+  if (process.argv.length < 3 || (process.argv.length > 5 && !unsigned)) {
+    throw new Error('Usage: node apk-policy.mjs path/to/mobile.apk [aarch64|x86_64 [expected SHA-256 [--unsigned-release (aarch64 only)]]]')
+  }
   const apk = resolve(process.argv[2])
   const digest = await sha256(apk)
   checkApkDigest(digest, process.argv[4])
-  execFileSync(join(tools, 'apksigner'), ['verify', apk], { stdio: 'inherit' })
-  checkPackagedPrivacy(apk)
+  if (unsigned) {
+    requireUnsigned(spawnSync(join(tools, 'apksigner'), ['verify', apk], { encoding: 'utf8' }))
+    checkReleaseDex(execFileSync('unzip', ['-p', apk, 'classes.dex'], { maxBuffer: 32 * 1024 ** 2 }))
+  } else {
+    execFileSync(join(tools, 'apksigner'), ['verify', apk], { stdio: 'inherit' })
+  }
+  checkPackagedPrivacy(apk, { release: unsigned })
   if (process.argv[3]) {
     const target = process.argv[3]
     assert.ok(process.env.NDK_HOME, 'Set NDK_HOME for the ELF check')
@@ -137,5 +179,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   }
   checkApkDigest(await sha256(apk), digest)
   const mode = process.argv[4] ? 'Inspected the specified APK digest.' : 'Inspection only: no independently specified digest.'
-  console.log('SHA-256 ' + digest + ': signature and packaged backup rules verified. ' + mode + ' Signer identity, install and runtime NOT verified.')
+  if (unsigned) {
+    console.log('SHA-256 ' + digest + ': UNSIGNED ARM64 release candidate, static checks only. Not installable; not signed, launched or published.')
+  } else {
+    console.log('SHA-256 ' + digest + ': signature and packaged backup rules verified. ' + mode + ' Signer identity, install and runtime NOT verified.')
+  }
 }

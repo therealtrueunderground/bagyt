@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { Language, ReadingMode } from './model'
 import { fieldBrief } from './discovery'
 import { ReadingChoices } from './v1-source-comparison'
-import { charynReport, questions, questionIds, sources, sourceIds, startHistory } from './v1-charyn'
+import { charynReport, isCharynRecord, questions, questionIds, sources, sourceIds, startHistory } from './v1-charyn'
+import { useTabView } from './use-tab-view'
 import type { CharynRecord, CharynRole } from './v1-charyn'
 import canyon from '../../../ui/media/charyn.jpg'
 import './v1-charyn.css'
@@ -16,15 +17,17 @@ type Props = {
   lang: Language
   mode: ReadingMode
   initial: CharynRole
+  fresh?: boolean
   onCreate?: (report: HistoryHandoff) => void
   replay?: {record: CharynRecord; back: () => void}
 }
 
 // kk_review_pending. The source package is available offline, including the image.
 // Links are deliberate external visits, never fetched as part of the activity.
-export function CharynHistory({lang,mode,initial,onCreate,replay}: Props) {
+export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) {
   const t = (ru: string, kk: string) => lang === 'ru' ? ru : kk
-  const [record, setRecord] = useState(() => replay?.record ?? startHistory(initial))
+  const [record, setRecord, temporary] = useTabView(replay ? undefined : 'phenomenon:evidence-charyn',
+    replay?.record ?? startHistory(initial), isCharynRecord, fresh)
   const {role,question,documents,kept} = record
   const report = charynReport(record,lang)
   const guide = fieldBrief(lang,'guide')!
@@ -35,6 +38,8 @@ export function CharynHistory({lang,mode,initial,onCreate,replay}: Props) {
   const archivist = role === 'historian'
   return <section className="va-reading vc-history" data-charyn-history="" data-reading-depth={mode}
     data-kk-review="kk_review_pending" aria-label={guide.title}>
+    {temporary && <p role="alert">{t('При выходе с этой страницы выбор источников может сброситься.',
+      'Бұл беттен шыққанда таңдалған дереккөздер сақталмауы мүмкін.')}</p>}
     {replay && <div className="vc-back" data-charyn-replay="">
       <button type="button" onClick={replay.back}>← {t('Вернуться в аудиогид','Аудиогидке оралу')}</button>
       <p>{t('Это источники из проекта. Новые варианты не заменят сохранённый текст.',

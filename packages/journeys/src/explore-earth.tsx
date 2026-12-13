@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import type { Language, ReadingMode } from './model'
 import { EarthGlobe } from './earth-globe'
 import { EarthEvidence } from './earth-evidence'
+import { useTabView } from './use-tab-view'
 import type { EarthEvidenceSnapshot } from './earth-evidence-state'
 import {
   airLayer, atmosphereLayers, earthClock, earthLayers, earthLimits, earthModes,
@@ -17,6 +18,8 @@ type Props = {
   compact?: boolean
   depth?: ReadingMode
   start?: EarthState
+  topic?: string
+  fresh?: boolean
   replayEvidence?: EarthEvidenceSnapshot
   onCapture?: (state: EarthState) => void
   onEvidence?: (pair: {ru:string; kk:string}, state: EarthState, snapshot: EarthEvidenceSnapshot) => void
@@ -27,9 +30,11 @@ const seasons = [
   [262.5,'Сентябрь','Қыркүйек'], [353.75,'Декабрь','Желтоқсан'],
 ] as const
 
-export function ExploreEarth({lang, initial='surface', compact=false, depth, start, replayEvidence, onCapture, onEvidence}: Props) {
+export function ExploreEarth({lang, initial='surface', compact=false, depth, start, topic, fresh, replayEvidence, onCapture, onEvidence}: Props) {
   const id = useId()
-  const [state,setState] = useState<EarthState>(() => isEarthState(start) ? {...start} : initialEarth(initial))
+  const [state,setState,temporary] = useTabView(
+    start !== undefined || compact ? undefined : topic,
+    isEarthState(start) ? start : initialEarth(initial), isEarthState, fresh)
   const {mode,day,hour,tilt,interior,air,alt} = state
   const [more,setMore] = useState(false)
   const t = (ru: string, kk: string) => lang === 'ru' ? ru : kk
@@ -62,6 +67,8 @@ export function ExploreEarth({lang, initial='surface', compact=false, depth, sta
       <span>{t('Модель Земли','Жер моделі')}</span>
       <h2 id={id+'-title'}>{headings[mode]}</h2>
     </div>
+    {temporary && <p role="alert">{t('При выходе с этой страницы настройки модели могут сброситься.',
+      'Бұл беттен шыққанда модель баптаулары сақталмауы мүмкін.')}</p>}
     {!compact && <div className="be-earth-modes" aria-label={t('Что исследуем','Нені зерттейміз')} role="group">
       {earthModes.map(tab => <button key={tab} type="button" data-earth-mode={tab} aria-pressed={mode===tab} onClick={()=>update({mode:tab})}>{labels[tab]}</button>)}
     </div>}

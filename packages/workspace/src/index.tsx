@@ -106,8 +106,8 @@ const viewOf=(shelf?:GuestShelf):View=>{
  return key&&key!=='home'?'explore':'home';
 };
 const shelfWords={
- ru:{name:'Мои проекты',body:'На этом устройстве. Приватно, без аккаунта.',create:'Новая выставка',opening:'Открываю проект…',empty:'Сохранённых проектов ещё нет.',current:'Текущий',broken:'Не удалось прочитать эту работу. Она не изменена.',failed:'Хранилище недоступно. Попробуй ещё раз.',retry:'Обновить список',blocked:'Заверши сохранение текущей работы или скачай её копию перед переключением.'},
- kk:{name:'Менің жобаларым',body:'Осы құрылғыда. Жеке, аккаунтсыз.',create:'Жаңа көрме',opening:'Жоба ашылып жатыр…',empty:'Сақталған жоба әлі жоқ.',current:'Қазіргі жоба',broken:'Бұл жоба ашылмады. Ол өзгертілген жоқ.',failed:'Сақтау орны қолжетімсіз. Қайта көріп көр.',retry:'Тізімді жаңарту',blocked:'Басқа жобаны ашпас бұрын осы жобаны сақта немесе көшірмесін жүктеп ал.'}
+ ru:{name:'Мои проекты',create:'Новая выставка',opening:'Открываю проект…',empty:'Сохранённых проектов ещё нет.',current:'Текущий',broken:'Не удалось прочитать эту работу. Она не изменена.',failed:'Хранилище недоступно. Попробуй ещё раз.',retry:'Обновить список',blocked:'Заверши сохранение текущей работы или скачай её копию перед переключением.'},
+ kk:{name:'Менің жобаларым',create:'Жаңа көрме',opening:'Жоба ашылып жатыр…',empty:'Сақталған жоба әлі жоқ.',current:'Қазіргі жоба',broken:'Бұл жоба ашылмады. Ол өзгертілген жоқ.',failed:'Сақтау орны қолжетімсіз. Қайта көріп көр.',retry:'Тізімді жаңарту',blocked:'Басқа жобаны ашпас бұрын осы жобаны сақта немесе көшірмесін жүктеп ал.'}
 } as const;
 const discoveryWords={
  ru:{explore:'Исследовать',evidence:'Источники',workshop:'Мой план',light:'Театр света',guide:'Двуязычный аудиогид',nature:'Городской атлас природы',print:'Мастерская тиража',nav:'Разделы BAĞYT',history:'Подпись к экспонату',edit:'Открыть работу с источниками',draft:'Черновик',confirmed:'Оформленная подпись',leave:'В работе есть несохранённые изменения. Выйти, не сохраняя их?'},
@@ -120,8 +120,8 @@ const editingModes={
 type SaveState = 'loading' | 'local' | 'changed' | 'saving' | 'saved' | 'error' | 'storeConflict';
 type History = { present: Project; before: Project[]; after: Project[] };
 const words = {
- ru:{brand:'Мастерская исследований',module:'Пространственный редактор',head:'Спроектируй выставку',sub:'Расставь экспонаты так, чтобы посетителям хватило места пройти.',newTitle:'Моя выставка',project:'Название проекта',plan:'План зала',room:'Внутренний размер',canvas:'План помещения. Для перемещения с клавиатуры выбери объект в списке и используй поля координат.',items:'Объекты',inspect:'Положение объекта',empty:'Выбери объект на плане или в списке.',add:'Добавить объект',rotate:'Повернуть',remove:'Убрать',undo:'Отменить',redo:'Повторить',import:'Импорт проекта',export:'Скачать проект',guide:'Как устроен проход',guideBody:'Показан запас между самым правым объектом и стеной. В этом упражнении оставь справа 120 см. Это условие задания, а не строительная норма.',units:'см',loading:'Открываю локальную работу',local:'Черновик на этом устройстве',changed:'Есть несохранённые правки',saving:'Сохраняю локально',saved:'Сохранено на устройстве',error:'Не удалось сохранить. Скачай копию своей работы.',readError:'Старая работа не прочиталась. Новая не заменит её без восстановления хранилища.',draft:'Новая работа',conflict:'Есть пересекающиеся объекты',clear:'Объекты не пересекаются',aisle:'Запас справа',have:'Достаточно по условию',need:'По условию нужно 120 см',analyzing:'Проверяю план',noAnalysis:'Расчёт временно недоступен',exported:'Проект скачан',invalid:'Файл не подходит: проверь формат, размер и границы объектов.',replace:'Открыть другой проект?',replaceBody:'Текущая работа будет заменена в этом редакторе. Сначала при необходимости скачай её.',cancel:'Остаться',open:'Заменить проект',titleApply:'Переименовать',device:'Локальная работа · без аккаунта',blocked:'Это изменение выходит за границы зала или уже достигнут предел.',x:'Слева',y:'Сверху',start:'Готовые формы помогают начать; их можно убрать, повернуть или заменить.',modeDesktop:'Рабочее пространство',modeMobile:'Сенсорный редактор',modeWeb:'Редактор в браузере',table:'Стол',display:'Стенд',bench:'Скамья',plant:'Растение'},
- kk:{brand:'Зерттеу шеберханасы',module:'Кеңістік редакторы',head:'Көрмені жоспарла',sub:'Келушілер еркін өтуі үшін заттарды орналастыр.',newTitle:'Менің көрмем',project:'Жоба атауы',plan:'Зал жоспары',room:'Ішкі өлшем',canvas:'Бөлме жоспары. Пернетақтамен жылжыту үшін нысанды тізімнен таңдап, координат өрістерін қолдан.',items:'Нысандар',inspect:'Нысанның орны',empty:'Жоспардан не тізімнен бір нысанды таңда.',add:'Нысан қосу',rotate:'Бұру',remove:'Алып тастау',undo:'Болдырмау',redo:'Қайталау',import:'Жобаны импорттау',export:'Жобаны жүктеп алу',guide:'Өтетін орын қалай есептеледі?',guideBody:'Ең оң жақ нысан мен қабырға арасы көрсетілген. Бұл жұмыста оң жақта 120 см қалдыр. Бұл құрылыс нормасы емес, осы жұмыстың шарты.',units:'см',loading:'Жергілікті жоба ашылып жатыр',local:'Нобай осы құрылғыда',changed:'Сақталмаған өзгерістер бар',saving:'Осы құрылғыға сақталып жатыр',saved:'Құрылғыға сақталды',error:'Сақталмады. Жоба көшірмесін жүктеп ал.',readError:'Алдыңғы жоба ашылмады. Сақтау орны қалпына келмейінше жаңа жоба оны алмастырмайды.',draft:'Жаңа жоба',conflict:'Қабаттасқан нысандар бар',clear:'Нысандар қабаттаспайды',aisle:'Оң жақтағы бос орын',have:'Жұмыстың шартына сай',need:'Жұмыстың шарты — 120 см',analyzing:'Жоспар тексеріліп жатыр',noAnalysis:'Есеп уақытша қолжетімсіз',exported:'Жоба жүктеп алынды',invalid:'Файл жарамсыз: пішімін, көлемін және нысан шектерін тексер.',replace:'Басқа жобаны ашу керек пе?',replaceBody:'Редактордағы жобаның орнына басқа жоба ашылады. Қажет болса, алдымен осы жобаны жүктеп ал.',cancel:'Қалу',open:'Жобаны ауыстыру',titleApply:'Атауын өзгерту',device:'Осы құрылғыда · аккаунтсыз',blocked:'Өзгеріс зал шегінен шығады немесе рұқсат етілген шекке жетті.',x:'Сол жақтан',y:'Жоғарыдан',start:'Дайын пішіндер бастауға көмектеседі. Оларды алып тастауға, бұруға немесе ауыстыруға болады.',modeDesktop:'Жұмыс кеңістігі',modeMobile:'Сенсорлы редактор',modeWeb:'Браузер редакторы',table:'Үстел',display:'Көрме тұғыры',bench:'Орындық',plant:'Өсімдік'}
+ ru:{brand:'Мастерская исследований',module:'Пространственный редактор',head:'Спроектируй выставку',sub:'Расставь экспонаты так, чтобы посетителям хватило места пройти.',newTitle:'Моя выставка',project:'Название проекта',plan:'План зала',room:'Внутренний размер',canvas:'План помещения. Для перемещения с клавиатуры выбери объект в списке и используй поля координат.',items:'Объекты',inspect:'Положение объекта',empty:'Выбери объект на плане или в списке.',add:'Добавить объект',rotate:'Повернуть',remove:'Убрать',undo:'Отменить',redo:'Повторить',import:'Импорт проекта',export:'Скачать проект',guide:'Как устроен проход',guideBody:'Показан запас между самым правым объектом и стеной. В этом упражнении оставь справа 120 см. Это условие задания, а не строительная норма.',units:'см',loading:'Открываю проект…',local:'Черновик',changed:'Есть несохранённые правки',saving:'Сохраняю…',saved:'Сохранено',error:'Не удалось сохранить. Скачай копию своей работы.',readError:'Старая работа не прочиталась. Новая не заменит её без восстановления хранилища.',draft:'Новая работа',conflict:'Есть пересекающиеся объекты',clear:'Объекты не пересекаются',aisle:'Запас справа',have:'Достаточно по условию',need:'По условию нужно 120 см',analyzing:'Проверяю план',noAnalysis:'Расчёт временно недоступен',exported:'Проект скачан',invalid:'Файл не подходит: проверь формат, размер и границы объектов.',replace:'Открыть другой проект?',replaceBody:'Текущая работа будет заменена в этом редакторе. Сначала при необходимости скачай её.',cancel:'Остаться',open:'Заменить проект',titleApply:'Переименовать',blocked:'Это изменение выходит за границы зала или уже достигнут предел.',x:'Слева',y:'Сверху',start:'Готовые формы помогают начать; их можно убрать, повернуть или заменить.',modeDesktop:'Рабочее пространство',modeMobile:'Сенсорный редактор',modeWeb:'Редактор в браузере',table:'Стол',display:'Стенд',bench:'Скамья',plant:'Растение'},
+ kk:{brand:'Зерттеу шеберханасы',module:'Кеңістік редакторы',head:'Көрмені жоспарла',sub:'Келушілер еркін өтуі үшін заттарды орналастыр.',newTitle:'Менің көрмем',project:'Жоба атауы',plan:'Зал жоспары',room:'Ішкі өлшем',canvas:'Бөлме жоспары. Пернетақтамен жылжыту үшін нысанды тізімнен таңдап, координат өрістерін қолдан.',items:'Нысандар',inspect:'Нысанның орны',empty:'Жоспардан не тізімнен бір нысанды таңда.',add:'Нысан қосу',rotate:'Бұру',remove:'Алып тастау',undo:'Болдырмау',redo:'Қайталау',import:'Жобаны импорттау',export:'Жобаны жүктеп алу',guide:'Өтетін орын қалай есептеледі?',guideBody:'Ең оң жақ нысан мен қабырға арасы көрсетілген. Бұл жұмыста оң жақта 120 см қалдыр. Бұл құрылыс нормасы емес, осы жұмыстың шарты.',units:'см',loading:'Жоба ашылып жатыр…',local:'Нобай',changed:'Сақталмаған өзгерістер бар',saving:'Сақталып жатыр…',saved:'Сақталды',error:'Сақталмады. Жоба көшірмесін жүктеп ал.',readError:'Алдыңғы жоба ашылмады. Сақтау орны қалпына келмейінше жаңа жоба оны алмастырмайды.',draft:'Жаңа жоба',conflict:'Қабаттасқан нысандар бар',clear:'Нысандар қабаттаспайды',aisle:'Оң жақтағы бос орын',have:'Жұмыстың шартына сай',need:'Жұмыстың шарты — 120 см',analyzing:'Жоспар тексеріліп жатыр',noAnalysis:'Есеп уақытша қолжетімсіз',exported:'Жоба жүктеп алынды',invalid:'Файл жарамсыз: пішімін, көлемін және нысан шектерін тексер.',replace:'Басқа жобаны ашу керек пе?',replaceBody:'Редактордағы жобаның орнына басқа жоба ашылады. Қажет болса, алдымен осы жобаны жүктеп ал.',cancel:'Қалу',open:'Жобаны ауыстыру',titleApply:'Атауын өзгерту',blocked:'Өзгеріс зал шегінен шығады немесе рұқсат етілген шекке жетті.',x:'Сол жақтан',y:'Жоғарыдан',start:'Дайын пішіндер бастауға көмектеседі. Оларды алып тастауға, бұруға немесе ауыстыруға болады.',modeDesktop:'Жұмыс кеңістігі',modeMobile:'Сенсорлы редактор',modeWeb:'Браузер редакторы',table:'Үстел',display:'Көрме тұғыры',bench:'Орындық',plant:'Өсімдік'}
 } as const;
 const conflictText:Record<Lang,string>={ru:'Другая вкладка или устройство уже сохранили свою версию. Здесь правка не записана; скачай её отдельно.',kk:'Басқа қойынды немесе құрылғы өз нұсқасын сақтады. Мұндағы өзгеріс жазылмады; оны бөлек жүктеп ал.'};
 const kinds: Kind[]=['table','display','bench','plant'];
@@ -166,10 +166,19 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const preservedLabel=language==='ru'?'Сохранённая работа':'Сақталған жұмыс';
  const guideMode=editingModes[language];
  const [view,setView]=useState<View>(()=>viewOf(shelf));
- const [atlasNode,setAtlasNode]=useState(()=>{
-  const hinted=new URLSearchParams(window.location.search).get('topic');
-  return hinted&&(v1Node(hinted,language)||atlasCatalog.test(hinted))?hinted:'';
+ // History owns only the current route. A link may select a public topic,
+ // never a project: a replay must match the actual active guest slot.
+ const [arrival]=useState(()=>{
+  const marker=view==='explore'?window.history.state?.bagytAtlasV1:undefined;
+  const hint:unknown=platform==='web'?new URLSearchParams(window.location.search).get('topic'):marker?.topic;
+  const topic=typeof hint==='string'&&(v1Node(hint,language)||atlasCatalog.test(hint))?hint:'';
+  const matching=!!topic&&marker?.topic===topic;
+  const replay=matching&&shelf&&marker.slot===shelf.initialSlot?shelf.initialSlot:undefined;
+  const nav=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
+  return {topic,replay,fresh:platform==='web'&&view==='explore'&&!!topic&&!matching&&nav?.type==='navigate'};
  });
+ const [atlasNode,setAtlasNode]=useState(arrival.topic);
+ const [freshEntry,setFreshEntry]=useState(arrival.fresh);
  const lightDepth=useLightLaunch(platform==='web',view==='explore',atlasNode);
  const [pathState,setPathState]=useState<PathState|null>(readPath);
  // Refresh other windows' accepted notes and pins only on entry, never during typing.
@@ -177,7 +186,14 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const [atlasSource,setAtlasSource]=useState<'charyn'|undefined>(()=>new URLSearchParams(window.location.search).get('source')==='charyn'?'charyn':undefined);
  const [store,setStore]=useState(baseStore);
  const [activeSlot,setActiveSlot]=useState(shelf?.initialSlot);
- const [replaySlot,setReplaySlot]=useState<string>();
+ const [replaySlot,setReplaySlot]=useState(arrival.replay);
+ useEffect(()=>{
+  if(view!=='explore'){setFreshEntry(false);return;}
+  try{
+   const bagytAtlasV1={topic:atlasNode,slot:replaySlot===activeSlot?activeSlot:undefined};
+   window.history.replaceState({...window.history.state,bagytAtlasV1},'');
+  }catch{ /* Losing a navigation hint must never prevent project access. */ }
+ },[view,atlasNode,activeSlot,replaySlot]);
  const [rows,setEntries]=useState<ShelfEntry[]|null>(null);
  const entries=rows?.filter(row=>!row.trashed)??null;
  const trashed=rows?.filter(row=>row.trashed)??[];
@@ -568,6 +584,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const toolLabel=(tool:V1Tool)=>tool==='plan'?(language==='ru'?'План пространства':'Кеңістік жоспары'):nav[tool];
  function selectAtlas(id:string){
   if(id&&!atlasCatalog.test(id)&&!v1Node(id,language))return false;
+  setFreshEntry(false);
   setReplaySlot(undefined);
   setAtlasNode(id);
   if(platform==='web'){
@@ -617,7 +634,8 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    blocked={switchBlocked||shelfBusy||evidenceDirty} failed={shelfFailed}
    open={slot=>void selectProject(slot)} projects={()=>open('projects')} workshop={()=>open('library')}/>}
   {view==='home'?<Home lang={language} mode={mode} onMode={setMode} navigate={navigate} recent={projectLinks?.filter(item=>item.slot!==activeSlot)} onSelectNode={openNode} onStart={startV1} resume={savedResume} disabled={switchBlocked||shelfBusy}/>
-  :view==='explore'?<ToolScreen key="atlas" lang={language}><Suspense fallback={<p role="status">{language==='ru'?'Открываю Атлас…':'Атлас ашылып жатыр…'}</p>}><V1Atlas lang={language} mode={mode} mobile={pocket} selected={atlasNode} onSelect={selectAtlas} onStart={startV1} disabled={switchBlocked||shelfBusy}
+  :view==='explore'&&replaySlot&&saveState==='loading'?<p role="status">{t.loading}</p>
+  :view==='explore'?<ToolScreen key="atlas" lang={language}><Suspense fallback={<p role="status">{language==='ru'?'Открываю Атлас…':'Атлас ашылып жатыр…'}</p>}><V1Atlas lang={language} mode={mode} mobile={pocket} selected={atlasNode} freshEntry={freshEntry} onSelect={selectAtlas} onStart={startV1} disabled={switchBlocked||shelfBusy}
    onEarthProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,report):undefined}
    onCharynProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,{record:report.record}):undefined}
    charynReplay={savedCharyn&&activeSlot&&activeSlot===replaySlot&&atlasNode==='phenomenon:evidence-charyn'?{record:savedCharyn,back:()=>open('guide')}:undefined}

@@ -446,7 +446,7 @@ function Footer({lang, href}: {lang: Language, href: Inside}) {
   return <footer className="frame" aria-label={d.menu}>
     <div className="foot-notice">
       <a className="wordmark" href={href('home')} aria-label={'BAĞYT · ' + t.home}>BAĞYT</a>
-      <p>{t.preview}. {t.notice}</p>
+      {page !== 'home' && page !== 'downloads' && page !== 'apps' && page !== 'legal' && <p>{t.notice}</p>}
     </div>
     <div><strong>{d.product}</strong>
       {(['how-it-works','features','apps','downloads'] as const).map(key => <a key={key} href={href(key)}>{label(lang,key)}</a>)}

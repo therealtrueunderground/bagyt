@@ -51,6 +51,14 @@ android {
             )
         }
     }
+    // Staged, low-memory builds run Cargo before Gradle. The normal Tauri
+    // main/jniLibs symlinks may still point to debug; never package them here.
+    if (providers.gradleProperty("bagytStagedArm64Release").orNull == "true") {
+        sourceSets.getByName("main").jniLibs.setSrcDirs(emptyList<File>())
+        sourceSets.getByName("release").jniLibs.setSrcDirs(
+            listOf(layout.buildDirectory.dir("bagyt-jni/arm64Release"))
+        )
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8

@@ -48,9 +48,16 @@ async function run(browser, lang, width, flat=false) {
     await q('[data-earth-tilt]').click();
     await q('[data-earth-place]').selectOption('1'); // Cape Town, Southern Hemisphere.
     assert.ok((await attr('daylight'))>14);
+    await page.reload();
+    await q('[data-earth=motion]').waitFor();
+    assert.equal(await q('[data-earth-place]').inputValue(),'1');
+    assert.equal(await q('[data-earth-hour]').inputValue(),'23.5');
+    assert.equal(await q('[data-earth-day="353.75"]').getAttribute('aria-pressed'),'true');
+    near(await attr('daylight'),14.26,0.03);
     await q('[data-earth-depth]').click();
     await q('[data-earth-year]').press('Home');
     assert.equal(await q('[data-earth-year]').inputValue(),'1');
+    const customDay = await attr('daylight');
     await q('[data-earth-depth]').click();
     if(!flat) await shot('motion');
     await q('[data-earth-mode=interior]').click();
@@ -81,7 +88,10 @@ async function run(browser, lang, width, flat=false) {
       await page.reload();
       await q('[data-earth-globe="webgl2"]').waitFor();
       await q('[data-earth-mode=motion]').click();
-      near(await attr('daylight'),16.35,0.04);
+      assert.equal(await q('[data-earth-place]').inputValue(),'1');
+      near(await attr('daylight'),customDay,0.0001);
+      await q('[data-earth-depth]').click();
+      assert.equal(await q('[data-earth-year]').inputValue(),'1');
       await page.context().setOffline(false);
       await page.goto(root+'/?lang='+lang+'&topic=profession%3Aspace-weather#atlas');
       await q('[data-weather-result=mixed]').waitFor();
@@ -408,6 +418,7 @@ async function journey(browser,origin,platform,lang,width) {
     await q('[data-evidence-run]').click();
     await q('[data-evidence-counter='+alternate+']').click();
     const localPair = await evidencePair(other,alternate);
+    const localHours = await daylight(), localSite = await place.inputValue();
     await go('path');
     await q('[data-v1-path-project]').nth(2).waitFor();
     if (web) {
@@ -427,6 +438,10 @@ async function journey(browser,origin,platform,lang,width) {
       assert.deepEqual(await scripts(),copy,'saved findings or local edits changed');
       await q('[data-earth-reopen]').click();
       await topic('phenomenon:space-earth').waitFor();
+      if (mode==='motion') {
+        await page.reload();
+        await q('[data-earth-replay]').waitFor();
+      }
       await endpoint(mode,true);
       if (pair) {
         assert.deepEqual(await evidencePair(prediction,counter),pair,'unrelated live evidence replaced saved evidence');
@@ -454,16 +469,76 @@ async function journey(browser,origin,platform,lang,width) {
         assert.deepEqual(await evidencePair(other,alternate),localPair,'project replay overwrote the separate Atlas draft');
       }
     }
-    await q('[data-earth=surface]').waitFor();
+    await q('[data-earth=motion]').waitFor();
+    assert.equal(await place.inputValue(),localSite);
+    near(await daylight(),localHours,0.0001);
+    assert.deepEqual(await evidencePair(other,alternate),localPair);
     await q('[data-role-paths]').waitFor();
     assert.equal(await q('[data-role-paths] [data-atlas-link]').count(),3);
     if (!web) assert.equal(rows.size,projects.size);
+    await charynWorkingView(page,lang,web);
     assert.deepEqual(errors,[]);
     console.log(platform,lang,width,'restored 3 projects + model state',web?'via offline SW':'via synthetic IPC (frontend only)');
   } catch (error) {
     console.error({platform,lang,width,url:page.url(),errors});
     throw error;
   } finally { await context.close(); }
+}
+
+// A working source selection is a tab preference; an explicitly created
+// Guide is a distinct saved project. Replaying one must not edit the other.
+async function charynWorkingView(page,lang,web) {
+  const q=s=>page.locator(s);
+  const title=lang==='ru'?'Чарын: почему даты разные?':'Шарын: жылдар неге әртүрлі?';
+  const find=async()=>{
+    await q('.v1-find').click();
+    await q('dialog[open] [role=searchbox]').fill(title);
+    await q('dialog [data-match]').filter({hasText:title}).first().click();
+    await q('[data-charyn-history]').waitFor();
+  };
+  const unesco=q('[data-charyn-source=unesco]');
+  const selected=async()=>{
+    await q('[data-charyn-question=reserve][aria-pressed=true]').waitFor();
+    assert.equal(await unesco.getAttribute('aria-pressed'),'true');
+    assert.match(await q('[data-charyn-verdict=supported]').innerText(),/2018/);
+  };
+  await find();
+  await q('[data-charyn-question=reserve]').click();
+  await unesco.click();
+  await selected();
+  await page.reload();
+  await selected();
+  await q('[data-charyn-role=curator]').click();
+  await q('[data-reading-detail=image]').check();
+  await q('.v1-nav [data-section=projects]').click();
+  await q('[data-project-slot]').first().waitFor();
+  await find();
+  assert.ok(await q('[data-reading-detail=image]').isChecked());
+  await q('[data-charyn-role=historian]').click();
+  await selected();
+  await q('[data-charyn-guide]').click();
+  await q('[data-save=saved]').waitFor();
+  await q('[data-charyn-reopen]').click();
+  await q('[data-charyn-replay]').waitFor();
+  await unesco.click();
+  await q('[data-charyn-verdict=unsupported]').waitFor();
+  await page.reload();
+  await q('[data-charyn-replay]').waitFor();
+  await selected();
+  await q('[data-charyn-replay] button').click();
+  await q('[data-charyn-reopen]').waitFor();
+  await find();
+  assert.equal(await q('[data-charyn-replay]').count(),0);
+  await selected();
+  if (web) {
+    await page.context().setOffline(false);
+    const url=page.url();
+    await page.goto(new URL('/',url).href);
+    await page.goto(url);
+    await q('[data-charyn-question=park][aria-pressed=true]').waitFor();
+    assert.equal(await unesco.getAttribute('aria-pressed'),'false','fresh public link inherited an older working view');
+  }
+  console.log(lang,'Charyn: tab reload, detour, separate Guide replay and source selection');
 }
 
 (async()=>{
