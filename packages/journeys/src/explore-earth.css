@@ -207,3 +207,84 @@ body:has(dialog.be-earth-stage[open]) {overflow:hidden}
   .be-earth button[aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
   .be-shadow-plot,.be-day-strip,.be-earth-ruler {forced-color-adjust:none}
 }
+
+/* Atlas: one investigation header; keep the model's own dark backdrop,
+   but separate the controls, evidence and captions from the scene. */
+.va-page[data-atlas-earth]:has(.be-earth:not([data-compact])) > .va-intro:not(.va-lesson) h1 {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+}
+.va-page[data-atlas-earth]:has(.be-earth:not([data-compact])) > .va-intro:not(.va-lesson) {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 .75rem;
+}
+.be-earth:not([data-compact]) {
+  --be-panel:#fff; --be-text:#182739; --be-muted:#465a70; --be-highlight:#174e9b;
+  border-radius:0; padding:0; overflow:visible; background:transparent;
+}
+.be-earth:not([data-compact]) .be-earth-stage { gap:.5rem; scroll-margin-block-start:4.75rem; }
+.be-earth:not([data-compact]) .be-earth-heading {align-items:center}
+.be-earth:not([data-compact]) .be-earth-stage .be-earth-title h2 {
+  font-size:clamp(1.125rem,2.5cqi,1.5rem); line-height:1.22; text-wrap:balance;
+}
+.be-earth:not([data-compact]) :is(.be-earth-toggle,.be-earth-focus,.be-earth-picks button,.be-earth-landmarks button,select,[data-earth-capture],.be-evidence button) {
+  color:var(--be-highlight); background-color:var(--be-panel); border-color:#748397; border-radius:.25rem; color-scheme:light;
+}
+.be-earth:not([data-compact]) [data-earth-capture] {
+  justify-self:start; border-color:transparent; padding-inline:0; text-align:left; font-weight:550;
+  text-decoration:underline; text-underline-offset:.2em;
+}
+.be-earth:not([data-compact]) .be-earth-modes {
+  background:transparent; border-bottom:1px solid #bcc9d6; padding:0; border-radius:0;
+}
+.be-earth:not([data-compact]) .be-earth-modes button {
+  min-height:44px; color:var(--be-muted); background:transparent; border-radius:0;
+}
+.be-earth:not([data-compact]) :is(.be-earth-picks button,.be-earth-toggle,.be-earth-landmarks button,.be-earth-modes button,.be-evidence button)[aria-pressed=true],
+.be-earth:not([data-compact]) .be-evidence button.be-evidence-primary {
+  background:#e9f1fc; color:#123d7a; border-color:#174e9b; box-shadow:inset 0 -3px #174e9b;
+}
+.be-earth:not([data-compact]) .be-earth-stage .be-earth-modes button[aria-pressed=true] {
+  color:#123d7a; background:#e0ebfc; box-shadow:inset 0 -3px #174e9b;
+}
+.be-earth:not([data-compact]) .be-earth-control {gap:.6rem}
+.be-earth:not([data-compact]) .be-earth-control button[data-earth-layer] small {
+  display:block; font:500 .8125rem/1.4 system-ui,sans-serif; font-variant-numeric:tabular-nums; color:inherit;
+}
+.be-earth:not([data-compact]) .be-earth-control .be-earth-metric {border-color:#174e9b}
+.be-earth:not([data-compact]) .be-earth-ruler {background:#d5dde6; height:.625rem; margin:.3rem 0}
+.be-earth:not([data-compact]) .be-earth-ruler span {opacity:1; background:transparent; box-sizing:border-box}
+.be-earth:not([data-compact]) .be-earth-ruler span+span {border-inline-start:1px solid #748397}
+.be-earth:not([data-compact]) .be-earth-ruler span[data-active] {background:#174e9b; outline:1px solid #123d7a; outline-offset:0}
+.be-earth:not([data-compact]) .be-earth-ruler-key {display:flex; justify-content:space-between; gap:.5rem; font-size:.8125rem}
+.be-earth:not([data-compact]) .eg-view {
+  --be-muted:#bdcfde; --be-highlight:#c4e9ff; border-radius:.35rem; background:#071b2c;
+}
+.be-earth:not([data-compact]) .eg .eg-bar {padding:.35rem .55rem; gap:.35rem}
+.be-earth:not([data-compact]) .eg .eg-limit {margin-top:.25rem; color:#465a70}
+.be-earth:not([data-compact]) .eg .eg-controls button {border-radius:.25rem}
+.be-earth:not([data-compact]) .eg .eg-reading {font-variant-numeric:tabular-nums}
+.be-earth:not([data-compact]) :is(.be-observation,.be-evidence-answer) {background:#f0f4f9; border-radius:.25rem}
+.be-earth:not([data-compact]) :is(.be-bookmarks,.be-evidence,.be-seismic,.be-earth-more) {border-color:#bcc9d6}
+.be-earth:not([data-compact]) .be-air-chart small:nth-of-type(2) {color:#174e9b}
+.be-earth:not([data-compact]) .be-air-chart small:nth-of-type(3),.be-earth:not([data-compact]) .be-sundial strong {color:#8a4800}
+.be-earth:not([data-compact]) .be-earth-sunlight input {accent-color:#174e9b}
+.be-earth:not([data-compact]) :is(.be-earth-control,.be-earth-modes,.be-evidence,.be-seismic) :focus-visible {outline:3px solid #174e9b; outline-offset:2px}
+@media(hover:hover) {
+  .be-earth:not([data-compact]) .be-earth-stage button:not([aria-pressed=true],[data-earth-capture]):hover,
+  .be-earth:not([data-compact]) .be-evidence button:hover:not(:disabled) {background-color:#e9f1fc; color:#123d7a}
+}
+/* A touch or click on a layer after keyboard rotation must not shift its target. */
+.be-earth:not([data-compact]) [data-key-hints] .eg .eg-keys {display:block}
+@media(max-width:760px) {
+  .be-earth:not([data-compact]) .be-earth-stage {scroll-margin-block-start:.75rem}
+}
+@container be-stage (min-width:641px) {
+  .be-earth:not([data-compact]) div.be-earth-stage .eg canvas[data-earth-canvas] {height:clamp(16rem,calc(100svh - 23rem),min(92cqi,36rem))}
+}
+@container be-stage (max-width:640px) {
+  .be-earth:not([data-compact]) div.be-earth-stage .eg canvas[data-earth-canvas] {height:clamp(10rem,min(88cqi,calc(100svh - 28rem)),24rem)}
+  .be-earth:not([data-compact]) .be-earth-modes button {font-size:.875rem}
+  .be-earth:not([data-compact]) .eg .eg-limit {font-size:.8125rem}
+  .be-earth:not([data-compact]) .eg .eg-bar {font-size:.8125rem}
+  .be-earth:not([data-compact]) .eg .eg-controls {gap:2px}
+  .be-earth:not([data-compact]) .be-earth-focus {min-width:4.25rem; gap:.125rem; font-size:.75rem}
+}

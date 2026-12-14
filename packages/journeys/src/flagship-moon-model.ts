@@ -8,6 +8,12 @@ export function lunarLight(fraction:number) {
   return {x,z,illuminated:(1+z)/2}
 }
 
+/** The probe uses integer positions from 0 to 100, including both cycle ends. */
+export function compareMoonPositions(first:number,second:number) {
+  if(first % 100 === second % 100) return 'same'
+  return first + second === 100 ? 'mirrored' : 'different'
+}
+
 export function lunarSample(x:number, y:number) {
   const radius = x*x+y*y
   if(radius>1)return null

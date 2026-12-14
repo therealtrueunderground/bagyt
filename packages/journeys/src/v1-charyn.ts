@@ -75,11 +75,14 @@ export function charynReport({question,documents,kept}: CharynRecord, lang: Lang
   const witness = selected.find(id=>sources[id].answers === question)
   const alternatives = selected.filter(id=>id!==witness).map(id=>sources[id])
   const title = questions[question]
-  const evidence = witness ? sources[witness].fact : question === 'visitors'
-    ? pair('В этих материалах нет даты первого визита. Нужен, например, журнал посещений, который вели с самого начала.',
-      'Бұл деректерде алғашқы келушілердің келген күні жоқ. Мысалы, алғашқы күннен бастап жүргізілген келушілер журналы қажет.')
-    : pair('Выбранные материалы пока не дают ответа. Какой источник стоит добавить?',
-      'Таңдалған деректер әзірге жауап бермейді. Қай дереккөзді қосар едің?')
+  const evidence = selected.length===0
+    ? pair('Выбери хотя бы одну запись. Пока источники не проверены.',
+      'Кемінде бір жазбаны таңда. Дереккөздер әзірге тексерілген жоқ.')
+    : witness ? sources[witness].fact : question === 'visitors'
+      ? pair('В выбранных материалах нет даты первого визита. Нужен, например, журнал посещений, который вели с самого начала.',
+        'Таңдалған деректерде алғашқы келушілердің келген күні жоқ. Мысалы, алғашқы күннен бастап жүргізілген келушілер журналы қажет.')
+      : pair('Выбранные материалы пока не дают ответа. Какой источник стоит добавить?',
+        'Таңдалған деректер әзірге жауап бермейді. Қай дереккөзді қосар едің?')
   const limitation = witness ? sources[witness].limit : undefined
   const caption = pair(
     (kept.context ? 'В Чарынском каньоне дорога' : 'Дорога') + ' петляет между скалами.' +

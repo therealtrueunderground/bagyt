@@ -203,6 +203,8 @@ test('Charyn dates attach to different events; no combination proves a first vis
           assert.ok(script.includes(String(year)))
           assert.ok(script.includes(report.limitation[lang]))
         } else assert.doesNotMatch(script,/2004|2018|2019/)
+        if (mask === 0) assert.match(script,lang==='ru'?/источники не проверены/:/Дереккөздер әзірге тексерілген жоқ/)
+        else if (question === 'visitors') assert.match(script,lang==='ru'?/В выбранных материалах нет даты первого визита/:/Таңдалған деректерде алғашқы келушілердің келген күні жоқ/)
       }
     }
   }

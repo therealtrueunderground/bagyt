@@ -357,3 +357,8 @@
   }
   .va-page[data-atlas-earth] .va-meta, .va-page[data-atlas-earth] .va-depth[open] { grid-column:1/-1; }
 }
+
+@media (max-width: 36rem) {
+  .va-page[data-atlas-node="phenomenon:evidence-charyn"] > .va-intro > :is(.va-kicker,p) { display: none; }
+  .va-page[data-atlas-node="phenomenon:evidence-charyn"] > .va-intro h1 { margin-block: .2rem .45rem; }
+}

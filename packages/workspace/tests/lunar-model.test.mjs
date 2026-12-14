@@ -6,6 +6,7 @@ import {
   addPart, emptyDesign, emptyLunarProject, inspectDesign, isLunarDesign, isLunarProject,
   movePart, paintPart, removePart, replaceDesign, replayRun, resetRun, rotatePart,
   starterDesign, startRun, stepRun,
+  advanceFlight, flightSamples, replayFlight, resetFlight, startFlight,
 } from '../src/lunar-model.ts'
 
 const key = 'lunar-studio-v1'
@@ -160,4 +161,142 @@ test('the full tile budget and both pickups still fit a bounded two-attempt reco
   assert.ok(isLunarProject(record))
   assert.ok(JSON.stringify(record).length < 6000)
   assert.throws(() => replayRun(design, moves(path + 'R')), RangeError)
+})
+
+const right = {x: 1, y: 0, z: 0}, up = {x: 0, y: 1, z: 0}, forward = {x: 0, y: 0, z: 1}
+const left = {...right, x: -1}, back = {...forward, z: -1}
+function held(design, input, seconds, from = startFlight(design), hz = 60) {
+  let s = from
+  for (let i = 0; i < Math.round(seconds * hz); i++) s = advanceFlight(design, s, input, 1 / hz)
+  return s
+}
+
+// Fixed hand-played controls. No goal lookup or course solver in the fixtures.
+function threeBubbles(design) {
+  let s = held(design, right, .75)
+  s = held(design, up, .25, s)
+  s = held(design, forward, 4, s)
+  s = held(design, left, .75, s)
+  return held(design, forward, 8, s)
+}
+
+test('continuous arcade controls: independent axes, normalized diagonals and no wall-clock jumps', () => {
+  const design = basic()
+  assert.throws(() => startFlight(emptyDesign()), RangeError)
+  const initial = startFlight(design)
+  for (const dt of [0, -1, NaN, Infinity, 1, 60]) assert.equal(advanceFlight(design, initial, forward, dt), initial)
+  for (const input of [{x: 0, y: 0, z: 0}, {...forward, x: NaN}, {...right, y: Infinity}]) {
+    assert.equal(advanceFlight(design, initial, input, .1), initial)
+  }
+  const diagonal = {x: 1, y: -1, z: 1}
+  const s = held(design, diagonal, 1)
+  assert.ok(s.x > 2 && s.y < -2 && s.z > 2)
+  assert.ok(Math.abs(Math.hypot(s.x, s.y, s.z) - 4) < .001)
+  assert.deepEqual([s.charge, s.elapsed, s.trace.length], [17, 1, 120])
+  for (const hz of [10, 30, 120, 144]) assert.deepEqual(held(design, diagonal, 1, initial, hz), s)
+  const flat = held(design, forward, 1)
+  assert.deepEqual([flat.x, flat.y, flat.z], [0, 0, 4])
+  assert.deepEqual(held(design, back, 1, flat).z, 0)
+  const sprint = held(design, {...forward, boost: true}, 1)
+  assert.deepEqual([sprint.z, sprint.charge], [6, 16])
+  assert.deepEqual(initial, startFlight(design))
+})
+
+test('a straight move cannot win: soft patches only count once, empty charge stops the token', () => {
+  const design = basic()
+  const atPatch = held(design, forward, 3)
+  assert.deepEqual([atPatch.z, atPatch.charge, atPatch.hits], [12, 12, [0]])
+  const revisit = held(design, forward, .5, held(design, back, .5, atPatch))
+  assert.deepEqual([revisit.z, revisit.charge, revisit.hits], [12, 11, [0]])
+  const atEnd = held(design, forward, 12)
+  assert.deepEqual([atEnd.z, atEnd.status, atEnd.goals], [48, 'playing', []])
+  const empty = held(design, forward, 4, atEnd)
+  assert.deepEqual([empty.elapsed, empty.charge, empty.status], [15, 0, 'empty'])
+  assert.equal(advanceFlight(design, empty, left, .1), empty)
+  assert.deepEqual(replayFlight(design, empty), empty)
+})
+
+test('manual 3D collection unlocks the finish; parts affect charge and score, not display timing', () => {
+  const design = basic(), withParts = addPart(addPart(design, 'box', 5, 4), 'lamp', 4, 5)
+  const win = threeBubbles(design), other = threeBubbles(withParts)
+  assert.deepEqual([win.x, win.y, win.z, win.elapsed], [0, 1, 46 + 1 / 15, 796 / 60])
+  assert.deepEqual([win.goals, win.hits, win.score, win.status], [[0, 1, 2], [], 30, 'won'])
+  assert.equal(advanceFlight(design, win, back, .1), win)
+  assert.deepEqual([other.score, other.status, other.trace, other.charge - win.charge], [36, 'won', win.trace, 3])
+  assert.deepEqual(replayFlight(design, win), win)
+  assert.deepEqual(replayFlight(design, win, .75), held(design, right, .75))
+  const samples = flightSamples(design, win)
+  assert.deepEqual(samples[0], {elapsed: 0, charge: 18, score: 0, goals: 0, hits: 0})
+  assert.deepEqual(samples.at(-1), {elapsed: win.elapsed, charge: win.charge, score: 30, goals: 3, hits: 0})
+  assert.ok(samples.slice(0, -1).every((s, i) => s.elapsed === i * .5))
+})
+
+test('old board records and new bounded flight traces both survive the real project codec', () => {
+  const design = basic()
+  const legacy = {version: 1, design, run: replayRun(design, moves(win)), forecast: 5}
+  const completed = {...legacy, flight: threeBubbles(design), flightForecast: 4}
+  assert.ok(isLunarProject(legacy) && isLunarProject(completed))
+  const archived = resetFlight(completed)
+  assert.deepEqual(archived.previousFlight, {design, flight: completed.flight, forecast: 4})
+  assert.deepEqual([archived.run, archived.forecast, archived.flight, archived.flightForecast], [legacy.run, 5, null, null])
+  const changed = replaceDesign(completed, starterDesign())
+  assert.deepEqual(changed.previousFlight, archived.previousFlight)
+  assert.equal(changed.previous.run, legacy.run)
+  assert.equal(changed.flight, null)
+  const partial = advanceFlight(changed.design, held(changed.design, right, 1), up, 1 / 120)
+  const project = {...changed, flight: partial, flightForecast: 0}
+  const saved = decodeProject(encodeProject(newToolProject('Ай', {[key]: project}))).extensions[key]
+  assert.ok(isLunarProject(saved))
+  assert.deepEqual(saved, project)
+  assert.deepEqual(replayFlight(saved.design, saved.flight), partial)
+  assert.deepEqual(advanceFlight(saved.design, saved.flight, up, 1 / 120),
+    advanceFlight(saved.design, held(changed.design, right, 1), up, 1 / 60))
+  assert.deepEqual(resetFlight(saved).previousFlight, archived.previousFlight)
+})
+
+test('version, frame, input trace, finished comparison, design and score cannot be forged on import', () => {
+  const design = basic(), flight = threeBubbles(design)
+  const valid = {version: 1, design, run: null, flight, previousFlight: {design, flight}}
+  assert.ok(isLunarProject(valid))
+  for (const patch of [
+    {version: 2}, {x: 5}, {z: 47}, {y: -3}, {yaw: 1}, {pitch: 2}, {elapsed: 12},
+    {goals: [0, 1, 4]}, {hits: [0]}, {score: 1000}, {charge: 0}, {status: 'playing'},
+    {trace: '??' + flight.trace.slice(2)}, {trace: '__' + flight.trace.slice(2)},
+    {trace: flight.trace + 'AA', elapsed: flight.elapsed + 1 / 60},
+    {trace: 'A', elapsed: 1 / 120}, {trace: 'A'.repeat(8282), elapsed: 8282 / 120},
+    {frame: NaN}, {frame: .5}, {frame: -1}, {future: true},
+  ]) assert.equal(isLunarProject({...valid, flight: {...flight, ...patch}}), false)
+  for (const patch of [
+    {flight: undefined}, {design: starterDesign()}, {flightForecast: 100}, {flightForecast: -1},
+    {previousFlight: {design, flight: startFlight(design)}}, {previousFlight: {design, flight, forecast: 100}},
+    {previousFlight: {design, flight, future: true}}, {previousFlight: {design, flight: {...flight, score: 0}}},
+  ]) assert.equal(isLunarProject({...valid, ...patch}), false)
+})
+
+test('longest legal arcade replay is bounded even with two attempts', () => {
+  let design = basic()
+  for (let y = 4; y < 9; y++) {
+    for (let x = 4; x < 9; x++) design = addPart(design, 'box', x, y)
+  }
+  const flight = held(design, right, 70, startFlight(design), 10)
+  assert.deepEqual([flight.status, flight.x, flight.elapsed, flight.trace.length], ['empty', 6, 69, 8280])
+  const project = {version: 1, design, run: null, flight, previousFlight: {design, flight}}
+  assert.ok(isLunarProject(project))
+  assert.ok(JSON.stringify(project).length < 22000)
+})
+
+test('editor rejection preserves active games; an accepted edit leaves the entire undo snapshot intact', () => {
+  const design = starterDesign()
+  const project = {version: 1, design, run: replayRun(design, moves('RR')), forecast: 8,
+    flight: held(design, up, 1), flightForecast: 5}
+  const original = structuredClone(project)
+  const dome = design.parts.find(part => part.kind === 'dome')
+  assert.equal(replaceDesign(project, removePart(design, dome.id)), project)
+  const changed = replaceDesign(project, addPart(design, 'lamp', 6, 4))
+  assert.notEqual(changed.design, project.design)
+  assert.deepEqual([changed.run, changed.forecast, changed.flight, changed.flightForecast],
+    [null, null, null, null])
+  assert.ok(isLunarProject(changed))
+  assert.deepEqual(project, original)
+  assert.ok(isLunarProject(project))
 })

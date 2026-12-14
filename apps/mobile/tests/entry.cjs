@@ -9,6 +9,23 @@ const { app } = require('../src-tauri/tauri.conf.json');
 const dist = process.env.BAGYT_MOBILE_DIST || path.join(__dirname, '../dist');
 const base = 'https://mobile.invalid';
 
+async function openHomeTools(page) {
+  const home=page.locator('.v1-main > details.v1-local');
+  await home.waitFor({state:'attached'});
+  if (!await home.evaluate(el=>el.open)) await home.locator(':scope > summary').tap();
+  await page.locator('.pocket-view').waitFor();
+  assert.equal(await page.locator('[data-home-mode],.v1-learning-depth,input[name=web-depth]').count(),0);
+}
+async function chooseSettings(page,lang,preset) {
+  await page.locator('.v1-top button[aria-label="Настройки"],.v1-top button[aria-label="Баптаулар"]').tap();
+  await page.locator('.web-settings select').selectOption(lang);
+  assert.deepEqual(await page.locator('input[name=web-depth]').evaluateAll(items=>items.map(r=>r.value)),['guided','studio']);
+  await page.locator('input[name=web-depth][value='+preset+']').check();
+  await page.locator('.v1-nav [data-section=home]').tap();
+  await openHomeTools(page);
+  await page.locator('.v1-shell[lang='+lang+'][data-help-mode='+preset+'] [data-approach='+preset+']').waitFor();
+}
+
 async function check(browser, lang, mode, width, height) {
   const page = await browser.newPage({viewport: {width, height}, hasTouch: true, isMobile: true,
     reducedMotion: 'reduce', serviceWorkers: 'block'});
@@ -52,14 +69,10 @@ async function check(browser, lang, mode, width, height) {
     return head;
   });
   await page.exposeFunction('violation', directive => errors.push(directive));
-  await page.addInitScript(({lang,mode}) => {
+  await page.addInitScript(() => {
     window.__TAURI_INTERNALS__ = {invoke: window.ipc};
-    if (mode !== 'vertical') {
-      localStorage.setItem('bagyt-help-mode', mode);
-      localStorage.setItem('bagyt-language', lang);
-    }
     document.addEventListener('securitypolicyviolation', e => window.violation(e.violatedDirective));
-  }, {lang,mode});
+  });
   const q = selector => page.locator(selector);
   const shot = async name => {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -83,9 +96,10 @@ async function check(browser, lang, mode, width, height) {
   };
   const home = async () => {
     await q('.v1-nav [data-section=home]').tap();
-    await q('.pocket-view').waitFor();
+    await openHomeTools(page);
   };
   await page.goto(base);
+  if (mode !== 'vertical') await chooseSettings(page,lang,mode === 'flagship' ? 'guided' : mode);
   if (mode === 'flagship') {
     try {
       const tap = async s => {
@@ -134,6 +148,7 @@ async function check(browser, lang, mode, width, height) {
       await page.close();
     }
   }
+  await q('.pocket-home').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
   const frame = q('.pocket-view img');
   await frame.evaluate(img => img.decode());
   await shot('initial');
@@ -205,7 +220,9 @@ async function check(browser, lang, mode, width, height) {
   await q('[data-atlas-open="interest:game-code"]:focus').waitFor();
   await shot('catalog');
   assert.equal(rows.size, 0, 'Discovery must not write a project');
-  await q('.v1-nav [data-section=workshop]').tap();
+  await q('[data-v1-more]').tap();
+  await q('.v1-nav [data-section=studio]').tap();
+  await q('[data-hub-action=tools]').tap();
   await q('[data-v1-start-tool=light]').tap();
   await q('.light-studio').waitFor();
   if (height>=640) {
@@ -228,6 +245,7 @@ async function check(browser, lang, mode, width, height) {
   assert.equal(rows.size, 1);
   const saved = [...rows][0];
   await page.reload();
+  await openHomeTools(page);
   await q('[data-mobile-resume]').waitFor();
   await shot('resume');
   await q('[data-mobile-resume]').tap();
@@ -240,7 +258,9 @@ async function check(browser, lang, mode, width, height) {
   assert(trash.has(saved[0]));
   await home();
   assert.equal(await q('[data-mobile-resume]').count(),0);
-  await q('.v1-nav [data-section=workshop]').tap();
+  await q('[data-v1-more]').tap();
+  await q('.v1-nav [data-section=studio]').tap();
+  await q('[data-hub-action=tools]').tap();
   await q('[data-v1-start-tool=light]').tap();
   await q('.light-studio').waitFor();
   await q('[data-save=saved]').waitFor();
@@ -255,7 +275,7 @@ async function check(browser, lang, mode, width, height) {
   assert.notEqual(rows.get(saved[0])[0][1],saved[1][0][1]);
   if (height>=640) {
     const box=await exposed('[data-light-add]');
-    const keyboard=mode==='compare' && width===320;
+    const keyboard=mode==='studio' && width===320;
     const beforeAdd=await page.evaluate(()=>scrollY);
     if (keyboard) await q('[data-light-add]').press('Enter');
     else await page.touchscreen.tap((box.left+box.right)/2,(box.top+box.bottom)/2);
@@ -277,22 +297,18 @@ async function check(browser, lang, mode, width, height) {
 // replaced. No age, graph choice, project, permission or draft is pre-seeded.
 async function vertical(page, lang, rows, shot) {
   const q = s => page.locator(s);
-  const nav = section => q('.v1-nav [data-section='+section+']').tap();
-  const home = async () => { await nav('home'); await q('[data-home-mode]').waitFor(); };
-  const mode = async preset => {
-    await q('[data-home-mode]').selectOption(preset);
-    await q('.v1-shell[lang='+lang+'][data-help-mode='+preset+'] [data-approach='+preset+']').waitFor();
+  const nav = async section => {
+    const target=q('.v1-nav [data-section='+section+']');
+    if (section==='path') await q('[data-v1-more]').tap();
+    await target.tap();
   };
+  const home = async () => { await nav('home'); await openHomeTools(page); };
+  const mode = preset => chooseSettings(page,lang,preset);
   const view = async (preset,depth) => {
     await q('[data-atlas-mode='+preset+'][data-atlas-depth='+depth+']').waitFor();
   };
   const center = locator => locator.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   const kk = lang==='kk';
-  if (kk) {
-    await q('.v1-top button[aria-label="Настройки"]').tap();
-    await q('.web-settings select').selectOption(lang);
-    await home();
-  }
   await mode('guided');
   // Simulate lost viewport height, not an Android keyboard or OS insets.
   await q('.v1-find').tap();
@@ -441,13 +457,12 @@ async function vertical(page, lang, rows, shot) {
   await q('[data-path-save]').tap();
   await q('[data-v1-path] form [role=status]').waitFor();
 
-  for (const preset of ['compare','studio']) {
+  for (const preset of ['guided','studio']) {
     await home();
     await mode(preset);
-    const id=preset==='compare'?'phenomenon:evidence-charyn':'profession:plan';
+    const id=preset==='guided'?'phenomenon:evidence-charyn':'profession:plan';
     await q('[data-'+preset+'-choice="'+id+'"]').tap();
-    const alternative=preset==='compare'?'[data-compare-other="profession:evidence"]':'[data-studio-new=plan]';
-    await q(alternative+':enabled').waitFor();
+    if (preset==='studio') await q('[data-studio-new=plan]:enabled').waitFor();
     if (kk && preset==='studio') {
       await center(q('[data-approach=studio]'));
       await shot('studio');
@@ -459,10 +474,12 @@ async function vertical(page, lang, rows, shot) {
     assert.equal(await note.inputValue(),privateNote);
     await pin.tap();
     await q('[data-guide-mode='+preset+']').waitFor();
-    assert.equal(await q('[data-guide-text]').count(),2);
+    assert.equal(await q('[data-guide-text]').count(),preset==='guided'?1:2);
     assert.equal(await script.inputValue(),edit);
-    await q('[data-guide-pace]').press('Home');
-    assert.equal(await q('[data-guide-pace]').inputValue(),'60');
+    if (preset==='studio') {
+      await q('[data-guide-pace]').press('Home');
+      assert.equal(await q('[data-guide-pace]').inputValue(),'60');
+    }
     assert.deepEqual([...rows],[[slot,saved]],'preset changed the stored project');
   }
   await page.reload();
@@ -530,7 +547,7 @@ async function vertical(page, lang, rows, shot) {
   await q('[data-family-viewer] [role=alert]').waitFor();
   assert.equal(await q('[data-family-result]').count(),0);
   assert.deepEqual([...rows],[[slot,saved]],'local note or family grant changed the project');
-  console.log('Mobile dist + synthetic IPC',lang,'320x640: age override, two sources, retraction, two-stop Guide, drafts, rotation, pin, local family revoke');
+  console.log('Mobile dist + synthetic IPC',lang,'320x640: topic explanation, two sources, retraction, two-stop Guide, drafts, rotation, pin, local family revoke');
 }
 
 (async () => {
@@ -544,9 +561,9 @@ async function vertical(page, lang, rows, shot) {
       for (const lang of ['ru','kk']) await check(browser, lang, 'vertical', 320, 640);
       return;
     }
-    await check(browser, 'ru', 'compare', 390, 800);
+    await check(browser, 'ru', 'studio', 390, 800);
     await check(browser, 'kk', 'guided', 320, 640);
-    await check(browser, 'ru', 'compare', 320, 640);
+    await check(browser, 'ru', 'studio', 320, 640);
     await check(browser, 'kk', 'studio', 730, 420);
   } finally { await browser.close(); }
 })().catch(e => {console.error(e); process.exitCode = 1;});

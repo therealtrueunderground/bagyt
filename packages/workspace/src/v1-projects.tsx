@@ -23,6 +23,7 @@ type Props<K extends string> = {
   trashed?: readonly ShelfEntry[]
   onMove?: (entry:ShelfEntry,trash:boolean)=>Promise<void>
   onImport: ()=>void
+  onPaste?: ()=>void
   onRetry: ()=>void
   orientation: ReactNode
   children?: ReactNode
@@ -71,7 +72,7 @@ const words = {
 // not a menu or listbox: open and copy have independent keyboard and touch targets.
 export function V1Projects<K extends string>({
   lang, mode='compare', entries, pins, activeSlot, busy, blocked, failed, tools,
-  onOpen, onCreate, onDuplicate, onHistory, onImport, onRetry, onMove, trashed=[], children, orientation
+  onOpen, onCreate, onDuplicate, onHistory, onImport, onPaste, onRetry, onMove, trashed=[], children, orientation
 }:Props<K>) {
   const t = words[lang]
   const base = useId()
@@ -101,8 +102,13 @@ export function V1Projects<K extends string>({
     <div className="vp-launch">
       {tools.map(({id,label})=><button key={id} type="button" data-new-work={id}
         disabled={disabled} onClick={()=>onCreate(id)}><span aria-hidden="true">+</span>{label}</button>)}
-      <button type="button" data-shelf-import disabled={disabled} onClick={onImport}>{t.bring}</button>
     </div>
+    <details className="vp-detail vp-import-tools"><summary>{lang==='ru'?'Открыть файл или вставить JSON':'Файл ашу немесе JSON кірістіру'}</summary>
+     <div className="vp-launch">
+      <button type="button" data-shelf-import disabled={disabled} onClick={onImport}>{t.bring}</button>
+      {onPaste&&<button type="button" data-shelf-paste disabled={disabled} onClick={onPaste}>{lang==='ru'?'Вставить JSON':'JSON мәтінін кірістіру'}</button>}
+     </div>
+    </details>
   </section>
 
   return <section className="vp-space vp-shelf" aria-labelledby="my-projects" aria-busy={busy}>
@@ -110,6 +116,7 @@ export function V1Projects<K extends string>({
       <h1 id="my-projects">{t.title}</h1>
     </header>
     {children}
+    {entries?.length===0&&trashed.length===0&&!busy&&!failed&&orientation}
     {failed && <p role="alert">{t.failed} <button type="button" className="v1-btn" disabled={busy} onClick={onRetry}>{t.retry}</button></p>}
     {busy && <p role="status">{t.opening}</p>}
     {!entries && !failed && !busy && <p role="status">{t.reading}</p>}
@@ -187,7 +194,7 @@ export function V1Projects<K extends string>({
               })}
             </ul>}
         </>}
-        {entries?.length===0 && trashed.length===0 && !busy && !failed && <><p className="vp-empty">{t.empty}</p>{orientation}</>}
+        {entries?.length===0 && trashed.length===0 && !busy && !failed && <p className="vp-empty">{t.empty}</p>}
         {entries?.map((entry,i)=>entry.title===null && <p key={entry.slot} className="vp-warning">#{i+1} · {t.broken}</p>)}
         {onMove&&trashed.length>0&&<details className="vp-detail" data-local-trash="">
           <summary>{t.trash} · {trashed.length}</summary>

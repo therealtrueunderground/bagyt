@@ -1,4 +1,4 @@
-// A tabletop puzzle. Tiles, turns and collectible points are the complete rules.
+// Two fictional games share an editable toy and independent, versioned replays.
 // The board and scoring belong to v1: changing either requires a new replay version.
 export const GRID_SIZE = 9
 export const PART_LIMIT = 20
@@ -23,6 +23,7 @@ export type LunarAttempt = { design: LunarDesign; run: LunarRun; forecast?: numb
 export type LunarProject = {
   version: 1; design: LunarDesign; run: LunarRun | null
   forecast?: number | null; previous?: LunarAttempt | null
+  flight?: FlightState | null; flightForecast?: number | null; previousFlight?: FlightAttempt | null
 }
 
 function fields(value: unknown, required: string[], optional: string[] = []): value is Record<string, unknown> {
@@ -140,7 +141,7 @@ export function resetRun(project: LunarProject): LunarProject {
 
 export function replaceDesign(project: LunarProject, design: LunarDesign): LunarProject {
   if (design === project.design || !isLunarDesign(design)) return project
-  return {...resetRun(project), design}
+  return {...resetFlight(resetRun(project)), design}
 }
 
 export const LUNAR_BOARD: readonly string[] = Object.freeze([
@@ -219,18 +220,163 @@ function validRun(value: unknown, design: LunarDesign): value is LunarRun {
   }
 }
 
-function validForecast(record: Record<string, unknown>) {
-  return !Object.hasOwn(record, 'forecast') || record.forecast === null || integer(record.forecast, 99)
+// A second v1 game within the same private project. A held control moves the
+// token directly through a bounded display case. Facing is decoration only.
+type Point = {x: number; y: number; z: number}
+type Bubble = Point & {radius: number}
+export type FlightInput = Point & {boost?: boolean}
+export type FlightState = Point & {
+  version: 1; yaw: number; pitch: number; elapsed: number; frame: number
+  charge: number; score: number; goals: number[]; hits: number[]
+  status: 'playing' | 'won' | 'empty'; trace: string
+}
+export type FlightAttempt = {design: LunarDesign; flight: FlightState; forecast?: number | null}
+export const FLIGHT_BOUNDS = {x: 6, y: 4, z: 48} as const
+export const FLIGHT_FINISH = {x: 0, y: 0, z: 48, radius: 2.2} as const
+export const FLIGHT_REQUIRED = 3
+export const FLIGHT_GOALS: readonly Bubble[] = [
+  {x: 3, y: 0, z: 8, radius: 1.6}, {x: 3, y: 2, z: 16, radius: 1.6},
+  {x: 0, y: 2, z: 24, radius: 1.6}, {x: -3, y: 2, z: 32, radius: 1.6},
+  {x: -3, y: -2, z: 40, radius: 1.6},
+]
+export const FLIGHT_OBSTACLES: readonly Bubble[] = [
+  {x: 0, y: 0, z: 12, radius: 1.35}, {x: -3, y: -2, z: 20, radius: 1.35},
+  {x: 2, y: 0, z: 29, radius: 1.35}, {x: 2, y: 2, z: 38, radius: 1.35},
+]
+
+export function startFlight(design: LunarDesign): FlightState {
+  if (!isLunarDesign(design) || !inspectDesign(design).ready) throw new RangeError('Incomplete lunar design')
+  return {version: 1, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, elapsed: 0, frame: 0,
+    charge: inspectDesign(design).charge, score: 0, goals: [], hits: [], status: 'playing', trace: ''}
 }
 
-// Never coerce an unknown extension to a known one. The current game may be
-// unfinished, but the comparison slot must reproduce a completed game.
+export function resetFlight(project: LunarProject): LunarProject {
+  const {design, flight, flightForecast} = project
+  if (!flight && flightForecast == null) return project
+  const previousFlight = flight && flight.status !== 'playing'
+    ? {design, flight, forecast: flightForecast ?? null} : project.previousFlight ?? null
+  return {...project, flight: null, flightForecast: null, previousFlight}
+}
+
+// Two ASCII characters per active tick. The saved input has eleven levels
+// per axis and one sprint flag; no clock, device, or pointer data. Even a
+// full 69-point design cannot write more than 8,280 characters.
+const fps = 60
+const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+const stride = 11 ** 3
+const maxTrace = (18 + (PART_LIMIT - 3) * 3) * fps * 2
+const quantize = (n: number) => Math.round(Math.max(-1, Math.min(1, n)) * 5)
+const snap = (n: number) => Math.round(n * 60000) / 60000
+
+function flightTick(s: FlightState, code: number, bonus: number): FlightState {
+  const dx = Math.floor(code / 121) % 11 - 5, dy = Math.floor(code / 11) % 11 - 5, dz = code % 11 - 5
+  if (code >= 2 * stride || (!dx && !dy && !dz) || s.status !== 'playing') {
+    throw new RangeError('Invalid arcade input')
+  }
+  const boost = code >= stride
+  const divisor = Math.max(5, Math.sqrt(dx * dx + dy * dy + dz * dz))
+  const step = (boost ? 6 : 4) / (fps * divisor)
+  const x = snap(Math.max(-FLIGHT_BOUNDS.x, Math.min(FLIGHT_BOUNDS.x, s.x + dx * step)))
+  const y = snap(Math.max(-FLIGHT_BOUNDS.y, Math.min(FLIGHT_BOUNDS.y, s.y + dy * step)))
+  const z = snap(Math.max(0, Math.min(FLIGHT_BOUNDS.z, s.z + dz * step)))
+  const inside = (b: Bubble) => (x-b.x)**2 + (y-b.y)**2 + (z-b.z)**2 <= b.radius**2
+  const goal = FLIGHT_GOALS.findIndex(inside)
+  const hit = FLIGHT_OBSTACLES.findIndex(inside)
+  const goals = goal >= 0 && !s.goals.includes(goal) ? [...s.goals, goal] : s.goals
+  const hits = hit >= 0 && !s.hits.includes(hit) ? [...s.hits, hit] : s.hits
+  const cost = (boost ? 2 : 1) + (hits.length - s.hits.length) * 3 * fps
+  const charge = Math.max(0, Math.round(s.charge * fps) - cost) / fps
+  const won = goals.length >= FLIGHT_REQUIRED && inside(FLIGHT_FINISH)
+  const trace = s.trace + alphabet.charAt(code >> 6) + alphabet.charAt(code & 63)
+  return {version: 1, x, y, z, yaw: snap(dx / divisor * .28), pitch: snap(dy / divisor * .24),
+    charge, elapsed: trace.length / (2 * fps), frame: 0, trace, goals, hits,
+    score: goals.length * (10 + bonus), status: won ? 'won' : charge ? 'playing' : 'empty'}
+}
+
+// Input time only. Ignore a suspended tab's stale frame; short frames keep
+// their fractional tick so 30, 60 and 120 Hz controls have the same effect.
+export function advanceFlight(design: LunarDesign, s: FlightState, input: FlightInput, dt: number): FlightState {
+  if (s.status !== 'playing' || !(dt > 0 && dt <= .25) || !Number.isFinite(dt) ||
+      ![input.x, input.y, input.z].every(Number.isFinite)) return s
+  const x = quantize(input.x), y = quantize(input.y), z = quantize(input.z)
+  if (!x && !y && !z) return s
+  const code = (x + 5) * 121 + (y + 5) * 11 + z + 5 + (input.boost ? stride : 0)
+  const count = s.frame + Math.min(dt, .1) * fps
+  const ticks = Math.floor(count + 1e-9)
+  const frame = Math.max(0, count - ticks)
+  const {bonus} = inspectDesign(design)
+  let next = s
+  for (let i = 0; i < ticks && next.status === 'playing'; i++) next = flightTick(next, code, bonus)
+  return next.status === 'playing' && next.frame !== frame ? {...next, frame} : next
+}
+
+function playTrace(design: LunarDesign, trace: string, until: number, sample?: (s: FlightState) => void) {
+  if (typeof trace !== 'string' || trace.length > maxTrace || trace.length % 2 || !Number.isFinite(until)) {
+    throw new RangeError('Invalid arcade replay')
+  }
+  const end = Math.min(trace.length, 2 * Math.floor(Math.max(0, until) * fps + 1e-9))
+  const {bonus} = inspectDesign(design)
+  let s = startFlight(design)
+  sample?.(s)
+  for (let i = 0; i < end; i += 2) {
+    const a = alphabet.indexOf(trace.charAt(i)), b = alphabet.indexOf(trace.charAt(i + 1))
+    if (a < 0 || b < 0) throw new RangeError('Invalid arcade trace')
+    s = flightTick(s, a * 64 + b, bonus)
+    if ((i + 2) % fps === 0 || i + 2 === end) sample?.(s)
+  }
+  return s
+}
+
+export function replayFlight(design: LunarDesign, flight: FlightState, elapsed = flight.elapsed): FlightState {
+  const s = playTrace(design, flight.trace, elapsed)
+  return s.elapsed === flight.elapsed ? {...s, frame: flight.frame} : s
+}
+
+export function flightSamples(design: LunarDesign, flight: FlightState) {
+  const samples: {elapsed: number; charge: number; score: number; goals: number; hits: number}[] = []
+  playTrace(design, flight.trace, flight.elapsed, s => samples.push({
+    elapsed: s.elapsed, charge: s.charge, score: s.score, goals: s.goals.length, hits: s.hits.length,
+  }))
+  return samples
+}
+
+function validFlight(value: unknown, design: LunarDesign): value is FlightState {
+  if (!fields(value, ['version', 'x', 'y', 'z', 'yaw', 'pitch', 'elapsed', 'frame',
+      'charge', 'score', 'goals', 'hits', 'status', 'trace']) ||
+      value.version !== 1 || typeof value.trace !== 'string' || value.trace.length > maxTrace ||
+      value.elapsed !== value.trace.length / (2 * fps) || typeof value.frame !== 'number' ||
+      !(value.frame >= 0 && value.frame < 1) || (value.status !== 'playing' && value.frame !== 0) ||
+      !list(value.goals, FLIGHT_GOALS.length) || !list(value.hits, FLIGHT_OBSTACLES.length)) return false
+  try {
+    const s = playTrace(design, value.trace, value.elapsed)
+    return s.x === value.x && s.y === value.y && s.z === value.z &&
+      s.yaw === value.yaw && s.pitch === value.pitch && s.status === value.status &&
+      s.charge === value.charge && s.score === value.score &&
+      value.goals.length === s.goals.length && value.goals.every((g, i) => s.goals[i] === g) &&
+      value.hits.length === s.hits.length && value.hits.every((h, i) => s.hits[i] === h)
+  } catch {
+    return false
+  }
+}
+
+function validForecast(record: Record<string, unknown>, key = 'forecast') {
+  return !Object.hasOwn(record, key) || record[key] === null || integer(record[key], 99)
+}
+
+// Old board-only projects remain valid. Unknown extensions never become
+// writable. Each comparison slot must reproduce a completed game.
 export function isLunarProject(value: unknown): value is LunarProject {
-  if (!fields(value, ['version', 'design', 'run'], ['forecast', 'previous']) ||
-      value.version !== 1 || !isLunarDesign(value.design) || !validForecast(value) ||
-      (value.run !== null && !validRun(value.run, value.design))) return false
+  if (!fields(value, ['version', 'design', 'run'], ['forecast', 'previous', 'flight', 'flightForecast', 'previousFlight']) ||
+      value.version !== 1 || !isLunarDesign(value.design) ||
+      !validForecast(value) || !validForecast(value, 'flightForecast') ||
+      (value.run !== null && !validRun(value.run, value.design)) ||
+      (Object.hasOwn(value, 'flight') && value.flight !== null && !validFlight(value.flight, value.design))) return false
   const prior = value.previous
-  if (!Object.hasOwn(value, 'previous') || prior === null) return true
-  return fields(prior, ['design', 'run'], ['forecast']) && isLunarDesign(prior.design) &&
-    validForecast(prior) && validRun(prior.run, prior.design) && prior.run.status !== 'playing'
+  if (Object.hasOwn(value, 'previous') && prior !== null &&
+      !(fields(prior, ['design', 'run'], ['forecast']) && isLunarDesign(prior.design) &&
+        validForecast(prior) && validRun(prior.run, prior.design) && prior.run.status !== 'playing')) return false
+  const previous = value.previousFlight
+  if (!Object.hasOwn(value, 'previousFlight') || previous === null) return true
+  return fields(previous, ['design', 'flight'], ['forecast']) && isLunarDesign(previous.design) &&
+    validForecast(previous) && validFlight(previous.flight, previous.design) && previous.flight.status !== 'playing'
 }

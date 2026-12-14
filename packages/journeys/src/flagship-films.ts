@@ -19,7 +19,7 @@ export const seasonCaptions = [
   cue(17.384,19.5,'На севере снова лето.','Солтүстікте қайтадан жаз.'),
 ]
 
-// External references only: no player or thumbnail. On 2026-12-13 checked
+// YouTube references only: no remote player or thumbnail. On 2026-12-13 checked
 // YouTube oEmbed (author, title, ID), playableInEmbed and public storyboard
 // samples against the publishers' own timed captions. Not a full playback or
 // human editorial approval. Recheck before release. Child-directed embedding
@@ -62,6 +62,31 @@ export const externalFilms = {
         'Ғарышкерлер ерекше белгілерді байқап, дер кезінде суретке түсіруді үйренеді.'),
     ],
   },
+} as const
+
+// Separate from YouTube: the M4V linked directly from JPL's page above.
+// https://www.jpl.nasa.gov/jpl-image-use-policy/ · educational excerpt; no endorsement.
+// Verified the original SHA-256 and reviewed frames [165,647) at 30 fps.
+// Just the title, Sun, Earth, Mars, orbits and day counts. No audio, people or logos.
+// Reproduce with FFmpeg 9.1, libvpx 1.17.0; input = externalFilms.planets.original:
+// ffmpeg -n -threads 1 -filter_threads 1 -i "$input" -map 0:v:0 -an -sn -dn -map_metadata -1 -map_chapters -1 \
+//   -vf "trim=start_frame=165:end_frame=647,setpts=PTS-STARTPTS,scale=768:432:flags=lanczos,setsar=1" \
+//   -c:v libvpx -threads 1 -deadline good -cpu-used 3 -b:v 540k -crf 15 -g 60 -pix_fmt yuv420p -bitexact earth-mars-year.webm
+const [earth, mars] = externalFilms.planets.captions
+const elapsed = (time:number) => Math.round((time-earth.start)*1000)/1000
+const duration = 16.066 // WebM millisecond time base; last PTS 16.033 + 0.033
+export const planetExcerpt = {
+  topic:'planets', status:'frames_checked', audio:false,
+  asset:new URL('./media/earth-mars-year.webm',import.meta.url),
+  sha256:'4072d2a1b81ac9104884fb8d40a82218d92f10253582dfa64b0baaab25d74e8c',
+  credit:'Courtesy NASA/JPL-Caltech.',
+  start:0, end:duration,
+  captions:[
+    cue(0,elapsed(earth.end),'Земной год ≈ 365 суток.','Жердегі бір жыл ≈ 365 тәулік.'),
+    cue(elapsed(mars.start),duration,'Год на Марсе ≈ 687 земных суток.','Марстағы бір жыл ≈ 687 Жер тәулігі.'),
+  ],
+  purpose:pair('Сравни числа рядом со словом DAYS. Это земные сутки. У какой планеты год длиннее?',
+    'DAYS сөзінің жанындағы сандарды салыстыр. Олар Жер тәулігімен берілген. Қай ғаламшардың жылы ұзақ?'),
 } as const
 
 export function filmTime(seconds:number) {

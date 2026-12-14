@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { externalFilms, filmCopy, filmTime, filmTopics, seasonCaptions, watchLink } from '../src/flagship-films.ts'
+import { externalFilms, filmCopy, filmTime, filmTopics, planetExcerpt, seasonCaptions, watchLink } from '../src/flagship-films.ts'
 import { clipFor, shootMonths } from '../src/v1-media.ts'
 
 test('NASA SVS 20063: bilingual cues cover the reviewed excerpt, including both offline stills',()=>{
@@ -36,6 +36,29 @@ test('NASA caption endpoints, whole-second lead-ins, no account, tracker or embe
     assert.match(film.source,/^https:\/\/(www\.jpl|science)\.nasa\.gov\//)
     assert.match(film.sha256,/^[a-f0-9]{64}$/)
     assert.ok(!('asset' in film))
+  }
+})
+
+test('the silent JPL file is distinct from YouTube; captions follow the trimmed local timeline',()=>{
+  const clip = planetExcerpt
+  assert.equal(clip.status,'frames_checked')
+  assert.equal(clip.audio,false)
+  assert.equal(clip.credit,'Courtesy NASA/JPL-Caltech.')
+  assert.equal(clip.asset.protocol,'file:')
+  const bytes = readFileSync(clip.asset)
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),clip.sha256)
+  assert.ok(bytes.includes(Buffer.from('V_VP8')))
+  assert.equal(clip.start,0)
+  const [first,last] = externalFilms.planets.captions
+  assert.equal(Math.round(first.start*30),165)
+  assert.equal(Math.round(last.end*30),647)
+  assert.ok(Math.abs(clip.end-(647-165)/30)<0.001)
+  assert.equal(clip.captions.length,2)
+  for (const [i,c] of clip.captions.entries()) {
+    const original = externalFilms.planets.captions[i]
+    for(const field of ['start','end']) assert.ok(Math.abs(c[field]+first.start-original[field])<0.0011)
+    assert.ok(c.start<c.end && c.end<=clip.end)
+    for(const lang of ['ru','kk']) assert.match(c[lang],i===0?/365/:/687/)
   }
 })
 

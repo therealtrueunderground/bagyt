@@ -16,27 +16,52 @@ test('Mobile intent, saved slot and field-work controls render by mode in both l
  t.after(()=>server.close());
  const {MobileHome}=await server.ssrLoadModule('/apps/mobile/ui/mobile-home.tsx');
  const {V1Shell,V1Home}=await server.ssrLoadModule('/packages/workspace/src/v1-shell.tsx');
+ const {WebSettings,PreferencesDialog}=await server.ssrLoadModule('/packages/workspace/src/web-settings.tsx');
  const {v1Node}=await server.ssrLoadModule('/packages/journeys/src/v1-graph.ts');
  const {NatureStudio}=await server.ssrLoadModule('/packages/workspace/src/nature-studio.tsx');
  const noWrite=()=>assert.fail('Rendering cannot create or modify an artifact');
  const render=(C,props)=>renderToStaticMarkup(createElement(C,props));
  for (const lang of ['ru','kk']) for(const mode of ['guided','compare','studio']){
-   const props={lang,mode,resume:{title:'A < B',open:noWrite},onSelectNode:noWrite,onStart:noWrite,navigate:noWrite,onMode:noWrite};
+   const props={lang,mode,resume:{title:'A < B',open:noWrite},onSelectNode:noWrite,onStart:noWrite,navigate:noWrite};
    const home=render(MobileHome,props);
    // No age field, account or onboarding side effect. The same choice must
    // change actual reachable actions in either Home, not just its CSS token.
-   for(const markup of [home,render(V1Home,props)]){
-     assert.match(markup,/<select data-home-mode/);
+   // Mobile already has a photo chooser: compare starts with the lake and
+   // links to Earth as its counterpart. The shared exhibit opens Earth first.
+   const earth='phenomenon:space-earth';
+   for(const [markup,comparison] of [
+     [home,[['open','profession:space-sensing'],['other',earth]]],
+     [render(V1Home,props),[['open',earth]]]
+   ]){
+     assert.doesNotMatch(markup,/data-home-mode|v1-learning-depth|name="web-depth"/);
      assert.doesNotMatch(markup,/<input|<textarea|type="date"/);
      assert.match(markup,new RegExp('data-approach="'+mode+'"'));
      const links=Array.from(markup.matchAll(/data-(?:guided|compare|studio)-(?:choice|open|other)="([^"]+)"/g),m=>m[1]);
      assert.ok(links.length>=3);
      for(const id of links)assert.ok(v1Node(id,lang),'Missing route: '+id);
      assert.equal(markup.includes('data-guided-open="phenomenon:space-earth"'),mode==='guided');
-     assert.equal(markup.includes('data-compare-other="phenomenon:space-earth"'),mode==='compare');
+     const actions=Array.from(markup.matchAll(/data-compare-(open|other)="([^"]+)"/g),m=>m.slice(1));
+     assert.deepEqual(actions,mode==='compare'?comparison:[]);
      assert.equal(markup.includes('data-studio-new="guide"'),mode==='studio');
    }
    const rail=render(V1Shell,{...props,platform:'desktop',section:'home',onFamily:noWrite,onSettings:noWrite,children:null});
+   assert.doesNotMatch(rail,/data-home-mode|v1-learning-depth|name="web-depth"/);
+   const workbench=render(V1Shell,{...props,platform:'desktop',section:'studio',workbench:true,onFamily:noWrite,onSettings:noWrite,children:'editor'});
+   assert.match(workbench,/data-studio-workbench="true"/);
+   assert.match(workbench,/class="v1-skip"/);
+   assert.equal((workbench.match(/<main /g)||[]).length,1);
+   assert.match(workbench,/>editor<\/main>/);
+   assert.doesNotMatch(workbench,/v1-top|v1-rail|v1-nav|name="web-depth"/);
+   const settings={lang,mode,setMode:noWrite,setLanguage:noWrite,modeStored:true};
+   for(const form of [render(WebSettings,{...settings,shelf:true,orientation:null}),render(PreferencesDialog,{...settings,onClose:noWrite})]){
+     assert.deepEqual(Array.from(form.matchAll(/name="web-depth"[^>]*value="(\w+)"/g),m=>m[1]),['guided','studio']);
+     const checked=form.match(/<input [^>]*checked=""[^>]*>/g)??[];
+     assert.equal(checked.length,1);
+     assert.match(checked[0],mode==='studio'?/value="studio"/:/value="guided"/);
+     assert.match(form,lang==='ru'?/Упрощённый/:/Жеңілдетілген/);
+     assert.match(form,lang==='ru'?/Продвинутый/:/Кеңейтілген/);
+   }
+   assert.match(render(WebSettings,{...settings,modeStored:false,shelf:false,orientation:null}),/data-temporary="true"/);
    assert.equal((rail.match(/data-rail-example=/g)||[]).length,mode==='guided'?3:0);
    assert.equal((rail.match(/data-rail-catalog=/g)||[]).length,mode==='guided'?0:5);
    assert.match(home,/data-mobile-resume/);

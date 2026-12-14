@@ -47,3 +47,47 @@
  .bs-flagship-hero figcaption{padding:0;font-size:.64rem}
 }
 @media(max-width:23rem){.bs-flagship-nav button{font-size:.88rem;gap:.35rem}.bs-flagship-summary p{font-size:.95rem}}
+
+/* Atlas: put destinations before the background story, in reading order. */
+.va-page[data-atlas-node="interest:space"] > .va-intro:not(.va-lesson) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem;
+}
+.va-page[data-atlas-node="interest:space"] > .va-intro:not(.va-lesson) > :is(.va-kicker,p) {display:none}
+.va-page[data-atlas-node="interest:space"] .va-meta {flex-basis:100%; margin-block:0}
+.va-page[data-atlas-node="interest:space"] .va-intro h1 {margin:0; font-size:clamp(1.35rem,3cqi,1.75rem)}
+.va-page[data-atlas-node="interest:space"] .va-depth,.bs-flagship {margin-block:0}
+.bs-flagship-nav {grid-template-columns:repeat(3,minmax(0,1fr)); margin-block:0 1rem}
+.bs-flagship-nav button {font-size:1rem; min-height:48px; padding:.45rem .6rem; overflow-wrap:anywhere}
+.bs-flagship-nav .bs-flagship-primary {background:#174e9b; color:#fff}
+.bs-flagship-nav .bs-flagship-primary:focus-visible {outline-color:#fff; outline-offset:-4px}
+.bs-flagship-nav .bs-flagship-primary b {margin:0}
+.bs-flagship-hero {margin-block-start:1rem; border-radius:.35rem; grid-template-columns:minmax(0,1fr) minmax(0,32%)}
+.bs-flagship-summary {padding:clamp(.9rem,2cqi,1.7rem)}
+.bs-flagship-summary h2 {font-size:clamp(1.35rem,3cqi,1.9rem); line-height:1.2; margin:0 0 .5rem; letter-spacing:-.02em}
+.bs-flagship-summary p {max-width:58ch; margin-bottom:.6rem}
+.bs-flagship-hero figure img {max-height:13rem}
+.bs-flagship-current {margin:.5rem 0; scroll-margin-top:5rem}
+.bs-moon {border-radius:.35rem}
+.bs-moon-notes {min-width:0}
+.bs-moon-phases button[aria-pressed=true] {box-shadow:inset 0 -3px #174e9b}
+@container flagship (max-width:39rem) {
+ .bs-flagship-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bs-flagship-nav button {font-size:.875rem}
+ .bs-flagship-hero,.bs-moon {grid-template-columns:minmax(0,1fr)}
+ .bs-flagship-hero figure {grid-row:1}
+ .bs-flagship-hero figure img {max-height:8rem}
+ .bs-flagship-hero figcaption {font-size:.8rem}
+ .bs-flagship-current {scroll-margin-top:.75rem}
+ .bs-moon-scene {min-height:0; padding:.6rem; gap:.35rem}
+ .bs-moon-scene canvas {width:min(75%,12rem,30svh)}
+ .bs-moon-phases:has([data-moon-phase]) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bs-moon-phases [data-moon-phase] {font-size:.875rem; line-height:1.25; padding:.3rem; overflow-wrap:anywhere}
+}
+
+@media (max-width: 36rem) {
+  .bs-moon-scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: .6rem; }
+  .bs-moon-scene canvas { width: min(100%, 8rem, 24svh); }
+  .bs-moon-scene p { font-size: .88rem; line-height: 1.35; }
+  .bs-moon-scene strong { font-size: 1.25rem; }
+  .bs-moon-notes h3 { font-size: 1.2rem; line-height: 1.28; }
+}

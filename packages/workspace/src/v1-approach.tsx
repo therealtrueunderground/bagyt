@@ -125,7 +125,7 @@ export function FirstSteps({lang,mode,navigate,onSelectNode,initial='earth',hasW
 }
 
 // The mobile client already has its own photo chooser above this control.
-export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,navigate,disabled,resume,recent,withExhibit=false,title,mobileScene}:HomeProps & {
+export function HomeApproach({lang,mode,onSelectNode,onStart,navigate,disabled,resume,recent,withExhibit=false,title,mobileScene}:HomeProps & {
   withExhibit?:boolean; title?:string; mobileScene?:'space'|'canyon';
 }) {
   const t=(ru:string,kk:string)=>lang==='ru'?ru:kk;
@@ -137,17 +137,6 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,navigate,dis
   const other='other' in route && v1Node(route.other,lang);
   const earth=withExhibit && route.id===earthStart.id;
   const canyon=withExhibit && route.id==='phenomenon:evidence-charyn';
-  const depth=onMode && <label className="v1-depth">
-    <span>{t('Как работать','Жұмыс тәсілі')}</span>
-    <select data-home-mode value={mode} onChange={e=>{
-      const value=e.currentTarget.value;
-      if(value==='guided'||value==='compare'||value==='studio')onMode(value);
-    }}>
-      <option value="guided">{t('Читаем вместе','Бірге оқимыз')}</option>
-      <option value="compare">{t('Пробую сам','Өзім байқап көремін')}</option>
-      <option value="studio">{t('Веду проект','Жоба жүргіземін')}</option>
-    </select>
-  </label>;
   const initial=canyon||mobileScene==='canyon' ? 'charyn' : 'earth';
   const orientation=<FirstSteps key={initial} lang={lang} mode={mode} navigate={navigate} onSelectNode={onSelectNode}
     initial={initial} hasWork={!!resume||!!recent?.length}/>;
@@ -156,7 +145,6 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,navigate,dis
     {!withExhibit && orientation}
     <div className="v1-choice-line">
       {title && <h1>{title}</h1>}
-      {!withExhibit && depth}
       <div className="v1-intents" role="group" aria-label={t('Выбери направление','Бағыт таңда')}>
         {options.map((item,i)=><button key={item.id} type="button" aria-pressed={route===item}
           aria-controls="v1-exhibit" {...{['data-'+mode+'-choice']:item.id}}
@@ -193,15 +181,14 @@ export function HomeApproach({lang,mode,onMode,onSelectNode,onStart,navigate,dis
         </div>
       </>}
     </div>
-    {withExhibit && <div className="v1-exhibit-foot">
-      {earth && !photoFailed && <details>
+    {earth && !photoFailed && <div className="v1-exhibit-foot">
+      <details>
         <summary>{t('Снимок','Сурет')} · NASA, Apollo 17</summary>
         <p>{apollo17.credit} · {t('7 декабря 1972 года','1972 жылғы 7 желтоқсан')}</p>
         <a href={apollo17.source} target="_blank" rel="noopener noreferrer">
           {t('Оригинал в архиве NASA','NASA мұрағатындағы түпнұсқа')} ↗
         </a>
-      </details>}
-      {depth}
+      </details>
     </div>}
     {withExhibit && orientation}
   </section>;

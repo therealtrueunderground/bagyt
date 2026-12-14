@@ -25,17 +25,17 @@ const copy = {
     undo:'Отменить', redo:'Повторить', cancel:'Отмена', rotate:'Повернуть', remove:'Снять',
     paint:'Цвет', colors:['Ледяной','Бирюзовый','Янтарный','Коралловый','Сиреневый','Синий'],
     example:'Собрать по образцу', reset:'Начать с нуля', begin:'К миссии', resume:'Вернуться к миссии',
-    ready:'Можно играть', need:'Добавь для игры', charge:'Запас заряда', bonus:'Бонус за звезду',
+    ready:'Можно играть', need:'Добавь для игры', charge:'Запас заряда', bonus:'Бонус за сферу',
     full:'Мест больше нет. Чтобы сменить деталь, сначала сними одну.',
     fixed:'Корпус всегда в центре. Выбери новую деталь, затем нажми на любой «+».',
     attach:'Присоединить', move:'Переместить', where:'Нажми «+» на модели или выбери ячейку ниже.',
     bridge:'Снять нельзя: деталь соединяет другие.',
     blocked:'Эта деталь соединяет другие. Сначала переставь соседние детали.',
     invalid:'Здесь нет соединения. Выбери ячейку со знаком «+».',
-    moveHint:'Выбери «+» или перетащи деталь. Все части должны остаться вместе.',
-    effects:{dome:'Нужен для игры.',panel:'Нужна для игры. Даёт заряд.',lamp:'Добавляет очки за каждую звезду.',
-      lens:'Добавляет очки за каждую звезду.',box:'Увеличивает запас заряда.'},
-    confirm:'Изменить сборку?', warning:'Текущая попытка и прогноз сбросятся. Сборку и эту попытку можно сразу вернуть кнопкой «Отменить».',
+    moveHint:'Перетащи выбранную деталь на «+» или просто нажми на него.',
+    effects:{dome:'Нужен для игры.',panel:'Нужна для игры. Даёт заряд.',lamp:'Добавляет очки за каждую сферу.',
+      lens:'Добавляет очки за каждую сферу.',box:'Увеличивает запас заряда.'},
+    confirm:'Изменить сборку?', warning:'Незавершённые попытки и прогнозы сбросятся. Вернуть их и сборку можно кнопкой «Отменить».',
     apply:'Изменить сборку', restored:'Правка отменена', repeated:'Правка повторена', removed:'Деталь снята',
   },
   kk:{
@@ -43,17 +43,17 @@ const copy = {
     undo:'Болдырмау', redo:'Қайталау', cancel:'Бас тарту', rotate:'Бұру', remove:'Алып тастау',
     paint:'Түс', colors:['Мұз түсті','Көгілдір','Сары','Маржан түсті','Күлгін','Көк'],
     example:'Үлгі бойынша құрастыру', reset:'Басынан бастау', begin:'Миссияға өту', resume:'Миссияға оралу',
-    ready:'Ойнауға болады', need:'Ойынға қажет', charge:'Қуат қоры', bonus:'Әр жұлдызға қосымша ұпай',
+    ready:'Ойнауға болады', need:'Ойынға қажет', charge:'Қуат қоры', bonus:'Әр шарға қосымша ұпай',
     full:'Бос орын жоқ. Басқа бөлшек қосу үшін біреуін алып таста.',
     fixed:'Корпус үнемі ортада тұрады. Жаңа бөлшекті таңда да, кез келген «+» таңбасын бас.',
     attach:'Жалғау', move:'Жылжыту', where:'Үлгідегі «+» таңбасын бас немесе төмендегі ұяшықты таңда.',
     bridge:'Бұл бөлшек басқаларын жалғап тұр, оны алып тастауға болмайды.',
     blocked:'Бұл бөлшек басқаларын жалғап тұр. Алдымен көрші бөлшектерді жылжыт.',
     invalid:'Мұнда жалғау мүмкін емес. «+» таңбасы бар ұяшықты таңда.',
-    moveHint:'«+» таңбасын таңда не бөлшекті сүйреп апар. Бөлшектер бір-бірінен ажырамауы керек.',
-    effects:{dome:'Ойынға қажет.',panel:'Ойынға қажет. Қуат береді.',lamp:'Әр жұлдыз үшін қосымша ұпай береді.',
-      lens:'Әр жұлдыз үшін қосымша ұпай береді.',box:'Қуат қорын көбейтеді.'},
-    confirm:'Құрастырылымды өзгертесің бе?', warning:'Қазіргі талпыныс пен болжам өшеді. «Болдырмау» түймесімен екеуін де бірден қайтара аласың.',
+    moveHint:'Таңдалған бөлшекті «+» таңбасына сүйреп апар немесе сол таңбаны бас.',
+    effects:{dome:'Ойынға қажет.',panel:'Ойынға қажет. Қуат береді.',lamp:'Әр шар үшін қосымша ұпай береді.',
+      lens:'Әр шар үшін қосымша ұпай береді.',box:'Қуат қорын көбейтеді.'},
+    confirm:'Құрастырылымды өзгертесің бе?', warning:'Аяқталмаған талпыныстар мен болжамдар өшеді. Оларды да, құрастырылымды да «Болдырмау» түймесімен қайтара аласың.',
     apply:'Құрастырылымды өзгерту', restored:'Өзгеріс болдырылмады', repeated:'Өзгеріс қайталанды', removed:'Бөлшек алынды',
   },
 }
@@ -71,7 +71,7 @@ function socketsFor(design:LunarDesign, part:LunarPart, adding:LunarKind|null) {
 }
 
 export function LunarEditor({lang,project,onChange,onBegin}:Props) {
-  const t=copy[lang], {design}=project, {parts}=design
+  const t=copy[lang], {design,flight,run}=project, {parts}=design
   const name=(kind:LunarKind)=>LUNAR_LABELS[kind][lang]
   const [id,setId]=useState('shell')
   const [adding,setAdding]=useState<typeof library[number]|null>(null)
@@ -86,8 +86,8 @@ export function LunarEditor({lang,project,onChange,onBegin}:Props) {
   const {ready,missing,charge,bonus}=inspectDesign(design)
   const removable=removePart(design,selection.id)
   const full=parts.length>=PART_LIMIT
-  // A move on the mission board is not an editor command. Never restore
-  // an old run via a stale undo stack when returning from a different pane.
+  // Mission progress is not an edit. Never restore an older attempt via
+  // a stale undo stack when returning to the editor.
   const {past,future}=history.head===project ? history : {past:[],future:[]}
   const current={project,selected:selection.id}
 
@@ -107,7 +107,7 @@ export function LunarEditor({lang,project,onChange,onBegin}:Props) {
   function edit(nextDesign:LunarDesign, selected=selection.id) {
     if (nextDesign===design) return
     const next={project:replaceDesign(project,nextDesign),selected}
-    if (project.run?.status==='playing' && project.run.ticks>0) {
+    if ((flight?.status==='playing' && flight.elapsed>0) || (run?.status==='playing' && run.ticks>0)) {
       setPending({from:project,next})
       confirm.current?.showModal()
     } else commit(next)
@@ -156,7 +156,7 @@ export function LunarEditor({lang,project,onChange,onBegin}:Props) {
   const selectedName=name(kind)+' · '+address(selection)
 
   return <section className="lbe" aria-label={t.editor} data-lunar-editor data-lunar-count={parts.length}
-    data-lunar-ready={ready} onKeyDown={keys}>
+    data-lunar-ready={ready} data-lunar-editor-flight={flight?.status} onKeyDown={keys}>
     <div className="lbe-body">
       <div className="lbe-library" role="group" aria-label={t.library}>
         <div className="lbe-heading"><strong>{t.library}</strong><span>{parts.length} / {PART_LIMIT}</span></div>
@@ -235,7 +235,7 @@ export function LunarEditor({lang,project,onChange,onBegin}:Props) {
       <div><span>{t.bonus}</span><strong data-lunar-bonus={bonus}>+{bonus}</strong></div>
       <p>{ready?t.ready:t.need+': '+missing.map(name).join(', ')}</p>
       <button type="button" data-lunar-begin disabled={!ready} onClick={onBegin}>
-        {project.run?t.resume:t.begin} <span aria-hidden="true">→</span>
+        {flight||run?t.resume:t.begin} <span aria-hidden="true">→</span>
       </button>
     </div>
     <dialog className="lbe-confirm" ref={confirm} aria-label={t.confirm} onClose={()=>setPending(null)}>

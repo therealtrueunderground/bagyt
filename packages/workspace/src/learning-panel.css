@@ -1,0 +1,170 @@
+/* One reading order: objective, lesson text, excerpts, then the actual attempt.
+   The persistent course outline is navigation, not a second lesson header. */
+.bagyt-learning[data-lesson] {
+  --lesson-top: .625rem;
+  --lesson-action: var(--accent, var(--bagyt-accent));
+}
+.bagyt-learning .bagyt-learning__outline { padding-block: .125rem; }
+.bagyt-learning .bagyt-learning__outline section { padding-block: .8rem; }
+.bagyt-learning .bagyt-learning__outline li a { gap: .5rem; justify-content: space-between; }
+.bagyt-learning .bagyt-learning__done { font-size: 1rem; font-weight: 700; color: var(--bagyt-success); }
+.bagyt-learning .bagyt-learning__lesson {
+  padding-block-start: clamp(.875rem, 1.7vw, 1.7rem);
+  gap: 1rem;
+}
+.bagyt-learning__intro {
+  display: grid; grid-template-columns: minmax(0,1fr); gap: .625rem;
+}
+.bagyt-learning .bagyt-learning__intro h1 {
+  font-size: clamp(1.475rem,1.075rem + 1.55vw,2.125rem);
+  letter-spacing: -.024em; line-height: 1.2; text-wrap: pretty;
+}
+.bagyt-learning .bagyt-learning__intro > p:first-child {
+  color: var(--bagyt-muted); font-size: .875rem; line-height: 1.45;
+}
+.bagyt-learning .bagyt-learning__intro > h1 + p {
+  font-size: clamp(1rem, .93rem + .22vw, 1.1rem); line-height: 1.5;
+}
+.bagyt-learning .bagyt-learning__steps { display:flex; align-items:center; gap:.125rem .875rem; flex-wrap:wrap; }
+.bagyt-learning .bagyt-learning__steps button {
+  color:var(--lesson-action); padding-inline:.125rem; border:0; background:transparent;
+  text-decoration:underline; text-underline-offset:.2em; font-size:.9375rem;
+}
+.bagyt-learning .lesson-experiment button.bagyt-learning__model {
+  background:var(--lesson-action); color:white; border-color:var(--lesson-action); line-height:1.4;
+}
+.bagyt-learning .bagyt-learning__lesson :is(h1,h2,form) { scroll-margin-block-start:var(--lesson-top); }
+.bagyt-learning .bagyt-learning__lesson > :is(section,form,details) { padding-block-start: .875rem; }
+.bagyt-learning .bagyt-learning__lesson section { gap: .5rem; }
+.bagyt-learning .bagyt-learning__lesson [aria-labelledby="learning-video"] li {
+  padding:0; border-block-start:1px solid var(--bagyt-line);
+}
+.bagyt-learning [aria-labelledby="learning-video"] li button {
+  display:grid; grid-template-columns: 1.125rem auto minmax(0,1fr);
+  inline-size:100%; text-align:start; gap:.75rem; color:var(--lesson-action);
+  background:transparent; border:0; padding:.675rem .4rem; border-radius:0;
+}
+.bagyt-learning [aria-labelledby="learning-video"] li button time { font-size:.875rem; line-height:1.5; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.bagyt-learning [aria-labelledby="learning-video"] li button span { line-height:1.4; font-size:.9375rem; color:var(--bagyt-ink); }
+.bagyt-learning [aria-labelledby="learning-video"] li button:focus-visible { outline-offset:-3px; }
+.bagyt-learning [aria-labelledby="learning-video"] summary { font-weight:500; }
+.bagyt-learning .bagyt-learning__lesson legend { font-size:1.08rem; line-height:1.45; }
+.bagyt-learning .bagyt-learning__lesson legend span {
+  display:block; font-size:.875rem; font-weight:620; color:var(--bagyt-muted); margin-bottom:.35rem;
+}
+.bagyt-learning .bagyt-learning__lesson fieldset label { border-block-start:1px solid var(--bagyt-line); padding:.75rem .3rem; }
+.bagyt-learning .bagyt-learning__lesson fieldset label:last-of-type { border-block-end:1px solid var(--bagyt-line); }
+.bagyt-learning .bagyt-learning__hint { border-inline-start:3px solid var(--bagyt-edge); padding-inline-start:.85rem; }
+.bagyt-learning .bagyt-learning__lesson a[href^="#learn/"] { font-weight:650; line-height:1.45; }
+@media (min-width:52rem) {
+  .v1-shell:not([data-platform=mobile]) .bagyt-learning[data-lesson] {
+    --lesson-top:calc(var(--bar,4.5rem) + .75rem);
+    --bagyt-top-offset:var(--bar,4.5rem);
+  }
+}
+@container learning (min-width:50rem) {
+  .bagyt-learning .bagyt-learning__outline { padding-block-start:1rem; }
+  .bagyt-learning[data-outline="closed"] .bagyt-learning__outline {
+    position:static; grid-area:1 / 1; justify-self:center; width:100%; max-width:49rem;
+    padding:.125rem 0; border-block-end:1px solid var(--bagyt-line);
+  }
+  .bagyt-learning[data-outline="closed"] .bagyt-learning__lesson {
+    grid-area:2 / 1; width:100%; margin-inline:auto; padding-block-start:1rem;
+  }
+}
+@media (max-width: 35rem) {
+  .bagyt-learning .bagyt-learning__intro { gap:.4rem; }
+  .bagyt-learning .bagyt-learning__lesson { gap:.65rem; }
+  .bagyt-learning .lesson-experiment button.bagyt-learning__model { width:100%; font-size:.91rem; }
+  .bagyt-learning .bagyt-learning__lesson [aria-labelledby="learning-video"] li button {
+    grid-template-columns: 1.25rem minmax(0,1fr); gap:.16rem .4rem; padding:.5rem .2rem;
+  }
+  .bagyt-learning [aria-labelledby="learning-video"] li button span { grid-column:2; }
+}
+@media (hover:hover) {
+  .bagyt-learning .lesson-experiment .bagyt-learning__model:hover { background:var(--bagyt-deep); }
+  .bagyt-learning [aria-labelledby="learning-video"] li button:hover { background:var(--bagyt-wash); }
+}
+
+.bagyt-learning .bagyt-learning__skip:not(:focus) {
+  position:absolute; width:1px; height:1px; min-width:1px; min-height:1px;
+  padding:0; border:0; clip-path:inset(50%); overflow:hidden;
+}
+.bagyt-learning .bagyt-learning__skip:focus { outline-offset:-3px; }
+
+.bagyt-learning .bagyt-learning__lesson legend { max-inline-size:min(65ch,100%); }
+@media (max-width: 35rem) {
+  .bagyt-learning .bagyt-learning__intro > p:first-child,
+  .bagyt-learning .bagyt-learning__lesson #learning-theory {
+    position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden;
+  }
+  .bagyt-learning .bagyt-learning__lesson > section[aria-labelledby="learning-theory"] { padding-top:.5rem; }
+}
+
+/* The inactive cover is local. Native media keeps its own keyboard, seek,
+   audio, subtitles and fullscreen controls; no overlays obscure a provider. */
+.bagyt-learning [aria-labelledby="learning-video"] { grid-template-columns:minmax(0,1fr); }
+.bagyt-learning .bagyt-learning__player {
+  min-inline-size:0; gap:.5rem; align-items:start;
+  --lesson-film-width:min(100%,max(20rem,(100dvh - 10rem) * 16 / 9));
+}
+.bagyt-learning .bagyt-learning__player .lesson-film {
+  display:block; inline-size:100%; max-inline-size:var(--lesson-film-width);
+  min-inline-size:0; margin-inline:auto; scroll-margin-block:var(--lesson-top) 4rem;
+}
+.bagyt-learning .bagyt-learning__player :is(video,iframe,.lesson-film-cover) {
+  display:block; inline-size:100%; block-size:auto; aspect-ratio:16/9;
+  min-block-size:0; min-inline-size:0; border:0; border-radius:0;
+  background-color:#10161c; color:white; object-fit:contain;
+  scroll-margin-block:var(--lesson-top) 4rem;
+}
+.bagyt-learning .bagyt-learning__player > video { max-inline-size:var(--lesson-film-width); margin-inline:auto; }
+.bagyt-learning .bagyt-learning__player :is(video,iframe):fullscreen { width:100%; height:100%; max-inline-size:none; }
+.bagyt-learning .bagyt-learning__player .lesson-film button.lesson-film-cover {
+  padding:0; background-image:url('../../journeys/src/media/lunar-lroc.jpg');
+  background-position:center; background-size:cover; cursor:pointer;
+}
+.bagyt-learning .lesson-film-cover > span {
+  display:inline-flex; align-items:center; gap:.7rem; color:white;
+  background-color:#10161c; padding:.75rem 1rem; border-radius:3px;
+  font-size:1rem; font-weight:550; line-height:1.35;
+}
+.bagyt-learning .lesson-play-mark {
+  display:inline-block; inline-size:0; block-size:0;
+  border-block:.42em solid transparent; border-inline-start:.7em solid currentColor;
+  justify-self:center; align-self:center;
+}
+.bagyt-learning .bagyt-learning__player .lesson-film-cover:hover > span { background-color:var(--bagyt-deep); }
+.bagyt-learning .bagyt-learning__player :focus-visible { outline:3px solid var(--lesson-action); outline-offset:2px; }
+.bagyt-learning .bagyt-learning__player .lesson-film-actions {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .5rem; justify-content:space-between;
+}
+.bagyt-learning .lesson-film-actions button { min-block-size:2.5rem; padding:.4rem .65rem; font-size:.875rem; }
+.bagyt-learning .lesson-film-failure { display:grid; justify-items:start; gap:.625rem; scroll-margin-block:var(--lesson-top) 4rem; }
+.bagyt-learning [aria-labelledby="learning-video"] li button[aria-pressed=true] {
+  background:var(--bagyt-wash); box-shadow:inset 3px 0 var(--lesson-action);
+}
+.bagyt-learning [aria-labelledby="learning-video"] :is(p,details) { overflow-wrap:anywhere; }
+.bagyt-learning .lesson-youtube[open] :is(p,button) { margin-block-start:.5rem; }
+@media (max-width:35rem) {
+  .bagyt-learning .lesson-film-actions button { flex:1 1 7rem; min-block-size:2.75rem; }
+  .bagyt-learning .lesson-film-cover > span { padding:.625rem .875rem; font-size:.94rem; }
+  .bagyt-learning .bagyt-learning__player video:not(:fullscreen)::cue { font-size:.75rem; }
+}
+
+.bagyt-learning .lesson-experiment { grid-template-columns:minmax(0,1fr); justify-items:start; }
+.bagyt-learning .lesson-experiment :is(label,output) { font-size:.975rem; line-height:1.5; font-variant-numeric:tabular-nums; }
+.bagyt-learning .lesson-experiment label { display:flex; align-items:center; flex-wrap:wrap; gap:.3rem .55rem; max-inline-size:100%; }
+.bagyt-learning .lesson-experiment select {
+  max-inline-size:100%; min-inline-size:0; min-block-size:2.65rem;
+  background:var(--bagyt-canvas); border:1px solid var(--bagyt-edge); color:inherit;
+  font:inherit; padding:.375rem .45rem;
+}
+.bagyt-learning .lesson-experiment input { accent-color:var(--lesson-action); }
+.bagyt-learning .lesson-experiment input[type=range] { inline-size:min(28rem,100%); margin:0; min-block-size:2.25rem; }
+.bagyt-learning .lesson-experiment input[type=checkbox] { inline-size:1.15rem; block-size:1.15rem; }
+.bagyt-learning .lesson-experiment output { font-weight:600; overflow-wrap:anywhere; }
+.bagyt-learning .lesson-followup {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:.75rem; border-block-start:1px solid var(--bagyt-line); padding-block:1rem;
+}

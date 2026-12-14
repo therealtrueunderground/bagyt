@@ -1,0 +1,17 @@
+.bgl-view{width:100%;height:clamp(330px,52vh,675px);min-width:0;position:relative;overflow:hidden;isolation:isolate;background:#eff3f6;color:#162f40}
+.bgl-view canvas{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0}
+.bgl-view canvas[hidden]{display:none}
+.bgl-view canvas:focus-visible{outline:3px solid #205da6;outline-offset:-4px}
+.bgl-view.is-interactive canvas{touch-action:none;cursor:grab}
+.bgl-view.is-interactive canvas:active{cursor:grabbing}
+.bgl-view[data-tool=wire] canvas{cursor:crosshair}
+.bgl-view .bgl-hint{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);font-size:14px;line-height:1.5;pointer-events:none;background:#fff;padding:7px 11px;border:1px solid #b7c6d0}
+.bgl-view p[role=alert]{position:relative;margin:1rem;color:#8a2d1a}
+.bgl-stage{min-width:0;background:#fff;border:1px solid var(--bgl-line);overflow:hidden;border-radius:5px}
+.bgl-stage-tools,.bgl-stage-status{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:6px;border-block-end:1px solid var(--bgl-line)}
+.bgl-stage-status{border-block-start:1px solid var(--bgl-line);border-block-end:0;gap:12px;color:#485d6c;font-size:.8rem;font-variant-numeric:tabular-nums;padding:6px 10px}
+.bgl .bgl-stage-status label{flex-direction:row;gap:4px;align-items:center;min-height:30px}
+.bgl-stage-status span{margin-right:auto}
+.bgl .bgl-stage-tools button{padding:5px 8px;min-height:34px;min-width:33px;font-size:.81rem;line-height:1.3;border-radius:4px}
+.bgl-tool-gap{width:1px;height:24px;background:var(--bgl-line);margin-inline:3px}
+@media (pointer:coarse){.bgl .bgl-stage-tools button{min-width:44px;min-height:44px}}

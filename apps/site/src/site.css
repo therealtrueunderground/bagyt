@@ -1,13 +1,13 @@
 :root {
-  font-family: Inter, system-ui, "Noto Sans", sans-serif;
+  font-family: "Noto Sans", "Noto Sans Math", "Segoe UI", system-ui, "DejaVu Sans", sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   --ink: #132337;
   --dim: #496076;
   --rule: #ccd6db;
-  --active: #164fc4;
-  --hover: #133a8e;
-  --paper: #f5f6f3;
+  --active: #174e9b;
+  --hover: #123d7a;
+  --paper: #f7f9fb;
   background: var(--paper);
   color: var(--ink);
   font-synthesis: none;
@@ -57,19 +57,27 @@ nav a:hover, nav [aria-current], footer a:hover { color: var(--active); text-dec
   display: grid; grid-template-columns: minmax(0,1.06fr) minmax(0,1fr);
   align-items: center; gap: 4%; padding-block: clamp(3rem,5.6vw,5.7rem) clamp(2.7rem,4.8vw,4.8rem);
 }
-.introduction h1 { max-width: 12ch }
+.introduction h1 { font-size:clamp(2.1rem,5.2vw,4rem); max-width:16ch }
 .introduction p { font-size: clamp(1.08rem,1.57vw,1.38rem); line-height: 1.44; letter-spacing: -.025em; max-width: 46ch; color: var(--dim) }
 .entry { gap: .8rem 1.1rem; margin-top: 1.45rem; flex-wrap: wrap }
 .entry > span { font-size: .88rem; color: var(--dim) }
-.story-entries { margin-top: .85rem; max-width: 31rem }
+.entry-examples {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.5fr); align-items: start;
+  gap: 1rem 3rem; border-block: 1px solid var(--rule); padding-block: 1.35rem; margin-bottom: 2rem;
+}
+.entry-examples h2 { font-size: clamp(1.25rem,2vw,1.8rem); padding-top: .7rem }
+.story-entries { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 1.2rem }
+.story-entries > .site-tour-link { grid-column: 1/-1 }
 .story-entries .plain-link {
   width: 100%; min-height: 44px; text-align: start; justify-content: space-between;
   padding-block: .55rem; border-block-end: 1px solid var(--rule); line-height: 1.35
 }
 .story-entries .plain-link > span { flex: none }
-.story-entries + .entry { margin-top: 1rem }
+@media (max-width: 720px) {
+  .entry-examples, .story-entries {grid-template-columns: minmax(0,1fr)}
+}
 #earth { scroll-margin-block-start: 1.5rem }
-#earth:focus-visible { outline: 2px solid #c4e9ff; outline-offset: .55rem }
+#earth:focus-visible { outline: 2px solid var(--active); outline-offset: .55rem }
 .field {
   display: grid; grid-template-columns: minmax(0,1.32fr) minmax(0,1fr);
   background: #f3f4f8; border-radius: 1rem; scroll-margin-top: 1rem;
@@ -108,20 +116,20 @@ body:has(dialog[open]) { overflow: hidden }
 #decision details { margin-top: 1rem; padding-top: .4rem; border-top: 1px solid var(--rule) }
 #decision summary { min-height: 44px; font-size: .96rem; font-weight: 640 }
 #decision details p { margin-top: .2rem }
-.other-paths { margin-top: clamp(4rem,7vw,7rem); background: #000; color: #fff; padding-block: clamp(2rem,5vw,5rem) }
+.other-paths { margin-top: clamp(4rem,7vw,7rem); background: #eef2f6; color: var(--ink); padding-block: clamp(2rem,5vw,5rem) }
 .earth-study { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); column-gap: 5%; margin-bottom: clamp(2rem,5vw,5rem) }
 .earth-study > header { grid-column: 2; align-self: end }
-.earth-study > header p:first-child { color: #b8c9ff; margin-bottom: .7rem; font-weight: 650 }
-.earth-study > header p:last-child { color: #d0d6df; max-width: 48ch; font-size: clamp(1rem,1.35vw,1.15rem) }
+.earth-study > header p:first-child { color: var(--active); margin-bottom: .7rem; font-weight: 650 }
+.earth-study > header p:last-child { color: var(--dim); max-width: 48ch; font-size: clamp(1rem,1.35vw,1.15rem) }
 .earth-routes { grid-column: 2 }
-.earth-routes > .action { margin: 1.25rem 0 2rem; background: #cad7ff; color: #132452 }
-.earth-routes > .action:hover { background: #fff }
+.earth-routes > .action { margin: 1.25rem 0 2rem; background: var(--active); color: white }
+.earth-routes > .action:hover { background: var(--hover) }
 .earth-source { grid-column: 1; grid-row: 1 / 3; min-width: 0; align-self: start }
 .earth-switch { display: flex; gap: .25rem; margin: 0 auto 1rem; width: fit-content; max-width: 100%; background: #171c25; padding: .25rem; border-radius: .85rem }
 .earth-switch button { font-size: .95rem; min-width: 0; min-height: 44px; padding: .5rem .9rem; color: #c3cde0; border-radius: .65rem; font-weight: 635 }
 .earth-switch button:hover { color: #fff }
 .earth-switch button[aria-pressed=true] { color: #101520; background: #f4f6fc }
-#earth-view > [role=status] { color: #d0d6df; padding-block: 1.5rem; text-align: center }
+#earth-view > [role=status] { color: var(--dim); padding-block: 1.5rem; text-align: center }
 .earth-study figure { min-height: 0 }
 #earth-view > figure { width: min(100%, 31rem); margin-inline: auto }
 #earth-view .eg figcaption { padding: .2rem 0 0 }
@@ -139,27 +147,27 @@ body:has(dialog[open]) { overflow: hidden }
   #earth-view [data-earth-canvas] { height: min(90cqi, 17rem, 46svh) }
 }
 #earth-view > figure img { width: 100%; display: block; height: auto }
-#earth-view > figure figcaption { padding: 1rem 0 0; color: #c8cedb; font-size: .94rem }
-#earth-view > figure figcaption a { color: #a9b7ce; font-size: .8rem; margin-top: .25rem }
+#earth-view > figure figcaption { padding: 1rem 0 0; color: var(--dim); font-size: .94rem }
+#earth-view > figure figcaption a { color: var(--active); font-size: .8rem; margin-top: .25rem }
 .earth-study > header h2 { margin-bottom: 1rem }
 .earth-study > div > .plain-link { margin-top: .85rem }
-.inquiry { border-top: 1px solid #393d4d }
-.inquiry:last-of-type { border-bottom: 1px solid #393d4d }
+.inquiry { border-top: 1px solid var(--rule) }
+.inquiry:last-of-type { border-bottom: 1px solid var(--rule) }
 .inquiry button { width: 100%; min-height: 52px; padding-block: 1.15rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; text-align: left; font-size: clamp(1.1rem,1.65vw,1.46rem); line-height: 1.22; letter-spacing: -.025em }
-.inquiry button:hover, .inquiry button[aria-expanded=true] { color: #c4cfff }
+.inquiry button:hover, .inquiry button[aria-expanded=true] { color: var(--active) }
 .inquiry button span { font-size: 1.35em; font-weight: 450 }
-.inquiry p { color: #d0d6df; max-width: 52ch; font-size: clamp(1rem,1.2vw,1.13rem) }
+.inquiry p { color: var(--dim); max-width: 52ch; font-size: clamp(1rem,1.2vw,1.13rem) }
 .inquiry .plain-link { margin: .45rem 0 .75rem; text-decoration: underline; text-underline-offset: .24rem }
-.other-paths #more { border-top: 1px solid #393d4d; padding-block: 2rem 1.35rem; font-size: clamp(1.5rem,2.3vw,2.1rem) }
+.other-paths #more { border-top: 1px solid var(--rule); padding-block: 2rem 1.35rem; font-size: clamp(1.5rem,2.3vw,2.1rem) }
 .openings { margin: 0; padding: 0; list-style: none; display: flex; gap: .7rem 2rem; flex-wrap: wrap; justify-content: space-between }
-.openings li > span { display: block; font-size: .9rem; color: #a9b7ce }
+.openings li > span { display: block; font-size: .9rem; color: var(--dim) }
 .openings a { text-align: left; justify-content: start }
 .path { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.65fr) minmax(0,1fr); align-items: center; gap: 2.1rem; border-top: 1px solid var(--rule); padding-block: 1.7rem }
 .path h2, .path h3 { font-size: clamp(1.25rem,2.1vw,1.85rem); letter-spacing: -.036em }
 .path > :last-child { justify-self: end; text-align: right }
-.other-paths .plain-link { color: #ced8ff }
-.other-paths .action { background: #fff; color: var(--ink) }
-.other-paths .action:hover { background: #dedbff }
+.other-paths .plain-link { color: var(--active) }
+.other-paths .action { background: var(--active); color: #fff }
+.other-paths .action:hover { background: var(--hover) }
 .split { display: grid; grid-template-columns: minmax(0,.9fr) minmax(0,1.2fr); gap: 8%; padding-block: clamp(4rem,7vw,7rem) }
 .split h2 { margin-bottom: 1.35rem; max-width: 16ch }
 .split > div > p:not(.field-name) { max-width: 45ch; font-size: 1.1rem }
@@ -173,9 +181,40 @@ details[open] summary::after { content: '−' }
 .answers details p { padding: 0 2rem 1.75rem 0 }
 .availability { padding-block: clamp(3rem,6vw,6rem) }
 .availability h1 { font-size: clamp(2.75rem,6vw,5rem); margin-bottom: 1.5rem }
-.availability h1 + p { margin-bottom: 3rem }
+.availability h1 + p { margin-bottom: 1.75rem }
 .availability .plain-link { margin-top: 2rem }
-.availability .path > span { color: var(--dim); font-size: .9rem }
+.availability .path small { display: block; margin-top: .35rem; font-size: .92rem; line-height: 1.4; color: var(--dim); font-weight: 450; letter-spacing: normal }
+.availability .path h2 { font-weight: 730 }
+.availability .release-status span { font-weight: 650; color: var(--ink) }
+.download-choice {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 1rem 2rem; padding: 1.2rem clamp(1rem, 2vw, 1.7rem); border-radius: .75rem;
+  background: #e8effe; margin-bottom: 1.5rem;
+}
+.download-choice p { margin-bottom: .2rem; font-size: .94rem }
+.download-choice strong { font-size: clamp(1.12rem,2vw,1.42rem); line-height: 1.25; letter-spacing: -.025em }
+.download-choice label { display: flex; align-items: center; flex-wrap: wrap; gap: .4rem .8rem; font-size: .94rem; font-weight: 600; max-width: 100% }
+.download-choice select {
+  min-height: 44px; min-width: 0; max-width: 100%; padding: .5rem .75rem;
+  border-radius: .55rem; border: 1px solid var(--dim); background: white; color: var(--ink); font: inherit; cursor: pointer;
+}
+.download-choice select:focus-visible { outline: 3px solid var(--active); outline-offset: 3px }
+.availability details { border-block: 1px solid var(--rule) }
+.availability summary { min-height: 3.6rem; font-weight: 640 }
+.availability details p { max-width: 66ch; margin: .25rem 0 1.35rem }
+.release-file { padding: clamp(1rem, 2vw, 1.7rem); margin-bottom: 1.5rem; background: white; border: 1px solid var(--rule); border-radius: .75rem }
+.release-file dl { margin: 1rem 0 1.3rem }
+.release-file dl > div { display: grid; grid-template-columns: minmax(10rem,25%) minmax(0,1fr); gap: .25rem 1.5rem; padding: .65rem 0; border-top: 1px solid var(--rule) }
+.release-file dt { color: var(--dim) }
+.release-file dd, .release-file ul { margin: 0 }
+.release-file ul { padding-inline-start: 1.2rem }
+.release-file .action { max-width: 100% }
+@media (max-width: 540px) {
+  .availability { padding-block: 1.8rem }
+  .availability h1 { font-size: clamp(2.15rem,10vw,3rem); margin-bottom: .8rem }
+  .download-choice label, .download-choice select { width: 100% }
+  .release-file dl > div { grid-template-columns: minmax(0,1fr) }
+}
 .preview-note { display: block; margin-top: 1.05rem; color: var(--dim); font-size: .85rem; text-decoration: underline; text-underline-offset: .2em }
 .preview-note:hover { color: var(--hover) }
 .tour { padding-top: clamp(3rem,6.4vw,6rem); scroll-margin-top: .5rem }
@@ -365,7 +404,7 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
   .header { column-gap: .6rem }
   .wordmark { font-size: 1.4rem }
   .introduction { padding: 1.75rem 0 1.65rem; gap: 1rem }
-  .introduction h1 { font-size: clamp(2.6rem,11.8vw,3.65rem); max-width: 12ch }
+  .introduction h1 { font-size:clamp(2rem,9vw,2.85rem); max-width:16ch }
   .introduction p { font-size: 1.04rem; line-height: 1.45 }
   .entry { margin-top: 1.25rem; align-items: flex-start; flex-direction: column; gap: .55rem }
   .field { border-radius: .7rem }

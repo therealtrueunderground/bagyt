@@ -1,0 +1,153 @@
+/* The host owns the page, type scale and theme. Keep all selectors local. */
+.v1-local.contest-shell {
+  max-width: 80rem;
+  --contest-rule: var(--line, #d8dfe6);
+  --contest-hover: color-mix(in srgb, var(--ink, #172331) 5%, transparent);
+  --contest-accent: var(--accent, #214dcc);
+  --contest-gap: clamp(.8rem, 2vw, 1.5rem);
+  color: var(--ink, #172331);
+  container: contest / inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  inline-size: 100%;
+  gap: var(--contest-gap);
+}
+.contest-shell__header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-block-end: 1px solid var(--contest-rule);
+  padding-block: .25rem .65rem;
+  min-inline-size: 0;
+}
+.v1-local.contest-shell .contest-shell__header :is(h1, h2) {
+  font-size: clamp(1.55rem, 1.15rem + 1.3vw, 2.3rem);
+  letter-spacing: -.025em;
+  line-height: 1.2;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.contest-shell__nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: .25rem;
+}
+.contest-shell__nav a,
+.contest-shell__guide > button[aria-expanded] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: max(44px, var(--hit, 44px));
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding: .55rem .9rem;
+  gap: .45rem;
+  border-radius: var(--radius, 12px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-size: .9rem;
+  font-weight: 600;
+  line-height: 1.28;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.contest-shell__guide > button[aria-expanded] {
+  border-color: var(--contest-rule);
+  background: var(--panel, #fff);
+}
+.contest-shell__nav a[aria-current="page"],
+.contest-shell__guide > button[aria-expanded="true"] {
+  background: var(--tint, #e9efff);
+  color: var(--contest-accent);
+  border-color: color-mix(in srgb, var(--contest-accent) 38%, transparent);
+  font-weight: 700;
+}
+.contest-shell__nav a[aria-current="page"] {
+  box-shadow: inset 0 -2px 0 var(--contest-accent);
+}
+.contest-shell :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--contest-accent);
+  outline-offset: 3px;
+}
+@media (hover:hover) {
+  .contest-shell__nav a:not([aria-current="page"]):hover,
+  .contest-shell__guide > button[aria-expanded="false"]:hover {
+    background: var(--contest-hover);
+  }
+}
+.contest-shell__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--contest-gap);
+  align-items: start;
+}
+.contest-shell__content,
+.contest-shell__guide {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.contest-shell__guide {
+  grid-row: 1;
+  overflow-wrap: anywhere;
+  scroll-margin-block-start: calc(var(--bar, 0px) + 1rem);
+}
+@container contest (width >= 70rem) {
+  .contest-shell__layout:not(:has(> [data-guide-open="true"])) > .contest-shell__guide {
+    justify-self: end;
+  }
+  .contest-shell__layout:has(> [data-guide-open="true"]) {
+    grid-template-columns: minmax(0, 1fr) clamp(19rem, 26cqi, 24rem);
+  }
+  .contest-shell__layout:has(> [data-guide-open="true"]) > .contest-shell__content { grid-row: 1; grid-column: 1; }
+  .contest-shell__guide[data-guide-open="true"] {
+    grid-column: 2;
+    position: sticky;
+    inset-block-start: calc(var(--bar, 0px) + 1rem);
+    max-block-size: calc(100dvh - var(--bar, 0px) - 2rem);
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    overscroll-behavior: contain;
+  }
+}
+@container contest (width < 42rem) {
+  .contest-shell__header { gap: .75rem; }
+  .contest-shell__nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    inline-size: 100%;
+  }
+  .contest-shell__nav a { padding-inline: .4rem; }
+}
+@media (forced-colors: active) {
+  .contest-shell__nav a[aria-current="page"] {
+    text-decoration: underline;
+    border-color: Highlight;
+  }
+}
+
+.contest-shell__header-body { min-inline-size: 0; }
+.contest-shell__header-body p { margin-bottom: 0; }
+.contest-shell__back {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--accent, #214dcc);
+}
+.contest-shell__related summary {
+  min-block-size: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 650;
+}
+.contest-shell__related[open] { flex-basis: 100%; }

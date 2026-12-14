@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {lunarCycle,lunarLight,lunarSample} from '../src/flagship-moon-model.ts'
+import {compareMoonPositions,lunarCycle,lunarLight,lunarSample} from '../src/flagship-moon-model.ts'
 
 test('new, both quarters and full agree with the observer geometry',()=>{
   for(const [turn,expected] of [[0,0],[.25,.5],[.5,1],[.75,.5],[1,0],[-.25,.5]]){
@@ -26,4 +26,18 @@ test('independent discrete disc count matches calculated area',()=>{
   }
   assert.deepEqual(lunarSample(0,0),{x:0,z:1,u:.5,v:.5})
   assert.equal(lunarSample(1,1),null)
+})
+
+test('all slider pairs distinguish the same phase, mirrored equal light and unequal light',()=>{
+  const totals = {same:0,mirrored:0,different:0}
+  for(let first=0;first<=100;first++) for(let second=0;second<=100;second++){
+    const outcome=compareMoonPositions(first,second)
+    totals[outcome]++
+    const a=lunarLight(first/100), b=lunarLight(second/100)
+    assert.equal(outcome!=='different',Math.abs(a.illuminated-b.illuminated)<1e-10)
+    if(outcome==='mirrored') assert.ok(a.x*b.x<0)
+  }
+  assert.deepEqual(totals,{same:103,mirrored:98,different:10_000})
+  assert.equal(compareMoonPositions(0,100),'same')
+  assert.equal(compareMoonPositions(20,80),'mirrored')
 })

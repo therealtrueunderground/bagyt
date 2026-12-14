@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { copy, entries, entryForQuery, modes, routeOrder, searchTerms, staleSuggestion, type Entry, type Path } from './copy'
+import { copy, entries, entryForQuery, routeOrder, searchTerms, staleSuggestion, type Entry, type Path } from './copy'
 import { assess, claimIds, isKnownArtifact, matches, maxText, ready, sourceIds, toggle, validText } from './model'
 import type { Claim, EvidenceArtifact, KnownArtifact, Language, ReadingMode, Source } from './model'
 import './journeys.css'
@@ -21,7 +21,6 @@ export type ExploreProps = {
   lang: Language
   view: 'explore' | 'evidence' | 'library'
   mode: ReadingMode
-  setMode: (mode: ReadingMode) => void
   open: (next: 'explore' | 'library' | Path) => void
   onPortfolio?: () => void
   resumeProject?: {title: string; open: () => void}
@@ -50,17 +49,6 @@ function Print({kind}: {kind: Source | typeof printFor[Path]}) {
     </span>
     <span className="bj-accessory"/>
   </span>
-}
-
-function ModeBar({lang, mode, setMode, view}: Pick<ExploreProps,'lang'|'mode'|'setMode'|'view'>) {
-  const t = copy[lang]
-  return <div className="bj-mode">
-    <div role="group" aria-label={t.modeTitle}>
-      {modes.map(m => <button key={m} type="button" data-mode={m}
-        aria-pressed={m === mode} onClick={() => setMode(m)}>{t.modes[m]}</button>)}
-    </div>
-    <span role="status">{(view === 'evidence' ? t.evidenceHelp : t.help)[mode]}</span>
-  </div>
 }
 
 function ExploreHome({lang, view, mode, savedArtifact, open, onPortfolio,discovery}: ExploreProps) {
@@ -274,7 +262,7 @@ export function Explore(props: ExploreProps) {
         <h1>{library ? t.library : home ? t.title : t.question}</h1>
         <p className="bj-lead">{library ? t.libraryIntro : home ? t.intro : t.imaginary}</p>
       </div>
-      <ModeBar {...props}/>
+      {mode === 'guided' && <p className="bj-note">{(view === 'evidence' ? t.evidenceHelp : t.help)[mode]}</p>}
     </div>
     {home ? <ExploreHome key={view} {...props}/> : savedArtifact !== undefined && !existing
       ? <p role="status">{t.unsupported}</p>

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Arch-only interactive QA: real Tauri window, no personal desktop or guest data.
-# Input: snap | click X Y | scroll 4|5 N | key KEY | restart | quit. Captures in .cache/.
+# Input: snap | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | resize WIDTH HEIGHT |
+# scroll 4|5 N | key KEY | restart | quit.
+# Captures in .cache/. Only the isolated Xvfb session receives input.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 umask 077
@@ -36,7 +38,11 @@ unset WAYLAND_DISPLAY DBUS_SESSION_BUS_ADDRESS XDG_CURRENT_DESKTOP
 [[ ! -e /tmp/.X184-lock && ! -e /tmp/.X11-unix/X184 ]] || exit 75
 touch "$XAUTHORITY"
 xauth -f "$XAUTHORITY" add "$DISPLAY" MIT-MAGIC-COOKIE-1 "$(mcookie)"
-Xvfb "$DISPLAY" -auth "$XAUTHORITY" -nolisten tcp -screen 0 1440x940x24 >"$qa/x.log" 2>&1 &
+screen=1440x940
+[[ ${BAGYT_QA_WIDE:-0} != 1 ]] || screen=1920x1080
+dpi=${BAGYT_QA_DPI:-96}
+[[ $dpi == 96 || $dpi == 120 ]] || exit 64
+Xvfb "$DISPLAY" -auth "$XAUTHORITY" -nolisten tcp -dpi "$dpi" -screen 0 "${screen}x24" >"$qa/x.log" 2>&1 &
 xpid=$!
 cleanup() {
     kill "$xpid" 2>/dev/null || :
@@ -63,6 +69,8 @@ db = profile / "data/kz.bagyt.desktop/guest/guest.sqlite"
 
 def xdo(*args):
     return sp.check_output(["xdotool", *args], timeout=4, text=True).strip()
+
+width, height = map(int, xdo("getdisplaygeometry").split())
 
 
 def window(app):
@@ -110,25 +118,49 @@ with (profile / "app.log").open("a") as log:
                 capture(win, index)
                 index += 1
                 try:
-                    cmd = input("snap | click X Y | scroll 4|5 N | key KEY | restart | quit > ").split()
+                    cmd = input("snap | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | resize W H | scroll 4|5 N | key KEY | restart | quit > ").split()
                 except EOFError:
                     break
                 if cmd in (["restart"], ["quit"]):
                     restart = cmd == ["restart"]
                     break
                 if len(cmd) == 2 and cmd[0] == "key" and cmd[1] in {
-                    "Escape", "Return", "F6", "Tab", "shift+Tab", "ctrl+z", "ctrl+shift+z", "ctrl+d",
+                    "Escape", "Return", "F1", "F6", "F10", "F11", "Tab", "shift+Tab",
+                    "Home", "End", "shift+F10", "ctrl+space", "ctrl+comma", "ctrl+Page_Up", "ctrl+Page_Down",
+                    "ctrl+s", "ctrl+shift+s", "ctrl+z", "ctrl+shift+z", "ctrl+d",
                     "Left", "Right", "Up", "Down", "shift+Left", "shift+Right", "shift+Up", "shift+Down",
                     "ctrl+Left", "ctrl+Right", "ctrl+Up", "ctrl+Down",
                 }:
                     xdo("windowfocus", "--sync", win)
                     xdo("key", "--clearmodifiers", cmd[1])
+                # Hold the visible exercise's pitch key across its own pause.
+                # No simulator access, arbitrary key injection or sticky input.
+                if (len(cmd) == 3 and cmd[:2] == ["hold", "w"] and
+                        cmd[2].isdecimal() and len(cmd[2]) <= 5 and 1 <= int(cmd[2]) <= 15000):
+                    xdo("windowfocus", "--sync", win)
+                    xdo("keydown", "w")
+                    try:
+                        time.sleep(int(cmd[2]) / 1000)
+                    finally:
+                        xdo("keyup", "w")
                 if len(cmd) == 3 and all(v.isdecimal() and len(v) <= 4 for v in cmd[1:]):
-                    if cmd[0] == "click" and int(cmd[1]) < 1440 and int(cmd[2]) < 940:
-                        xdo("mousemove", "--window", win, *cmd[1:], "click", "1")
+                    if cmd[0] in ("click", "rclick") and int(cmd[1]) < width and int(cmd[2]) < height:
+                        xdo("mousemove", "--window", win, *cmd[1:], "click", "1" if cmd[0] == "click" else "3")
+                    elif cmd[0] == "resize" and (int(cmd[1]), int(cmd[2])) in ((1366, 768), (1920, 1080)):
+                        if int(cmd[1]) <= width and int(cmd[2]) <= height:
+                            xdo("windowmove", win, "0", "0", "windowsize", "--sync", win, *cmd[1:])
+                            print("RESIZE", xdo("getwindowgeometry", win))
                     elif cmd[0] == "scroll" and cmd[1] in ("4", "5") and 1 <= int(cmd[2]) <= 18:
                         xdo("mousemove", "--window", win, "720", "620", "click",
                             "--repeat", cmd[2], cmd[1])
+                if len(cmd) == 5 and cmd[0] == "drag" and all(v.isdecimal() and len(v) <= 4 for v in cmd[1:]):
+                    x1, y1, x2, y2 = map(int, cmd[1:])
+                    if max(x1, x2) < width and max(y1, y2) < height:
+                        xdo("mousemove", "--window", win, cmd[1], cmd[2], "mousedown", "1")
+                        try:
+                            xdo("mousemove", "--window", win, cmd[3], cmd[4])
+                        finally:
+                            xdo("mouseup", "1")
                 time.sleep(1.1)
         finally:
             if app.poll() is None:

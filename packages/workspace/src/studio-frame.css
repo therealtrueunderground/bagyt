@@ -1,0 +1,67 @@
+/* Native workspaces share the same screen-sized host. Web and the legacy
+   plan editor keep their own layouts; the dock is reserved exactly once. */
+.app-frame.v1-active[data-studio-frame="true"] {
+  max-inline-size:none;
+  inline-size:100%;
+  block-size:100dvh;
+  min-block-size:0;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+}
+.app-frame.v1-active[data-studio-frame="true"] .v1-shell[data-studio-workbench] {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  block-size:100%;
+  min-block-size:0;
+  color-scheme:light;
+  font-size:13px;
+  background:var(--paper,#f3f4f6);
+}
+.app-frame.v1-active[data-studio-frame="true"] .v1-shell[data-studio-workbench] > .v1-main {
+  flex:1 1 auto;
+  display:flex;
+  flex-direction:column;
+  min-inline-size:0;
+  min-block-size:0;
+  inline-size:auto;
+  padding:0;
+  gap:0;
+  margin-inline-end:var(--bagyt-guide-dock,0px);
+  overflow:hidden;
+}
+.app-frame.v1-active[data-studio-frame="true"]:is([data-view="studio"],[data-view="lunar"]) .v1-shell[data-studio-workbench] > .v1-main {
+  overflow:auto;
+}
+.app-frame.v1-active[data-studio-frame="true"] .v1-main > [data-studio-chrome] {
+  position:sticky;
+  inset-block-start:0;
+  flex:none;
+  z-index:6;
+}
+.app-frame.v1-active[data-studio-frame="true"] .v1-main > .foot:empty,
+.app-frame.v1-active[data-studio-frame="true"] .v1-main > .foot:has(p:empty) {display:none}
+.app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub {
+  inline-size:min(100%,77rem);
+  margin:0 auto;
+  padding:clamp(.7rem,2vw,1.6rem);
+}
+.app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub h1 {
+  font-size:clamp(1.125rem,2vw,1.55rem);
+  letter-spacing:-.01em;
+  line-height:1.25;
+}
+.app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub-head {
+  align-items:center;
+}
+.app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub :where(button) {
+  --hit:32px;
+  min-block-size:32px;
+}
+.app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub li strong {
+  font-size:.94rem;
+}
+@media (pointer:coarse) {
+  .app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub :where(button) {min-block-size:44px}
+}

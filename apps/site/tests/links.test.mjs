@@ -42,7 +42,7 @@ test('five Web sections are explicit. All activity links resolve against actual 
   for (const lang of ['ru','kk']) {
     assert.equal(copy[lang].modes.length,5);
     assert.equal(new Set(ages.map(key=>directory[lang].ages[key][0])).size,3);
-    for (const section of [...sections, 'settings']) {
+    for (const section of [...sections, 'learn', 'settings']) {
       assert.equal(editorLink(undefined,lang,section),'http://127.0.0.1:4179/?lang='+lang+'#'+section);
       assert.equal(editorLink('http://localhost:5173/',lang,section),'http://localhost:5173/?lang='+lang+'#'+section);
     }
@@ -76,7 +76,7 @@ test('tour → Atlas: only public distances cross; the scene computes its own sh
   }
   for (const depth of [0,30,50,90,NaN,'40','40&source=charyn',null])
     assert.equal(editorLink(undefined,'ru','shadows',false,depth),null);
-  for (const route of ['guide','light','plan','projects','home','atlas'])
+  for (const route of ['guide','light','plan','projects','home','atlas','learn'])
     assert.equal(editorLink(undefined,'ru',route,false,40),null);
   assert.equal(editorLink(undefined,'ru','shadows',true,40),null);
   const valid = editorLink(undefined,'kk','shadows',false,40);

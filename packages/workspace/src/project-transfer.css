@@ -1,0 +1,4 @@
+.modal.project-transfer{box-sizing:border-box;width:min(40rem,calc(100vw - 24px));max-height:90dvh;overflow:auto}
+.project-transfer label{display:grid;gap:.4rem}
+.project-transfer textarea{box-sizing:border-box;width:100%;min-height:min(14rem,34dvh);resize:vertical;font:inherit}
+.project-transfer [aria-invalid=true]{border-color:#b94132}

@@ -1,0 +1,50 @@
+# BAĞYT · графика космической мастерской
+
+В сценах полёта используются две локальные карты из Атласа. Их JPEG-файлы не изменены: 13.12.2026 проверено совпадение SHA‑256 с оригиналами. При отрисовке меняются проекция, масштаб и освещение.
+
+## Земля
+
+[Earth Day Map · Solar System Scope / INOVE](https://www.solarsystemscope.com/textures/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Оригинал `2k_earth_daymap.jpg`](https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg) → [`earth-daymap.jpg`](packages/journeys/src/earth-daymap.jpg), 2048 × 1024.
+SHA‑256: `767ee1dc6eb3802699bfccf6f264880f8acd0b80de3191cd24984fe279b07b7c`.
+
+## Луна
+
+[CGI Moon Kit · NASA’s Scientific Visualization Studio](https://svs.gsfc.nasa.gov/4720/), цветовая карта 2019 года. Визуализация: Ernie Wright; научная работа: Noah Petro. Данные: LRO, камеры LROC и альтиметр LOLA. [Оригинал `lroc_color_poles_1k.jpg`](https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_1k.jpg) → [`lunar-lroc.jpg`](packages/journeys/src/media/lunar-lroc.jpg), 1024 × 512.
+SHA‑256: `b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109`.
+
+Учебное использование по [правилам NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/). Лицензия земной карты на лунную не распространяется. Указание источника не означает одобрения BAĞYT со стороны NASA.
+
+## Как читать сцену
+
+Карты задают цвет поверхности, а не её высоту. Небо, свет и ближний рельеф строятся программно. Это не съёмка конкретной местности, не прогноз погоды и не модель точной видимости на заданную дату. Движение и контакт рассчитываются [физической моделью](spec/v1/SPACE-PHYSICS.md), а не по пикселям.
+
+Для визуального сравнения просмотрены [дневной горизонт с МКС](https://science.nasa.gov/earth/earth-observatory/thunderstorms-on-the-brazilian-horizon-41052/), [граница атмосферы на закате](https://science.nasa.gov/earth/earth-observatory/viewing-earths-limb-3338/) и [поверхность Луны на снимке Apollo 15](https://science.nasa.gov/resource/apollo-15-on-the-moon/). Эти фотографии в сцены не включены.
+
+Для земного старта ориентиры — [Байконур и полупустынный ландшафт · NASA Earth Observatory](https://science.nasa.gov/earth/earth-observatory/baikonur-kazakhstan-88385/) и [космодром в казахстанской степи · ESA](https://www.esa.int/media/countdown-in-baikonur-impressions-from-a-cosmic-place). Площадка и сооружения нарисованы программно; это художественная интерпретация, не съёмка и не схема действующего комплекса. Фото и видео источников не входят в приложение.
+
+Другие разделы: [материалы сайта](apps/site/public/credits.txt), [учебные источники и ограничения](spec/v1/05-DELIVERY.md), [сравнение взаимодействий](spec/v1/09-DESIGN-COMPARES.md).
+
+## Видео в уроках
+
+- «Почему меняется вид Луны?» — [NASA eClips · Moon Phases and Shadows](https://science.nasa.gov/eclips/videos/moon-phases-and-shadows/), Arizona State Preparatory Academy. Плеер загружает опубликованные NASA MP4 и английский VTT только после выбора. Фрагменты: 0:17–1:08 и 1:08–2:33. Доступ к записи из [старого учебного листа](https://assets.science.nasa.gov/content/dam/science/cds/eclips/assets/documents/nasa-spotlite-interactive-lesson-moon-phases-and-shadows-student.pdf#page=4) ограничен, её не встраиваем. Обложка использует карту LROC, авторы указаны выше.
+- Отдельный пример для Web: [NASA Goddard · Moon Phase and Libration, 2026](https://science.nasa.gov/svs/moon-phase-and-libration-2026/), [0:12–0:42](https://www.youtube.com/watch?v=u1oZ_2wMtzA&t=12s). Официальный плеер YouTube в режиме повышенной конфиденциальности открывается только по явному запросу. Копий этих двух фильмов NASA в проекте нет.
+- «Что скрывает поверхность Земли?» — [USGS · Shadow Zone](https://www.usgs.gov/media/videos/shadow-zone), Steve Dutch, University of Wisconsin–Green Bay. Public Domain. Фильм без звука, пояснения BAĞYT на русском и казахском. Исходник — тот же `packages/journeys/src/media/shadowzone.mp4`, что в Атласе (SHA-256 `4326f7860a439625b1d74e448c41f53e58c72fbcbcffa0264a6a1d1354cc3b45`). Для Desktop без H.264 добавлена копия Theora 960×540, длина сохранена (9,067 с), SHA-256 `48baf8ba5a6caca92eac45cfef5cc6edea1f10de806a9d79f8d6230e40e7ae25`.
+
+Воспроизведение конвертации в каталоге без готовой копии (команда не перезаписывает существующий файл):
+
+```sh
+ffmpeg -nostdin -n -loglevel error -threads 1 -i packages/journeys/src/media/shadowzone.mp4 -map_metadata -1 -an -vf scale=960:540 -c:v libtheora -q:v 7 -pix_fmt yuv420p -fflags +bitexact -flags:v +bitexact -f ogg packages/journeys/src/media/shadowzone.ogv
+```
+
+## Ролики в BAĞYT Guide
+
+- NASA Goddard Space Flight Center, Кэти Джепсон, [The Geocenter of the Earth Is Changing (And Why That Matters)](https://svs.gsfc.nasa.gov/14121/), 2022. [01:31–01:49](https://www.youtube.com/watch?v=54AgCRhdwvo&t=91s): зачем при наблюдении движения указывать центр отсчёта. Таймкод сверён по [субтитрам NASA](https://svs.gsfc.nasa.gov/vis/a010000/a014100/a014121/script_32607_00.html).
+- NASA Goddard Space Flight Center, Райан Фитцгиббонс, [Leaders in Lidar | Chapter 3: Take the Next Steps](https://svs.gsfc.nasa.gov/14261/), 2023. [08:08–08:23](https://www.youtube.com/watch?v=nIpyy3uDc5Q&t=488s): как прибор LOLA получает отдельные измерения поверхности. Таймкод сверён по [описанию кадров NASA](https://svs.gsfc.nasa.gov/vis/a010000/a014200/a014261/script_33792_01.html).
+
+Включены ссылки, а не видеоматериалы: в BAĞYT нет скопированных кадров, дорожек, фрагментов или автоматической загрузки этих страниц. Произведения, указанные NASA, могут содержать материалы с отдельными правами. Пояснения и задачи BAĞYT работают без видео.
+
+## BAĞYT Reading: «Война и мир»
+
+Лев Николаевич Толстой, «Война и мир». [Оригинальный текст и сведения об издании](https://ru.wikisource.org/wiki/Война_и_мир_(Толстой)), электронная подготовка участниками Викитеки по полному собранию сочинений, т. 9–12. Закреплённые редакции: [том 1](https://ru.wikisource.org/w/index.php?oldid=5138219), [том 2](https://ru.wikisource.org/w/index.php?oldid=5138221), [том 3](https://ru.wikisource.org/w/index.php?oldid=5138220), [том 4](https://ru.wikisource.org/w/index.php?oldid=5138218), [эпилог](https://ru.wikisource.org/w/index.php?oldid=5138217). Текст Толстого в общественном достоянии; электронная разметка и адаптация текста распространяются на условиях [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.ru) по [условиям Wikimedia](https://foundation.wikimedia.org/wiki/Policy:Terms_of_Use#7._Licensing_of_Content), без распространения этой лицензии на код продукта.
+
+Включены 360 глав из пяти закреплённых редакций, без иллюстраций, пагинации и примечаний электронной редакции. Форматирование нормализовано, сохранены французские вставки, стихи и основной текст эпилога. Первая глава второй части тома 2 обозначена номером 1 в навигации, хотя заголовок в источнике отсутствует. Внешних запросов при чтении нет. Данные отделены от кода в `packages/workspace/src/reading-corpus-*.ts`. Воспроизведение: сохранить HTML по ссылкам выше под именем `<oldid>.html` и запустить `python3 scripts/import-reading-wikisource.py <каталог HTML> packages/workspace/src` с `lxml`.

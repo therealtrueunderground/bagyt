@@ -440,7 +440,7 @@ function Comparison({ project, t }: { project: LunarProject; t: Words }) {
   </div>
 }
 
-export function LunarMission({ lang, project, onChange, onEdit, active = true }: Props) {
+export function LunarMission({ lang, project, onChange, onEdit, active = true, archival = false }: Props & {archival?:boolean}) {
   const t = words[lang]
   const { run, design, previous, forecast } = project
   const { ready, bonus, charge } = inspectDesign(design)
@@ -451,7 +451,7 @@ export function LunarMission({ lang, project, onChange, onEdit, active = true }:
   const field = useRef<HTMLCanvasElement>(null)
   const gesture = useRef<{id: number; x: number; y: number} | null>(null)
   const paused = !!run && run === hold
-  const playable = active && run?.status === 'playing' && !paused
+  const playable = !archival && active && run?.status === 'playing' && !paused
   const complete = run && run.status !== 'playing'
   const state = !ready ? 'incomplete' : !run ? 'ready' : paused ? 'paused' : run.status
   const track = useMemo(() => samples(design, run), [design, run])
@@ -491,7 +491,7 @@ export function LunarMission({ lang, project, onChange, onEdit, active = true }:
     onChange({ ...project, run: next })
   }
   function key(event: KeyboardEvent<HTMLDivElement>) {
-    if (!active || event.altKey || event.ctrlKey || event.metaKey ||
+    if (archival || !active || event.altKey || event.ctrlKey || event.metaKey ||
         event.target instanceof HTMLInputElement || run?.status !== 'playing') return
     const direction = keys[event.code] ?? keys[event.key]
     if (!direction && event.code !== 'KeyP') return
@@ -561,18 +561,18 @@ export function LunarMission({ lang, project, onChange, onEdit, active = true }:
           </div>}
           <div className="lm-controls">
             <div className="lm-actions">
-              {ready && !run && <button type="button" className="lm-primary" data-testid="lunar-start" onClick={begin}>{t.start}</button>}
-              {run?.status === 'playing' && <button type="button" data-testid="lunar-pause" onClick={pause}>{paused ? t.resume : t.pause}</button>}
-              {run && <button type="button" className={complete ? 'lm-primary' : ''} data-testid="lunar-restart" onClick={begin}>{t.restart}</button>}
+              {!archival && ready && !run && <button type="button" className="lm-primary" data-testid="lunar-start" onClick={begin}>{t.start}</button>}
+              {!archival && run?.status === 'playing' && <button type="button" data-testid="lunar-pause" onClick={pause}>{paused ? t.resume : t.pause}</button>}
+              {!archival && run && <button type="button" className={complete ? 'lm-primary' : ''} data-testid="lunar-restart" onClick={begin}>{t.restart}</button>}
               {onEdit && (!run || complete) && <button type="button" data-testid="lunar-edit" onClick={onEdit}>{t.edit}</button>}
             </div>
-            {run?.status === 'playing' && <div className="lm-pad" role="group" aria-label={t.controls}>
+            {!archival && run?.status === 'playing' && <div className="lm-pad" role="group" aria-label={t.controls}>
               {directions.map(dir =>
                 <button key={dir} type="button" data-testid={'lunar-' + dir} data-lunar-move={dir} disabled={!playable}
                   aria-label={t[dir] + ': ' + neighbor(dir, run, t)} onClick={() => move(dir)}>{arrows[dir]}</button>)}
             </div>}
           </div>
-          {ready && !run?.ticks && <label className="lm-forecast">
+          {!archival && ready && !run?.ticks && <label className="lm-forecast">
             <span>{t.forecast}<small>{t.optional} · 0–99</small></span>
             <input inputMode="numeric" type="text" pattern="[0-9]{0,2}" maxLength={2} placeholder="?"
               data-testid="lunar-forecast" value={forecast ?? ''}

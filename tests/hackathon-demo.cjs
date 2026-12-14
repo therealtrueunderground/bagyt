@@ -50,6 +50,70 @@ async function demonstrate(browser,name,steps) {
 ;(async()=>{
   const b = await chromium.launch({executablePath:process.env.BAGYT_BROWSER || undefined})
   try {
+    if(process.argv.includes('--flight')){
+      assert(site,'set BAGYT_DEMO_SITE_URL to rehearse the full route')
+      await demonstrate(b,'bagyt-continuous-flight',async(p,q,beat)=>{
+        const click=selector=>q(selector).click()
+        const c=id=>'[data-testid=flight-'+id+']'
+        const game='[data-testid=lunar-flight]'
+        const pane=n=>click('[data-lunar-pane='+n+']')
+        const state=(value)=>q(game+'[data-status='+value+']').waitFor()
+        const install=async(kind,at)=>{
+          await click('[data-lunar-add='+kind+']')
+          await click('[data-lunar-attach="'+at+'"]')
+        }
+        async function hold(key,axis,target,lower=false){
+          await q(c('viewport')).focus()
+          await p.keyboard.down(key)
+          try{await p.waitForFunction(({game,axis,target,lower})=>{
+            const n=Number(document.querySelector(game)?.dataset[axis])
+            return lower?n<=target:n>=target
+          },{game,axis,target,lower},{timeout:18000})}
+          finally{await p.keyboard.up(key)}
+        }
+        await p.goto(new URL('?lang=ru',site).href)
+        await q('[data-site-story=lunar] a').waitFor()
+        await beat('Сайт открывает действующую Мастерскую BAĞYT')
+        await click('[data-site-story=lunar] a')
+        await click('[data-v1-start-tool=lunar]')
+        await install('dome','4,3')
+        await install('panel','3,4')
+        await install('box','5,4')
+        await install('lens','4,5')
+        await q('[data-lunar-count="5"]').waitFor()
+        await click('[data-set-view=open]')
+        await beat('Своя модель из пяти деталей, камера и разрез')
+        await click('[data-lunar-begin]')
+        await q('[data-flight-canvas][data-renderer=webgl2][data-textures="2"][data-parts="5"]').waitFor()
+        await beat('Та же модель в перспективной WebGL2-сцене')
+        await q(c('forecast')).fill('5')
+        await click(c('start'))
+        await state('playing')
+        await hold('d','x',2.9)
+        await hold('e','y',1)
+        await hold('w','z',16)
+        await click(c('pause'))
+        await state('paused')
+        await click('[data-flight-camera=free]')
+        await beat('Полёт поставлен на паузу, свободная камера не двигает модель')
+        await click('[data-flight-camera=chase]')
+        await click(c('pause'))
+        await hold('a','x',.12,true)
+        await hold('w','z',46)
+        await state('won')
+        await q(c('outcome')).scrollIntoViewIfNeeded()
+        await beat('Экспедиция завершена вручную; сравниваем прогноз и телеметрию')
+        await click('[data-lunar-save]')
+        await q('[data-save=saved]').waitFor()
+        await p.reload()
+        await pane('mission')
+        await state('won')
+        await q('[data-flight-canvas][data-parts="5"]').waitFor()
+        await beat('После перезапуска сохранились собственная модель и результат полёта')
+      })
+      return
+    }
+    // Historical proof: run this branch against the archived 6349a64 build.
     if(process.argv.includes('--lunar')){
       assert(site,'set BAGYT_DEMO_SITE_URL to rehearse the full route')
       await demonstrate(b,'bagyt-lunar-workshop',async(p,q,beat)=>{

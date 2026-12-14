@@ -20,7 +20,7 @@ export const topics = {
   orbit:'phenomenon:space-orbit', sky:'template:space-sky', year:'phenomenon:space-planet',
   algorithms:'subject:game', contrast:'concept:print-contrast', illustrator:'profession:clinic', timetable:'template:transit',
 } as const;
-export type Destination = keyof typeof topics | (typeof sections)[number] | 'settings';
+export type Destination = keyof typeof topics | (typeof sections)[number] | 'learn' | 'settings';
 
 export function preferences(search: string) {
   const query = new URLSearchParams(search);
@@ -82,7 +82,7 @@ export function editorLink(base: string | undefined, lang: Language, route: Dest
       if (depth !== undefined) url.searchParams.set('depth', String(depth));
       url.hash = 'atlas';
     } else {
-      if (charyn || !(route === 'settings' || sections.some(section => section === route))) return null;
+      if (charyn || !(route === 'learn' || route === 'settings' || sections.some(section => section === route))) return null;
       url.hash = route;
     }
     return url.href;

@@ -1,0 +1,121 @@
+// Opt-in against production Web: BAGYT_URL=http://127.0.0.1:4179 node tests/space-recovery.cjs
+// Two real tabs contend for one new guest slot. No injected storage errors,
+// seeded snapshots, clipboard access, or changes to another browser profile.
+const assert=require('node:assert/strict')
+const {mkdirSync}=require('node:fs')
+const {join}=require('node:path')
+const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
+const {guest}=require('./lunar-guests.cjs')
+
+async function run(){
+  const url=new URL(process.env.BAGYT_URL||'http://127.0.0.1:4179')
+  assert.match(url.href,/^http:\/\/127\.0\.0\.1(?::\d+)?\/$/)
+  const shots=process.env.BAGYT_SPACE_SHOTS
+  if(shots)mkdirSync(shots,{recursive:true})
+  const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  try{
+    const ctx=await browser.newContext({viewport:{width:1280,height:880}})
+    const errors=[]
+    ctx.setDefaultTimeout(9000)
+    ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)))
+    await ctx.route(u=>u.origin!==url.origin&&!['blob:','data:'].includes(u.protocol),r=>{
+      errors.push('unexpected origin');return r.abort()
+    })
+    const first=await ctx.newPage()
+    await first.goto(url.href)
+    const bundle=await first.locator('script[type=module][src]').first().getAttribute('src')
+    assert.match(bundle,/^\/assets\/.*-[\w-]+\.js$/)
+    await first.locator('.v1-nav [data-section=workshop]').click()
+    await first.locator('[data-v1-start-tool=lunar]').click()
+    await first.locator('[data-space-count="0"]').waitFor()
+    await first.locator('[data-save=saved]').waitFor({state:'attached'})
+    const [base]=await guest(first)
+    assert.equal(base.revision,1)
+    const rival=await ctx.newPage()
+    const q=s=>rival.locator(s),click=s=>q(s).click()
+    const shot=async name=>{if(shots)await rival.screenshot({path:join(shots,name+'.png')})}
+    await rival.goto(url.href+'#projects')
+    await click('[data-project-slot="'+base.slot+'"]')
+    await q('[data-space-count="0"]').waitFor()
+    await first.locator('[data-add-part=command]').click()
+    await first.locator('[data-space-save]').click()
+    await first.locator('[data-space-save]:disabled').waitFor()
+    await first.locator('[data-save=saved]').waitFor({state:'attached'})
+    const winning=await guest(first)
+    assert.equal(winning[0].revision,2)
+    assert.equal(await q('[data-space-recover]').count(),0)
+
+    const note='Изменение уже после конфликта'
+    await click('[data-add-part=tank]')
+    await click('[data-space-tab=journal]')
+    await click('[data-journal-add]')
+    await q('[data-journal-prediction]').fill('Черновик в другой вкладке')
+    await click('[data-space-save]')
+    await q('[data-save=storeConflict]').waitFor({state:'attached'})
+    await q('[data-journal-observation]').fill(note)
+    assert(await q('[data-space-json-export]').isDisabled())
+    await q('.own-tool-bar').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    await shot('after')
+    await click('[data-space-recover]')
+    const field=q('[data-transfer-json]')
+    const firstCopy=JSON.parse(await field.inputValue())
+    assert.equal(firstCopy.extensions['space-journal-v1'][0].observation,note)
+    assert.equal(firstCopy.extensions['space-lab-v1'].design.parts[0].kind,'tank')
+    await click('.project-transfer .secondary')
+    assert.equal(await q('[data-save]').first().getAttribute('data-save'),'storeConflict')
+    assert.deepEqual(await guest(rival),winning)
+
+    // More edits and a live recording after the first recovery must also
+    // survive. The dialog must work inside the browser's fullscreen tree.
+    await click('[data-space-tab=build]')
+    await click('[data-undo]')
+    await q('[data-space-count="0"]').waitFor()
+    for(const kind of ['command','tank','engine'])await click('[data-add-part='+kind+']')
+    await click('[data-space-begin]')
+    await click('[data-space-start]')
+    await click('[aria-keyshortcuts="Alt+Enter"]')
+    await q('[data-space-focus=browser]').waitFor()
+    await q('[data-space-throttle]').press('End')
+    await click('[data-space-ignite]')
+    await click('[data-space-play]')
+    await rival.waitForFunction(()=>Number(document.querySelector('[data-space-time]')?.dataset.spaceTime)>.3)
+    await click('[data-space-recover]')
+    const text=await field.inputValue()
+    await shot('fullscreen')
+    const recovered=JSON.parse(text).extensions
+    const flight=recovered['space-lab-v1'].current
+    assert(flight.ticks>=6)
+    assert.equal(flight.design.parts.length,3)
+    assert.equal(flight.ticks*.05,Number(await q('[data-space-time]').getAttribute('data-space-time')))
+    assert.deepEqual(recovered['space-journal-v1'],firstCopy.extensions['space-journal-v1'])
+    await click('.project-transfer .secondary')
+    assert.equal(await q('[data-space-play]').getAttribute('aria-pressed'),'false')
+    assert(await q('[data-space-save]').isEnabled(),'copying must not acknowledge a save')
+    assert.deepEqual(await guest(rival),winning)
+    await click('[aria-keyshortcuts="Alt+Enter"]')
+    await q('[data-space-focus=off]').waitFor()
+
+    // Paste only the JSON exposed by the recovery dialog into the user-facing
+    // Projects flow. The old tab remains open, with its own draft unchanged.
+    await first.locator('.v1-nav [data-section=projects]').click()
+    await first.locator('[data-shelf-paste]').click()
+    await first.locator('[data-transfer-json]').fill(text)
+    await first.locator('[data-transfer-submit]').click()
+    await first.locator('[data-action=accept-import]').click()
+    await first.locator('[data-space-play][aria-pressed=false]').waitFor()
+    await first.locator('[data-save=saved]').waitFor({state:'attached'})
+    assert.equal(await first.locator('[data-space-ignite]').getAttribute('aria-pressed'),'false')
+    const rows=await guest(first)
+    assert.equal(rows.length,2)
+    assert.deepEqual(rows.find(row=>row.slot===base.slot),winning[0])
+    const copy=rows.find(row=>row.slot!==base.slot)
+    assert.equal(copy.revision,1)
+    assert.deepEqual(JSON.parse(copy.text).extensions,recovered)
+    await first.locator('[data-space-tab=journal]').click()
+    assert.equal(await first.locator('[data-journal-observation]').inputValue(),note)
+    assert.deepEqual(errors,[])
+    console.log({bundle,winningRevision:winning[0].revision,recoveredRevision:copy.revision,ticks:flight.ticks,journalAfterConflict:true})
+  }finally{await browser.close()}
+}
+
+run().catch(e=>{console.error(e);process.exitCode=1})

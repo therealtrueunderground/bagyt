@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import type { Language } from './model'
 import { apollo17 } from '../../../ui/media/apollo17'
 import { clipFor, shootMonths } from './v1-media'
-import { externalFilms, filmCopy, filmTime, filmTopics, seasonCaptions, watchLink, type FilmTopic } from './flagship-films'
+import { externalFilms, filmCopy, filmTime, filmTopics, planetExcerpt, seasonCaptions, watchLink, type FilmTopic } from './flagship-films'
 import './flagship-media.css'
 
 type Props = {language:Language; videoPlayback?:boolean; mobile?:boolean}
 type View = 0 | 1
-const seasons = clipFor('motion')
+const motion = clipFor('motion')
+const seasons = motion && {...motion,topic:'seasons' as const,captions:seasonCaptions}
 
 export function FlagshipMedia({language,videoPlayback=false,mobile=false}:Props) {
   const [topic,choose] = useState<FilmTopic>('seasons')
@@ -29,19 +30,20 @@ function Film({topic,language:lang,videoPlayback,mobile}:Required<Props> & {topi
   const [playing,play] = useState(false)
   const [failed,fail] = useState(false)
   const frame = shootMonths[view]
-  const video = videoPlayback && topic==='seasons' && playing && !failed && seasons
+  const clip = topic==='seasons' ? seasons : topic==='planets' ? planetExcerpt : undefined
+  const video = videoPlayback && playing && !failed && clip
   const days = view===0 ? 365 : 687
   const percent = Math.round(100*days/687)
   return <div className="bs-film-study">
     <h3>{item.question[lang]}</h3>
     <figure>
       <div className="bs-film-screen">
-        {topic==='seasons' && (video ?
-          <SeasonPlayer language={lang} clip={video} onFailure={()=>fail(true)}/> :
-          <img className="bs-film-still" src={frame.frame.href} alt={item.caption[view][lang]}/>)}
+        {video && <LocalPlayer language={lang} clip={video} onFailure={()=>fail(true)}/>}
+        {!video && topic==='seasons' &&
+          <img className="bs-film-still" src={frame.frame.href} alt={item.caption[view][lang]}/>}
         {topic==='crew' && <img className="bs-film-photo" data-zoom={view}
           src={apollo17.src} alt={view===0?apollo17.alt[lang]:t('Мадагаскар у берега Африки','Африка жағалауындағы Мадагаскар')}/>}
-        {topic==='planets' && <div className="bs-film-year">
+        {!video && topic==='planets' && <div className="bs-film-year">
           <div style={{backgroundImage:'conic-gradient(#ffb489 '+percent+'%, #405469 0)'}}>
             <strong>{percent}%</strong>
           </div>
@@ -52,7 +54,9 @@ function Film({topic,language:lang,videoPlayback,mobile}:Required<Props> & {topi
         {topic==='seasons' && (video ? t('Северные сезоны · без звука','Солтүстіктегі жыл мезгілдері · дыбыссыз') :
           'NASA · '+filmTime(frame.at)+' · '+frame[lang])}
         {topic==='crew' && t('Фото Apollo 17, 1972. Это не кадр с МКС.','Apollo 17 суреті, 1972 жыл. Бұл ХҒС-та түсірілген кадр емес.')}
-        {topic==='planets' && t('Схема по данным NASA, не кадр фильма.','NASA деректеріне негізделген сызба. Бейнекадр емес.')}
+        {topic==='planets' && (video ?
+          <><span lang="en">{planetExcerpt.credit}</span> {t('Без звука. Масштаб условный.','Дыбыссыз. Масштаб шартты.')}</> :
+          t('Схема по данным NASA, не кадр фильма.','NASA деректеріне негізделген сызба. Бейнекадр емес.'))}
       </figcaption>
     </figure>
     <div className="bs-film-reading">
@@ -65,14 +69,14 @@ function Film({topic,language:lang,videoPlayback,mobile}:Required<Props> & {topi
         <summary data-film-reveal>{item.reveal[lang]}</summary>
         <p>{item.answer[lang]}</p>
       </details>
+      {failed && <p role="status">{t('Видео не открылось. Сравнение выше по-прежнему доступно.',
+        'Бейне ашылмады. Жоғарыдағы екі нұсқаны салыстыруға болады.')}</p>}
+      {videoPlayback && clip && <button className="bs-film-action" type="button" data-film-play
+        onClick={()=>{fail(false);play(!video)}}>
+        {video ? t('Вернуться к сравнению','Салыстыруға оралу') :
+          t('Смотреть фрагмент NASA','NASA үзіндісін көру')+' · '+Math.round(clip.end-clip.start)+' с'}
+      </button>}
       {topic==='seasons' ? seasons && <>
-        {failed && <p role="status">{t('Видео не открылось. Сравни два кадра выше.',
-          'Бейне ашылмады. Жоғарыдағы екі кадрды салыстыр.')}</p>}
-        {videoPlayback && <button className="bs-film-action" type="button" data-film-play
-          onClick={()=>{fail(false);play(!video)}}>
-          {video ? t('Вернуться к кадрам','Кадрларға оралу') :
-            t('Смотреть фрагмент NASA · 12 с','NASA үзіндісін көру · 12 с')}
-        </button>}
         <details>
           <summary>{t('Источник и подписи','Дереккөз және жазулар')}</summary>
           <p>{seasons.author} · <cite lang="en">{seasons.title}</cite> · {seasons.rights}</p>
@@ -101,9 +105,12 @@ function ExternalFilm({topic,language:lang,externalLinks}:{language:Language;ext
   return <div className="bs-film-source">
     <strong>{film.author} · {start}–{stop}</strong>
     <details>
-      <summary>{t('Пояснения по времени','Уақыт бойынша түсіндірмелер')}</summary>
+      <summary>{t('Пояснения по времени оригинала','Түпнұсқа уақыты бойынша түсіндірмелер')}</summary>
       <Notes captions={film.captions} lang={lang}/>
       <p><cite lang="en">{film.title}</cite></p>
+      {topic==='planets' && <p><span lang="en">{planetExcerpt.credit}</span> {t(
+        'Фрагмент из файла JPL без звука. Подписи добавлены в BAĞYT.',
+        'JPL файлынан алынған дыбыссыз үзінді. Жазуларды BAĞYT қосты.')}</p>}
       {externalLinks ? <a target="_blank" rel="noopener noreferrer" href={film.source} hrefLang="en">
         {t('Источник NASA','NASA дереккөзі')} ↗</a> : <span className="bs-film-address">{film.source}</span>}
       {topic==='crew' && <p>{apollo17.credit}</p>}
@@ -122,10 +129,10 @@ function ExternalFilm({topic,language:lang,externalLinks}:{language:Language;ext
   </div>
 }
 
-// Only mounted by the explicit web play action. Tracks are built from the same
-// local bilingual notes as the offline transcript. No extra fetch or CSP change.
-function SeasonPlayer({clip,language,onFailure}:{
-  clip:NonNullable<typeof seasons>; language:Language; onFailure:()=>void
+// Only mounted by an explicit play action. Unlike the full SVS file, the JPL
+// file is already trimmed; it uses the native timeline and rebased captions.
+function LocalPlayer({clip,language,onFailure}:{
+  clip:NonNullable<typeof seasons>|typeof planetExcerpt; language:Language; onFailure:()=>void
 }) {
   const ref = useRef<HTMLVideoElement>(null)
   useEffect(()=>{
@@ -135,29 +142,31 @@ function SeasonPlayer({clip,language,onFailure}:{
       let track = Array.from(el.textTracks).find(item=>item.language===lang)
       if(!track) {
         track = el.addTextTrack('captions',lang==='ru'?'Русский':'Қазақша',lang)
-        for(const cue of seasonCaptions) track.addCue(new VTTCue(cue.start,cue.end,cue[lang]))
+        for(const cue of clip.captions) track.addCue(new VTTCue(cue.start,cue.end,cue[lang]))
       }
       track.mode = language===lang?'showing':'disabled'
     }
-  },[language])
+  },[language,clip])
   function clamp(el:HTMLVideoElement) {
+    if(clip.topic==='planets') return
     if(el.currentTime<clip.start) el.currentTime=clip.start
     if(el.currentTime>=clip.end) {
       if(!el.paused) el.pause()
       if(el.currentTime>clip.end+.001) el.currentTime=clip.end
     }
   }
-  return <video ref={ref} muted playsInline controls preload="metadata" poster={shootMonths[0].frame.href}
-    aria-label={language==='ru'?'NASA: времена года':'NASA: жыл мезгілдері'}
-    src={clip.asset.href+'#t='+clip.start+','+clip.end}
+  return <video ref={ref} muted playsInline controls preload="metadata" data-film-local={clip.topic}
+    poster={clip.topic==='seasons'?shootMonths[0].frame.href:undefined}
+    aria-label={'NASA: '+filmCopy[clip.topic].title[language]}
+    src={clip.topic==='seasons'?clip.asset.href+'#t='+clip.start+','+clip.end:clip.asset.href}
     onLoadedMetadata={e=>{
       const el = e.currentTarget
-      el.currentTime=clip.start
+      if(clip.start) el.currentTime=clip.start
       void el.play().catch(()=>{/* Native controls remain available when playback requires another tap. */})
     }}
     onPlay={e=>{
       const el = e.currentTarget
-      if(el.currentTime<clip.start || el.currentTime>=clip.end-.01) el.currentTime=clip.start
+      if(clip.topic==='seasons' && (el.currentTime<clip.start || el.currentTime>=clip.end-.01)) el.currentTime=clip.start
     }}
     onTimeUpdate={e=>clamp(e.currentTarget)} onSeeked={e=>clamp(e.currentTarget)}
     onError={onFailure}/>

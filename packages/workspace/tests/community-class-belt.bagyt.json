@@ -1,0 +1,32 @@
+{
+  "format": "bagyt.community/v2",
+  "api": 2,
+  "id": "local.class-belt",
+  "version": "1.0.0",
+  "title": {"ru": "Линия для класса", "kk": "Сыныпқа арналған желі"},
+  "description": {"ru": "Измените скорость ленты и сравните время доставки.", "kk": "Таспаның жылдамдығын өзгертіп, жеткізу уақытын салыстырыңыз."},
+  "components": [
+    {
+      "componentId": "belt",
+      "primitive": "conveyor",
+      "title": {"ru": "Лента 3", "kk": "3-таспа"},
+      "defaults": {"speed": 3}
+    }
+  ],
+  "layout": {
+    "nodes": [
+      {"ref": "@source", "col": 0, "row": 0},
+      {"ref": "belt", "col": 1, "row": 0},
+      {"ref": "@bin", "col": 2, "row": 0}
+    ],
+    "wires": [
+      {"from": 1, "output": "out", "to": 2, "input": "in"},
+      {"from": 2, "output": "out", "to": 3, "input": "in"}
+    ]
+  },
+  "meta": {
+    "author": "local",
+    "license": "LicenseRef-Private",
+    "requires": ["source", "bin"]
+  }
+}

@@ -20,6 +20,7 @@ type Props = {
   initial?: EarthMode
   initialState?: EarthState
   onStateChange?: (state: EarthState) => void
+  onCutTurn?: (()=>void)|undefined
   compact?: boolean
   videoPlayback?: boolean
   depth?: ReadingMode
@@ -36,7 +37,7 @@ const seasons = [
   [262.5,'Сентябрь','Қыркүйек'], [353.75,'Декабрь','Желтоқсан'],
 ] as const
 
-export function ExploreEarth({lang, initial='surface', initialState, onStateChange, compact=false, videoPlayback, depth, start, topic, fresh, replayEvidence, onCapture, onEvidence}: Props) {
+export function ExploreEarth({lang, initial='surface', initialState, onStateChange, onCutTurn, compact=false, videoPlayback, depth, start, topic, fresh, replayEvidence, onCapture, onEvidence}: Props) {
   const id = useId()
   const key=start !== undefined || compact ? undefined : topic
   const [state,setModel,temporary] = useTabView(
@@ -58,6 +59,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
     setModel(view.state)
   }
   const [immersed,setImmersed] = useState(false)
+  const [keyHints,setKeyHints] = useState(false)
   const modal = useRef<HTMLDialogElement>(null)
   const expand = useRef<HTMLButtonElement>(null)
   const returnToView = useRef(false)
@@ -118,13 +120,25 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
     {(temporary || frameTemporary) && <p role="alert">{t('При выходе с этой страницы настройки модели могут сброситься.',
       'Бұл беттен шыққанда модель баптаулары сақталмауы мүмкін.')}</p>}
     {!compact && <div className="be-earth-modes" aria-label={t('Что исследуем','Нені зерттейміз')} role="group">
-      {earthModes.map(tab => <button key={tab} type="button" data-earth-mode={tab} aria-pressed={mode===tab} onClick={()=>update({mode:tab})}>{labels[tab]}</button>)}
+      {earthModes.map(tab => <button key={tab} type="button" data-earth-mode={tab} aria-pressed={mode===tab} onClick={event=>{
+        const panel=event.currentTarget.closest('.be-earth-stage')
+        update({mode:tab})
+        // Align the controls and the reading together, without moving keyboard focus.
+        if(!immersed && panel) requestAnimationFrame(()=>{
+          if(panel.isConnected) panel.scrollIntoView({block:'start',behavior:'instant'})
+        })
+      }}>{labels[tab]}</button>)}
     </div>}
-    <div className="be-earth-layout">
+    <div className="be-earth-layout" data-key-hints={keyHints || undefined}
+      onFocusCapture={e=>{if(!compact && e.target.matches('[data-earth-canvas]:focus-visible')) setKeyHints(true)}}
+      onKeyDownCapture={e=>{if(!compact && e.target instanceof HTMLCanvasElement) setKeyHints(true)}}>
       <EarthGlobe reading={activeLayer ? activeLayer.name[lang]+(mode==='atmosphere' && airReading ?
-        (air===3?t(' · у нижней границы',' · төменгі шекарада'):'')+' · '+number(alt)+' км' : '') : undefined}
+        (air===3?t(' · у нижней границы',' · төменгі шекарада'):'')+' · '+number(alt)+' км' : mode==='interior' ? ' · '+number(activeLayer.topKm)+'–'+number(activeLayer.bottomKm)+' км' : '') : undefined}
         lang={lang} mode={mode} camera={camera} actualCrust={actualCrust}
-        onCamera={next=>setFrame({...frame,camera:next})} sunlight={mode==='motion'||frame.sunlight}
+        onCamera={next=>{
+          if(mode==='interior'&&(Math.abs(next.lat-camera.lat)>0.001||Math.abs(next.lon-camera.lon)>0.001))onCutTurn?.()
+          setFrame({...frame,camera:next})
+        }} sunlight={mode==='motion'||frame.sunlight}
         sampleKm={airReading ? alt : undefined} onBand={update} latitude={state.latitude} longitude={state.longitude}
         sunLatitude={sun.lat} sunLongitude={sun.lon}
         onPick={(latitude,longitude)=>update({latitude,longitude})}
@@ -190,7 +204,9 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
         {(mode==='interior'||mode==='atmosphere') && <>
           <div className="be-earth-picks" role="group" aria-label={t('Слои','Қабаттар')}>
             {currentLayers.map((item,i)=><button key={item.id} type="button" data-earth-layer={item.id} aria-pressed={layer===i}
-              onClick={()=>setLayer(i)}>{item.name[lang]}</button>)}
+              onClick={()=>setLayer(i)}>{item.name[lang]}
+              {mode==='interior' && <small>{number(item.topKm)}–{number(item.bottomKm)} км</small>}
+            </button>)}
           </div>
           {mode==='interior' && <button type="button" className="be-earth-toggle" data-earth-actual
             aria-pressed={actualCrust} onClick={()=>setFrame({...frame,actualCrust:!actualCrust})}>
@@ -204,11 +220,14 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
             <strong>{activeLayer.name[lang]}</strong>
             <small>{mode==='interior'?t('Глубина','Тереңдік'):t('Высота','Биіктік')} · {number(Math.min(activeLayer.topKm,activeLayer.bottomKm))}–{number(Math.max(activeLayer.topKm,activeLayer.bottomKm))} км</small>
             {mode==='interior' && <small>{t('Толщина слоя в модели','Модельдегі қабаттың қалыңдығы')} · {number(activeLayer.bottomKm-activeLayer.topKm)} км</small>}
-            {mode==='interior' && <div className="be-earth-ruler" role="img"
+            {mode==='interior' && <><div className="be-earth-ruler" role="img"
               aria-label={t('Толщина всех слоёв в масштабе, от поверхности к центру','Барлық қабаттың қалыңдығы масштабта, жер бетінен ортасына қарай')}>
               {earthLayers.map(item=><span key={item.id} data-active={item.id===activeLayer.id||undefined}
                 style={{flexGrow:item.bottomKm-item.topKm}}/>)}
-            </div>}
+            </div><small className="be-earth-ruler-key">
+              <span>{t('Поверхность','Жер беті')}</span>
+              <span>{t('Центр Земли','Жердің орталығы')}</span>
+            </small></>}
           </div>}
           {mode==='atmosphere' && (airReading ? <div className="be-earth-label">
             {air===3&&<small data-earth-lower-edge>{t('Показания только на границе 80 км. Выше модель не считает.',
@@ -238,7 +257,7 @@ export function ExploreEarth({lang, initial='surface', initialState, onStateChan
           <span>{t('День и ночь','Күн мен түн')} · {earthClock(hour)}<small>{t('Время модели','Модель уақыты')}</small></span>
         </label>}
         {!compact && onCapture && <button type="button" data-earth-capture onClick={()=>onCapture(state)}>
-          {t('В гид только это наблюдение','Гидке тек осы бақылауды қосу')} →
+          {t('Добавить наблюдение в аудиогид','Бақылауды аудиогидке қосу')} →
         </button>}
         <button data-earth-depth className="be-earth-toggle" type="button" aria-expanded={more} aria-controls={id+'-more'}
           onClick={()=>setMore(v=>!v)}>{t('Как это устроено','Бұл қалай жұмыс істейді?')}</button>

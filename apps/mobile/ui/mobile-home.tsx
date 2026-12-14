@@ -130,7 +130,7 @@ function Earth({ lang, mode, onSelectNode }: Observation) {
 
 // Switching a lens is local view state, not a new project or a saved interest.
 // Resume only points at a committed revision and uses Workspace's normal guard.
-export function MobileHome({ lang, mode, onMode, onStart, resume, recent, disabled, onSelectNode, navigate }: MobileHomeProps) {
+export function MobileHome({ lang, mode, onStart, resume, recent, disabled, onSelectNode, navigate }: MobileHomeProps) {
   const t = copy[lang];
   const [scene, choose] = useState<'space' | 'canyon'>('space');
   const saved = resume ?? recent?.[0];
@@ -149,7 +149,7 @@ export function MobileHome({ lang, mode, onMode, onStart, resume, recent, disabl
     </div>
     {scene === 'space' ? <Earth lang={lang} mode={mode} onSelectNode={onSelectNode}/> :
       <HomeField lang={lang} mode={mode} onSelectNode={onSelectNode}/>}
-    <HomeApproach lang={lang} mode={mode} onMode={onMode} onSelectNode={onSelectNode} onStart={onStart}
+    <HomeApproach lang={lang} mode={mode} onSelectNode={onSelectNode} onStart={onStart}
       disabled={disabled} navigate={navigate} resume={resume} recent={recent} mobileScene={scene}/>
     <section className="pocket-links">
       <h2>{t.atlas}</h2>

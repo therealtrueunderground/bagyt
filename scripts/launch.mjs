@@ -102,7 +102,7 @@ async function desktopBinary() {
   if (linux) {
     await run('bash', ['apps/native/arch-build.sh', '--probe']);
     await access(join(root, '.cache/cargo/registry')).catch(() => {
-      throw new Error('Нужен подготовленный кэш Cargo (.cache/cargo). См. README.md.');
+      throw new Error('Нужен подготовленный кэш Cargo (.cache/cargo). Подготовь Cargo-кэш перед нативной сборкой.');
     });
     await mkdir(target, { recursive: true });
   }

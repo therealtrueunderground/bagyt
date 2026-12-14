@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { ExploreProps } from './index'
-import { copy, entries, entryForQuery, modes, paths, routeOrder, scaleExample, searchTerms } from './copy'
+import { copy, entries, entryForQuery, paths, routeOrder, scaleExample, searchTerms } from './copy'
 import type { Entry, Path } from './copy'
 import { isKnownArtifact, matches } from './model'
 import type { Language } from './model'
@@ -11,7 +11,7 @@ import './discovery.css'
 const messages = {
   ru: {
     resume:'Продолжить',back:'Назад',topic:'Связи',ways:'Другой взгляд',next:'Попробуй ещё',follow:'Куда дальше?',
-    modes:'Как работать',tools:['Рассказать','Наблюдать','Издать'],
+    tools:['Рассказать','Наблюдать','Издать'],
     outside:'Вне экрана', inspect:'Что проверить', result:'Что получится',
     example:'Пример из программы РК',source:'Источник, 2022 (PDF, русский)', places:'Чарынский каньон · Казахстан',
     foot:'Фото: kalpaktravel, 2019.', changes:'Wikimedia уменьшила снимок. Кадр зависит от экрана.',
@@ -33,7 +33,7 @@ const messages = {
   },
   kk: {
     resume:'Жалғастыру',back:'Артқа',topic:'Байланыстар',ways:'Басқа қырынан',next:'Тағы байқап көр',follow:'Енді қайда?',
-    modes:'Жұмыс тәсілі',tools:['Әңгімелеу','Бақылау','Басып шығару'],
+    tools:['Әңгімелеу','Бақылау','Басып шығару'],
     outside:'Экраннан тыс',inspect:'Нені тексересің?',result:'Нәтиже',
     example:'ҚР бағдарламасынан мысал',source:'Дереккөз, 2022 (PDF, орысша)',places:'Шарын шатқалы · Қазақстан',
     foot:'Фото: kalpaktravel, 2019.',changes:'Суретті Wikimedia кішірейтті. Көрінетін бөлігі экранға қарай өзгереді.',
@@ -155,7 +155,7 @@ function remember({entry,path}: Focus) {
   try {window.history.replaceState({...window.history.state,bagytTopic:entry+':'+path},'')} catch { /* blocked history still allows navigation */ }
 }
 
-export function LearningSpace({lang, view, mode, setMode, open, onPortfolio, resumeProject, savedArtifact, sourceImage}: ExploreProps) {
+export function LearningSpace({lang, view, mode, open, onPortfolio, resumeProject, savedArtifact, sourceImage}: ExploreProps) {
   const library = view === 'library'
   const [selection, select] = useState<Focus|undefined>(() => library ? undefined : readEntry())
   const [trail, record] = useState<Focus[]>([])
@@ -206,10 +206,6 @@ export function LearningSpace({lang, view, mode, setMode, open, onPortfolio, res
             if (e.key==='Escape') search('')
           }}/>
         {query && <button type="button" aria-label={t.clear} onClick={()=>{search('');input.current?.focus()}}>×</button>}
-      </div>
-      <div className="learn-modes" role="group" aria-label={m.modes}>
-        {modes.map(key=><button type="button" key={key} data-mode={key} aria-pressed={key===mode}
-          onClick={()=>setMode(key)}>{t.modes[key]}</button>)}
       </div>
     </div>
     <div className="learn-workspace">

@@ -20,5 +20,6 @@
 .bl-studio :is(button,a):focus-visible{outline:2px solid #1e75bd;outline-offset:2px}
 .bl-top button:focus-visible{outline-color:#f4c774}
 .bl-load{padding:.8rem;border-left:3px solid #6f9fc8}
+.bl-archive{margin-block:1rem;padding:.55rem .7rem;border:1px solid var(--bl-line);border-radius:.55rem;background:#f8fafc}
 .bl-studio [hidden]{display:none!important}
 @media(max-width:38rem){.bl-top{padding:.95rem}.bl-top p{font-size:.9rem}.bl-lower{font-size:.8rem}}

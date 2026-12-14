@@ -56,7 +56,10 @@ export interface V1AtlasProps {
   disabled?: boolean
   onSelect: (id: string) => void
   onStart: (tool: V1Tool) => void
+  onSpaceWorkshop?: (source:'earth'|'observatory')=>void
   onProbe?: (tool: typeof trials[number], depth: ReadingMode) => ReactNode
+  initialMoon?: boolean
+  onEarthPractice?: (()=>void)|undefined
   onEarthProject?: (report: {title: string, state: EarthState, evidence?: EarthEvidenceSnapshot, stops: readonly (Pair & {title: string})[]}) => void
   onCharynProject?: (report: HistoryHandoff) => void
   onFlagshipProject?: (title:string, notes:string, replay:LabReplay) => void
@@ -290,7 +293,7 @@ function earthReport(state: EarthState, lang: Language, note?: FieldNote, compar
   return {title:topic, state, evidence, stops}
 }
 
-export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, freshEntry, earthLaunch, disabled, onSelect, onStart, onProbe, onEarthProject, replay, onCharynProject, charynReplay, onFlagshipProject, flagshipReplay}: V1AtlasProps) {
+export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, freshEntry, earthLaunch, disabled, onSelect, onStart, onSpaceWorkshop, onProbe, onEarthProject, initialMoon=false, onEarthPractice, replay, onCharynProject, charynReplay, onFlagshipProject, flagshipReplay}: V1AtlasProps) {
   const t = copy[lang]
   const node = v1Node(selected, lang)
   const {mode, controls} = useTopicDepth(node, lang, preset, follow)
@@ -419,6 +422,8 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
         <span className="va-kicker">{node.kind}</span>
         <h1 ref={title} tabIndex={-1}>{subjectLabel(node, focusGrade, lang)}</h1>
         <p>{mode === 'guided' && exercise && node.id.startsWith('phenomenon:') ? t.first[exercise] : node.detail}</p>
+        {['concept:print-contrast','interest:print-art','profession:print-art','action:print-art','phenomenon:print-art'].includes(node.id)&&
+          <a className="v1-btn va-topic" data-atlas-cover href="#create/cover">{lang==='ru'?'Проверить на своей обложке':'Өз мұқабамда тексеру'}</a>}
         {controls}
         {assignment && taskPhoto && <div className="va-assignment">
           <button type="button" data-atlas-link={assignment.id} onClick={()=>follow(assignment.id)}>
@@ -432,7 +437,7 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
         {onProbe && trials.map(trial => (trial === exercise || tried.includes(trial)) &&
           <div key={trial} hidden={exercise !== trial}>{onProbe(trial, mode)}</div>)}
         {hub && <Suspense fallback={<p role="status">{lang==='ru'?'Открываем Космос…':'Ғарыш бөлімі ашылып жатыр…'}</p>}>
-          <Flagship language={lang} videoPlayback={videoPlayback} mobile={mobile} onEarth={()=>follow('phenomenon:space-earth')}
+          <Flagship initialMoon={initialMoon} language={lang} videoPlayback={videoPlayback} mobile={mobile} onEarth={()=>follow('phenomenon:space-earth')}
             onSave={disabled?undefined:onFlagshipProject} replay={flagshipReplay}/>
         </Suspense>}
         {branch && branch !== 'signal' && !hub && <SpaceReading key={branch} branch={branch} lang={lang} mode={mode}/>}
@@ -446,9 +451,15 @@ export function V1Atlas({lang, mode: preset, mobile, videoPlayback, selected, fr
             <p>{lang === 'ru' ? 'Это вид из проекта. Новые опыты не меняют исходный аудиогид.' : 'Бұл жобада сақталған көрініс. Жаңа тәжірибелер бастапқы аудиогидті өзгертпейді.'}</p>
           </div>}
           <ExploreEarth key={selected+(replay?':replay':'')} lang={lang} initial={earth} depth={mode} videoPlayback={videoPlayback}
-            topic={selected} fresh={freshEntry} initialState={earthLaunch} start={replay?.state} replayEvidence={replay?.evidence} onCapture={record}
+            topic={selected} fresh={freshEntry} initialState={earthLaunch} start={replay?.state} replayEvidence={replay?.evidence} onCapture={record} onCutTurn={onEarthPractice}
             onEvidence={record ? (pair,state,evidence)=>record(state,pair,evidence) : undefined}/>
         </Suspense>}
+        {onSpaceWorkshop&&((earth&&!replay)||(hub&&!flagshipReplay))&&<div className="va-research-note" data-atlas-flight-handoff>
+          <p>{lang==='ru'?'Почему при подъёме меняются горизонт и цвет неба? Проверь в отдельном проекте Мастерской. Сохранённые наблюдения останутся без изменений.':'Биіктегенде көкжиек пен аспан түсі неге өзгереді? Шеберханада бөлек жобада тексер. Сақталған бақылаулар өзгермейді.'}</p>
+          <button type="button" className="va-topic" data-atlas-start-flight disabled={disabled} onClick={()=>onSpaceWorkshop(hub?'observatory':'earth')}>
+            {lang==='ru'?'Исследовать в полёте':'Ұшу кезінде зерттеу'} →
+          </button>
+        </div>}
         {reading && <SourceComparison lang={lang}/>}
         {charyn && <CharynHistory key={charynReplay?'saved':'open'} lang={lang} mode={mode}
           fresh={freshEntry} initial={last==='profession:evidence-curator'?'curator':'historian'}

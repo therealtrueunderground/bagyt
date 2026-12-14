@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import map from './media/lunar-lroc.jpg'
-import { lunarCycle, lunarLight, lunarSample } from './flagship-moon-model'
+import { compareMoonPositions, lunarCycle, lunarLight, lunarSample } from './flagship-moon-model'
 import type { Language } from './model'
 
 const words = {
@@ -8,6 +8,8 @@ const words = {
     step:'Доля цикла', new:'Новолуние', first:'Первая четверть', full:'Полнолуние', third:'Последняя четверть',
     percent:'Освещённая доля видимого диска', day:'сут.', save:'Запомнить для сравнения', forget:'Очистить сравнение',
     ask:'Найди две разные фазы с одинаковой освещённой долей. С какой стороны виден свет?',
+    lighting:{dark:'В модели не видна освещённая часть.',whole:'В модели освещён весь диск.',right:'В модели светлая часть справа.',left:'В модели светлая часть слева.'},
+    comparison:{same:'Это та же фаза. Выбери другое положение.',mirrored:'Доля одинаковая, но светлые стороны противоположны.',different:'Освещённые доли различаются.'},
     limit:'Модель показывает вид с севера в условной ориентации. Фазы не предсказываются по календарной дате. Затмения, наклон орбиты и покачивание видимого диска не моделируются.',
     source:'NASA · как увидеть фазы', material:'NASA SVS / LROC · Ernie Wright, Noah Petro', waiting:'Поверхность загружается, доля света уже рассчитана.',
     fallback:'Текстура недоступна. Доля света и форма по-прежнему вычисляются.'},
@@ -15,6 +17,8 @@ const words = {
     step:'Цикл үлесі', new:'Жаңа ай', first:'Бірінші ширек', full:'Толған ай', third:'Соңғы ширек',
     percent:'Көрінетін дискінің жарықтанған үлесі', day:'тәул.', save:'Салыстыру үшін белгілеу', forget:'Салыстыруды өшіру',
     ask:'Жарықтанған үлесі бірдей екі түрлі фазаны тап. Жарық қай жағынан көрінеді?',
+    lighting:{dark:'Модельде жарық бөлігі көрінбейді.',whole:'Модельде диск түгел жарық.',right:'Модельде жарық бөлігі оң жақта.',left:'Модельде жарық бөлігі сол жақта.'},
+    comparison:{same:'Бұл сол фаза. Басқа орынды таңда.',mirrored:'Жарықтанған үлес бірдей, бірақ жарық бөліктер қарама-қарсы жақта.',different:'Жарықтанған үлестер әртүрлі.'},
     limit:'Үлгіде солтүстіктен қараған шартты көрініс берілген. Фазалар күнтізбе бойынша болжанбайды. Тұтылу, орбита көлбеулігі және көрінетін дискінің тербелуі есептелмейді.',
     source:'NASA · Ай фазаларын бақылау', material:'NASA SVS / LROC · Ernie Wright, Noah Petro', waiting:'Бет жүктелуде, жарық үлесі есептелді.',
     fallback:'Бет суреті қолжетімсіз. Жарық үлесі мен пішіні бұрынғыдай есептеледі.'},
@@ -30,6 +34,7 @@ export function FlagshipMoon({language}:{language:Language}) {
   const [texture,setTexture]=useState<Texture>()
   const canvas=useRef<HTMLCanvasElement>(null)
   const light=lunarLight(value/100)
+  const lit=(n:number)=>n===0||n===100?'dark':n===50?'whole':n<50?'right':'left'
   const pct=(x:number)=>Intl.NumberFormat(language,{style:'percent',maximumFractionDigits:1}).format(x)
   const days=(x:number)=>Intl.NumberFormat(language,{maximumFractionDigits:2}).format(x*lunarCycle/100)
   useEffect(()=>{
@@ -75,7 +80,7 @@ export function FlagshipMoon({language}:{language:Language}) {
   return <section className="bs-moon" data-flagship-moon>
     <div className="bs-moon-scene">
       <canvas ref={canvas} width={size} height={size} aria-hidden="true"/>
-      <p data-moon-light={light.illuminated.toFixed(6)} aria-live="polite"><strong>{pct(light.illuminated)}</strong> {t.percent}</p>
+      <p data-moon-light={light.illuminated.toFixed(6)} data-moon-side={lit(value)} aria-live="polite"><strong>{pct(light.illuminated)}</strong> {t.percent}. {t.lighting[lit(value)]}</p>
     </div>
     <div className="bs-moon-notes">
       <h3>{t.title}</h3><p>{t.intro}</p>
@@ -85,17 +90,24 @@ export function FlagshipMoon({language}:{language:Language}) {
       <div className="bs-moon-phases">
         {phases.map(([phase,at])=><button type="button" key={phase} className="v1-btn" data-moon-phase={phase} aria-pressed={value===at} onClick={()=>setValue(at)}>{t[phase]}</button>)}
       </div>
+      {comparison!==undefined && <p data-moon-comparison={compareMoonPositions(comparison,value)} aria-live="polite">{days(comparison)} {t.day} · {pct(lunarLight(comparison/100).illuminated)} · {t.lighting[lit(comparison)]} ↔ {days(value)} {t.day} · {pct(light.illuminated)} · {t.lighting[lit(value)]} <strong>{t.comparison[compareMoonPositions(comparison,value)]}</strong></p>}
       <p>{t.ask}</p>
       <div className="bs-moon-phases">
         <button type="button" className="v1-btn" onClick={()=>setComparison(value)}>{t.save}</button>
         {comparison!==undefined && <button type="button" className="v1-btn" onClick={()=>setComparison(undefined)}>{t.forget}</button>}
       </div>
-      {comparison!==undefined && <p aria-live="polite">{days(comparison)} {t.day} · {pct(lunarLight(comparison/100).illuminated)} ↔ {days(value)} {t.day} · {pct(light.illuminated)}</p>}
+      <p><a href="#learn/moon-phases" data-moon-to-explanation>
+        {language==='ru'?'Фаза или затмение? Открыть объяснение':'Фаза ма, тұтылу ма? Түсіндірмені ашу'}</a></p>
       {texture===undefined && <p role="status">{t.waiting}</p>}{texture===false && <p role="status">{t.fallback}</p>}
       <details><summary>{language==='ru'?'Границы модели и источники':'Үлгі шегі және дереккөздер'}</summary>
         <p>{t.limit}</p>
         <p><a href="https://science.nasa.gov/moon/daily-moon-guide/" target="_blank" rel="noreferrer">{t.source}</a> · <a href="https://svs.gsfc.nasa.gov/4720/" target="_blank" rel="noreferrer">{t.material}</a></p>
       </details>
+      <details><summary>{language==='ru'?'Попробуй вне BAĞYT':'BAĞYT-тан тыс байқап көр'}</summary>
+        <p>{language==='ru'?'Если вечером видна Луна, зарисуй освещённую часть и через несколько дней сравни с новым наброском. Если облачно, можно пропустить.':
+          'Егер кешке Ай көрінсе, жарық бөлігін қағазға сал. Бірнеше күннен кейін жаңа нобаймен салыстыр. Бұлтты болса, өткізіп жіберуге болады.'}</p>
+      </details>
+      <p><a href="#home">{language==='ru'?'Вернуться к выбору':'Таңдау бетіне оралу'}</a></p>
     </div>
   </section>
 }

@@ -25,6 +25,20 @@ vec3 albedo(vec3 n) {
   return textureGrad(uMap, uv, dx, dy).rgb;
 }
 
+// The visible atmospheric limb has the same two clipping planes as the
+// solid. At a tangent, z = 0. Use a pixel-wide feather in projected
+// distance, not a fixed angle: it stays sharp on zoom and high-DPI screens.
+float cutAtLimb(vec3 face, vec2 p, float px) {
+  float projected = length(face.xy);
+  // Looking straight at a section plane: tangent rays lie ON that plane.
+  // Use the near hemisphere to distinguish an exposed face from a back cut.
+  if (projected < 1.e-5) return step(0., face.z);
+  // Feather the outer haze toward its surviving side only. Extending the
+  // feather into the removed side would draw a blue arc over empty space.
+  float haze = .65 * max(0., length(p) - 1.);
+  return smoothstep(-px - haze, px, dot(p, face.xy) / projected);
+}
+
 // Selected layer boundary and view-dependent shading of each exposed face.
 vec3 rock(float radius, float foreshortening) {
   int i = radius >= uCuts.x ? 0 : radius >= uCuts.y ? 1 : radius >= uCuts.z ? 2 : 3;
@@ -109,7 +123,16 @@ void main() {
       halo = mix(halo,vec4(1.,.88,.46,1.),cursor);
     }
   }
-  outColor = mix(vec4(color,1.), halo, smoothstep(1. - px, 1. + px, r));
+  float rimBlend = smoothstep(1. - px, 1. + px, r);
+  outColor = mix(vec4(color,1.), halo, rimBlend);
   // WebKitGTK and Chromium composite WebGL with premultiplied alpha.
   outColor.rgb *= outColor.a;
+  if (uMode == 1 && r > 1. - px) {
+    float removed = cutAtLimb(uFaceA, p, px) * cutAtLimb(uFaceB, p, px);
+    // Do not merely make the halo transparent: the original sphere colour
+    // also bleeds across its antialiased edge. Keep any visible rock on
+    // the inside, but leave genuinely empty space beyond the section.
+    vec4 exposed = r < 1. ? vec4(color, 1.) * (1. - rimBlend) : vec4(0.);
+    outColor = mix(outColor, exposed, removed);
+  }
 }

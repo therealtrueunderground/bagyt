@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
+import { siteReleaseGate } from './release-check.mjs';
 import { pages } from './src/links';
 
 // Real directory entry points on a plain local file server, not only SPA fallback.
 // The hashed client bundle and teaching photograph stay shared across languages.
 export default defineConfig({
-  plugins: [{
+  plugins: [siteReleaseGate(), {
     name: 'bagyt-site-pages',
     apply: 'build',
     enforce: 'post',

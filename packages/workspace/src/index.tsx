@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { ChangeEvent, ComponentType, ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { ChangeEvent, ComponentType, CSSProperties, ReactNode } from 'react';
 import { apply, decodeProject, encodeProject, floorIntersection, MAX_ITEMS, planObjects, planRugs, newProject, newToolProject, setProjectExtension } from '@bagyt/project-domain';
 import {usePlanAnalysis} from './use-plan-analysis';
 import type { PlanObject as Item, PlanProject, Project } from '@bagyt/project-domain';
@@ -13,8 +13,11 @@ import {isEarthState,type EarthState} from '@bagyt/journeys/earth-model';
 import {earthLaunchQuery,earthLaunchTopic,readEarthLaunch} from '@bagyt/journeys/earth-launch';
 import {isEarthEvidenceSnapshot,type EarthEvidenceSnapshot} from '@bagyt/journeys/earth-evidence-state';
 import {RouteLab,useRouteLab} from './route-lab';
-import {WebSettings} from './web-settings';
-import {V1Shell,V1Home} from './v1-shell';
+import {WebSettings,PreferencesDialog,useHelpMode} from './web-settings';
+import {V1Shell,V1Home,LearningEntry} from './v1-shell';
+import {isContestSection,type ContestSection} from './contest-shell';
+import type {GuideContext} from './guide-core';
+import {StudioChrome,type StudioChromeProps} from './studio-chrome';
 import {FirstSteps} from './v1-approach';
 import type {V1Section, HomeProps as MobileHomeProps} from './v1-shell';
 import {V1Family,V1FamilyViewer} from './v1-family';
@@ -23,6 +26,7 @@ import type {PathState} from './v1-path';
 import {V1Thumb,removeV1Thumbnail,storeV1Thumbnail} from './v1-thumb';
 import {PlanGeometry,PlanRoom,PlanConflict,PlanStart,planRejection} from './v1-plan-room';
 import {ProjectTitle} from './project-title';
+import {PROJECT_FILE_LIMIT,ProjectTransfer} from './project-transfer';
 import {V1Projects} from './v1-projects';
 import {LEGACY_SLOT} from '@bagyt/project-store';
 import {LegacyDrafts,type LegacyResume} from './legacy-drafts';
@@ -30,12 +34,16 @@ import {useLightLaunch} from './use-light-launch';
 import {emptyLight,validateLightArtifact} from './light-model';
 import {emptyGuide,fieldGuide,isGuide} from './guide-model';
 import {isLabReplay,type LabReplay} from '@bagyt/journeys/flagship-lab-model';
-import {emptyLunarProject,isLunarProject,type LunarProject} from './lunar-model';
+import {SPACE_JOURNAL_KEY,SPACE_LAB_KEY,emptySpaceProject,isSpaceJournal,isSpaceProject,
+ prepareSpaceProject,readSpaceJournal,type JournalEntry,type SpaceProject} from './space-project';
 import './workspace.css';
 import '../../../ui/qima.css';
 import './design-candidate.css';
 import './web-shell.css';
 import './v1-product.css';
+import './design-system.css';
+import './studio-hub.css';
+import './studio-frame.css';
 
 type Platform = 'web' | 'desktop' | 'mobile';
 type Lang = 'ru' | 'kk';
@@ -44,7 +52,7 @@ const earthEvidenceKey='bagyt-earth-evidence-v1';
 const creativeKinds = ['light','guide','nature','print'] as const;
 type CreativeKind = typeof creativeKinds[number];
 type WorkKind = 'workshop' | 'lunar' | CreativeKind;
-type View = 'explore' | 'evidence' | 'library' | WorkKind | 'projects' | 'preserved' | 'settings' | 'home' | 'path' | 'family';
+type View = 'explore' | 'evidence' | 'library' | WorkKind | ContestSection | 'projects' | 'preserved' | 'settings' | 'home' | 'path' | 'family' | 'learn' | 'studio' | 'cover';
 type Mode = 'guided' | 'compare' | 'studio';
 const LightStudio=lazy(()=>import('./light-studio').then(m=>({default:m.LightStudio})));
 const V1Atlas=lazy(()=>import('@bagyt/journeys/atlas').then(m=>({default:m.V1Atlas})));
@@ -52,7 +60,12 @@ const V1Probe=lazy(()=>import('./v1-probes').then(m=>({default:m.V1Probe})));
 const GuideStudio=lazy(()=>import('./guide-studio').then(m=>({default:m.GuideStudio})));
 const NatureStudio=lazy(()=>import('./nature-studio').then(m=>({default:m.NatureStudio})));
 const PrintStudio=lazy(()=>import('./print-studio').then(m=>({default:m.PrintStudio})));
-const LunarStudio=lazy(()=>import('./lunar-studio').then(m=>({default:m.LunarStudio})));
+const CoverPlay=lazy(()=>import('./print-studio').then(m=>({default:m.CoverPlay})));
+type CoverStop='contrast'|'design'|'path'|'lesson';
+const SpaceStudio=lazy(()=>import('./space-studio').then(m=>({default:m.SpaceStudio})));
+const ContestRoute=lazy(()=>import('./contest-route').then(m=>({default:m.ContestRoute})));
+const SharedGuide=lazy(()=>import('./guide').then(m=>({default:m.FloatingGuide})));
+const Learning=lazy(()=>import('./learning-panel.jsx').then(m=>({default:m.LearningPanel})));
 const studioTools={
  light:[LightStudio,'light-theatre-v1'],guide:[GuideStudio,'audio-guide-v1'],
  nature:[NatureStudio,'nature-atlas-v1'],print:[PrintStudio,'print-workshop-v1']
@@ -62,7 +75,6 @@ const kindKey='bagyt-work-kind-v1';
 const fieldKey='bagyt-field-source-v1';
 const charynKey='bagyt-charyn-record-v1';
 const observatoryKey='bagyt-observatory-v1'; // gitleaks:allow — public project format identifier, not a credential
-const lunarBlock='lunar-studio-v1';
 const v1Tools=['light','guide','plan'] as const;
 const workshopTools=['lunar',...v1Tools] as const;
 type WorkshopTool=typeof workshopTools[number];
@@ -70,6 +82,7 @@ type V1Tool=typeof v1Tools[number];
 function probeTool(x:unknown):x is 'light'|'guide'{return x==='light'||x==='guide';}
 function retainedView(view:WorkKind|'preserved'):View{return probeTool(view)||view==='workshop'||view==='lunar'?view:'preserved';}
 function urlHash(view:View){return view==='explore'?'atlas':view==='library'?'workshop':view==='workshop'?'plan':view;}
+const atlasTopicForHash=(hash:string)=>hash==='#atlas/earth'?'phenomenon:space-earth':hash==='#atlas/moon'?'interest:space':hash==='#atlas/charyn'?'phenomenon:evidence-charyn':undefined;
 const atlasCatalog=/^catalog:(interest|subject|profession|concept|phenomenon|template)$/;
 class ToolScreen extends Component<{lang:Lang;children:ReactNode},{failed:boolean}>{
  state={failed:false};
@@ -88,7 +101,7 @@ function ownWorkView(p:Project|null):WorkKind|'preserved'{
  const ext=p?.extensions;
  if(p?.v===2){
   const tool=ext?.[kindKey];
-  if(tool==='lunar')return isLunarProject(p.extensions[lunarBlock])?'lunar':'preserved';
+  if(tool==='lunar')return isSpaceProject(p.extensions[SPACE_LAB_KEY])?'lunar':'preserved';
   if(!probeTool(tool))return 'preserved';
   const data=p.extensions[studioTools[tool][1]];
   const supported=tool==='guide'?isGuide(data):validateLightArtifact(data);
@@ -109,9 +122,16 @@ export type GuestShelf = {
  remember(slot:string):void;
  localTrash?:(entry:ShelfEntry,trashed:boolean)=>Promise<void>;
 };
-const viewOf=(shelf?:GuestShelf):View=>{
+const viewOf=(shelf:GuestShelf|undefined,platform:Platform):View=>{
  const key=window.location.hash.slice(1);
- if(probeTool(key)||key==='settings'||key==='family'||key==='path'||key==='preserved'||((key==='projects'||key==='lunar')&&shelf))return key;
+ if(key==='create/cover'||key==='create/cover/swapped')return 'cover';
+ if(key==='learn/reading')return 'reading';
+ if(key==='learn'||/^learn\/[a-z][a-z-]{0,45}$/.test(key))return 'learn';
+ if(key==='studio/engineering')return 'engineering';
+ if(key==='studio/intelligence')return 'intelligence';
+ if(key==='studio/space'&&shelf&&platform==='desktop')return 'lunar';
+ if(key==='studio'||key==='studio/space'||(!key&&platform==='desktop'))return 'studio';
+ if(isContestSection(key)||probeTool(key)||key==='settings'||key==='family'||key==='path'||key==='preserved'||((key==='projects'||key==='lunar')&&shelf))return key;
  if(key==='plan')return 'workshop';
  if(key==='workshop'||key==='library')return 'library';
  return key&&key!=='home'?'explore':'home';
@@ -185,17 +205,28 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const st=shelfWords[language];
  const preservedLabel=language==='ru'?'Сохранённая работа':'Сақталған жұмыс';
  const guideMode=editingModes[language];
- const [view,setView]=useState<View>(()=>viewOf(shelf));
+ const [view,setView]=useState<View>(()=>viewOf(shelf,platform));
+ const [activeHash,setActiveHash]=useState(()=>window.location.hash);
+ const [returnLesson,setReturnLesson]=useState<string>();
+ const [practiceEvidence,setPracticeEvidence]=useState<{target:string;result:string}>();
+ const recordEarthPractice=useCallback(()=>setPracticeEvidence(previous=>previous??{target:'atlas:earth',result:'cut-and-rotated'}),[]);
+ const [dockWidth,setDockWidth]=useState(0);
+ const [preferencesOpen,setPreferencesOpen]=useState(false);
+ const [coverTrail,setCoverTrail]=useState(false);
+ const [context,setContext]=useState<{route:View;detail:Partial<GuideContext>}>();
+ const onGuideContext=useCallback((detail:Partial<GuideContext>)=>setContext({route:view,detail}),[view]);
+ const goHash=(hash:string)=>{if(window.location.hash!==hash)window.location.hash=hash;};
  // History owns only the current route. A link may select a public topic,
  // never a project: a replay must match the actual active guest slot.
  const [arrival]=useState(()=>{
   const marker=view==='explore'?window.history.state?.bagytAtlasV1:undefined;
-  const hint:unknown=platform==='web'?new URLSearchParams(window.location.search).get('topic'):marker?.topic;
+  const linked=atlasTopicForHash(window.location.hash);
+  const hint:unknown=linked??(platform==='web'?new URLSearchParams(window.location.search).get('topic'):marker?.topic);
   const topic=typeof hint==='string'&&(v1Node(hint,language)||atlasCatalog.test(hint))?hint:'';
   const matching=!!topic&&marker?.topic===topic;
   const replay=matching&&shelf&&marker.slot===shelf.initialSlot?shelf.initialSlot:undefined;
   const nav=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined;
-  return {topic,replay,fresh:platform==='web'&&view==='explore'&&!!topic&&!matching&&nav?.type==='navigate'};
+  return {topic,replay,fresh:platform==='web'&&view==='explore'&&!!topic&&!matching&&linked!=='phenomenon:evidence-charyn'&&nav?.type==='navigate'};
  });
  const [atlasNode,setAtlasNode]=useState(arrival.topic);
  const [freshEntry,setFreshEntry]=useState(arrival.fresh);
@@ -208,6 +239,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const [atlasSource,setAtlasSource]=useState<'charyn'|undefined>(()=>new URLSearchParams(window.location.search).get('source')==='charyn'?'charyn':undefined);
  const [store,setStore]=useState(baseStore);
  const [activeSlot,setActiveSlot]=useState(shelf?.initialSlot);
+ const [recentStudioSlots,setRecentStudioSlots]=useState<string[]>([]);
  const [replaySlot,setReplaySlot]=useState(arrival.replay);
  useEffect(()=>{
   if(view!=='explore'){setFreshEntry(false);return;}
@@ -223,7 +255,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const [shelfFailed,setShelfFailed]=useState(false);
  const [shelfBusy,setShelfBusy]=useState(false);
  const [shelfRefresh,setShelfRefresh]=useState(0);
- const [mode,setMode]=useState<Mode>(()=>{try{const m=localStorage.getItem('bagyt-help-mode');return m==='guided'||m==='studio'?m:'compare';}catch{return 'compare';}});
+ const [mode,setMode,modeStored]=useHelpMode();
  const [evidenceDirty,setEvidenceDirty]=useState(false);
  const [compact,setCompact]=useState(()=>matchMedia('(max-width: 670px)').matches);
  const [showTools,setShowTools]=useState(false);
@@ -234,6 +266,12 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const [readFailed,setReadFailed]=useState(false);
  const [message,setMessage]=useState<string>('');
  const [pending,setPending]=useState<Project|null>(null);
+ const [pasteImport,setPasteImport]=useState(false);
+ const [demoLoading,setDemoLoading]=useState(false);
+ const demoPending=useRef(false);
+ const demoEpoch=useRef(0);
+ const openDemo=useRef<((value:SpaceProject,journal:JournalEntry[],title:string)=>void)|null>(null);
+ const [transfer,setTransfer]=useState<{document:string|null}|null>(null);
  const [titleDirty,setTitleDirty]=useState(false);
  const historyRef=useRef<History|null>(null);
  const serial=useRef<Promise<void>>(Promise.resolve());
@@ -258,7 +296,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const item=objects.find(v=>v.id===selected);
 
  function blankProject(kind:WorkKind='workshop',context?:'charyn'):Project{
-  if(kind==='lunar')return newToolProject(nav.lunar,{[kindKey]:kind,[lunarBlock]:emptyLunarProject()});
+  if(kind==='lunar')return newToolProject(nav.lunar,{[kindKey]:kind,[SPACE_LAB_KEY]:emptySpaceProject()});
   if(kind!=='workshop'){
    const blocks:Record<string,unknown>={[kindKey]:kind};
    if(probeTool(kind))blocks[studioTools[kind][1]]=kind==='light'?emptyLight():emptyGuide();
@@ -279,7 +317,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   void store.load().then(v=>{
    // A first Web visit can go straight to the requested tool. The draft has
    // no stored revision; the first explicit edit uses the regular CAS path.
-   const kind=requiredWork(viewOf(shelf));
+   const kind=requiredWork(viewOf(shelf,platform));
    startProject(v??blankProject(kind??'workshop'),v?'saved':'local');
   },(error:unknown)=>{
    if(open&&shelf?.localTrash&&error instanceof DOMException&&error.name==='NotFoundError'){
@@ -302,7 +340,6 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  },[language,t.module,view,nav,st.name,preservedLabel]);
  useEffect(()=>{if(priorView.current!==view){priorView.current=view;window.scrollTo(0,0);main.current?.focus({preventScroll:true});}},[view]);
 
- useEffect(()=>{try{localStorage.setItem('bagyt-help-mode',mode);}catch{}},[mode]);
  useEffect(()=>{
   const query=matchMedia('(max-width: 670px)');
   const change=(event:MediaQueryListEvent)=>setCompact(event.matches);
@@ -311,10 +348,17 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  },[]);
  useEffect(()=>{
   function changed(){
-   const next=viewOf(shelf);
-   if(shelfBusy&&next!==view){window.history.replaceState(null,'','#'+urlHash(view));return;}
-   if(next!==view&&(evidenceDirty||titleDirty)&&!window.confirm(nav.leave)){
-    window.history.replaceState(null,'','#'+urlHash(view));return;
+   const next=viewOf(shelf,platform),hash=window.location.hash;
+   const leaves=next!==view||(view==='learn'&&hash!==activeHash);
+   const restore=()=>window.history.replaceState(window.history.state,'',activeHash||window.location.pathname+window.location.search);
+   if(shelfBusy&&leaves){restore();return;}
+   if(leaves&&(evidenceDirty||titleDirty)&&!window.confirm(nav.leave)){restore();return;}
+   if(next==='home'){setReturnLesson(undefined);setPracticeEvidence(undefined);}
+   if(next!=='cover'&&next!=='explore'&&next!=='path'&&next!=='learn')setCoverTrail(false);
+   setActiveHash(hash);
+   if(next==='explore'&&hash.startsWith('#atlas/')){
+    setAtlasNode(atlasTopicForHash(hash)??'');
+    setReplaySlot(undefined);setFreshEntry(false);
    }
    if(next!==view){
     const kind=requiredWork(next), h=historyRef.current;
@@ -329,7 +373,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   }
   window.addEventListener('hashchange',changed);
   return ()=>window.removeEventListener('hashchange',changed);
- },[view,evidenceDirty,nav.leave,shelf,shelfBusy,platform,saveState,readFailed,pending,titleDirty,language]);
+ },[view,activeHash,evidenceDirty,nav.leave,shelf,shelfBusy,platform,saveState,readFailed,pending,titleDirty,language]);
  function open(next:View){if(next!==view)window.location.hash=urlHash(next);}
 
  useEffect(()=>{
@@ -457,6 +501,33 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    if(shelf&&!shelfBusy&&!switchBlocked&&(!evidenceDirty||window.confirm(nav.leave)))void selectProject(undefined,false,'lunar');
   }else startV1(tool);
  }
+ const canCreateDemo=!!shelf&&!shelfBusy&&!switchBlocked&&!evidenceDirty;
+ function createDemoCopy(value:SpaceProject,journal:JournalEntry[],title:string){
+  // Always allocate a new guest slot. No current work, even an empty slot,
+  // is a destination for a sample. Repeated clicks are gated by shelfOp.
+  if(!canCreateDemo||shelfOp.current||!isSpaceProject(value)||!isSpaceJournal(journal))return;
+  try{
+   const sample=newToolProject(title,{[kindKey]:'lunar',[SPACE_LAB_KEY]:value,[SPACE_JOURNAL_KEY]:journal,'space-demo-v1':true});
+   void selectProject(undefined,false,'lunar',undefined,sample);
+  }catch{setMessage(t.invalid);}
+ }
+ useLayoutEffect(()=>{openDemo.current=createDemoCopy;});
+ useLayoutEffect(()=>()=>{demoEpoch.current++;},[view,activeSlot,language]);
+ async function startLibraryDemo(){
+  if(!canCreateDemo||demoPending.current)return;
+  demoPending.current=true;setDemoLoading(true);
+  const epoch=demoEpoch.current;
+  try{
+   const {createSpaceDemo,spaceDemoTitle}=await import('./space-demo');
+   if(epoch!==demoEpoch.current)return;
+   const {project,journal}=createSpaceDemo(language);
+   openDemo.current?.(project,journal,spaceDemoTitle(language));
+  }catch{if(epoch===demoEpoch.current)setMessage(t.invalid);}
+  finally{
+   demoPending.current=false;
+   if(mounted.current)setDemoLoading(false);
+  }
+ }
 
  function updatePath(change:(value:PathState)=>PathState|null){
   const current=readPath();if(!current)return false;
@@ -545,22 +616,32 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   try {
    const url=URL.createObjectURL(new Blob([encodeProject(project)],{type:'application/json'}));
    const a=document.createElement('a');a.href=url;a.download='bagyt-project.json';document.body.append(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),4000);setMessage(t.exported);
+   setTimeout(()=>URL.revokeObjectURL(url),4000);
+   setMessage(language==='ru'?'Скачивание запрошено. Проверь папку загрузок.':'Жүктеп алу сұралды. Жүктеулер қалтасын тексер.');
   } catch {setMessage(t.invalid);}
+ }
+ function showSpaceCopy(){
+  const project=historyRef.current?.present;
+  if(!project||view!=='lunar'||toolDraftDirty||saveState!=='saved')return;
+  try{
+   const document=encodeProject(project);
+   if(new TextEncoder().encode(document).length>PROJECT_FILE_LIMIT)throw new Error();
+   setTransfer({document});
+  }catch{setMessage(t.invalid);}
  }
  async function importFile(e:ChangeEvent<HTMLInputElement>){
   const file=e.target.files?.[0]; e.target.value='';
   if(!file)return;
   const reading=++fileRead.current;
   try {
-   if(file.size>1024*1024)throw new Error();
+   if(file.size>PROJECT_FILE_LIMIT)throw new Error();
    const bytes=await file.arrayBuffer();
    if(reading!==fileRead.current)return;
    const imported=decodeProject(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
-   setPending(imported);setMessage('');
+   setPasteImport(false);setPending(imported);setMessage('');
   } catch {if(reading===fileRead.current)setMessage(t.invalid);}
  }
- function closeImport(){setPending(null);setTimeout(()=>importButton.current?.focus(),0);}
+ function closeImport(){setPending(null);setPasteImport(false);setTimeout(()=>importButton.current?.focus(),0);}
  function saveArtifact(key:string,e:unknown,ack?:()=>void){
   const h=historyRef.current;if(!h||readFailed)return false;
   if(ownWorkView(h.present)!==requiredWork(view))return false;
@@ -573,11 +654,20 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   }catch{setMessage(t.invalid);return false;}
  }
  function saveEvidence(e:EvidenceArtifact){return saveArtifact('exhibit-evidence-v1',e);}
- function saveLunar(value:LunarProject,ack:()=>void){
+ function recoverLunar(value:SpaceProject,journal?:JournalEntry[]){
   const h=historyRef.current;
-  if(!h||readFailed||view!=='lunar'||ownWorkView(h.present)!=='lunar'||!isLunarProject(value))return false;
+  if(!h||readFailed||view!=='lunar'||(saveState!=='storeConflict'&&saveState!=='error'))return null;
   try{
-   const next=setProjectExtension(h.present,lunarBlock,value);
+   const copy=prepareSpaceProject(h.present,value,journal);
+   return copy?encodeProject(copy):null;
+  }catch{return null;}
+ }
+ function saveLunar(value:SpaceProject,ack:()=>void,journal?:JournalEntry[]){
+  const h=historyRef.current;
+  if(!h||readFailed||view!=='lunar')return false;
+  try{
+   const next=prepareSpaceProject(h.present,value,journal);
+   if(!next)return false;
    if(encodeProject(next)===encodeProject(h.present)){
     if(saveState==='saved')ack();else save(h.present,ack);
     return true;
@@ -590,7 +680,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  function replace(){
   if(!pending)return;
   const old=historyRef.current?.present;
-  if(view==='projects'||pending.v!==old?.v||ownWorkView(pending)!==ownWorkView(old??null)){
+  if(pasteImport||view==='projects'||pending.v!==old?.v||ownWorkView(pending)!==ownWorkView(old??null)){
    if(!shelf)return;
    const imported=pending;
    closeImport();
@@ -601,7 +691,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   setNext({present:pending,before:old?[old]:[],after:[]});setSelected(null);closeImport();
  }
  const count=objects.length;
- const separateImport=!!pending&&(view==='projects'||pending.v!==p?.v||ownWorkView(pending)!==ownWorkView(p));
+ const separateImport=!!pending&&(pasteImport||view==='projects'||pending.v!==p?.v||ownWorkView(pending)!==ownWorkView(p));
  const separateImportLabel=language==='ru'?'Импортировать отдельным проектом':'Бөлек жоба ретінде импорттау';
  const titleCounts=new Map<string,number>();
  for(const item of entries??[])if(item.title!==null)titleCounts.set(item.title,(titleCounts.get(item.title)??0)+1);
@@ -638,13 +728,35 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   if(!updatePath(value=>({...value,pins:inPath?value.pins.filter(id=>id!==slot):[...new Set([...value.pins,slot])]}))){setMessage(st.failed);return;}
   if(inPath)void removeV1Thumbnail(slot);else void storeV1Thumbnail(slot,tool);
  }
- const section:V1Section|'settings'|'family'=view==='home'?'home':view==='explore'?'atlas':view==='projects'?'projects':view==='path'?'path':view==='settings'?'settings':view==='family'?'family':'workshop';
+ const section:V1Section|'settings'|'family'|'learn'|'studio'|'community'=view==='home'||view==='cover'?'home':view==='explore'?'atlas':view==='projects'?'projects':view==='path'?'path':view==='settings'?'settings':view==='family'?'family':view==='learn'||view==='reading'?'learn':view==='community'?'community':view==='studio'||view==='engineering'||view==='intelligence'||view==='lunar'?'studio':'workshop';
+ const english=language==='ru';
+ const chooseLesson=(id:string)=>{if(/^[a-z][a-z-]{0,45}$/.test(id))goHash('#learn/'+id);};
+ const startLab=(lab:'space'|'engineering'|'intelligence')=>{
+  if(lab==='space'&&platform!=='desktop'){goHash('#studio');return;}
+  goHash('#studio/'+lab);
+ };
+ const practice=(route:string,id:string)=>{
+  setReturnLesson(id);setPracticeEvidence(undefined);
+  if(route==='atlas:earth')openNode('phenomenon:space-earth');
+  if(route==='atlas:moon')goHash('#atlas/moon');
+  if(route==='learning:reading')goHash('#learn/reading');
+ };
+ const lessonFromHash=/^#learn\/([a-z][a-z-]{0,45})$/.exec(activeHash)?.[1];
+ const studioSurface=platform==='desktop'&&(section==='studio'||view==='library');
+ const studioFrame=platform==='desktop'&&(view==='studio'||view==='engineering'||view==='intelligence'||view==='lunar');
  const toolLabel=(tool:WorkshopTool)=>tool==='plan'?(language==='ru'?'План пространства':'Кеңістік жоспары'):nav[tool];
  function selectAtlas(id:string){
   if(id&&!atlasCatalog.test(id)&&!v1Node(id,language))return false;
   setFreshEntry(false);
   setReplaySlot(undefined);
   setAtlasNode(id);
+  // A chapter deep link must not override the next Atlas choice on reload.
+  if(activeHash==='#atlas/moon'||activeHash==='#atlas/charyn'){
+   const address=new URL(window.location.href);
+   address.hash=urlHash('explore');
+   window.history.replaceState(window.history.state,'',address);
+   setActiveHash(address.hash);
+  }
   if(platform==='web'){
    const address=new URL(window.location.href);
    if(id)address.searchParams.set('topic',id);else address.searchParams.delete('topic');
@@ -665,9 +777,35 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   }
   open('explore');
  };
+ const visitFromCover=(stop:CoverStop)=>{
+  setCoverTrail(true);
+  if(stop==='path')goHash('#path');
+  else if(stop==='lesson')chooseLesson('station-scale');
+  else openNode(stop==='design'?'profession:print-art':'concept:print-contrast');
+ };
  const navigate=(next:V1Section)=>{if(next==='atlas')openNode('');else open(next==='workshop'?'library':next);};
  const Home=platform==='mobile'&&MobileHome?MobileHome:V1Home;
  const projectLinks=switchBlocked||shelfBusy?[]:entries?.flatMap((row,i)=>row.title?[{slot:row.slot,title:row.title+((titleCounts.get(row.title)??0)>1?' · #'+(i+1):''),open:()=>void selectProject(row.slot)}]:[]);
+ useEffect(()=>{
+  if(platform==='desktop'&&activeSlot&&p&&!differentWork&&requestedWork&&!readFailed&&saveState==='saved')
+   setRecentStudioSlots(previous=>previous[0]===activeSlot?previous:[activeSlot,...previous.filter(slot=>slot!==activeSlot)].slice(0,8));
+ },[activeSlot,p,platform,differentWork,requestedWork,readFailed,saveState]);
+ const studioChrome:StudioChromeProps|undefined=studioFrame?{
+  language,
+  title:view==='lunar'&&p&&!differentWork?p.title:'BAĞYT Studio',
+  workspace:view==='engineering'||view==='intelligence'?view:view==='lunar'?'space':'studio',
+  onWorkspace:startLab,
+  recentProjects:recentStudioSlots.flatMap(slot=>{
+   const row=projectLinks?.find(link=>link.slot===slot);
+   return row?[row]:[];
+  }),
+  actions:{
+   open:()=>open('projects'),
+   close:()=>open(view==='studio'?'home':'studio'),
+   preferences:()=>setPreferencesOpen(true),
+   tutorials:()=>goHash('#learn'),
+  },
+ }:undefined;
  const savedResume=p&&saveState==='saved'&&!readFailed&&!trashed.some(row=>row.slot===activeSlot)?{title:p.title,open:()=>open(retainedView(currentWork))}:null;
  const orientation=<FirstSteps lang={language} mode={mode} navigate={navigate} onSelectNode={openNode}
   hasWork={!!projectLinks?.length} expanded={view==='projects'}/>;
@@ -685,25 +823,78 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   <div className="add"><p>{t.add}</p><div>{kinds.map(kind=><button type="button" key={kind} className="btn secondary" data-add={kind} disabled={count>=MAX_ITEMS||kind==='rug'&&!rugs} onClick={()=>add(kind)}>+ {t[kind]}</button>)}</div></div>
   {!rugs&&<p role="alert" className="muted">{language==='ru'?'Слой ковров не читается. Он сохранён без изменений.':'Кілем қабатын оқу мүмкін болмады. Ол өзгеріссіз сақталды.'}</p>}
   {desktopWorkbench&&planStart}
-  {count>0&&(mode==='guided'?<ol className="editor-steps">{guideMode.steps.map(step=><li key={step}>{step}</li>)}</ol>:mode==='compare'?<p className="editor-question">{guideMode.question}</p>:null)}
+  {count>0&&mode==='guided'&&<ol className="editor-steps">{guideMode.steps.map(step=><li key={step}>{step}</li>)}</ol>}
  </section>;
 
  if(view==='family')return <div className="v1-family-entry"><main ref={main} id="main" tabIndex={-1} className="v1-local">
    <V1FamilyViewer lang={language}/>
    <button className="btn secondary" type="button" onClick={()=>open('home')}>{language==='ru'?'Выйти из режима семьи':'Отбасы режимінен шығу'}</button>
   </main></div>;
- return <div className="app-frame v1-active" data-platform={platform} data-view={view} data-field-work={brief?'charyn':undefined} data-help-mode={mode} data-workbench={desktopWorkbench||undefined} data-desktop-document={desktopDocument||undefined}>
+ return <div className="app-frame v1-active" data-platform={platform} data-view={view} data-field-work={brief?'charyn':undefined} data-help-mode={mode} data-workbench={desktopWorkbench||undefined} data-desktop-document={desktopDocument||undefined} data-studio-surface={studioSurface||undefined} data-studio-frame={studioFrame||undefined} style={{'--bagyt-guide-dock':dockWidth+'px'} as CSSProperties}>
   <V1Shell platform={platform} section={section} lang={language} mode={mode} mainRef={main}
-   navigate={navigate} onSelectNode={openNode} onFamily={()=>open('family')} onSettings={()=>open('settings')} projects={projectLinks}>
-  {platform==='desktop'&&DesktopDocuments&&<DesktopDocuments lang={language} trashed={trashed}
+   workbench={studioFrame} navigate={navigate} onSelectNode={openNode} onFamily={()=>open('family')}
+   onSettings={()=>view==='learn'||view==='reading'||view==='cover'||isContestSection(view)||evidenceDirty?setPreferencesOpen(true):open('settings')} projects={projectLinks}
+   onLearning={()=>goHash('#learn')} onStudio={()=>goHash('#studio')} onCommunity={()=>open('community')}>
+  {studioChrome&&(view==='studio'||view==='lunar')&&<StudioChrome {...studioChrome}/>}
+  {platform==='desktop'&&!studioFrame&&DesktopDocuments&&<DesktopDocuments lang={language} trashed={trashed}
    active={desktopDocument&&activeSlot&&p&&!readFailed&&saveState!=='local'?{slot:activeSlot,title:p.title}:undefined}
    blocked={switchBlocked||shelfBusy||evidenceDirty} failed={shelfFailed}
    open={slot=>void selectProject(slot)} projects={()=>open('projects')} workshop={()=>open('library')}/>}
-  {view==='home'?<Home lang={language} mode={mode} onMode={setMode} navigate={navigate} recent={projectLinks?.filter(item=>item.slot!==activeSlot)} onSelectNode={openNode} onStart={startV1} resume={savedResume} disabled={switchBlocked||shelfBusy}/>
+   {returnLesson&&(view==='explore'||view==='reading')&&<p className="v1-local"><button className="v1-btn" type="button" onClick={()=>chooseLesson(returnLesson)}>{english?'Вернуться в урок':'Сабаққа оралу'}</button></p>}
+   {coverTrail&&(view==='explore'||view==='path'||view==='learn')&&<aside className="v1-local v1-cover-return" aria-label={english?'Связь с обложкой':'Мұқабамен байланыс'}>
+     <a href="#create/cover" className="v1-btn" data-return-cover>{english?'Вернуться к моей обложке':'Өз мұқабама оралу'}</a>
+     <p>{view==='path'?(english?'Если хочешь, запиши вопрос, который появился у тебя за рисунком. Ничего не добавляется автоматически.':'Қаласаң, сурет салғанда туындаған сұрағыңды жаз. Ештеңе автоматты түрде қосылмайды.'):(english?'Обложка ждёт в этой вкладке. Можно прочитать и вернуться к тому же рисунку.':'Мұқаба осы қойындыда тұр. Оқып, сол суретке қайта орала аласың.')}</p>
+   </aside>}
+  {view==='home'?<>
+   <LearningEntry lang={language} onLearn={()=>goHash('#learn')} onExplore={openNode} resume={switchBlocked||shelfBusy?null:savedResume}/>
+   <details className="v1-local"><summary>{english?'Другие способы начать и недавние проекты':'Басқа бастау жолдары және соңғы жобалар'}</summary>
+    <Home lang={language} mode={mode} navigate={navigate} recent={projectLinks?.filter(item=>item.slot!==activeSlot)} onSelectNode={openNode} onStart={startV1} resume={savedResume} disabled={switchBlocked||shelfBusy}/></details>
+   </>:view==='learn'?<ToolScreen lang={language}><Suspense fallback={<p role="status">{t.loading}</p>}><Learning platform={platform} locale={language} lessonId={lessonFromHash} onLesson={chooseLesson} onPractice={practice} onStudio={({lab})=>startLab(lab)} onContext={onGuideContext} evidence={practiceEvidence}/></Suspense></ToolScreen>
+   :view==='cover'?null
+   :view==='studio'?<section className="bagyt-studio studio-hub" aria-labelledby="studio-title">
+    <header className="studio-hub-head">
+     <h1 id="studio-title">BAĞYT Studio</h1>
+     <button type="button" data-hub-action="projects" onClick={()=>open('projects')}>{english?'Мои проекты':'Менің жобаларым'}</button>
+    </header>
+    <div className="studio-hub-body">
+     <ul aria-label={english?'Лаборатории':'Зертханалар'}>
+      <li>
+       <button type="button" data-hub-action="space" onClick={()=>platform==='desktop'?startLab('space'):openNode('interest:space')}>
+        <strong>Space Lab</strong>
+        <span>{platform==='desktop'?(english?'Открыть пространство':'Кеңістікті ашу'):(english?'Исследовать космос':'Ғарышты зерттеу')}</span>
+       </button>
+       {platform==='desktop'&&<div className="studio-hub-new">
+        <button type="button" data-hub-action="new" disabled={!shelf||switchBlocked||shelfBusy} onClick={()=>startWorkshop('lunar')}>{english?'Новый проект':'Жаңа жоба'}</button>
+        <button type="button" data-hub-action="template" disabled={!canCreateDemo||demoLoading} aria-busy={demoLoading} onClick={()=>void startLibraryDemo()}>{english?'Учебный шаблон':'Оқу үлгісі'}</button>
+       </div>}
+      </li>
+      <li><button type="button" data-hub-action="engineering" onClick={()=>startLab('engineering')}>
+       <strong>Engineering Lab</strong>
+       <span>{english?'Собрать линию сортировки или цепь':'Сұрыптау желісін немесе тізбек құру'}</span>
+      </button></li>
+      <li><button type="button" data-hub-action="intelligence" onClick={()=>startLab('intelligence')}>
+       <strong>Intelligence Lab</strong>
+       <span>{english?'Проверить условие на данных':'Шартты деректермен тексеру'}</span>
+      </button></li>
+     </ul>
+     <aside aria-label={english?'Также в BAĞYT':'BAĞYT мүмкіндіктері'}>
+      <button type="button" data-hub-action="trials" onClick={()=>open('home')}>{english?'Попробовать без проекта':'Жобасыз байқап көру'}</button>
+      <button type="button" data-hub-action="earth" onClick={()=>openNode('phenomenon:space-earth')}>{english?'Земля в Атласе':'Атластағы Жер'}</button>
+      <button type="button" data-hub-action="tools" onClick={()=>open('library')}>{english?'Другие инструменты мастерской':'Шеберхананың басқа құралдары'}</button>
+      {platform!=='desktop'&&<p>{english?'Здесь доступны модели и небольшие проекты. Для полной мастерской открой приложение BAĞYT Studio.':'Мұнда модельдер мен шағын жобалар бар. Толық шеберхананы BAĞYT Studio қолданбасынан аш.'}</p>}
+     </aside>
+    </div>
+   </section>:isContestSection(view)?<ToolScreen key={view} lang={language}><Suspense fallback={<p role="status">{t.loading}</p>}><ContestRoute key={view} locale={language} section={view} onNavigate={open} onExplore={catalog=>openNode('catalog:'+catalog)} onGuideContext={onGuideContext} complexity={mode==='studio'?'advanced':'simple'} onOpenLesson={chooseLesson} directReading={activeHash==='#learn/reading'} studioChrome={studioChrome}/></Suspense></ToolScreen>
   :view==='explore'&&replaySlot&&saveState==='loading'?<p role="status">{t.loading}</p>
   :view==='explore'?<ToolScreen key="atlas" lang={language}><Suspense fallback={<p role="status">{language==='ru'?'Открываю Атлас…':'Атлас ашылып жатыр…'}</p>}><V1Atlas lang={language} mode={mode} mobile={pocket}
    videoPlayback={platform!=='desktop'}
+   initialMoon={activeHash==='#atlas/moon'}
+   onEarthPractice={returnLesson==='earth-layers'?recordEarthPractice:undefined}
    selected={atlasNode} freshEntry={freshEntry} earthLaunch={atlasNode===earthLaunchTopic?earthLaunch:undefined} onSelect={selectAtlas} onStart={startV1} disabled={switchBlocked||shelfBusy}
+   onSpaceWorkshop={shelf?origin=>{
+    if(!switchBlocked&&!shelfBusy&&(!evidenceDirty||window.confirm(nav.leave)))
+     void selectProject(undefined,false,'lunar',undefined,setProjectExtension(blankProject('lunar'),SPACE_LAB_KEY,{...emptySpaceProject(),origin}));
+   }:undefined}
    onEarthProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,report):undefined}
    onCharynProject={shelf?report=>startV1('guide',fieldGuide(report.stops),undefined,{record:report.record}):undefined}
    onFlagshipProject={shelf?(title,notes,replay)=>{
@@ -718,16 +909,27 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    replay={savedEarth&&activeSlot&&activeSlot===replaySlot&&atlasNode==='phenomenon:space-earth'?{state:savedEarth,evidence:savedComparison,back:()=>open('guide')}:undefined}
    onProbe={(tool,depth)=><Suspense key={tool+(tool==='guide'?(atlasSource??''):'')} fallback={<p role="status">{language==='ru'?'Готовлю пробу…':'Сынама дайындалып жатыр…'}</p>}><V1Probe lang={language} mode={depth} tool={tool} lightDepth={tool==='light'?lightDepth:undefined} context={tool==='guide'?atlasSource:undefined} sourceImage={sourceImage} disabled={switchBlocked||shelfBusy} onContinue={(seed,ack)=>startV1(tool,seed,ack)}/></Suspense>}/></Suspense>{shelfFailed&&<p role="alert">{st.failed}</p>}</ToolScreen>
   :view==='library'?<section className="v1-local v1-workshop"><header><h1>{language==='ru'?'Мастерская':'Шеберхана'}</h1><p>{language==='ru'?'Собери аппарат, исследуй свет, напиши сценарий или спланируй пространство.':'Аппарат құрастыр, жарықты зертте, сценарий жаз немесе кеңістікті жоспарла.'}</p></header>
+     <a href="#create/cover" className="v1-btn v1-primary" data-workshop-cover>{english?'Сделать обложку без проекта':'Жобасыз мұқаба жасау'}</a>
+    {shelfFailed&&<p role="alert">{st.failed}</p>}
     <ul className="v1-tool-list">{workshopTools.map(tool=>{
      const resumes=savedResume&&currentWork===(tool==='plan'?'workshop':tool);
      if(tool==='lunar')return <li key={tool} data-lunar-entry><div className="v1-tool-intro"><h2>{nav.lunar}</h2>
-      <p>{language==='ru'?'Создай аппарат в 3D, управляй им на игровой карте и сравни две попытки.':'Аппаратты 3D-де құрастыр, ойын картасында басқар да, екі талпынысты салыстыр.'}</p></div>
+      <p>{language==='ru'?'Спроектируй аппарат в 3D, испытай его в полёте с Земли и разберись, что повлияло на результат. Можно начать с пустого проекта или изменить отдельный учебный пример.':'Аппаратты 3D-де құрастыр, Жерден ұшырып сына да, нәтижеге не әсер еткенін анықта. Бос жобадан баста немесе бөлек оқу үлгісін өзгертіп көр.'}</p></div>
       <div className="v1-tool-actions">{resumes&&<button type="button" className="v1-btn v1-primary" onClick={savedResume.open}>{language==='ru'?'Продолжить работу':'Жұмысты жалғастыру'}</button>}
-       <button type="button" className={resumes?'v1-btn':'v1-btn v1-primary'} data-v1-start-tool="lunar" disabled={!shelf||switchBlocked||shelfBusy} onClick={()=>startWorkshop(tool)}>{language==='ru'?'Новая сборка':'Жаңа құрастырылым'}</button></div></li>;
+       <button type="button" className="v1-btn" data-v1-start-tool="lunar" disabled={!shelf||switchBlocked||shelfBusy} onClick={()=>startWorkshop(tool)}>{language==='ru'?'Новая сборка':'Жаңа құрастырылым'}</button>
+       <button type="button" className={resumes?'v1-btn':'v1-btn v1-primary'} data-v1-space-demo aria-busy={demoLoading}
+        disabled={!canCreateDemo||demoLoading} onClick={()=>void startLibraryDemo()}>
+        {language==='ru'?'Открыть демопроект':'Деможобаны ашу'}</button></div></li>;
      return <li key={tool}><div className="v1-tool-intro"><h2>{toolLabel(tool)}</h2><p>{v1Node('tool:'+tool,language)?.detail}</p><button className="v1-tool-context" type="button" onClick={()=>openNode('tool:'+tool)}>{language==='ru'?'Где пригодится':'Қайда қажет болады'} <span aria-hidden="true">→</span></button></div>
       <div className="v1-tool-actions">{resumes&&<button className="v1-btn v1-primary" type="button" onClick={savedResume.open}>{language==='ru'?'Продолжить работу':'Жұмысты жалғастыру'}</button>}
        <button type="button" className={resumes?'v1-btn':'v1-btn v1-primary'} data-v1-start-tool={tool} disabled={switchBlocked||shelfBusy} onClick={()=>startV1(tool)}>{language==='ru'?'Создать с нуля':'Жаңадан жасау'}</button></div></li>;
     })}</ul>
+    <div className="workshop-further">
+      <h2>{english?'Проверить, как что-то работает':'Бір нәрсенің қалай жұмыс істейтінін тексеру'}</h2>
+      <a className="v1-btn" href="#engineering">{english?'Собрать учебную цепь или механизм':'Оқу тізбегін немесе механизмді құру'}</a>
+      <a className="v1-btn" href="#intelligence">{english?'Проверить правило на данных':'Ережені деректермен тексеру'}</a>
+      <button className="v1-btn" type="button" onClick={()=>goHash('#studio')}>{english?'Все лаборатории':'Барлық зертхана'}</button>
+    </div>
   </section>:view==='path'?<V1Path lang={language} mode={mode} failed={shelfFailed} state={visiblePath} entries={entries} orientation={orientation} setDirty={setEvidenceDirty} saveNote={(note,base)=>updatePath(value=>changePathNote(value,note,base))} open={slot=>void selectProject(slot)} projects={()=>open('projects')} family={()=>open('family')}/>
   :differentWork&&requestedWork?<section className="rail-block project-shelf" aria-labelledby="start-work" aria-busy={shelfBusy}>
    <h1 id="start-work">{view==='evidence'?nav.evidence:nav[requestedWork]}</h1>
@@ -746,19 +948,28 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    <section className="own-tool-bar" aria-label={t.project}>
     <details className="tool-file" key={activeSlot??p.id}><summary><strong>{p.title}</strong></summary>
      <ProjectTitle key={'lunar:'+p.id} slot={activeSlot??p.id} tool="lunar" lang={language} title={p.title} label={t.project} action={t.titleApply} setDirty={setTitleDirty} onApply={rename}/>
-    </details><button className="btn plain" type="button" disabled={toolDraftDirty||saveState!=='saved'} onClick={saveCopy}>{t.export}</button>
+    </details><button className="btn plain" type="button" data-space-json-export disabled={toolDraftDirty||saveState!=='saved'} onClick={showSpaceCopy}>
+      {language==='ru'?'Копия JSON':'JSON көшірмесі'}</button>
+    {platform==='web'&&<button className="btn plain" type="button" disabled={toolDraftDirty||saveState!=='saved'} onClick={saveCopy}>{t.export}</button>}
    </section>
-   <p className="save-note" role="status" data-save={shownSave}><span aria-hidden="true">●</span> {readFailed?t.readError:shownSave==='storeConflict'?conflictText[language]:t[shownSave]}</p>
+   <p className="save-note" role="status" data-save={shownSave}><span aria-hidden="true">●</span> {readFailed?t.readError:shownSave==='storeConflict'?
+     (language==='ru'?'Сохранена другая версия. Правки в этой вкладке не записаны.':'Басқа нұсқа сақталған. Осы қойындыдағы өзгерістер сақталмады.'):t[shownSave]}</p>
    {!!message&&<p role="status">{message}</p>}
-   <Suspense fallback={<p role="status">{t.loading}</p>}><LunarStudio lang={language} platform={platform} artifact={p.extensions?.[lunarBlock]} save={saveLunar} saving={saveState==='saving'||saveState==='loading'} setDirty={setEvidenceDirty}/></Suspense>
+   {shelfFailed&&<p role="alert">{st.failed}</p>}
+   <Suspense fallback={<p role="status">{t.loading}</p>}><SpaceStudio lang={language} platform={platform} complexity={mode==='studio'?'advanced':'simple'} artifact={p.extensions?.[SPACE_LAB_KEY]} journal={readSpaceJournal(p)} save={saveLunar} saving={saveState==='saving'||saveState==='loading'} setDirty={setEvidenceDirty}
+     recover={!readFailed&&(saveState==='storeConflict'||saveState==='error')?recoverLunar:undefined}
+     demo={p.extensions?.['space-demo-v1']===true} onCreateDemo={shelf?createDemoCopy:undefined}
+     onOrigin={origin=>{if(!switchBlocked&&(!evidenceDirty||window.confirm(nav.leave)))openNode(origin==='earth'?'phenomenon:space-earth':'interest:space');}}/></Suspense>
   </ToolScreen>:view==='preserved'?<section className="rail-block project-shelf">
    <h1>{p?.title??preservedLabel}</h1>
    <p>{language==='ru'?'Эта работа открыта для просмотра. Чтобы не повредить её формат, редактор не меняет данные.':'Бұл жұмыс қарау үшін ашылды. Пішімін бұзбау үшін редактор деректерді өзгертпейді.'}</p>
    <button className="btn solid" type="button" disabled={!p||readFailed} onClick={saveCopy}>{t.export}</button>
-  </section>:view==='settings'?<><WebSettings lang={language} mode={mode} setLanguage={changeLanguage} setMode={setMode} shelf={!!shelf} orientation={orientation}/>{settingsExtra?.(language)}</>:view==='projects'?<V1Projects lang={language} mode={mode} entries={entries} pins={pathState?.pins??[]} activeSlot={activeSlot} busy={shelfBusy} blocked={switchBlocked} failed={shelfFailed}
+  </section>:view==='settings'?<><WebSettings lang={language} mode={mode} modeStored={modeStored} setLanguage={changeLanguage} setMode={setMode} shelf={!!shelf} orientation={orientation}/>{settingsExtra?.(language)}</>:view==='projects'?<V1Projects lang={language} mode={mode} entries={entries} pins={pathState?.pins??[]} activeSlot={activeSlot} busy={shelfBusy} blocked={switchBlocked} failed={shelfFailed}
    orientation={orientation}
    trashed={trashed} onMove={shelf?.localTrash?moveProject:undefined}
-   tools={workshopTools.map(id=>({id,label:toolLabel(id)}))} onCreate={startWorkshop} onOpen={slot=>void selectProject(slot)} onDuplicate={(slot,revision)=>void duplicateProject(slot,revision)} onHistory={previousVersions} onImport={()=>attach.current?.click()} onRetry={()=>setShelfRefresh(n=>n+1)}>
+   tools={workshopTools.map(id=>({id,label:toolLabel(id)}))} onCreate={startWorkshop} onOpen={slot=>void selectProject(slot)} onDuplicate={(slot,revision)=>void duplicateProject(slot,revision)} onHistory={previousVersions} onImport={()=>attach.current?.click()}
+   onPaste={()=>setTransfer({document:null})} onRetry={()=>setShelfRefresh(n=>n+1)}>
+   <a className="v1-btn" href="#create/cover" data-projects-try-cover>{english?'Просто попробовать обложку (не создаёт проект)':'Мұқаба жасап көру (жоба ашылмайды)'}</a>
    {switchBlocked&&saveState!=='loading'&&<p role="status">{canFork?forkHint:st.blocked} <a href={'#'+urlHash(retainedView(currentWork))}>{currentToolLabel}</a></p>}
    {shelf&&entries&&!trashed.some(row=>row.slot===originalSlot)&&<LegacyDrafts slot={originalSlot} lang={language}
      disabled={switchBlocked||shelfBusy} label={toolLabel} occupied={entries.some(row=>row.slot===originalSlot)}
@@ -766,7 +977,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
        draft.tool==='plan'?'workshop':draft.tool,draft)}/>}
    {canFork&&<button className="btn solid" type="button" data-fork-project disabled={shelfBusy} onClick={()=>void selectProject(undefined,true)}>{forkLabel}</button>}
   </V1Projects>:view==='evidence'?<>
-   {p?<Explore lang={language} view={view} mode={mode} setMode={setMode} open={open} savedArtifact={artifact} saveArtifact={saveEvidence} setDirty={setEvidenceDirty}/>:<p className="loading">{t.loading}</p>}
+   {p?<Explore lang={language} view={view} mode={mode} open={open} savedArtifact={artifact} saveArtifact={saveEvidence} setDirty={setEvidenceDirty}/>:<p className="loading">{t.loading}</p>}
    {view==='evidence'&&<p className="save-note" role="status" data-save={shownSave}><span aria-hidden="true">●</span> {readFailed?t.readError:shownSave==='storeConflict'?conflictText[language]:t[shownSave]}</p>}
   </>:Studio?<>
    {p?<Suspense fallback={<p role="status">{t.loading}</p>}>
@@ -856,9 +1067,21 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
       <V1Family key={limitedSlot} lang={language} projectId={limitedSlot} tool="plan" saved={!readFailed&&saveState==='saved'&&!toolDraftDirty&&count>0&&!!rugs}/></section>}
    </>:<p className="loading">{t.loading}</p>}
    </>}
-   {!(plan&&view==='workshop'&&!differentWork)&&<footer className="foot"><p aria-live="polite">{message}</p></footer>}
+   {(view==='cover'||(coverTrail&&(view==='explore'||view==='path'||view==='learn')))&&
+    <div hidden={view!=='cover'}><Suspense fallback={<p role="status">{t.loading}</p>}>
+     <CoverPlay active={view==='cover'} initialSwap={activeHash==='#create/cover/swapped'} lang={language} allowDownload={platform==='web'} onVisit={visitFromCover}/>
+    </Suspense></div>}
+   {!studioFrame&&!(plan&&view==='workshop'&&!differentWork)&&<footer className="foot"><p aria-live="polite">{message}</p></footer>}
   </V1Shell>
+  <Suspense fallback={null}><SharedGuide
+   {...(requestedWork&&!differentWork&&p?{project:p.title,projectId:p.id,selected:view==='workshop'?item?.label:undefined}:view==='explore'?{selected:v1Node(atlasNode,language)?.title,taskId:atlasNode}:{})}
+   {...(context?.route===view?context.detail:{})} locale={language}
+   section={view==='learn'?'lesson':view==='explore'?'atlas':view} surface={studioSurface?'studio':platform==='mobile'?'mobile':'web'} onDockChange={setDockWidth}/></Suspense>
+  {preferencesOpen&&<PreferencesDialog lang={language} mode={mode} modeStored={modeStored} setLanguage={changeLanguage} setMode={setMode} onClose={()=>setPreferencesOpen(false)}/>}
   <input ref={attach} hidden type="file" accept=".json,application/json" onChange={importFile}/>
+  {transfer&&<ProjectTransfer lang={language} document={transfer.document} close={()=>setTransfer(null)} onImport={project=>{
+    ++fileRead.current;setTransfer(null);setMessage('');setPasteImport(true);setPending(project);
+  }}/>}
   <dialog ref={modal} className="modal" onCancel={closeImport}><h2>{separateImport?separateImportLabel:t.replace}</h2><p>{separateImport?forkHint:t.replaceBody}</p><div><button autoFocus className="btn secondary" onClick={closeImport}>{t.cancel}</button><button className="btn solid" data-action="accept-import" disabled={separateImport&&!shelf} onClick={replace}>{separateImport?separateImportLabel:t.open}</button></div></dialog>
  </div>;
 }

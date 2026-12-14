@@ -1,0 +1,180 @@
+// Invoke via tests/studio-browser.cjs --demo. All input passes through the
+// visible UI. Only committed guest heads, never mutable React state, are read.
+const assert=require('node:assert/strict')
+const {guest}=require('./lunar-guests.cjs')
+const lab=head=>JSON.parse(head.text).extensions['space-lab-v1']
+const journal=head=>JSON.parse(head.text).extensions['space-journal-v1']
+const fill=design=>design.parts.find(part=>part.kind==='tank').fill
+const save='[data-space-save]', selected='[data-analysis-attempt]'
+const controlled='[data-analysis-compare=controlled]'
+const workshop='.v1-nav [data-section=workshop]'
+
+module.exports=async function check({p,q,hit,tab,shot,saved,offline,projects},lang){
+  const ru=lang==='ru'
+  const picture=(name,field)=>shot(lang+'-'+name,field)
+  const lesson=id=>q('[data-knowledge-topic='+id+']')
+  const learn=id=>q('.sk-search select').selectOption(id)
+  const go=async dest=>{
+    await hit('[data-knowledge-go='+dest+']')
+    await q('[data-space-tab='+dest+'][aria-pressed=true]').waitFor()
+  }
+  const back=async id=>{
+    await hit('[data-space-guide-back]')
+    await lesson(id).waitFor()
+  }
+  const metric=async name=>Number(await q('[data-analysis-'+name+']').getAttribute('data-value'))
+  await q('.v1-shell[lang='+lang+']').waitFor()
+  await hit('[data-new-work=lunar]')
+  await q('[data-space-count="0"]').waitFor()
+  await saved()
+
+  // No completed records yet: don't route to an empty analysis screen.
+  await tab('research')
+  await learn('experiment')
+  await lesson('experiment').waitFor()
+  assert.equal(await q('[data-knowledge-go=analysis]').count(),0)
+  await go('flight')
+  await back('experiment')
+  await go('journal')
+  await hit('[data-journal-add]')
+  const ownerText=ru?'Отдельная работа. Мой вопрос сохранён.':'Бұл жеке жоба. Менің сұрағым сақтаулы.'
+  await q('[data-journal-question]').fill(ownerText)
+  await tab('build')
+  assert(await q('[data-space-create-demo]').isDisabled())
+  await hit(save)
+  const [original]=await saved()
+  assert.equal(journal(original)[0].question,ownerText)
+  await projects()
+  await offline()
+  // Different ordinary entry points to the same lesson. The RU case starts
+  // with a fast double click, which must still produce precisely one copy.
+  if(ru){
+    await hit(workshop)
+    await q('[data-v1-space-demo]:enabled').waitFor()
+    await picture('entry','[data-v1-space-demo]')
+    await q('[data-v1-space-demo]').dblclick()
+  }else{
+    await hit('[data-project-slot="'+original.slot+'"]')
+    await picture('entry','[data-space-create-demo]')
+    await hit('[data-space-create-demo]')
+  }
+  await q('[data-space-demo]').waitFor()
+  await q('[data-space-count="3"]').waitFor()
+  const rows=await saved()
+  assert.equal(rows.length,2)
+  assert.deepEqual(rows.find(h=>h.slot===original.slot),original)
+  const copy=rows.find(h=>h.slot!==original.slot)
+  const first=lab(copy)
+  assert.notEqual(JSON.parse(copy.text).id,JSON.parse(original.text).id)
+  assert.equal(copy.revision,1)
+  assert.equal(JSON.parse(copy.text).extensions['space-demo-v1'],true)
+  assert.match(await q('[data-space-demo]').innerText(),ru?/Демопроект/:/Деможоба/)
+  assert.equal(first.attempts.length,2)
+  const [a,b]=first.attempts
+  assert.notEqual(a.id,b.id)
+  assert.equal(b.source,a.id)
+  assert.equal(a.ticks,400)
+  assert.equal(b.ticks,a.ticks)
+  assert.deepEqual(a.commands,b.commands)
+  assert.deepEqual([fill(a.design),fill(b.design),fill(first.design)],[1,.5,.75])
+  await picture('copy','[data-space-demo-analysis]')
+  await hit('[data-space-demo-analysis]')
+  await q(controlled).waitFor()
+  assert.equal(await q(selected).inputValue(),b.id)
+  assert.equal(await metric('burned'),900)
+  const half=await metric('max')
+  assert(half>0)
+  await picture('comparison',controlled)
+  await q(selected).selectOption(a.id)
+  await p.waitForFunction(h=>Number(document.querySelector('[data-analysis-max]')?.dataset.value)<h,half)
+  const full=await metric('max')
+  assert(full>0&&full<half)
+  await q(selected).selectOption(b.id)
+  await q(controlled).waitFor()
+  await tab('research')
+  await learn('orbit')
+  await hit('[data-knowledge-depth=expert]')
+  await hit('[data-knowledge-demo=orbit] > summary')
+  const h=q('[data-knowledge-altitude]'),readout=q('[data-knowledge-orbit]')
+  assert.equal(await h.inputValue(),'400')
+  const near=await readout.innerText()
+  await h.press('End')
+  assert.equal(await h.inputValue(),'6400')
+  const far=await readout.innerText()
+  assert.notEqual(near,far)
+  // Spaces may group thousands; a comma in "6,400 km" looks decimal in KK.
+  const heightLabel=await h.evaluate(field=>field.labels[0].textContent.replace(/\s/g,''))
+  assert.match(heightLabel,/6400км/)
+  assert.match(far.replace(/\s/g,''),/12771км/)
+  console.log({lang,heightLabel,far})
+  await picture('diagram','.sk-orbit')
+  await hit('[data-knowledge-clip=orbit] > summary')
+  assert.match(await q('[data-knowledge-offline]').innerText(),ru?/Без видео/:/Бейнесіз/)
+  await picture('no-video','[data-knowledge-offline]')
+  await go('flight')
+  await back('orbit')
+  assert.equal(await h.inputValue(),'6400')
+  assert.equal(await readout.innerText(),far)
+  await q('[data-knowledge-depth=expert][aria-pressed=true]').waitFor()
+  await learn('engine')
+  await go('build')
+  await back('engine')
+  await learn('experiment')
+  await go('journal')
+  assert.equal(await q('[data-journal-attempt]').inputValue(),b.id)
+  await back('experiment')
+  await go('analysis')
+  await q(controlled).waitFor()
+  assert.deepEqual(await guest(p),rows,'exploring Guide modified the sample')
+
+  // Repeat at the offered 75% and commit an original note. The separate
+  // Atlas trial in space-browser.cjs exercises changing the tank by hand.
+  const prediction=ru?'Высота будет между двумя результатами.':'Биіктік екі нәтиженің арасында болады.'
+  await hit('.sa-prediction > summary')
+  await q('.sa-prediction textarea').fill(prediction)
+  await hit('[data-analysis-repeat]')
+  await q('[data-analysis-attempt] option:nth-child(3)').waitFor({state:'attached'})
+  await q(controlled).waitFor()
+  const middle=await metric('max')
+  assert(full<middle&&middle<half)
+  assert.equal(await metric('burned'),900)
+  await picture('repeat',controlled)
+  await tab('journal')
+  await hit('[data-journal-add]')
+  const ownNote=ru?'При том же времени подъём с баком на 75 % оказался между двумя результатами.':
+    'Бірдей уақыт ішінде 75 % толтырылған бакпен биіктік екі нәтиженің арасында болды.'
+  await q('[data-journal-observation]').fill(ownNote)
+  await picture('conclusion','[data-journal-observation]')
+  await hit(save)
+  const after=await saved()
+  assert.deepEqual(after.find(h=>h.slot===original.slot),original)
+  const changed=after.find(h=>h.slot===copy.slot)
+  const current=lab(changed),c=current.attempts[2]
+  assert.equal(new Set(current.attempts.map(item=>item.id)).size,3)
+  assert.equal(changed.revision,2)
+  assert.deepEqual(current.attempts.slice(0,2),first.attempts)
+  assert.equal(c.source,b.id)
+  assert.equal(c.hypothesis,prediction)
+  assert.deepEqual(c.commands,b.commands)
+  assert.equal(fill(c.design),.75)
+  assert(journal(changed).some(row=>row.attemptId===c.id&&row.observation===ownNote))
+
+  await hit('.v1-top button:has(.v1-locale)')
+  const alternate=ru?'kk':'ru'
+  await q('.web-settings select').first().selectOption(alternate)
+  await q('.v1-shell[lang='+alternate+']').waitFor()
+  await projects()
+  await offline()
+  await hit('[data-project-slot="'+changed.slot+'"]')
+  await q('[data-space-demo]').waitFor()
+  await tab('journal')
+  await q('[data-journal-entry]').last().click()
+  assert.equal(await q('[data-journal-observation]').inputValue(),ownNote)
+  await hit('[data-journal-open]')
+  await q(controlled).waitFor()
+  assert.equal(await q(selected).inputValue(),c.id)
+  assert.equal(await metric('max'),middle)
+  assert.deepEqual(await guest(p),after)
+  await picture('reopened',controlled)
+  console.log({lang,alternate,offline:true,originalIntact:true,rerunTicks:c.ticks,full,half,middle,journal:journal(changed).length})
+}

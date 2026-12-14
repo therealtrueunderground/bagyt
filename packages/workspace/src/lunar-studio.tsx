@@ -3,7 +3,8 @@ import { inspectDesign, isLunarProject, type LunarProject } from './lunar-model'
 import './lunar-studio.css'
 
 const Editor = lazy(() => import('./lunar-editor').then(m=>({default:m.LunarEditor})))
-const Mission = lazy(() => import('./lunar-mission').then(m=>({default:m.LunarMission})))
+const Flight = lazy(() => import('./lunar-flight').then(m=>({default:m.LunarFlight})))
+const Archive = lazy(() => import('./lunar-mission').then(m=>({default:m.LunarMission})))
 const Education = lazy(() => import('./lunar-education').then(m=>({default:m.LunarEducation})))
 const panes = ['build','mission','learn'] as const
 type Pane = typeof panes[number]
@@ -18,27 +19,27 @@ type Props = {
 const words = {
   ru:{
     series:'МАСТЕРСКАЯ · 04', title:'Лунная лаборатория', build:'01 · Сборка', mission:'02 · Миссия', learn:'03 · Разобраться',
-    intro:'Собери аппарат и проведи его по игровой карте от Земли до Луны. Затем сравни две попытки.',
-    limit:'Игровая карта, вымышленные детали и условный заряд. Это не модель реального полёта.',
+    intro:'Собери аппарат и сам управляй им в трёхмерной экспедиции к Луне. Затем сравни две попытки.',
+    limit:'Вымышленные детали, условные расстояния и заряд. Движение игровое, не реальная баллистика.',
     help:'Как начать', close:'Закрыть подсказку', loading:'Загружаем рабочую область…', next:'Следующий шаг', done:'Готово',
     save:'Сохранить проект', saving:'Сохраняем…', changed:'Есть несохранённые изменения',
-    invalid:'Этот формат проекта не поддерживается. Исходный файл не изменён.',
+    invalid:'Этот формат проекта не поддерживается. Исходный файл не изменён.', archive:'Сохранённые пошаговые пробы',
     steps:[
       ['Собери аппарат','Выбери деталь, затем нажми «+» на модели или выбери ячейку в списке. Камеру можно вращать, а корпус раскрывать.'],
-      ['Пройди маршрут','Посмотри на карту. Сделай первый ход вручную, затем подбери свой маршрут. В игре нет автопилота.'],
+      ['Управляй вручную','Начни полёт, удерживай клавиши или сенсорные команды. Подбери свой курс, поставь полёт на паузу и смени камеру.'],
       ['Сравни и сохрани','Сопоставь прогноз с результатом. Измени сборку или маршрут, сравни попытки и сохрани исследование.'],
     ],
   },
   kk:{
     series:'ШЕБЕРХАНА · 04', title:'Ай зертханасы', build:'01 · Құрастыру', mission:'02 · Миссия', learn:'03 · Зерттеу',
-    intro:'Аппарат құрастыр да, ойын картасымен Жерден Айға жеткіз. Содан кейін екі талпынысты салыстыр.',
-    limit:'Бұл ойын картасы: бөлшектер ойдан шығарылған, қуат шартты. Нақты ұшу үлгісі емес.',
+    intro:'Аппарат құрастыр да, Айға үшөлшемді сапарда оны өзің басқар. Содан кейін екі талпынысты салыстыр.',
+    limit:'Бөлшектер ойдан шығарылған, арақашықтық пен қуат шартты. Бұл нақты баллистика емес.',
     help:'Қалай бастаймын?', close:'Кеңесті жабу', loading:'Жұмыс алаңы ашылып жатыр…', next:'Келесі қадам', done:'Дайын',
     save:'Жобаны сақтау', saving:'Сақталып жатыр…', changed:'Сақталмаған өзгерістер бар',
-    invalid:'Жоба пішімі қолдау таппады. Бастапқы файл өзгерген жоқ.',
+    invalid:'Жоба пішімі қолдау таппады. Бастапқы файл өзгерген жоқ.', archive:'Сақталған қадамдық сынақтар',
     steps:[
       ['Аппарат құрастыр','Бөлшекті таңдап, үлгідегі «+» таңбасын бас не тізімнен ұяшықты таңда. Камераны бұрып, қаптаманы ашуға болады.'],
-      ['Бағдардан өт','Картаны қара. Алғашқы қадамды өзің жаса, содан кейін жолыңды таңда. Ойында автопилот жоқ.'],
+      ['Өзің басқар','Ұшуды баста, пернелерді не сенсорлық батырмаларды басып тұр. Бағытты, камераны таңда және ұшуды кідіртіп көр.'],
       ['Салыстыр және сақта','Болжамды нәтижемен салыстыр. Құрастырылымды не жолды өзгерт, талпыныстарды салыстыр да, зерттеуді сақта.'],
     ],
   },
@@ -56,14 +57,22 @@ function Studio({lang,platform,artifact,save,setDirty,saving}:Omit<Props,'artifa
   const [pane,setPane]=useState<Pane>('build')
   const [visited,visit]=useState({build:true,mission:false,learn:false})
   const [tutorial,setTutorial]=useState<number>()
+  const [archive,showArchive]=useState(false)
   const help=useRef<HTMLButtonElement>(null)
+  const flushFlight=useRef<(()=>LunarProject)|null>(null)
   const dirty=project!==accepted
-  const run=project.run
-  const stepsDone=[inspectDesign(project.design).ready,(run?.ticks??0)>0,
-    !!project.previous&&!!run&&run.status!=='playing'&&!dirty]
+  const flight=project.flight
+  const stepsDone=[inspectDesign(project.design).ready,(flight?.elapsed??0)>0,
+    !!project.previousFlight&&!!flight&&flight.status!=='playing'&&!dirty]
   useEffect(()=>{setDirty(dirty)},[dirty,setDirty])
   useEffect(()=>()=>setDirty(false),[setDirty])
-  function show(next:Pane){setPane(next);visit(v=>({...v,[next]:true}))}
+  function show(next:Pane){
+    if(pane==='mission'&&next!=='mission'){
+      const snapshot=flushFlight.current?.()
+      if(snapshot)setProject(snapshot)
+    }
+    setPane(next);visit(v=>({...v,[next]:true}))
+  }
   function showStep(n:number){
     if(tutorial===n){setTutorial(undefined);help.current?.focus();return}
     setTutorial(n)
@@ -71,7 +80,8 @@ function Studio({lang,platform,artifact,save,setDirty,saving}:Omit<Props,'artifa
     if(n===1)show('mission')
   }
   function commit(){
-    const snapshot=project
+    const snapshot=(pane==='mission'?flushFlight.current?.():undefined)??project
+    setProject(snapshot)
     save(snapshot,()=>setAccepted(snapshot))
   }
   return <section className="bl-studio" data-lunar-workshop aria-label={t.title}>
@@ -83,7 +93,9 @@ function Studio({lang,platform,artifact,save,setDirty,saving}:Omit<Props,'artifa
       </div>
     </header>
     <div className="bl-lower"><p>{t.limit}</p>{dirty&&<p role="status" className="bl-dirty">{t.changed}</p>}</div>
-    {tutorial!==undefined && <section className="bl-tutorial" data-lunar-tutorial={tutorial}>
+    {tutorial!==undefined && <section className="bl-tutorial" data-lunar-tutorial={tutorial} onKeyDown={e=>{
+      if(e.key==='Escape'){e.stopPropagation();showStep(tutorial)}
+    }}>
       <div className="bl-steps" role="group" aria-label={t.help}>
         {t.steps.map(([title],i)=><button type="button" key={title} data-lunar-step={i} aria-pressed={tutorial===i}
           data-lunar-step-done={stepsDone[i]||undefined} onClick={()=>{if(i!==tutorial)showStep(i)}}>
@@ -99,7 +111,14 @@ function Studio({lang,platform,artifact,save,setDirty,saving}:Omit<Props,'artifa
     </div>
     <Suspense fallback={<p role="status" className="bl-load">{t.loading}</p>}>
       {visited.build && <div hidden={pane!=='build'}><Editor lang={lang} project={project} onChange={setProject} onBegin={()=>show('mission')}/></div>}
-      {visited.mission && <div hidden={pane!=='mission'}><Mission lang={lang} project={project} onChange={setProject} onEdit={()=>show('build')} active={pane==='mission'}/></div>}
+      {visited.mission && <div hidden={pane!=='mission'}>
+        <Flight lang={lang} platform={platform} project={project} onChange={setProject} onEdit={()=>show('build')} onLearn={()=>show('learn')}
+          active={pane==='mission'} flushRef={flushFlight}/>
+        {(project.run||project.previous)&&<details className="bl-archive" onToggle={e=>showArchive(e.currentTarget.open)}>
+          <summary>{t.archive}</summary>
+          {archive&&<Archive lang={lang} project={project} onChange={()=>{}} active={pane==='mission'} archival/>}
+        </details>}
+      </div>}
       {visited.learn && <div hidden={pane!=='learn'}><Education lang={lang} platform={platform} active={pane==='learn'}/></div>}
     </Suspense>
   </section>

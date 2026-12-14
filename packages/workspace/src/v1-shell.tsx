@@ -4,6 +4,7 @@ import { atlasLenses, relatedV1, searchV1, v1Node } from '@bagyt/journeys';
 import type { V1Tool } from '@bagyt/journeys';
 import { HomeApproach } from './v1-approach';
 import './v1-shell.css';
+export { LearningEntry } from './learning-entry';
 
 const sections = ['home', 'atlas', 'workshop', 'projects', 'path'] as const;
 export type V1Section = typeof sections[number];
@@ -14,11 +15,15 @@ type ShellProps = {
   platform: 'web' | 'desktop' | 'mobile';
   lang: Lang;
   mode: Depth;
-  section: V1Section | 'settings' | 'family';
+  section: V1Section | 'settings' | 'family' | 'learn' | 'studio' | 'community';
   navigate: (section: V1Section) => void;
   onSelectNode: (id: string, source?: 'charyn') => void;
   onSettings: () => void;
   onFamily: () => void;
+  onLearning?:()=>void;
+  onStudio?:()=>void;
+  onCommunity?:()=>void;
+  workbench?: boolean;
   projects?: readonly ProjectLink[];
   mainRef?: Ref<HTMLElement>;
   children: ReactNode;
@@ -29,7 +34,7 @@ const words = {
     nav: 'Разделы BAĞYT', skip: 'К содержанию',
     home: 'Главная', atlas: 'Атлас', workshop: 'Мастерская', projects: 'Проекты', path: 'Мой путь',
     settings: 'Настройки', family: 'Семья', search: 'Поиск', close: 'Закрыть',
-    find: 'Поиск по BAĞYT', hint: 'Тема, профессия или проект',
+    find: 'Поиск по Атласу и проектам', hint: 'Тема Атласа, профессия или проект',
     suggestions: 'Разделы Атласа', matches: 'Найдено', notFound: 'Ничего не нашлось. Попробуй другой запрос или раздел.',
     scope: 'Где искать', scopes: { all: 'Везде', knowledge: 'Атлас', roles: 'Профессии', own: 'Мои проекты' },
     interests: 'Что ещё исследовать?', allInterests: 'Все интересы',
@@ -43,7 +48,7 @@ const words = {
     nav: 'BAĞYT бөлімдері', skip: 'Мазмұнға өту',
     home: 'Басты бет', atlas: 'Атлас', workshop: 'Шеберхана', projects: 'Жобалар', path: 'Менің жолым',
     settings: 'Баптаулар', family: 'Отбасы', search: 'Іздеу', close: 'Жабу',
-    find: 'BAĞYT ішінен іздеу', hint: 'Тақырып, мамандық немесе жоба',
+    find: 'Атлас пен жобалардан іздеу', hint: 'Атлас тақырыбы, мамандық не жоба',
     suggestions: 'Атлас бөлімдері', matches: 'Нәтиже саны', notFound: 'Ештеңе табылмады. Басқа сөзді не бөлімді таңдап көр.',
     scope: 'Іздеу аясы', scopes: { all: 'Бәрі', knowledge: 'Атлас', roles: 'Мамандықтар', own: 'Менің жобаларым' },
     interests: 'Тағы нені зерттейміз?', allInterests: 'Барлық бағыт',
@@ -61,6 +66,15 @@ type SearchProps = Pick<ShellProps, 'lang' | 'navigate' | 'onSelectNode' | 'proj
 type Match = ProjectLink & { kind: string };
 const scopes = ['all','knowledge','roles','own'] as const;
 const firstInterests = ['game','space','robot','print-art','nature','evidence'] as const;
+const actions = [
+  ['#create/cover','Сделать свою обложку','Өз мұқабаңды жасау','обложка обложку мұқаба'],
+  ['#atlas/moon','Сравнить фазы Луны','Ай фазаларын салыстыру','луна луны ай'],
+  ['#atlas/charyn','Проверить историю Чарына','Шарын тарихын тексеру','чарын шарын'],
+  ['#learn/reading','Книги и чтение','Кітаптар және оқу','книга книги чтение кітап'],
+  ['#learn/virtual-circuit','Ток в учебной цепи','Оқу тізбегіндегі ток','цепь тізбек'],
+  ['#learn/station-scale','Масштаб и площадь панели','Масштаб және панель ауданы','масштаб'],
+  ['#workshop','Начать свою работу','Өз жұмысыңды бастау','мастерская шеберхана сделать жасау'],
+] as const;
 
 function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
   const t = words[lang];
@@ -78,7 +92,13 @@ function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
     }
   }
   if (term) {
-    const includes = (title: string) => title.toLocaleLowerCase(lang).includes(term);
+    const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase(lang).replace(/ё/g, 'е');
+    const tokens = normalize(term).split(/\s+/u);
+    const includes = (title: string) => tokens.every(token => normalize(title).includes(token));
+    if (scope === 'all') for (const [hash, ru, kk, hints] of actions) {
+      const title = lang === 'ru' ? ru : kk;
+      if (includes(title + ' ' + hints)) matches.push({ title, kind: lang === 'ru' ? 'Открыть' : 'Ашу', open: () => { window.location.hash = hash; } });
+    }
     for (const item of scope === 'own' ? [] : searchV1(term, lang)) {
       if (scope === 'roles' && !item.id.startsWith('profession:')) continue;
       matches.push({ ...item, open: () => onSelectNode(item.id) });
@@ -87,7 +107,7 @@ function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
       if (includes(t[section])) matches.push({ title: t[section], kind: 'BAĞYT', open: () => navigate(section) });
     }
   }
-  // The graph already ranks bilingual topic matches; shortcuts come after them.
+  // A matching activity is actionable; graph and lens results remain available below it.
   for (const entry of [...entries, 'phenomenon'] as const) {
     if (scope === 'own' || (scope === 'roles' && entry !== 'profession')) continue;
     if (!term || [words.ru, words.kk].some(locale => locale.categories[entry].toLowerCase().includes(term))) {
@@ -159,56 +179,119 @@ function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
   </>;
 }
 
+// The mobile document keeps the same routes and guarded callbacks as the rail.
+// Render one set of destinations, not parallel lists that duplicate focus stops.
+function Destinations(props: ShellProps) {
+  const { platform, lang, section, navigate } = props;
+  const t = words[lang];
+  const dialog = useRef<HTMLDialogElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const narrow = '(max-width: 51.999rem)';
+  const [small, setSmall] = useState(() => globalThis.matchMedia?.(narrow).matches ?? false);
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => {
+    if (platform !== 'web' || !globalThis.matchMedia) return;
+    const query = window.matchMedia(narrow);
+    const update = () => {
+      if (!query.matches) { dialog.current?.close(); setExpanded(false); }
+      setSmall(query.matches);
+    };
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, [platform]);
+  const full = props.onLearning && props.onStudio && props.onCommunity;
+  const compact = !!full && (platform === 'mobile' || (platform === 'web' && small));
+  const primary = ['home','workshop','atlas','projects'] as const;
+  const secondary = ['learn','studio','community','path'] as const;
+  const ids = full ? primary : sections;
+  const current = section;
+  const secondaryActive = secondary.some(id => id === current);
+  function destination(id: typeof ids[number] | typeof secondary[number]) {
+    const label = id === 'learn' ? (lang === 'ru' ? 'Уроки и книги' : 'Сабақтар мен кітаптар')
+      : id === 'studio' ? (lang === 'ru' ? 'Лаборатории' : 'Зертханалар')
+      : id === 'community' ? (lang === 'ru' ? 'Компоненты' : 'Компоненттер')
+      : full && id === 'workshop' ? (lang === 'ru' ? 'Сделать' : 'Жасау')
+      : full && id === 'atlas' ? (lang === 'ru' ? (compact ? 'Узнать' : 'Исследовать') : 'Зерттеу')
+      : full && id === 'projects' ? (lang === 'ru' ? 'Мои работы' : 'Жұмыстар') : t[id];
+    const action = id === 'learn' ? props.onLearning : id === 'studio' ? props.onStudio
+      : id === 'community' ? props.onCommunity : () => navigate(id);
+    return <button key={id} type="button" data-section={id} aria-current={id === current ? 'page' : undefined}
+      onClick={() => { dialog.current?.close(); action?.(); }}>
+      <span aria-hidden="true" className="v1-symbol"/><span>{label}</span>
+      {id === 'studio' && platform === 'desktop' && <small>BAĞYT</small>}
+    </button>;
+  }
+  return <nav className={compact ? 'v1-nav v1-touch-nav' : 'v1-nav'} aria-label={t.nav}>
+    {ids.map(destination)}
+    {full && <>
+      <button ref={more} type="button" data-v1-more="" data-current={secondaryActive || undefined}
+        aria-current={secondaryActive && !expanded ? 'page' : undefined}
+        aria-label={lang === 'ru' ? 'Другие разделы' : 'Басқа бөлімдер'}
+        aria-haspopup="dialog" aria-expanded={expanded} aria-controls="v1-more-dialog"
+        onClick={() => { dialog.current?.showModal(); setExpanded(true); }}>
+        <span className="v1-more-icon" aria-hidden="true">•••</span>{lang === 'ru' ? 'Ещё' : 'Тағы'}
+      </button>
+      <dialog id="v1-more-dialog" ref={dialog} className="v1-destinations" aria-labelledby="v1-more-label"
+        onClose={() => setExpanded(false)} onCancel={e => { e.preventDefault(); dialog.current?.close(); more.current?.focus(); }}>
+        <div><h2 id="v1-more-label">{t.nav}</h2>
+          <button type="button" className="v1-btn" onClick={() => dialog.current?.close()}>{t.close}</button>
+        </div>
+        {secondary.map(destination)}
+      </dialog>
+    </>}
+  </nav>;
+}
+
 export function V1Shell(props: ShellProps) {
   const { platform, section, mode, lang, navigate, onSettings, onFamily, mainRef, children } = props;
   const t = words[lang];
   const active = (id: ShellProps['section']) => section === id ? 'page' : undefined;
-  return <div className="v1-shell" data-platform={platform} data-help-mode={mode} data-section={section} lang={lang}>
+  return <div className="v1-shell" data-platform={platform} data-help-mode={mode} data-section={section} data-studio-workbench={props.workbench || undefined} lang={lang}>
     <button className="v1-skip" type="button" onClick={() => document.getElementById('main')?.focus()}>{t.skip}</button>
-    <header className="v1-top">
-      <strong className="v1-brand">BAĞYT</strong>
-      <Search lang={lang} projects={props.projects} navigate={navigate} onSelectNode={props.onSelectNode} />
-      <button type="button" aria-current={active('family')} onClick={onFamily}>{t.family}</button>
-      <button type="button" aria-label={t.settings} aria-current={active('settings')} onClick={onSettings}>
-        {t.settings}<span className="v1-locale">{lang === 'ru' ? 'РУС' : 'ҚАЗ'}</span>
-      </button>
-    </header>
-    <div className="v1-rail">
-      <nav className="v1-nav" aria-label={t.nav}>
-        {sections.map(id => <button key={id} type="button" data-section={id} aria-current={active(id)}
-          onClick={() => navigate(id)}><span aria-hidden="true" className="v1-symbol"/><span>{t[id]}</span></button>)}
-      </nav>
-      {platform === 'desktop' && <>
-        <section className="v1-rail-group" aria-labelledby="v1-rail-atlas">
-          <h2 id="v1-rail-atlas">{t.atlas}</h2>
-          <button type="button" data-rail-flagship onClick={()=>props.onSelectNode('interest:space')}>
-            {lang==='ru'?'Космическая лаборатория':'Ғарыш зертханасы'}
-          </button>
-          {mode==='guided' ? ['phenomenon:space-earth','phenomenon:light','phenomenon:evidence-charyn'].map(id=>{
-            const node=v1Node(id,lang);
-            return node&&<button key={id} type="button" data-rail-example={id} onClick={()=>props.onSelectNode(id)}>{node.title}</button>;
-          }) : entries.map(entry => <button key={entry} type="button" data-rail-catalog={entry}
-            onClick={() => props.onSelectNode('catalog:' + entry)}>{t.categories[entry]}</button>)}
-        </section>
-        {!!props.projects?.length && <section className="v1-rail-group" aria-labelledby="v1-rail-projects">
-          <h2 id="v1-rail-projects">{t.shelf}</h2>
-          {props.projects.slice(0, 3).map((item, i) => <button key={i} type="button" dir="auto" onClick={item.open}>{item.title}</button>)}
-        </section>}
-      </>}
-    </div>
+    {!props.workbench && <>
+      <header className="v1-top">
+        <strong className="v1-brand">BAĞYT</strong>
+        <Search lang={lang} projects={props.projects} navigate={navigate} onSelectNode={props.onSelectNode} />
+        <button type="button" aria-current={active('family')} onClick={onFamily}>{t.family}</button>
+        <button type="button" aria-label={t.settings} aria-current={active('settings')} onClick={onSettings}>
+          {t.settings}<span className="v1-locale">{lang === 'ru' ? 'РУС' : 'ҚАЗ'}</span>
+        </button>
+        <span id="compact-guide-target"/>
+      </header>
+      <div className="v1-rail">
+        <Destinations {...props}/>
+        {platform === 'desktop' && <>
+          {section !== 'studio' && <section className="v1-rail-group" aria-labelledby="v1-rail-atlas">
+            <h2 id="v1-rail-atlas">{t.atlas}</h2>
+            <button type="button" data-rail-flagship onClick={()=>props.onSelectNode('interest:space')}>
+              {lang==='ru'?'Космическая лаборатория':'Ғарыш зертханасы'}
+            </button>
+            {mode==='guided' ? ['phenomenon:space-earth','phenomenon:light','phenomenon:evidence-charyn'].map(id=>{
+              const node=v1Node(id,lang);
+              return node&&<button key={id} type="button" data-rail-example={id} onClick={()=>props.onSelectNode(id)}>{node.title}</button>;
+            }) : entries.map(entry => <button key={entry} type="button" data-rail-catalog={entry}
+              onClick={() => props.onSelectNode('catalog:' + entry)}>{t.categories[entry]}</button>)}
+          </section>}
+          {!!props.projects?.length && <section className="v1-rail-group" aria-labelledby="v1-rail-projects">
+            <h2 id="v1-rail-projects">{t.shelf}</h2>
+            {props.projects.slice(0, 3).map((item, i) => <button key={i} type="button" dir="auto" onClick={item.open}>{item.title}</button>)}
+          </section>}
+        </>}
+      </div>
+    </>}
     <main className="v1-main" ref={mainRef} id="main" tabIndex={-1}>{children}</main>
   </div>;
 }
 
 export type HomeProps = Pick<ShellProps, 'lang' | 'mode' | 'onSelectNode' | 'navigate'> & {
-  onMode?: (value: Depth) => void;
   onStart: (tool: V1Tool) => void;
   resume?: ProjectLink | null;
   recent?: readonly ProjectLink[];
   disabled?: boolean;
 };
 
-export function V1Home({ lang, mode, onMode, onSelectNode, navigate, onStart, resume, recent, disabled }: HomeProps) {
+export function V1Home({ lang, mode, onSelectNode, navigate, onStart, resume, recent, disabled }: HomeProps) {
   const t = words[lang];
   // Public graph entries, never ranked by the child's behaviour.
   const questions = searchV1('', lang).filter(node => node.id.startsWith('phenomenon:') &&
@@ -240,7 +323,7 @@ export function V1Home({ lang, mode, onMode, onSelectNode, navigate, onStart, re
         <button key={i} type="button" disabled={disabled} onClick={item.open} dir="auto">{item.title}</button>)}
     </section>}
 
-    <HomeApproach lang={lang} mode={mode} onMode={onMode} onSelectNode={onSelectNode} onStart={onStart}
+    <HomeApproach lang={lang} mode={mode} onSelectNode={onSelectNode} onStart={onStart}
       disabled={disabled} navigate={navigate} resume={resume} recent={recent} withExhibit title={resume || recent?.length ? undefined : t.start[mode]}/>
     {!!interests.length && <section className="v1-interest-start" aria-labelledby="v1-interests-heading">
       <div className="v1-home-title">

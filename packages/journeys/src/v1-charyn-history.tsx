@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Language, ReadingMode } from './model'
 import { fieldBrief } from './discovery'
 import { ReadingChoices } from './v1-source-comparison'
@@ -33,6 +33,8 @@ export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) 
   const guide = fieldBrief(lang,'guide')!
   const other = lang === 'ru' ? 'kk' : 'ru'
   const [missing, setMissing] = useState(false)
+  const [transfer, setTransfer] = useState<'poster'|'record'>()
+  const verdict = useRef<HTMLDivElement>(null)
   const alt = t('Дорога петляет между высокими скалами. Светлые выступы слева похожи на башни.',
     'Жол биік жартастар арасымен ирелеңдеп өтеді. Сол жақтағы ашық түсті шығыңқы тастар мұнараларға ұқсайды.')
   const archivist = role === 'historian'
@@ -44,6 +46,19 @@ export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) 
       <button type="button" onClick={replay.back}>← {t('Вернуться в аудиогид','Аудиогидке оралу')}</button>
       <p>{t('Это источники из проекта. Новые варианты не заменят сохранённый текст.',
         'Бұл жобадан алынған дереккөздер. Жаңа нұсқалар сақталған мәтінді өзгертпейді.')}</p>
+    </div>}
+    {!replay && <div className="vc-starter" data-charyn-starter="">
+      <h2>{t('Проверь дату на музейной табличке','Музей тақтайшасындағы жылды тексер')}</h2>
+      <p>{t('На табличке написали: «Чарынский парк принял первых гостей в 2004 году». Открой постановление и проверь, что в нём действительно сказано.',
+        'Тақтайшада «Шарын паркі алғашқы қонақтарын 2004 жылы қабылдады» деп жазылған. Қаулыны ашып, онда нақты не айтылғанын тексер.')}</p>
+      <button className="vc-primer" type="button" data-charyn-first="" onClick={()=>{
+        setRecord({...record,role:'historian',question:'visitors',documents:{...documents,decree:true}})
+        requestAnimationFrame(()=>verdict.current?.focus())
+      }}>{t('Сверить с постановлением 2004 года','2004 жылғы қаулымен салыстыру')}</button>
+      <details><summary>{t('Подсказка','Көмек')}</summary>
+        <p>{t('Сравни два вопроса: когда приняли решение создать парк и когда пришли первые гости? Может ли один документ отвечать только на первый?',
+          'Екі сұрақты салыстыр: парк құру туралы шешім қашан қабылданды және алғашқы қонақтар қашан келді? Құжат тек бірінші сұраққа жауап беруі мүмкін бе?')}</p>
+      </details>
     </div>}
     <div className="vc-work">
       <div className="vc-object">
@@ -87,9 +102,10 @@ export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) 
               {documents[id] && <p data-charyn-record={id}>{sources[id].fact[lang]}</p>}
             </div>)}
           </div>
-          <div className="vr-caption" role="status" aria-atomic="true" data-charyn-verdict={report.witness?'supported':'unsupported'}>
+          <div ref={verdict} tabIndex={-1} className="vr-caption" role="status" aria-atomic="true" data-charyn-verdict={report.witness?'supported':'unsupported'}>
             <span>{report.witness ? t('На что можно сослаться','Сүйенуге болатын дерек') : t('Вопрос открыт','Сұрақ әлі ашық')}</span>
-            <p>{report.witness ? sources[report.witness].name[lang] + ' · ' + sources[report.witness].year : report.evidence[lang]}</p>
+            {report.witness && <p>{sources[report.witness].name[lang]} · {sources[report.witness].year}</p>}
+            <p>{report.evidence[lang]}</p>
             {report.limitation && <p>{report.limitation[lang]}</p>}
           </div>
           {report.alternatives.length>0 && <div className="vc-reframe">
@@ -135,6 +151,25 @@ export function CharynHistory({lang,mode,initial,fresh,onCreate,replay}: Props) 
           'Екі аялдаманың мәтінін өз сөзіңмен өзгерте аласың. Жауабы табылмаған сұрақ сол күйінде қалады.')}</small>
       </div>
     </div>
+    {!replay && <details className="vc-references vc-transfer">
+      <summary>{t('Перенеси проверку на другой пример','Басқа мысалды тексеріп көр')}</summary>
+      <p>{t('На афише музея указан 2010 год и анонсирована выставка. Что лучше проверить, чтобы узнать год открытия самого музея?',
+        'Музей афишасында 2010 жыл көрсетіліп, көрме туралы хабарланған. Музейдің өзі қай жылы ашылғанын білу үшін нені тексерген дұрыс?')}</p>
+      <div className="vc-questions">
+        <button type="button" data-charyn-transfer="poster" aria-pressed={transfer==='poster'} onClick={()=>setTransfer('poster')}>
+          {t('Афишу этой выставки','Осы көрменің афишасын')}</button>
+        <button type="button" data-charyn-transfer="record" aria-pressed={transfer==='record'} onClick={()=>setTransfer('record')}>
+          {t('Архивную запись об открытии музея','Музейдің ашылуы туралы архив жазбасын')}</button>
+      </div>
+      {transfer && <p role="status" data-charyn-transfer-result={transfer==='record'?'supported':'retry'}>{transfer==='record'
+        ? t('Да. Такая запись может подтвердить открытие музея. Год выставки сам по себе ничего об этом не говорит.',
+            'Иә. Мұндай жазба музейдің ашылғанын растай алады. Көрме жылы музейдің ашылған жылын білдірмейді.')
+        : t('Афиша говорит о выставке, а не об открытии музея. Попробуй выбрать материал о самом открытии.',
+            'Афиша музейдің ашылғанын емес, көрме туралы хабарлайды. Ашылу туралы деректі таңдап көр.')}</p>}
+      <p>{t('За пределами BAĞYT: найди в книге подпись с датой и проверь, что именно она датирует. Ничего не нужно загружать.',
+        'BAĞYT-тан тыс: кітаптан жылы көрсетілген жазуды тауып, онда ненің жылы айтылғанын тексер. Ештеңе жүктеу қажет емес.')}</p>
+    </details>}
+    {!replay && <a className="vc-exit" href="#home">{t('Закончить и вернуться к выбору','Аяқтап, таңдау бетіне оралу')}</a>}
     <details className="vc-references">
       <summary>{t('Откуда взялись даты и фотография?', 'Жылдар мен фотосурет қайдан алынды?')}</summary>
       <p>{t('Здесь краткий пересказ материалов, а не слова их авторов. Метаданные могут изменяться. Ссылка на копию снимка не даёт второго независимого свидетельства.',

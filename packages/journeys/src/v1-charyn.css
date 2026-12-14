@@ -1,4 +1,14 @@
 .va-reading.vc-history { display: block; }
+
+.vc-starter { background: var(--tint); border-inline-start: 3px solid var(--accent); padding: .75rem .9rem; margin-block-end: 1rem; }
+.vc-starter > h2 { font-size: clamp(1.05rem, 2.3cqi, 1.4rem); margin: 0; line-height: 1.25; }
+.vc-starter > p { margin-block: .45rem .6rem; }
+.vc-starter button.vc-primer { color: var(--on-accent,#fff); background: var(--accent); min-block-size: 44px; padding: .5rem .75rem; }
+.vc-starter details { margin-block-start: .6rem; }
+.vc-starter summary, .vc-transfer summary { cursor: pointer; min-block-size: 44px; display: list-item; align-content: center; }
+.vc-history [data-charyn-verdict] { scroll-margin-block-start: 4rem; }
+.vc-history [data-charyn-verdict]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.vc-history .vc-exit { display: inline-grid; align-items: center; min-block-size: 44px; margin-block-start: .65rem; }
 .vc-work, .vc-desk, .vc-object { min-width: 0; }
 .vc-work {
   display: grid;

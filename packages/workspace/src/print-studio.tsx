@@ -65,9 +65,10 @@ const labels={
   }
 };
 
-function Artwork({cover,lang,edit,guided}:{cover:Cover;lang:Props['lang'];edit:(v:Partial<Cover>)=>void;guided:boolean}) {
+function Artwork({cover,lang,edit,guided,allowDownload=true,shortHint,onCanvas}:{cover:Cover;lang:Props['lang'];edit:(v:Partial<Cover>)=>void;guided:boolean;allowDownload?:boolean;shortHint?:string;onCanvas?:(source:HTMLCanvasElement|null)=>void}) {
   const t=labels[lang], canvas=useRef<HTMLCanvasElement>(null);
   const [selection,setSelection]=useState<number|null>(null);
+  const [announced,setAnnounced]=useState('');
   const brush=guided?null:selection;
   const tileName=(value:number)=>{
     const shape=shapes[(value-1)%shapes.length];
@@ -94,6 +95,7 @@ function Artwork({cover,lang,edit,guided}:{cover:Cover;lang:Props['lang'];edit:(
       el.removeEventListener('contextrestored',render);
     };
   },[title,tiles,layout,ink,accent]);
+  useLayoutEffect(()=>{onCanvas?.(ready?canvas.current:null);},[ready,onCanvas]);
   function download() {
     try {
       const a=document.createElement('a');
@@ -111,21 +113,177 @@ function Artwork({cover,lang,edit,guided}:{cover:Cover;lang:Props['lang'];edit:(
         {Array.from({length:2*shapes.length+1},(_,i)=><option key={i} value={i}>{tileName(i)}</option>)}
       </select>
     </label>}
-    <p>{brush===null?t.tile:t.stamp}</p>
+    {!shortHint&&<p>{brush===null?t.tile:t.stamp}</p>}
     <div className="print-sheet">
       <canvas width={width} height={height} ref={canvas} aria-label={t.preview+': '+title} role="img" data-print-canvas/>
-      <div className="print-grid" style={inset(layout)} role="group" aria-label={brush===null?t.tile:t.stamp}>
+      <div className="print-grid" style={inset(layout)} role="group" aria-label={shortHint??(brush===null?t.tile:t.stamp)}>
         {tiles.map((value,i)=>{
           const name=tileName(value);
           return <button type="button" key={i} data-print-cell={i} title={name}
             aria-label={t.cell+' '+(1+Math.floor(i/grid))+', '+(i%grid+1)+': '+name}
-            onClick={()=>{if(brush!==value)edit({tiles:changeTile(tiles,i,brush)});}}>{ready?null:name}</button>;
+            onClick={()=>{
+              if(brush===value)return;
+              const next=changeTile(tiles,i,brush);
+              edit({tiles:next});
+              if(shortHint) setAnnounced(t.cell+' '+(1+Math.floor(i/grid))+', '+(i%grid+1)+': '+tileName(next[i]!));
+            }}>{ready?null:name}</button>;
         })}
       </div>
     </div>
-    {ready?<button type="button" className="btn secondary" onClick={download} data-print-png>{t.png}</button>:<p role="alert">{t.unavailable}</p>}
+    {!ready?<p role="alert">{t.unavailable}</p>:allowDownload?<button type="button" className="btn secondary" onClick={download} data-print-png>{shortHint?(lang==='ru'?'Скачать PNG':'PNG жүктеп алу'):t.png}</button>:null}
+    {shortHint&&<span className="visually-hidden" role="status" data-cover-edited>{announced}</span>}
     {failed&&<p role="alert">{t.pngFail}</p>}
   </div>;
+}
+
+
+// Uses the existing artwork renderer and output format, with no project or print-order dependency.
+const playCopy={
+  ru:{ title:'Сделай свою обложку', start:'Нажми на любую клетку и посмотри, как меняется рисунок.',
+    draft:'Черновик не сохраняется при выходе.', quick:['Палитра','Цвета ↔','Отменить'],
+    native:'Черновик не сохраняется при выходе. PNG можно скачать в веб-версии.',
+    undo:'Отменить последнее изменение', fresh:'Начать с пустого листа',
+    swap:'Поменять цвета местами', change:'Поменять палитру', defaultTitle:'Моя история',
+    swapped:'Цвета поменялись местами', palette:['Тёплые цвета','Сине-зелёные цвета','Фиолетовые и золотые цвета'],
+    learn:'Что меняет ритм рисунка?',
+    bridge:'Повтори одну фигуру, а потом замени только её последнюю копию. Что первым бросается в глаза? Повтор создаёт ритм, а отличающаяся фигура может привлечь внимание. Это не правило, по которому нужно рисовать.',
+    next:'Попробовать без экрана', nextText:'Перенеси любой фрагмент на бумагу или используй PNG как обложку своей заметки. Для новой версии поменяй всего одну деталь.',
+    geometry:'Геометрия: по обе стороны середины', geometryBody:'На сетке 4 × 4 середина проходит между вторым и третьим столбцами. Два одинаковых круга в первой и четвёртой клетках одного ряда отражают друг друга. Это не делает симметричным весь рисунок.',
+    mirror:'Поставить два зеркальных круга', lesson:'Как ещё работает масштаб · открыть урок',
+    color:'Цвет и читаемость', colorBody:'Выбери фигуру, которая первой бросается в глаза. Поменяй краски местами. Теперь заметнее она или другая? Форма и расположение фигур не меняются, цвет названия тоже.',
+    contrast:'Разобраться в контрасте · Атлас', design:'Дизайн: как выглядит маленькая обложка?',
+    small:'Обложка шириной 96 пикселей', untitled:'Без названия', noSmall:'Не удалось показать уменьшенную копию.',
+    designBody:'Что замечаешь первым: название или узор? Попробуй заменить длинное название одним словом и сравни. Так дизайнер проверяет, что читатель увидит в каталоге.',
+    designer:'Что делает графический дизайнер · Атлас', path:'Записать свой вопрос в «Моём пути»',
+    library:'Краеведческие материалы библиотеки им. Сланова ↗', libraryBody:'Если будешь в библиотеке в Атырау, сравни две доступные обложки книг о крае: на какой быстрее понять тему? Это не запись на мероприятие.' ,
+    back:'К другим пробам', tileIntro:'Нажми на клетку, чтобы сменить узор.'},
+  kk:{ title:'Өз мұқабаңды жаса', start:'Кез келген торкөзді басып, өрнектің қалай өзгеретінін көр.',
+    draft:'Шыққан кезде нобай сақталмайды.', quick:['Түстер','Ауыстыр ↔','Болдырмау'],
+    native:'Шыққан кезде нобай сақталмайды. PNG файлын веб-нұсқадан жүктеп алуға болады.',
+    undo:'Соңғы өзгерісті болдырмау', fresh:'Бос парақтан бастау',
+    swap:'Түстердің орнын ауыстыру', change:'Түс үйлесімін өзгерту', defaultTitle:'Менің оқиғам',
+    swapped:'Түстердің орны ауысты', palette:['Жылы түстер','Көк және жасыл түстер','Күлгін және алтын түстер'],
+    learn:'Өрнектің ырғағы қалай өзгереді?',
+    bridge:'Бір пішінді бірнеше рет қайтала, содан кейін тек соңғысын өзгерт. Көзің алдымен қай пішінге түседі? Қайталану ырғақ береді, ал өзгеше пішін назарды аударуы мүмкін. Бұл міндетті сурет салу ережесі емес.',
+    next:'Экрансыз байқап көр', nextText:'Бір бөлігін қағазға түсір немесе PNG суретін жазбаңа мұқаба ет. Жаңа нұсқада бір ғана бөлшекті өзгерт.',
+    geometry:'Геометрия: ортаның екі жағында', geometryBody:'4 × 4 тордың ортасы екінші және үшінші бағанның арасынан өтеді. Бір қатардың бірінші және төртінші торкөзіндегі бірдей дөңгелектер айнадағыдай орналасады. Бұл бүкіл өрнек симметриялы деген сөз емес.',
+    mirror:'Екі дөңгелекті айнадағыдай орналастыру', lesson:'Масштаб тағы қайда қолданылады? · Сабақ',
+    color:'Түс пен оқылымдылық', colorBody:'Көзіңе бірден түскен пішінді таңда. Бояулардың орнын ауыстыр. Енді сол пішін көзге түсе ме, әлде басқасы ма? Пішіндер мен олардың орны да, атаудың түсі де өзгермейді.',
+    contrast:'Түстердің айырмасын түсіну · Атлас', design:'Дизайн: кішірейтілген мұқаба қалай көрінеді?',
+    small:'Ені 96 пиксель болатын мұқаба', untitled:'Атаусыз', noSmall:'Кішірейтілген көшірмені көрсету мүмкін болмады.',
+    designBody:'Алдымен көзіңе не түседі: атау ма, өрнек пе? Ұзын атауды бір сөзбен алмастырып, салыстыр. Дизайнер оқырман каталогтан не көретінін осылай тексереді.',
+    designer:'Графикалық дизайнер не істейді? · Атлас', path:'Сұрағымды «Менің жолыма» жазу',
+    library:'Ғ. Сланов атындағы кітапхананың өлкетану материалдары ↗', libraryBody:'Атыраудағы кітапханаға барсаң, өлке туралы қолжетімді екі кітаптың мұқабасын салыстыр. Қайсысының тақырыбы бірден түсінікті? Бұл іс-шараға жазылу емес.',
+    back:'Басқа сынамаларға оралу', tileIntro:'Өрнекті өзгерту үшін торкөзді бас.'},
+} as const;
+const playPalettes=[['#183e54','#b33e25'],['#185275','#25704d'],['#542366','#916121']] as const;
+
+// Copy the finished artwork, never its editor grid or a second interpretation of the design.
+function CoverThumbnail({source,cover,lang}:{source:HTMLCanvasElement|null;cover:Cover;lang:Props['lang']}) {
+  const thumb=useRef<HTMLCanvasElement>(null), t=playCopy[lang];
+  const [url,setUrl]=useState('');
+  useLayoutEffect(()=>{
+    if(!source){setUrl('');return;}
+    try {
+      // Downsample before encoding. Only the original canvas is editable/exportable.
+      if(!thumb.current){
+        thumb.current=document.createElement('canvas');
+        thumb.current.width=192;
+        thumb.current.height=240;
+      }
+      const target=thumb.current;
+      const ctx=target.getContext('2d');
+      if(!ctx||ctx.isContextLost?.()){setUrl('');return;}
+      ctx.imageSmoothingQuality='high';
+      ctx.drawImage(source,0,0,target.width,target.height);
+      const png=target.toDataURL('image/png');
+      setUrl(png.startsWith('data:image/png;')?png:'');
+    } catch {setUrl('');}
+  },[source,cover]);
+  return <figure className="cover-play-check">
+    {url&&<img data-cover-thumbnail width={96} height={120} src={url} draggable={false}
+      alt={t.small+': '+(cover.title.trim()||t.untitled)} onError={()=>setUrl('')}/>}
+    <figcaption>
+      {url?<strong>{t.small}</strong>:<span role="status">{t.noSmall}</span>}
+      <p>{t.designBody}</p>
+    </figcaption>
+  </figure>;
+}
+
+export function CoverPlay({lang,allowDownload,active,onVisit,initialSwap=false}:{lang:Props['lang'];allowDownload:boolean;active:boolean;onVisit:(stop:'contrast'|'design'|'path'|'lesson')=>void;initialSwap?:boolean}) {
+  const t=playCopy[lang];
+  const area=useRef<HTMLElement>(null);
+  const [source,setSource]=useState<HTMLCanvasElement|null>(null);
+  const [designOpen,setDesignOpen]=useState(false);
+  const wasActive=useRef(active);
+  useLayoutEffect(()=>{
+    const resumed=active&&!wasActive.current;
+    wasActive.current=active;
+    if(!resumed)return;
+    const frame=requestAnimationFrame(()=>area.current?.querySelector<HTMLButtonElement>('[data-print-cell="0"]')?.focus());
+    return ()=>cancelAnimationFrame(frame);
+  },[active]);
+  const [state,setState]=useState<{now:Cover;previous?:Cover}>(()=>{
+    const [first,second]=playPalettes[0];
+    return {now:{...emptyPrint(),title:t.defaultTitle,ink:initialSwap?second:first,accent:initialSwap?first:second}};
+  });
+  const cover=state.now;
+  const edit=(patch:Partial<Cover>)=>setState(s=>({now:{...s.now,...patch},previous:s.now}));
+  const palette=playPalettes.findIndex(([ink,accent])=>ink===cover.ink&&accent===cover.accent);
+  const paletteLabel=palette<0?t.swapped:t.palette[palette];
+  function nextPalette(){
+    const [ink,accent]=playPalettes[(palette+1)%playPalettes.length]!;
+    edit({ink,accent});
+  }
+  return <section ref={area} className="cover-play v1-local" data-cover-play="" aria-labelledby="cover-play-title">
+    <header>
+      <div className="cover-play-top">
+        <a href="#home" className="v1-btn" data-cover-exit>{t.back}</a>
+        <p className="cover-play-note" data-cover-draft>{allowDownload?t.draft:t.native}</p>
+      </div>
+      <h1 id="cover-play-title">{t.title}</h1>
+      <p>{t.start}</p>
+    </header>
+    <div className="cover-play-actions cover-play-quick">
+      <button type="button" className="v1-btn" aria-label={t.change} onClick={nextPalette} data-cover-palette>{t.quick[0]}</button>
+      <button type="button" className="v1-btn" aria-label={t.swap} onClick={()=>edit({ink:cover.accent,accent:cover.ink})} data-cover-swap>{t.quick[1]}</button>
+      <button type="button" className="v1-btn" aria-label={t.undo} disabled={!state.previous} onClick={()=>setState(s=>s.previous?{now:s.previous}:s)} data-cover-undo>{t.quick[2]}</button>
+      <span className="visually-hidden" data-cover-palette-value={String(palette)} role="status">{paletteLabel}</span>
+    </div>
+    <div className="cover-play-stage">
+      <Artwork cover={cover} lang={lang} edit={edit} guided allowDownload={allowDownload} shortHint={t.tileIntro} onCanvas={setSource}/>
+      <div className="cover-play-controls">
+        <label>{labels[lang].title}
+          <input type="text" value={cover.title} maxLength={titleLimit} autoComplete="off" data-cover-title onChange={e=>edit({title:e.currentTarget.value})}/>
+        </label>
+        <div className="cover-play-actions">
+          <button type="button" className="v1-btn" onClick={()=>edit({tiles:Array(grid*grid).fill(0)})} data-cover-blank>{t.fresh}</button>
+        </div>
+      </div>
+    </div>
+    <div className="cover-play-more">
+      <details data-cover-knowledge><summary>{t.learn}</summary><p>{t.bridge}</p></details>
+    <details data-cover-geometry><summary>{t.geometry}</summary><p>{t.geometryBody}</p>
+      <button type="button" className="v1-btn" data-cover-mirror onClick={()=>{
+        const tiles=[...cover.tiles];tiles[4]=1;tiles[7]=1;edit({tiles});
+      }}>{t.mirror}</button>
+      <button type="button" className="v1-btn" data-cover-detour="lesson" onClick={()=>onVisit('lesson')}>{t.lesson}</button>
+    </details>
+    <details data-cover-color><summary>{t.color}</summary><p>{t.colorBody}</p>
+      <button type="button" className="v1-btn" data-cover-detour="contrast" onClick={()=>onVisit('contrast')}>{t.contrast}</button>
+    </details>
+    <details data-cover-design onToggle={e=>setDesignOpen(e.currentTarget.open)}>
+      <summary>{t.design}</summary>
+      {designOpen&&<CoverThumbnail source={source} cover={cover} lang={lang}/>}
+      <button type="button" className="v1-btn" data-cover-detour="design" onClick={()=>onVisit('design')}>{t.designer}</button>
+    </details>
+    <details data-cover-outside><summary>{t.next}</summary><p>{t.nextText}</p>
+      <p>{t.libraryBody}</p><a href={lang==='ru'?'https://atyraulib.kz/ru/kraevedcheskij-fond/':'https://atyraulib.kz/olketanuga-katysty-makalalardyn-jelektrondy-nuskasy/'}
+        target="_blank" rel="noreferrer noopener" data-cover-library>{t.library}</a>
+    </details>
+    <button type="button" className="v1-btn" data-cover-detour="path" onClick={()=>onVisit('path')}>{t.path}</button>
+    </div>
+  </section>;
 }
 
 export function PrintStudio({lang,mode,artifact,save,setDirty}:Props) {

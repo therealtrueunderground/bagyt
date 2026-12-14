@@ -246,17 +246,21 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
         <h1 id="mission">{t.headline}</h1>
         <div>
           <p>{t.intro}</p>
-          <div className="story-entries">
-            <div data-site-story="lunar"><WebAction lang={lang} route="workshop"
-              label={lang==='ru'?'Лунная лаборатория: собери свой аппарат':'Ай зертханасы: өз аппаратыңды құрастыр'}/></div>
+          <div className="entry"><WebAction lang={lang} route="home" label={t.begin}/>
+            <WebAction lang={lang} route="charyn" label={lang==='ru'?'Проверить историю Чарына':'Шарын тарихын тексеру'} plain/></div>
+          <a className="preview-note" href={href('legal')}>{t.guest}. {t.notice}</a>
+        </div>
+      </section>
+      <section className="frame entry-examples" aria-labelledby="site-examples">
+        <h2 id="site-examples">{t.studyExamples}</h2>
+        <div className="story-entries">
             <div data-site-story="flagship"><WebAction lang={lang} route="space"
               label={lang==='ru'?'Космос: от вопроса к наблюдению':'Ғарыш: сұрақтан бақылауға дейін'} plain/></div>
             <a className="plain-link" data-site-story="earth" href="#earth">{t.daylight}<span aria-hidden="true">↓</span></a>
             <div data-site-story="charyn"><WebAction lang={lang} route="charyn" label={t.verify} plain/></div>
-          </div>
-          <div className="entry"><WebAction lang={lang} route="home" label={t.begin}/>
-            <a className="plain-link" href="#workspaces">{tour[lang].jump} ↓</a></div>
-          <a className="preview-note" href={href('legal')}>{t.guest}. {t.notice}</a>
+            <div data-site-story="lunar"><WebAction lang={lang} route="workshop"
+              label={lang==='ru'?'Лунная лаборатория':'Ай зертханасы'} plain/></div>
+          <a className="plain-link site-tour-link" href="#workspaces">{tour[lang].jump}<span aria-hidden="true">↓</span></a>
         </div>
       </section>
       <FieldStudy lang={lang} project={project} choose={choose}/>
@@ -294,22 +298,7 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
   );
 }
 
-function Downloads({ lang, href }: { lang: Language; href: Inside }) {
-  const t = copy[lang];
-  return (
-    <section className="frame availability">
-      <p className="field-name">{t.preview}</p>
-      <h1>{t.availability}</h1>
-      <p>{t.notice}</p>
-      <div className="path">
-        <h2>{t.browser}</h2><p>{t.browserInfo}</p><WebAction lang={lang} route="home" label={t.available}/>
-      </div>
-      <div className="path"><h2>{t.desktop}</h2><p>{t.desktopInfo}</p><span>{t.pending}</span></div>
-      <div className="path"><h2>{t.phone}</h2><p>{t.phoneInfo}</p><span>{t.pending}</span></div>
-      <a className="plain-link" href={href('home')}><span aria-hidden="true">←</span> {t.back}</a>
-    </section>
-  );
-}
+const Downloads = lazy(() => import('./downloads'));
 
 type Inside = (page: Page) => string;
 type DetailPage = Exclude<ReturnType<typeof pageFrom>, 'home' | 'downloads'>;
@@ -507,7 +496,9 @@ function Site() {
       <a className="skip" href="#content">{t.skip}</a>
       <Header lang={lang} change={setLang} href={href} />
       <main id="content" tabIndex={-1}>
-        {page === 'downloads' ? <Downloads lang={lang} href={href} />
+        {page === 'downloads' ? <Suspense fallback={<p className="frame" role="status">{t.availability}…</p>}>
+          <Downloads lang={lang} home={href('home')} web={editorLink(editor, lang, 'home', false, undefined, undefined, previewOrigin)}/>
+        </Suspense>
           : page === 'home' ? <Home lang={lang} project={project} choose={setProject} href={href} />
           : <Detail page={page} lang={lang} href={href} />}
       </main>

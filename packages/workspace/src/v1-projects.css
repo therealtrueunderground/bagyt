@@ -25,6 +25,16 @@
 }
 .vp-launch [aria-hidden] { color: var(--accent); font-size: 1.5rem; line-height: 1; font-weight: 500; }
 .vp-launch [data-shelf-import] { color: var(--accent); background: transparent; border-color: transparent; }
+@container personal (max-width: 21rem) {
+  .vp-launch {display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+  .vp-launch button {border-width:0 0 1px;border-radius:0;padding-inline:.6rem}
+}
+@supports not (container-type:inline-size) {
+  @media (max-width:360px) {
+    .vp-launch {display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+    .vp-launch button {border-width:0 0 1px;border-radius:0;padding-inline:.6rem}
+  }
+}
 .vp-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .85rem .45rem; }
 .vp-filters :is(input,select), .vp-paper textarea {
   background: var(--panel); color: var(--ink); border: 1px solid var(--field-line);

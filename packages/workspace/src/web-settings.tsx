@@ -1,24 +1,118 @@
 /// <reference types="vite/client" />
+import {useCallback, useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
 import radixLicense from '../../../ui/radix-primitives.LICENSE?raw';
-type Mode='guided'|'compare'|'studio';
-const labels={
- ru:{title:'Настройки',language:'Язык BAĞYT',depth:'Как работать',intro:'Способ работы сохраняется на этом устройстве. Он не меняет возрастных ограничений и прав доступа. В Атласе можно отдельно выбрать глубину объяснений.',modes:['Читаем вместе','Пробую сам','Веду проект'],help:['Крупные действия и понятный первый шаг.','Можно сопоставлять способы и результаты.','Больше точных настроек и самостоятельного выбора.'],data:'Мои проекты и экспорт',licenses:'Лицензии компонентов'},
- kk:{title:'Баптаулар',language:'BAĞYT тілі',depth:'Жұмыс тәсілі',intro:'Жұмыс тәсілі осы құрылғыда сақталады. Ол жасқа қатысты шектеулер мен қол жеткізу құқықтарын өзгертпейді. Атласта түсіндіру деңгейін бөлек таңдауға болады.',modes:['Бірге оқимыз','Өзім байқап көремін','Жоба жүргіземін'],help:['Ірі басқару тетіктері және түсінікті алғашқы қадам.','Тәсілдер мен нәтижелерді салыстыруға болады.','Дәл баптаулар мен дербес таңдау мүмкіндігі көбірек.'],data:'Менің жобаларым және экспорт',licenses:'Компонент лицензиялары'},
+
+const modes = ['guided', 'studio'] as const;
+type HelpMode = typeof modes[number];
+type Language = 'ru' | 'kk';
+type Preferences = {
+  lang: Language;
+  mode: HelpMode | 'compare';
+  modeStored: boolean;
+  setLanguage: (value: Language) => void;
+  setMode: (value: HelpMode) => void;
+};
+const modeKey = 'bagyt-help-mode';
+
+// Keep the original storage key and the two existing project-independent
+// values. Never rewrite a legacy/unknown setting just by opening a document.
+export function useHelpMode(): readonly [Preferences['mode'], Preferences['setMode'], boolean] {
+  const [preference, setPreference] = useState<{mode: HelpMode; stored: boolean}>(() => {
+    try {
+      return {mode: localStorage.getItem(modeKey) === 'studio' ? 'studio' : 'guided', stored: true};
+    } catch {
+      return {mode: 'guided', stored: false};
+    }
+  });
+  const setMode = useCallback((mode: HelpMode) => {
+    try {
+      if (localStorage.getItem(modeKey) !== mode) localStorage.setItem(modeKey, mode);
+      setPreference({mode, stored: true});
+    } catch {
+      setPreference({mode, stored: false});
+    }
+  }, []);
+  return [preference.mode, setMode, preference.stored];
+}
+
+const labels = {
+  ru: {
+    title: 'Настройки', language: 'Язык интерфейса', depth: 'Режим работы',
+    guided: 'Упрощённый', studio: 'Продвинутый',
+    help: {guided: 'Сначала основные инструменты и подсказки по шагам.', studio: 'Сразу доступны дополнительные инструменты и параметры.'},
+    intro: 'Выбор сохраняется на этом устройстве и не меняет проекты.',
+    temporary: 'Не удалось сохранить режим на устройстве. Сейчас он действует только до перезагрузки.',
+    data: 'Мои проекты и экспорт', licenses: 'Лицензии компонентов', close: 'Готово',
+  },
+  kk: {
+    title: 'Баптаулар', language: 'Интерфейс тілі', depth: 'Жұмыс режимі',
+    guided: 'Жеңілдетілген', studio: 'Кеңейтілген',
+    help: {guided: 'Алдымен негізгі құралдар мен қадамдық кеңестер көрсетіледі.', studio: 'Қосымша құралдар мен параметрлер бірден қолжетімді.'},
+    intro: 'Таңдау осы құрылғыда сақталады. Жобалар өзгермейді.',
+    temporary: 'Режимді құрылғыда сақтау мүмкін болмады. Ол қолданбаны қайта жүктегенге дейін ғана жұмыс істейді.',
+    data: 'Менің жобаларым және экспорт', licenses: 'Компонент лицензиялары', close: 'Дайын',
+  },
 } as const;
-export function WebSettings({lang,mode,setLanguage,setMode,shelf,orientation}:{lang:'ru'|'kk';mode:Mode;setLanguage:(v:'ru'|'kk')=>void;setMode:(v:Mode)=>void;shelf:boolean;orientation:ReactNode}) {
- const t=labels[lang];
- return <section className="web-settings" data-i18n-status={lang==='kk'?'kk_review_pending':undefined} aria-labelledby="settings-title">
-  <h1 id="settings-title">{t.title}</h1>
-  <label>{t.language}<select value={lang} onChange={e=>setLanguage(e.currentTarget.value==='kk'?'kk':'ru')}>
-   <option value="ru" lang="ru">Русский</option><option value="kk" lang="kk">Қазақша</option>
-  </select></label>
-  <fieldset><legend>{t.depth}</legend><p>{t.intro}</p>{(['guided','compare','studio'] as const).map((option,i)=><label key={option}>
-   <input type="radio" name="web-depth" value={option} checked={option===mode} onChange={()=>setMode(option)}/>
-   <span><strong>{t.modes[i]}</strong><small>{t.help[i]}</small></span>
-  </label>)}</fieldset>
-  {orientation}
-  {shelf&&<a href="#projects">{t.data} <span aria-hidden="true">→</span></a>}
-  <details className="component-credits"><summary>{t.licenses}</summary><p>Radix UI Tabs · MIT</p><pre lang="en">{radixLicense}</pre></details>
- </section>;
+
+function PreferenceFields({lang, mode, setLanguage, setMode, modeStored}: Preferences) {
+  const t = labels[lang];
+  return <>
+    <label className="preference-language">{t.language}
+      <select value={lang} onChange={e => setLanguage(e.currentTarget.value === 'kk' ? 'kk' : 'ru')}>
+        <option value="ru" lang="ru">Русский</option>
+        <option value="kk" lang="kk">Қазақша</option>
+      </select>
+    </label>
+    <fieldset>
+      <legend>{t.depth}</legend>
+      {modes.map(option => <label key={option}>
+        <input type="radio" name="web-depth" value={option}
+          checked={option === (mode === 'studio' ? 'studio' : 'guided')} onChange={() => setMode(option)}/>
+        <span><strong>{t[option]}</strong><small>{t.help[option]}</small></span>
+      </label>)}
+      <p role="status" data-temporary={!modeStored || undefined}>{modeStored ? t.intro : t.temporary}</p>
+    </fieldset>
+  </>;
+}
+
+export function WebSettings({shelf, orientation, ...settings}: Preferences & {shelf: boolean; orientation: ReactNode}) {
+  const t = labels[settings.lang];
+  return <section className="web-settings" data-i18n-status={settings.lang === 'kk' ? 'kk_review_pending' : undefined} aria-labelledby="settings-title">
+    <h1 id="settings-title">{t.title}</h1>
+    <PreferenceFields {...settings}/>
+    {orientation}
+    {shelf && <a href="#projects">{t.data} <span aria-hidden="true">→</span></a>}
+    <details className="component-credits">
+      <summary>{t.licenses}</summary>
+      <p>Radix UI Tabs · MIT</p><pre lang="en">{radixLicense}</pre>
+    </details>
+  </section>;
+}
+
+// Mount beside the active document, not in place of it: draft state, the
+// current selection and the viewport all survive a visit to Preferences.
+export function PreferencesDialog({onClose, children, ...settings}: Preferences & {onClose: () => void; children?: ReactNode}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const t = labels[settings.lang];
+  useEffect(() => {
+    const node = dialog.current;
+    if (!node) return;
+    const previous = document.activeElement;
+    node.showModal();
+    return () => {
+      if (node.open) node.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({preventScroll: true});
+    };
+  }, []);
+  return <dialog ref={dialog} className="preferences-dialog" aria-labelledby="preferences-heading" lang={settings.lang}
+    data-i18n-status={settings.lang === 'kk' ? 'kk_review_pending' : undefined}
+    onClose={event => { if (!event.currentTarget.open) onClose(); }}>
+    <div className="web-settings">
+      <h2 id="preferences-heading">{t.title}</h2>
+      <PreferenceFields {...settings}/>
+      {children}
+    </div>
+    <footer><button type="button" onClick={() => dialog.current?.close()}>{t.close}</button></footer>
+  </dialog>;
 }
