@@ -50,3 +50,10 @@ node --test tests/launch.test.mjs
 ```
 
 BAĞYT is under active development. The local web demo is the simplest way to try it. See [NOTICE](NOTICE) for material sources and third-party attribution.
+
+## License
+
+BAĞYT's own source code is licensed under the [MIT License](LICENSE).
+Third-party materials, including photographs, maps, textures, and videos,
+are not covered by the MIT License and remain subject to their own terms.
+See [NOTICE](NOTICE) and the credits accompanying those materials.
