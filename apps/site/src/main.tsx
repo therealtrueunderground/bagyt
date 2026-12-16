@@ -162,7 +162,7 @@ function Capture({lang,name,src,alt,caption,width,height}: {
   </>;
 }
 
-// Do not fetch the renderer or its map until the visitor opts in. If a cached
+// Load the renderer and map as the study approaches the viewport. If a cached
 // HTML file points to a retired chunk, the photo and Atlas link still work.
 const SiteEarth = lazy(() => import('@bagyt/journeys/earth')
   .then(({ExploreEarth}) => ({default: ExploreEarth}))
@@ -170,7 +170,19 @@ const SiteEarth = lazy(() => import('@bagyt/journeys/earth')
 
 function EarthStudy({lang}: {lang:Language}) {
   const t = copy[lang].earth;
-  const [view, setView] = useState<'photo' | 'model'>('photo');
+  const [view, setView] = useState<'photo' | 'model'>('model');
+  const [modelNear, setModelNear] = useState(false);
+  const scene = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = scene.current;
+    if (!target || modelNear) return;
+    if (!('IntersectionObserver' in window)) { setModelNear(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setModelNear(true); observer.disconnect(); }
+    }, { rootMargin: '180px' });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [modelNear]);
   const [earthState, setEarthState] = useState<EarthState>();
   const [selected, select] = useState<keyof typeof t.questions | null>(null);
   return <section className="earth-study frame" id="earth" tabIndex={-1} aria-labelledby="earth-title">
@@ -180,17 +192,20 @@ function EarthStudy({lang}: {lang:Language}) {
     </header>
     <div className="earth-source">
       <div className="earth-switch" role="group" aria-label={t.choose}>
-        {(['photo','model'] as const).map(key=><button type="button" key={key}
+        {(['model','photo'] as const).map(key=><button type="button" key={key}
           aria-pressed={view===key} aria-controls="earth-view" data-earth-view={key}
-          onClick={()=>setView(key)}>{t[key]}</button>)}
+          onClick={()=>{setView(key); if(key==='model')setModelNear(true);}}>{t[key]}</button>)}
       </div>
-      <div id="earth-view">
-        {view==='model' ? <Suspense fallback={<p role="status">{t.loading}</p>}>
+      <div id="earth-view" ref={scene}>
+        {view==='model' ? (modelNear ? <Suspense fallback={<p role="status">{t.loading}</p>}>
           <SiteEarth lang={lang} initial="motion" initialState={earthState} onStateChange={setEarthState} compact/>
-        </Suspense> : <figure>
+        </Suspense> : <p role="status">{t.loading}</p>) : <figure className="earth-archive">
           <img loading="lazy" src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}/>
           <figcaption>{t.caption}
-            <a referrerPolicy="no-referrer" href={apollo17.source}>{t.source}: {apollo17.credit}</a>
+            <span className="earth-archive-links">
+              <a href={apollo17.src} target="_blank" rel="noreferrer" data-earth-original>{lang==='ru'?'Оригинал фото':'Фотосуреттің түпнұсқасы'}</a>
+              <a referrerPolicy="no-referrer" href={apollo17.source}>{t.source}: {apollo17.credit}</a>
+            </span>
           </figcaption>
         </figure>}
       </div>

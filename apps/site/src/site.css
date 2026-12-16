@@ -441,3 +441,34 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
   .action, .choices button { border: 1px solid ButtonText }
   .choices button[aria-pressed=true], .languages button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px }
 }
+
+/* Give the public Earth study its own light surface even when adjacent chapters are dark. */
+#earth-view { background: #eef2f6; border-radius: .55rem; padding: clamp(.75rem,2vw,1.25rem); color: var(--ink) }
+#earth-view > [role=status], #earth-view > .earth-archive figcaption { color: var(--dim) }
+#earth-view .earth-archive-links a { color: var(--active) }
+/* The shared Atlas panel has a dark scene theme. The public exercise sits on
+   the same paper as its explanation; outside the sphere WebGL is transparent. */
+#earth-view .be-earth[data-compact] {
+  --be-text: var(--ink); --be-muted: var(--dim); --be-highlight: var(--active);
+  background: transparent; border-radius: 0; padding: 0; overflow: visible;
+}
+#earth-view .eg .eg-view { color: var(--ink); background: transparent }
+#earth-view .eg .eg-bar { background: transparent; border-block-start: 1px solid var(--rule) }
+#earth-view .be-earth :is(.be-earth-picks button,.be-earth-toggle,select), #earth-view .eg-controls button {
+  background-color: var(--paper); color: var(--ink); border-color: #788d84; color-scheme: light;
+}
+#earth-view .be-earth :is(.be-earth-picks button,.be-earth-toggle)[aria-pressed=true] {
+  background-color: #dcebe1; border-color: var(--active); color: var(--hover);
+}
+#earth-view .be-earth-stage button:not([aria-pressed=true]):hover { background-color: #e7efe8 }
+#earth-view .be-earth :is(button,select,input,a,summary,canvas):focus-visible {
+  outline: 3px solid var(--active); outline-offset: 2px;
+}
+#earth-view .eg canvas[data-earth-canvas]:focus-visible { outline-offset: -3px }
+#earth-view .be-earth-more { border-block-start-color: var(--rule) }
+/* Keep the unaltered NASA image and original link. Only its on-page matte is cropped. */
+#earth-view > .earth-archive img { width: min(100%, 17rem); margin-inline: 0; clip-path: circle(46% at 49.5% 49.8%) }
+#earth-view > .earth-archive figcaption { max-width: 50ch }
+#earth-view .earth-archive-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem }
+#earth-view .earth-archive-links a { min-height: 44px; align-content: center; text-decoration: underline; text-underline-offset: .2em }
+#earth-view .earth-archive-links a { color: var(--active) }
