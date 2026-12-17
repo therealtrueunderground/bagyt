@@ -1,3 +1,5 @@
+import {OriginalFilm} from './learning-original-video.jsx';
+import {isOriginalLessonVideo} from './learning-original-media.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { nasaSpotlite } from './learning-catalog.mjs';
 import { textFor, videoUrls } from './learning-model.mjs';
@@ -204,17 +206,19 @@ function EarthFilm({ video, locale, web, desktop }) {
   </>;
 }
 
-export function LessonVideo({ video, locale, platform, headingRef }) {
+export function LessonVideo({ video, locale, platform, headingRef, onContinue }) {
+  const original = isOriginalLessonVideo(video);
   const moon = video === nasaSpotlite;
   const Film = moon ? MoonFilm : EarthFilm;
   // The Linux desktop WebKit media stack can block before reporting an error
   // when an optional GStreamer sink is missing. Keep the lesson usable there.
   const linuxDesktop = platform === 'desktop' && /Linux/i.test(globalThis.navigator?.userAgent ?? '');
   return <section aria-labelledby="learning-video">
-    <h2 id="learning-video" ref={headingRef} tabIndex={-1}>{moon
+    <h2 id="learning-video" data-learning-point="video" ref={headingRef} tabIndex={-1}>{original?video.title[locale]:moon
       ? (locale === 'kk' ? 'Бейне: Ай фазалары мен көлеңке' : 'Видео: фазы Луны и тень')
       : (locale === 'kk' ? 'Бейне: сейсмикалық көлеңке' : 'Видео: сейсмическая тень')}</h2>
-    {linuxDesktop ? <div className="bagyt-learning__player" data-native-media-fallback="linux">
+    {original?<OriginalFilm video={video} locale={locale} desktopFallback={linuxDesktop} onContinue={onContinue}/>:
+    linuxDesktop ? <div className="bagyt-learning__player" data-native-media-fallback="linux">
       <p>{locale === 'kk'
         ? 'Бұл Linux қолданбасында кірістірілген бейне өшірулі. Бейнені көру үшін осы сабақты BAĞYT Web нұсқасында ашыңыз. Мәтін, модель және тапсырмалар осында қолжетімді.'
         : 'В этом приложении для Linux встроенный плеер отключён. Для просмотра откройте этот урок в BAĞYT Web. Текст, модель и задания доступны здесь.'}</p>

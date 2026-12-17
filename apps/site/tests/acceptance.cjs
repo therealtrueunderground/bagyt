@@ -61,19 +61,20 @@ async function check(browser, width, lang) {
     await page.goto(site + '/?token=irrelevant');
     await q('.languages button[lang=' + lang + ']').click();
     await checkPage('home');
-    assert.equal(await q('.introduction .entry a.action').getAttribute('href'), web + '/?lang=' + lang + '#home');
+    assert.equal(await q('.introduction .entry a.action').getAttribute('href'), web + '/?lang=' + lang + '#learn/conveyor-motion');
     assert.ok(!page.url().includes('irrelevant'));
     const charyn = new URL(await q('[data-site-story=charyn] a').getAttribute('href'));
     const flagship = new URL(await q('[data-site-story=flagship] a').getAttribute('href'));
     const lunar = new URL(await q('[data-site-story=lunar] a').getAttribute('href'));
     assert.equal(lunar.origin, charyn.origin);
-    assert.equal(lunar.hash, '#workshop');
+    assert.equal(lunar.hash, '#lunar');
     assert.deepEqual([...lunar.searchParams.keys()],['lang']);
     assert.equal(flagship.origin, charyn.origin);
     assert.equal(flagship.searchParams.get('topic'), 'interest:space');
     assert.equal(flagship.hash, '#atlas');
     assert.deepEqual(Object.fromEntries(charyn.searchParams),{lang,topic:'phenomenon:evidence-charyn'});
     assert.equal(charyn.origin+charyn.hash,web+'#atlas');
+    assert.deepEqual(sceneRequests, [], 'Earth code is not fetched at the first fold');
     await q('[data-site-story=earth]').click();
     assert.equal(new URL(page.url()).hash,'#earth');
     await q('#earth:focus').waitFor();
@@ -81,14 +82,15 @@ async function check(browser, width, lang) {
     const study = await q('.openings a').evaluateAll(items=>items.map(a=>a.href));
     assert.deepEqual(study.map(url=>new URL(url).searchParams.get('topic')),[
       'interest:robot','subject:game','concept:print-contrast','profession:clinic','template:transit']);
-    const earth = q('.earth-study img');
+    await q('[data-earth-view=photo]').press('Enter');
+    const earth = q('#earth-view > figure img');
     await earth.scrollIntoViewIfNeeded();
     // Firefox schedules lazy requests after the scroll; decode() before that
     // request exists can reject even for an image the user can see a frame later.
     await page.waitForFunction(()=>document.querySelector('.earth-study img')?.naturalWidth>0);
     assert.equal(await earth.evaluate(async image=>{await image.decode();return image.naturalWidth}),540);
     if (shots) await q('.earth-study').screenshot({path:shots+'/earth-'+lang+'-'+width+'.png'});
-    assert.deepEqual(sceneRequests, [], 'photo must not load the globe');
+    assert.equal(await q('#earth-view [data-earth=motion]').count(),0, 'archive does not retain a mounted renderer');
     const launch = new URL(await q('.earth-routes > .action').getAttribute('href'));
     assert.deepEqual(Object.fromEntries(launch.searchParams),{lang,topic:'phenomenon:space-earth'});
     assert.equal(launch.origin,web);

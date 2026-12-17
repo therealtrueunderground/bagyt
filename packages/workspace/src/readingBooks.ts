@@ -1,10 +1,7 @@
-import { makeBook } from './readingCore'
-import type { Book, BookPackage } from './readingCore'
+import { makeBook } from './readingCore.ts'
+import type { Book, BookPackage } from './readingCore.ts'
 
 export const sources = {
-  edition: 'https://ru.wikisource.org/wiki/Война_и_мир_(Толстой)',
-  scene: 'https://ru.wikisource.org/w/index.php?title=Война_и_мир_(Толстой)/Том_1&oldid=5138219',
-  licence: 'https://creativecommons.org/licenses/by-sa/4.0/',
   project: 'https://reading-nation.kz/',
   faq: 'https://reading-nation.kz/faq?lang=ru',
   catalogue: 'https://reading-nation.kz/book-links?lang=ru',
@@ -12,7 +9,7 @@ export const sources = {
 } as const
 
 // Original wording of the selected paragraph, including «пиесы» and «актер».
-// Electronic edition: Russian Wikisource contributors (see sources.scene), CC BY-SA 4.0.
+// Electronic edition: Russian Wikisource contributors, CC BY-SA 4.0; see reading-publication.ts.
 // Place additional audited offline packages alongside this module, not in application logic.
 export const tolstoyScene = 'Князь Василий говорил всегда лениво, как актер говорит роль старой пиесы. Анна Павловна Шерер, напротив, несмотря на свои сорок лет, была преисполнена оживления и порывов.'
 
@@ -52,10 +49,3 @@ export const classics: Book[] = [
   ...letters.map(book => makeBook(book, 'letter-' + book.language)),
 ]
 export const featured = { id: 'tolstoy', title: sample.title, author: sample.author || '', language: sample.language, track: 'parasat' } as const
-
-// Wikimedia Terms of Use §7: link each page used so that its full editing history can be found.
-export const tolstoySources = ['Том_1', 'Том_2', 'Том_3', 'Том_4', 'Эпилог'].map((part, i) => ({
-  part: part.replace('_', ' '),
-  url: 'https://ru.wikisource.org/w/index.php?title=Война_и_мир_(Толстой)/' + part
-    + '&oldid=' + [5138219, 5138221, 5138220, 5138218, 5138217][i],
-}))

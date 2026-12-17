@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { courses } from './learning-catalog.mjs';
 import { createLearningStore } from './learning-model.mjs';
 import { drawCover, width, height } from './print-canvas';
-import { emptyPrint } from './print-model';
+import { firstCover } from './print-model';
 
 // The course reader owns progression. Merely seeing the landing page never
 // records a visit, edits a draft, or advances a completed lesson.
@@ -39,36 +39,42 @@ function MoonSequence({ ru }) {
 function TrialChoices({ru, onBrowse}) {
   const [swapped, setSwapped] = useState(false);
   const image = useRef(null);
-  const title = ru ? 'Моя история' : 'Менің оқиғам';
   useLayoutEffect(() => {
     const ctx = image.current?.getContext('2d');
-    if (ctx) drawCover(ctx, {...emptyPrint(), title,
-      ink: swapped ? '#b33e25' : '#183e54', accent: swapped ? '#183e54' : '#b33e25'});
-  }, [swapped, title]);
+    if (ctx) drawCover(ctx, firstCover(ru?'ru':'kk',swapped));
+  }, [swapped, ru]);
   return <section className="entry-trials" aria-labelledby="entry-trials-title">
-    <div className="entry-exhibit">
+    <div className="entry-exhibit" data-editorial-exhibit="a9" data-visual-anchor="APP-HOME-001">
       <div className="entry-exhibit-copy">
-        <p className="entry-exhibit-label">{ru ? 'Мастерская обложек' : 'Мұқаба шеберханасы'}</p>
+        <p className="bagyt-index-label entry-exhibit-label">{ru ? 'Открытый опыт · Цвет и внимание' : 'Ашық тәжірибе · Түс пен назар'}</p>
         <h1 id="entry-trials-title">{ru ? 'Что первым бросается в глаза?' : 'Көзің алдымен неге түседі?'}</h1>
-        <p>{ru ? 'Поменяй два цвета местами. Рисунок тот же, но какая фигура теперь заметнее?' :
-          'Екі түстің орнын ауыстыр. Өрнек өзгермеді, ал енді қай пішін көбірек көзге түседі?'}</p>
-        <div className="entry-exhibit-actions">
-          <button type="button" className="v1-btn entry-exhibit-swap" data-entry-swap aria-pressed={swapped}
-            onClick={() => setSwapped(value => !value)}>{ru ? 'Поменять цвета' : 'Түстерді ауыстыру'}</button>
-          <a href={swapped ? '#create/cover/swapped' : '#create/cover'} className="entry-exhibit-link" data-create-entry="cover">
-            {ru ? 'Сделать свою обложку' : 'Өз мұқабамды жасау'} <span aria-hidden="true">↗</span>
-          </a>
-        </div>
+        <p>{ru ? 'Поменяй цвета местами. Фигуры остаются на месте. Какая из них теперь заметнее?' :
+          'Түстердің орнын ауыстыр. Пішіндер орнында қалады. Енді қайсысы көбірек көзге түседі?'}</p>
       </div>
-      <figure className="entry-exhibit-art">
+      <div className="entry-exhibit-actions">
+        <button type="button" className="v1-btn entry-exhibit-swap" data-entry-swap aria-pressed={swapped}
+          aria-controls="entry-specimen" onClick={() => setSwapped(value => !value)}>
+          {ru ? 'Поменять цвета' : 'Түстерді ауыстыру'}
+        </button>
+        <a href={swapped ? '#create/cover/swapped' : '#create/cover'} className="entry-exhibit-link" data-create-entry="cover">
+          {ru ? 'Сделать обложку' : 'Мұқаба жасау'}
+        </a>
+      </div>
+      <figure className="entry-exhibit-art" id="entry-specimen">
         <canvas ref={image} width={width} height={height} role="img" data-entry-art
           aria-label={ru ? 'Обложка «Моя история» с узором из двух цветов' : 'Екі түсті өрнегі бар «Менің оқиғам» мұқабасы'} />
-        <figcaption aria-live="polite">{ru ? (swapped ? 'Первый цвет: терракотовый' : 'Первый цвет: тёмно-синий') :
-          (swapped ? 'Бірінші түс: терракота' : 'Бірінші түс: қою көк')}</figcaption>
+        <figcaption aria-live="polite">
+          <bdi aria-hidden="true">{swapped ? 'B' : 'A'}</bdi>
+          <span>{ru ? (swapped ? 'Первый цвет: терракотовый' : 'Первый цвет: тёмно-синий') :
+            (swapped ? 'Бірінші түс: терракота' : 'Бірінші түс: қою көк')}</span>
+        </figcaption>
       </figure>
     </div>
-    <h2 className="entry-elsewhere">{ru ? 'Или попробуй другое' : 'Немесе басқасын байқап көр'}</h2>
-    <div className="entry-trials-list">
+    <section className="entry-discover" aria-labelledby="entry-discover-title">
+      <header>
+        <h2 id="entry-discover-title">{ru ? 'Что ещё проверить?' : 'Тағы нені тексереміз?'}</h2>
+      </header>
+      <div className="entry-trials-list" data-visual-anchor="ONBOARDING-001">
       <a href="#atlas/charyn" data-entry-trial="charyn"><span>
         <small>{ru ? 'Музей · Сверить источники' : 'Музей · Дереккөздерді салыстыру'}</small>
         <strong>{ru ? 'Какую дату написать на табличке Чарына?' : 'Шарын тақтайшасына қай жылды жазамыз?'}</strong>
@@ -81,9 +87,10 @@ function TrialChoices({ru, onBrowse}) {
         <span>{ru ? 'Выбери фазы и сравни, какую часть диска видно освещённой.' :
           'Ай фазаларын таңдап, дискісінің жарық көрінетін бөліктерін салыстыр.'}</span>
       </span><span aria-hidden="true">→</span></a>
-    </div>
+      </div>
+    </section>
     <details className="entry-other" data-entry-other="">
-      <summary>{ru?'Ничего из этого не хочется?':'Бұлардың ешқайсысы қызық емес пе?'}</summary>
+      <summary>{ru?'Выбрать своё направление':'Өз бағытымды таңдау'}</summary>
       <p>{ru?'Можно выбрать самому, вернуться к сохранённому или на сегодня закончить.':'Өзің таңдай аласың, сақталған жұмысыңа орала аласың немесе бүгінге тоқтай аласың.'}</p>
       <div>
         <button type="button" className="v1-btn" onClick={()=>onBrowse('catalog:interest')}>{ru?'Выбрать тему в Атласе':'Атластан тақырып таңдау'}</button>
@@ -95,7 +102,7 @@ function TrialChoices({ru, onBrowse}) {
   </section>;
 }
 
-export function LearningEntry({ lang, onLearn, onExplore, resume }) {
+export function LearningEntry({ lang, onLearn, onExplore, resume, pathResume }) {
   const ru = lang === 'ru';
   const [{ course, current, returning, progress }] = useState(readEntry);
   const action = !returning ? (ru ? 'Начать обучение' : 'Оқуды бастау')
@@ -106,6 +113,10 @@ export function LearningEntry({ lang, onLearn, onExplore, resume }) {
     {resume && <button type="button" className="entry-resume" onClick={resume.open}>
       {ru ? 'Продолжить проект' : 'Жобаны жалғастыру'}: <bdi>{resume.title}</bdi> {r}
     </button>}
+    {(pathResume?.question||pathResume?.interest)&&<nav className="entry-path-resume" aria-label={ru?'Мои записи':'Менің жазбаларым'}>
+      {pathResume.question&&<a href="#path/question" data-home-path-resume="question">{ru?'К последнему вопросу':'Соңғы сұрағыма оралу'} {r}</a>}
+      {pathResume.interest&&<a href="#path/interest" data-home-path-resume="interest">{ru?'К последнему интересу':'Соңғы қызыққан тақырыбыма оралу'} {r}</a>}
+    </nav>}
     <TrialChoices ru={ru} onBrowse={onExplore}/>
     <details className="entry-library">
       <summary>{returning ? (ru ? 'Вернуться к уроку' : 'Сабаққа оралу') : (ru ? 'Уроки, книги и профессии' : 'Сабақтар, кітаптар және мамандықтар')}</summary>

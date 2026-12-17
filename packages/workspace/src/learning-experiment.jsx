@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import {contrastRatio,paper} from './print-model';
 
 // Worked examples are deliberately different from graded inputs. Nothing in a
 // model writes a draft, increments attempts or exposes an answer key.
@@ -8,6 +9,39 @@ export function LessonExperiment({ id, locale }) {
   const [connected, setConnected] = useState(true);
   const fmt = number => new Intl.NumberFormat(locale, { maximumFractionDigits:2 }).format(number);
 
+  if (id === 'moon-phases') {
+    const phase = value ?? 1;
+    const labels = [t('Новолуние','Жаңа ай'), t('Первая четверть','Бірінші ширек'), t('Полнолуние','Толған ай')];
+    const lit = [
+      t('Почти не видно освещённой части диска.','Дискінің жарық түскен бөлігі дерлік көрінбейді.'),
+      t('Освещена примерно половина видимого диска.','Дискінің шамамен жартысы жарық болып көрінеді.'),
+      t('Диск выглядит почти полностью освещённым.','Диск түгелге жуық жарық болып көрінеді.'),
+    ];
+    return <>
+      <p>{t('Сравни три вида с Земли. Это схема видимого диска, без учёта затмений и отражения света Землёй.',
+        'Жерден көрінетін үш күйді салыстыр. Бұл көрінетін дискінің сызбасы; тұтылу мен Жерден шағылған жарық есепке алынбаған.')}</p>
+      <div className="lesson-moon-buttons" role="group" aria-label={t('Фаза Луны','Ай фазасы')}>
+        {labels.map((name,i)=><button type="button" key={i} data-lesson-moon-select={i} aria-pressed={phase===i}
+          onClick={()=>setValue(i)}>{name}</button>)}
+      </div>
+      <div className="lesson-moon-readout">
+        <span className="lesson-moon-disc" data-lesson-moon-disc={phase} aria-hidden="true"/>
+        <p role="status">{lit[phase]}</p>
+      </div>
+    </>;
+  }
+  if (id === 'cover-contrast') {
+    const dark = value === 1;
+    const ink = dark ? '#183e54' : '#d0baa3';
+    const label = t('Название','Атауы');
+    return <>
+      <p>{t('Поменяй цвет букв. Фон, положение и размер не меняются.', 'Әріптердің түсін ауыстыр. Фон, орын және өлшем өзгермейді.')}</p>
+      <div data-contrast-sample="" aria-hidden="true" style={{color:ink,backgroundColor:paper}}>{label}</div>
+      <button type="button" data-contrast-toggle="" aria-pressed={dark} onClick={()=>setValue(dark?0:1)}>
+        {t('Использовать тёмные буквы','Қою әріптерді қолдану')}</button>
+      <p role="status" data-contrast-value="">{t('Яркостный контраст','Жарықтық контрасты')}: {fmt(contrastRatio(ink,paper))}:1 · {dark?t('тёмные буквы','қою әріптер'):t('светлые буквы','ашық әріптер')}</p>
+    </>;
+  }
   if (id === 'reading-evidence') {
     const versions = [
       [t('Вера закрыла окно.', 'Вера терезені жапты.'), t('Событие сохранено, но причина пропала.', 'Оқиға сақталды, бірақ себебі жоғалды.')],
@@ -75,12 +109,17 @@ export function LessonExperiment({ id, locale }) {
       };
       break;
     case 'logic-condition':
-      label = t('Входное число x', 'Кіріс саны x'); min = -3; max = 3; initial = -1;
+      label = t('Входное число x', 'Кіріс саны x'); min = 2; max = 8; initial = 4;
       prompt = t('Пропусти число через два условия. Найди точку, где результаты различаются.', 'Санды екі шарттан өткіз. Нәтижелері әртүрлі болатын нүктені тап.');
       result = x => {
         const yes = t('да','иә'), no = t('нет','жоқ');
-        return 'x > 0: ' + (x > 0 ? yes : no) + ' · x ≥ 0: ' + (x >= 0 ? yes : no);
+        return 'x > 5: ' + (x > 5 ? yes : no) + ' · x ≥ 5: ' + (x >= 5 ? yes : no);
       };
+      break;
+    case 'conveyor-motion':
+      label = t('Скорость ленты','Таспа жылдамдығы'); min = 1; max = 6; initial = 2; unit = 'м/с';
+      prompt = t('Измени скорость и сравни путь за неизменные 3 секунды.','Жылдамдықты өзгерт те, бірдей 3 секундтағы жолды салыстыр.');
+      result = x => fmt(x) + ' м/с × 3 с = ' + fmt(3*x) + ' м';
       break;
     case 'virtual-circuit':
       label = t('Сопротивление','Кедергі'); min = 2; max = 16; initial = 8; step = 2; unit = 'Ом';

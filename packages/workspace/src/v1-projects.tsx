@@ -26,12 +26,13 @@ type Props<K extends string> = {
   onPaste?: ()=>void
   onRetry: ()=>void
   orientation: ReactNode
+  creation?: ReactNode
   children?: ReactNode
 }
 
 const words = {
   ru:{
-    title:'Проекты', create:'Новый проект', bring:'Импорт проекта', open:'Открыть', current:'Сейчас открыт',
+    title:'Проекты', desk:'Личное пространство', deck:'Работы хранятся на этом устройстве.', create:'Новый проект', bring:'Импорт проекта', open:'Открыть', current:'Сейчас открыт',
     guided:'Нажми на название, чтобы продолжить. Хочешь попробовать иначе? Сделай копию.',
     saved:'Сохранённые работы', all:'Все', pinned:'В моём пути', search:'Найти по названию', sort:'Порядок',
     active:'Сначала открытый', asc:'От А до Я', desc:'От Я до А', copy:'Создать копию', shortCopy:'Копия', version:'Версия',
@@ -48,7 +49,7 @@ const words = {
     detail:'Проекты остаются на этом устройстве. Облачной копии нет. Перед очисткой данных скачай важные работы из редактора. Гостевой профиль не защищён паролем. Семейный код открывает только выбранный снимок. Миниатюра показывает проект на момент добавления в «Мой путь».'
   },
   kk:{
-    title:'Жобалар', create:'Жаңа жоба', bring:'Жобаны импорттау', open:'Ашу', current:'Қазір ашық',
+    title:'Жобалар', desk:'Жеке кеңістік', deck:'Жобалар осы құрылғыда сақталады.', create:'Жаңа жоба', bring:'Жобаны импорттау', open:'Ашу', current:'Қазір ашық',
     guided:'Жалғастыру үшін жобаның атауын бас. Басқаша жасап көргің келсе, көшірме жаса.',
     saved:'Сақталған жұмыстар', all:'Барлығы', pinned:'Менің жолым', search:'Атауы бойынша іздеу', sort:'Реті',
     active:'Алдымен ашық жоба', asc:'А-дан Я-ға дейін', desc:'Я-дан А-ға дейін', copy:'Көшірме жасау', shortCopy:'Көшірме', version:'Нұсқа',
@@ -72,15 +73,17 @@ const words = {
 // not a menu or listbox: open and copy have independent keyboard and touch targets.
 export function V1Projects<K extends string>({
   lang, mode='compare', entries, pins, activeSlot, busy, blocked, failed, tools,
-  onOpen, onCreate, onDuplicate, onHistory, onImport, onPaste, onRetry, onMove, trashed=[], children, orientation
+  onOpen, onCreate, onDuplicate, onHistory, onImport, onPaste, onRetry, onMove, trashed=[], children, orientation, creation
 }:Props<K>) {
   const t = words[lang]
   const base = useId()
   const field = useRef<HTMLInputElement>(null)
+  const createHeading = useRef<HTMLHeadingElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const [confirm,setConfirm] = useState<{entry:ShelfEntry;label:string}|null>(null)
   const [query,setQuery] = useState('')
   const [pinned,setPinned] = useState(false)
+  const [page,setPage] = useState(0)
   const [order,setOrder] = useState<ProjectOrder>('active')
   const [past,setPast] = useState<{slot:string;head:number;lang:Lang;items?:Version[]}|null>(null)
   const request = useRef(0)
@@ -93,13 +96,19 @@ export function V1Projects<K extends string>({
     if(n===request.current)setPast({slot,head,lang,items})
   }
   const rows = useMemo(()=>projectRows(entries??[],pins),[entries,pins])
-  const bySlot = new Map(entries?.map(entry=>[entry.slot,entry]))
-  const matches = matchingProjects(rows,lang,query,pinned,order,activeSlot)
+  const bySlot = useMemo(()=>new Map(entries?.map(entry=>[entry.slot,entry])),[entries])
+  const matches = useMemo(()=>matchingProjects(rows,lang,query,pinned,order,activeSlot),[rows,lang,query,pinned,order,activeSlot])
+  // Filter the whole validated shelf; mount only one results page. Backing IDB
+  // semantics and addresses stay unchanged, independent of rendering budget.
+  const pageSize=40, pages=Math.max(1,Math.ceil(matches.length/pageSize))
+  const currentPage=Math.min(page,pages-1), from=currentPage*pageSize
+  const visible=matches.slice(from,from+pageSize)
   const pinCount = rows.filter(row=>row.pin!==undefined).length
   const disabled = busy || blocked || !entries
   const create = <section className="vp-tools" aria-labelledby="shelf-create">
-    <h2 id="shelf-create">{t.create}</h2>
+    <h2 id="shelf-create" tabIndex={-1} ref={createHeading}>{t.create}</h2>
     <div className="vp-launch">
+      {creation}
       {tools.map(({id,label})=><button key={id} type="button" data-new-work={id}
         disabled={disabled} onClick={()=>onCreate(id)}><span aria-hidden="true">+</span>{label}</button>)}
     </div>
@@ -112,15 +121,16 @@ export function V1Projects<K extends string>({
   </section>
 
   return <section className="vp-space vp-shelf" aria-labelledby="my-projects" aria-busy={busy}>
-    <header className="vp-mast">
-      <h1 id="my-projects">{t.title}</h1>
+    <header className="vp-mast vp-file-mast">
+      <div><p className="vp-kicker">{t.desk}</p><h1 id="my-projects">{t.title}</h1><p>{t.deck}</p></div>
+      {rows.length>0 && <button type="button" className="v1-btn" data-projects-to-create
+        onClick={()=>createHeading.current?.focus()}>{t.create}</button>}
     </header>
     {children}
-    {entries?.length===0&&trashed.length===0&&!busy&&!failed&&orientation}
     {failed && <p role="alert">{t.failed} <button type="button" className="v1-btn" disabled={busy} onClick={onRetry}>{t.retry}</button></p>}
     {busy && <p role="status">{t.opening}</p>}
     {!entries && !failed && !busy && <p role="status">{t.reading}</p>}
-    <div className="vp-desk">
+    <div className="vp-desk" data-empty={rows.length===0||undefined}>
       {rows.length===0 && create}
       <section className="vp-files" aria-labelledby="shelf-open">
         <h2 id="shelf-open">{t.saved}</h2>
@@ -129,32 +139,32 @@ export function V1Projects<K extends string>({
           <div className="vp-filters">
             <input ref={field} type="search" maxLength={140} autoComplete="off" spellCheck={false}
               value={query} data-v1-project-search="" aria-label={t.search} placeholder={t.search}
-              onChange={event=>setQuery(event.currentTarget.value)} />
+              onChange={event=>{setQuery(event.currentTarget.value);setPage(0)}} />
             <select value={order} data-v1-project-sort="" aria-label={t.sort}
-              onChange={event=>setOrder(event.currentTarget.value as ProjectOrder)}>
+              onChange={event=>{setOrder(event.currentTarget.value as ProjectOrder);setPage(0)}}>
               <option value="active">{t.active}</option>
               <option value="asc">{t.asc}</option>
               <option value="desc">{t.desc}</option>
             </select>
           </div>
           <div className="vp-switch">
-            <button type="button" aria-pressed={!pinned} onClick={()=>setPinned(false)}>{t.all} <span>{rows.length}</span></button>
-            <button type="button" data-v1-project-pinned="" aria-pressed={pinned} onClick={()=>setPinned(true)}>{t.pinned} <span>{pinCount}</span></button>
+            <button type="button" aria-pressed={!pinned} onClick={()=>{setPinned(false);setPage(0)}}>{t.all} <span>{rows.length}</span></button>
+            <button type="button" data-v1-project-pinned="" aria-pressed={pinned} onClick={()=>{setPinned(true);setPage(0)}}>{t.pinned} <span>{pinCount}</span></button>
             <span className="visually-hidden" role="status">{t.found}: {matches.length}</span>
           </div>
           {matches.length===0 ?
             <div className="vp-empty">
               <p>{pinned && !pinCount ? t.noPins : t.miss}</p>
-              <button type="button" className="v1-btn" onClick={()=>{setQuery('');setPinned(false);field.current?.focus()}}>{t.reset}</button>
+              <button type="button" className="v1-btn" onClick={()=>{setQuery('');setPinned(false);setPage(0);field.current?.focus()}}>{t.reset}</button>
             </div> :
-            <ul className="vp-list" aria-labelledby="shelf-open">
-              {matches.map(({slot,label,pin,revision},i)=>{
+            <><ul className="vp-list" aria-labelledby="shelf-open">
+              {visible.map(({slot,label,pin,revision},i)=>{
                 const entry = bySlot.get(slot)
                 const current = slot===activeSlot
                 const expanded = past?.slot===slot&&past.head===revision&&past.lang===lang
                 const meta = [current && t.current, pin!==undefined && t.pinned,
                   mode==='studio' && revision!==null && t.version+' '+revision].filter(Boolean).join(' · ')
-                const id = base+'-entry-'+i
+                const id = base+'-entry-'+(from+i)
                 return <li key={slot} data-current={current || undefined}>
                   <button type="button" className="vp-open" data-project-slot={slot}
                     aria-labelledby={id+'-action '+id} aria-describedby={meta?id+'-info':undefined}
@@ -192,7 +202,12 @@ export function V1Projects<K extends string>({
                   </div>}
                 </li>
               })}
-            </ul>}
+            </ul>
+            {pages>1&&<nav className="vp-pagination" aria-label={lang==='ru'?'Страницы проектов':'Жоба беттері'}>
+              <button type="button" className="v1-btn" data-project-page="prev" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>{lang==='ru'?'Назад':'Артқа'}</button>
+              <span role="status" aria-live="polite" data-project-range>{from+1}–{Math.min(from+pageSize,matches.length)} / {matches.length}</span>
+              <button type="button" className="v1-btn" data-project-page="next" disabled={currentPage===pages-1} onClick={()=>setPage(currentPage+1)}>{lang==='ru'?'Далее':'Келесі'}</button>
+            </nav>}</>}
         </>}
         {entries?.length===0 && trashed.length===0 && !busy && !failed && <p className="vp-empty">{t.empty}</p>}
         {entries?.map((entry,i)=>entry.title===null && <p key={entry.slot} className="vp-warning">#{i+1} · {t.broken}</p>)}
@@ -209,6 +224,7 @@ export function V1Projects<K extends string>({
       </section>
       {rows.length>0 && create}
     </div>
+    {entries?.length===0&&trashed.length===0&&!busy&&!failed&&orientation}
     <details className="vp-detail"><summary>{t.privacy}</summary><p>{t.detail}</p></details>
     {onMove&&<dialog className="modal vp-confirm" ref={dialog} aria-labelledby={base+'-confirm'}
       onClose={()=>{if(!dialog.current?.open)setConfirm(null)}}>

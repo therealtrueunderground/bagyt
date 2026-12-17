@@ -1,4 +1,4 @@
-// Wikisource oldid 5138219; see NOTICE. Generated; do not edit.
+// Wikisource oldid 5138219; see CREDITS.md. Generated; do not edit.
 export default [
   'H4sIAAAAAAACA6S9W29k2XEu+Fd26akb2EXIM+fMHHQ9FCTZY1sjyTeMMcCcl2xWVldqyGQpk1lQazAAL6quarG7KLWl47ZPSy217JFKgkfJJDe5mTcCzVc/',
   'kH/Bv2RWRHwRK9baO7OqNIDVLpKZ+7IuseLyxff9H//XV3Z7u1vdr7zzlZsvbpY38+JPii8vipvf3Ixv928Pbj/Cz/9wM7sZ30xuxsWffKX8ym73+7vhG/+x',
@@ -638,8 +638,7 @@ export default [
   'W5Yi6LmQ1mF6vf0mwkQUwBfTZJYPM3Mn+2y7+Xd7+/uMCcWTpGjEQjD24c7+3jqg7O43O0+b9x4/2iuT4ifNT8o0qwSEElZ2HhQ55zf/EFEswxbpNN9ShNj6',
   'l7vSIC3fO9ImU5TT5CBFPDs44IZ4mA64TdVfUgBp2jPsrDYL1EU46xn142cqBzzL0ugy5RFFJVVu9jmHtKKSIPpvvu4KyXR2R3LyOcvfPItaf97fy9VN8YbB',
   '6Kf/uouQOyM3UXaDimPdZw8dmMuEkRySWKPsvh9Go53RmHwEwcyEooZaoqojLpPa7lytzkzHe70Yn6v9FHePwNiymo1NchYKZJIncLdx4+WN8kL2ii9z3QAY',
-  'mDy7U6of0CO',
-  'Dexjqg/zJhTyKmZa4ND1ugqRUVOXS/EGSc8HODdFEFZVIbWNNmXKBIiT6K0Q8fuuCkWbsdeP0e8xGcgRYP0xy8uBwyVx6pORaDg71UIXWVM+R',
+  'mDy7U6of0CODexjqg/zJhTyKmZa4ND1ugqRUVOXS/EGSc8HODdFEFZVIbWNNmXKBIiT6K0Q8fuuCkWbsdeP0e8xGcgRYP0xy8uBwyVx6pORaDg71UIXWVM+R',
   'X04/Xmqbs2DpEw/2zjTaK1IFF2fraGQ/AKOOviJmAji1FJ5xD9VC7jVpLLl2r0y1kMVGrJZdA2lmA8xcInvz0gSugUtZhojuoyWBaCptBA2yl3FkT12pDmLY',
   '0UkKpbjhvOtiwUe0pmRVAwBS6Z5B5qldQBfxoJ0YlpVKSnj0SuPcDdiqgDNsohkjnqR5YFmkS40K9b2SCjQkjY4oXxp+WMAoW+O3yck8AcnJBLg+slNHiDUU',
   'yiDT2ocEBtkhxaWqzUX4rbruLto5wRAgnoZ58c3dpPg3Mbx4TrcADriDk9MBvGlgaEGqGy7+gn158Tl6cGedNfybnXf/w9NH+zJ+nmp3sApuKzlAT1UWN0Ap',

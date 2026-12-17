@@ -1,23 +1,65 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 type Edge = 'side' | 'tree' | 'bottom'
 type Bounds = { min: number; max: number; initial: number }
 type Size = Bounds & { value: number; set: (value: number | undefined) => void }
 const bound = (value: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(value)))
 
+type Preferences = {
+  sizes: Partial<Record<Edge, number>>
+  right: boolean | null
+  tree: boolean
+  inspector: boolean
+}
+const defaults: Preferences = { sizes: {}, right: null, tree: true, inspector: true }
+const layoutKey = (profile: string) => 'bagyt.studio-layout.v1.' + profile
+
+function readLayout(profile?: string): Preferences {
+  if (!profile) return defaults
+  try {
+    const saved = JSON.parse(localStorage.getItem(layoutKey(profile)) ?? 'null')
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return defaults
+    const sizes: Preferences['sizes'] = {}
+    for (const edge of ['side', 'tree', 'bottom'] as const) {
+      const value = saved.sizes?.[edge]
+      if (Number.isInteger(value) && value >= 1 && value <= 16384) sizes[edge] = value
+    }
+    return {
+      sizes,
+      right: typeof saved.right === 'boolean' ? saved.right : null,
+      tree: typeof saved.tree === 'boolean' ? saved.tree : true,
+      inspector: typeof saved.inspector === 'boolean' ? saved.inspector : true,
+    }
+  } catch { return defaults }
+}
+
 /**
  * Observe the actual panel host, not the screen: a docked Guide and display
  * scaling can both change the available area without a window resize.
  * Resizing clamps the displayed value, not the user's preferred size.
  */
-export function useStudioDock<T extends string>(enabled: boolean) {
+export function useStudioDock<T extends string>(enabled: boolean, profile?: string) {
   const host = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: 0, height: 0 })
-  const [sizes, setSizes] = useState<Partial<Record<Edge, number>>>({})
+  const [stored, setStored] = useState(() => ({ profile, preferences: readLayout(profile), dirty: false }))
+  // A reused host can change workspace without remounting. Never write one profile into another.
+  if (stored.profile !== profile) setStored({ profile, preferences: readLayout(profile), dirty: false })
+  const { sizes, right: rightPreference, tree, inspector } = stored.preferences
+  const change = (apply: (old: Preferences) => Preferences) =>
+    setStored(old => ({ ...old, preferences: apply(old.preferences), dirty: true }))
+  useEffect(() => {
+    if (!enabled || !profile || profile !== stored.profile || !stored.dirty) return
+    try {
+      if (stored.preferences === defaults) localStorage.removeItem(layoutKey(profile))
+      else localStorage.setItem(layoutKey(profile), JSON.stringify(stored.preferences))
+    } catch { /* Docking still works for the session when storage is unavailable. */ }
+  }, [enabled, profile, stored])
   const [panel, setPanel] = useState<T | null>(null)
-  const [rightPreference, setRight] = useState<boolean | null>(null)
-  const [tree, setTree] = useState(true)
-  const [inspector, setInspector] = useState(true)
+  const [compactRight, setCompactRight] = useState(false)
+  const setTree = (value: boolean | ((old: boolean) => boolean)) =>
+    change(old => ({ ...old, tree: typeof value === 'function' ? value(old.tree) : value }))
+  const setInspector = (value: boolean | ((old: boolean) => boolean)) =>
+    change(old => ({ ...old, inspector: typeof value === 'function' ? value(old.inspector) : value }))
   const [maximized, setMaximized] = useState(false)
   useLayoutEffect(() => {
     if (!enabled || !host.current) return
@@ -37,15 +79,19 @@ export function useStudioDock<T extends string>(enabled: boolean) {
     const max = Math.max(1, Math.floor(maximum)), min = Math.min(max, minimum)
     const initial = bound(preferred, min, max)
     return { min, max, initial, value: bound(sizes[edge] ?? initial, min, max),
-      set: value => setSizes(old => ({ ...old, [edge]: value === undefined ? undefined : bound(value, min, max) })) }
+      set: value => change(old => ({ ...old, sizes: { ...old.sizes, [edge]: value === undefined ? undefined : bound(value, min, max) } })) }
   }
   const compact = area.width < 570, condensed = area.width < 1010
-  const right = rightPreference ?? (area.width >= 1160 || (area.width >= 960 && area.height >= 690))
+  const right = compact ? compactRight : (rightPreference ?? (area.width >= 1160 || (area.width >= 960 && area.height >= 690)))
   const side = size('side', bound(area.width * .175, condensed ? 214 : 240, 288), 206,
     compact ? Math.min(420, area.width - 42) : Math.min(620, area.width * .49))
   const bottom = size('bottom', bound(area.height * .3, 144, 246), 90, area.height - 142)
   const upperHeight = area.height - (panel === null ? 0 : bottom.value)
   const top = size('tree', bound(upperHeight * .26, 104, 224), 68, upperHeight - 98)
+  const setRight = (value: boolean) => {
+    if (compact) setCompactRight(value)
+    else change(old => ({ ...old, right: value }))
+  }
   const open = (next: T | null) => { setMaximized(false); setPanel(next) }
   const toggleRight = () => {
     setMaximized(false)
@@ -53,7 +99,7 @@ export function useStudioDock<T extends string>(enabled: boolean) {
   }
   const showInspector = () => { setMaximized(false); setRight(true); setInspector(true) }
   const restore = () => {
-    setSizes({}); setPanel(null); setMaximized(false); setTree(true); setInspector(true); setRight(null)
+    change(() => defaults); setPanel(null); setMaximized(false); setCompactRight(false)
   }
   return { host, compact, condensed, side, bottom, top, panel, open, restore,
     right, toggleRight, tree, setTree, inspector, setInspector, showInspector,

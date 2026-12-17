@@ -7,7 +7,7 @@ import type {GuideContext} from './guide-core';
 import type {StudioChromeProps} from './studio-chrome';
 
 type Locale = 'ru' | 'kk';
-export function ContestRoute({ locale, section, onNavigate, onExplore, onGuideContext, complexity, onOpenLesson, directReading=false, studioChrome }: {
+export function ContestRoute({ locale, section, onNavigate, onExplore, onGuideContext, complexity, onOpenLesson, directReading=false, studioChrome, onReadingDirty }: {
   locale: Locale;
   section: ContestSection;
   onNavigate: (section: ContestSection) => void;
@@ -16,6 +16,7 @@ export function ContestRoute({ locale, section, onNavigate, onExplore, onGuideCo
   complexity:'simple'|'advanced';
   onOpenLesson:(id:string)=>void;
   directReading?:boolean;
+  onReadingDirty?:((value:boolean)=>void)|undefined;
   studioChrome?:StudioChromeProps|undefined;
 }) {
   const props = { locale, storage: contestStorage, onGuideContext };
@@ -25,6 +26,6 @@ export function ContestRoute({ locale, section, onNavigate, onExplore, onGuideCo
     {section === 'engineering' ? <EngineeringLab {...props} onNavigate={onNavigate} complexity={complexity}/>
       : section === 'intelligence' ? <IntelligenceLab {...props} onNavigate={onNavigate} complexity={complexity}/>
       : section === 'community' ? <CommunityLab {...props} onOpenLab={onNavigate} complexity={complexity} onOpenLesson={onOpenLesson}/>
-      : <ReadingLab {...props} initialBook={directReading?'tolstoy':undefined} onOpenLesson={onOpenLesson}/>}
+      : <ReadingLab {...props} initialBook={directReading?'tolstoy':undefined} onOpenLesson={onOpenLesson} onDirty={onReadingDirty}/>}
   </ContestShell>;
 }

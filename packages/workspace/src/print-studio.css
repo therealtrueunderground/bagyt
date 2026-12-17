@@ -41,11 +41,11 @@
   outline:3px solid white;outline-offset:-5px;box-shadow:inset 0 0 0 7px #122840;
 }
 .print-work label{display:grid;gap:5px;min-width:0;align-content:end;font-size:.9rem;font-weight:700}
-.print-work input,.print-work select,.print-work .btn{
+.print-work input,.print-work select,.print-work textarea,.print-work .btn{
   min-width:0;max-width:100%;min-height:44px;font-size:1rem;white-space:normal;
   overflow-wrap:anywhere;
 }
-.print-work input,.print-work select{
+.print-work input,.print-work select,.print-work textarea{
   border:1px solid #867969;color:inherit;background:#fffefa;
   padding:8px 10px;border-radius:8px;width:100%;font-weight:500;
 }
@@ -84,7 +84,7 @@
 .cover-play .print-grid button:focus-visible { outline-color:#fff; }
 .cover-play-controls { display:grid; gap:.8rem; }
 .cover-play-controls label { display:grid; gap:.35rem; font-weight:650; min-width:0; }
-.cover-play-controls input { width:100%; min-width:0; min-height:44px; padding:.45rem .65rem; border:1px solid var(--line); font:inherit; border-radius:.35rem; }
+.cover-play-controls :is(input,textarea) { width:100%; min-width:0; min-height:44px; padding:.45rem .65rem; border:1px solid var(--line); font:inherit; border-radius:.35rem; }
 .cover-play-actions { display:flex; flex-wrap:wrap; gap:.45rem; }
 .cover-play :is(button,a,summary) { min-block-size:44px; }
 .cover-play-note { color:var(--muted); font-size:.9rem; }
@@ -122,3 +122,25 @@
   .cover-play .print-sheet { width:min(100%,216px); }
   .cover-play { padding-block-end: calc(5rem + env(safe-area-inset-bottom, 0px)); }
 }
+
+
+/* Keep observation and commit separate from optional reading. */
+.cover-play-observe,.cover-play-commit{
+  border-block-start:1px solid var(--line);
+  padding-block-start:.85rem;
+  display:grid;
+  gap:.55rem;
+  min-inline-size:0;
+}
+.cover-play-observe h2{margin:0;font-size:1.1rem}
+.cover-play-observe :is(p,label){max-inline-size:62ch;overflow-wrap:anywhere}
+.cover-play-observe button,.cover-play-commit button{justify-self:start}
+.cover-play-commit [role=alert]{color:var(--rust);font-weight:650}
+.cover-project-links{margin:0 0 1rem;display:flex;flex-wrap:wrap;gap:.5rem}
+.print-cost > .print-observation{grid-column:1/-1}
+.print-cost > [data-print-cost]{justify-self:start}
+
+.cover-play-controls textarea,.print-work textarea{resize:vertical;font-weight:500}
+
+.cover-play-untitled {border-inline-start:2px solid var(--line);margin-block:.5rem;padding-inline-start:.7rem;}
+.cover-play-untitled p {margin-block-end:.3rem;}

@@ -1,7 +1,9 @@
 /// <reference types="vite/client" />
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
-import radixLicense from '../../../ui/radix-primitives.LICENSE?raw';
+import radixLicense from '../../../ui/radix-primitives.LICENSE.txt?raw';
+import threeLicense from '../../../ui/three.LICENSE.txt?raw';
+import cannonLicense from '../../../ui/cannon-es.LICENSE.txt?raw';
 
 const modes = ['guided', 'studio'] as const;
 type HelpMode = typeof modes[number];
@@ -86,6 +88,8 @@ export function WebSettings({shelf, orientation, ...settings}: Preferences & {sh
     <details className="component-credits">
       <summary>{t.licenses}</summary>
       <p>Radix UI Tabs · MIT</p><pre lang="en">{radixLicense}</pre>
+      <p>Three.js 0.162.0 · MIT</p><pre lang="en">{threeLicense}</pre>
+      <p>cannon-es 0.20.0 · MIT</p><pre lang="en">{cannonLicense}</pre>
     </details>
   </section>;
 }

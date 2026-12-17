@@ -11,12 +11,26 @@
 }
 .v1-atlas[data-atlas-mode=guided] { --row-space: 1.25rem; }
 .v1-atlas[data-atlas-mode=studio] { --row-space: .75rem; }
+/* The index is an editorial map. A selected phenomenon still owns its model
+   and navigates without a new catalog or a different data contract. */
 .va-heading {
-  display: flex; flex-wrap: wrap; align-items: baseline;
-  gap: .25rem 1.25rem; margin-block: .4rem 1rem;
+  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between;
+  gap: .85rem 1.25rem; margin-block: .3rem .85rem;
+  padding-block: .5rem clamp(.55rem,2cqi,1.2rem);
+  border-block-end: 1px solid var(--bagyt-editorial-rule);
 }
-.va-heading h1 { margin: 0; letter-spacing: -.04em; }
-.va-heading span { color: var(--muted); font-size: 1rem; }
+.va-heading h1 {
+  margin: .16em 0 .12em; font-size: clamp(2rem,1.5rem + 3cqi,3.65rem);
+  line-height: 1.05; letter-spacing: -.047em; font-weight: 740;
+}
+.va-heading .va-prompt { max-inline-size: 49ch; margin: 0; color: var(--muted); line-height: 1.45; }
+.va-picker { display: grid; min-inline-size: min(100%,11rem); max-inline-size: 100%; gap:.25rem; }
+.va-picker > span { color: var(--muted); font-size: var(--bagyt-label); font-weight: 650; }
+.va-picker select {
+  min-block-size: var(--hit); width: 100%; min-inline-size: 0;
+  color: var(--ink); background: var(--panel); font: inherit;
+  padding-inline: .55rem; border: 1px solid var(--field-line); border-radius: .375rem;
+}
 .va-tabs {
   display: grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -35,11 +49,14 @@
   box-shadow: inset 0 -3px currentColor;
   color: var(--accent); font-weight: 730; background: var(--tint);
 }
-.va-index { padding-top: var(--gutter); }
+.va-index { padding-top: clamp(.45rem,1.55cqi,1rem); }
+.va-refine { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem 1rem; margin-block-end:.85rem; }
 .va-filter {
-  display: flex; align-items:center; gap:.55rem; margin-block-end: 1rem;
+  display: flex; align-items:center; gap:.5rem; flex:1 1 22rem; min-inline-size:0;
   max-inline-size: 42rem;
 }
+.va-total { margin:0; color:var(--muted); font-size:var(--bagyt-label); font-variant-numeric:tabular-nums; }
+.va-total bdi { color:var(--ink); font-weight:650; }
 .va-filter input {
   flex:1; min-width:0; min-height:var(--hit); border:1px solid var(--field-line);
   padding:.55rem .8rem; border-radius:8px; color:var(--ink); font:inherit; background:var(--panel);
@@ -79,14 +96,27 @@
   padding: 0; gap: .4rem .8rem; line-height: 1.45; border: 0; cursor: pointer;
   border-radius: 6px; color: inherit; background: none;
 }
-.va-lead button:first-child, .va-assignment button { grid-template-columns: minmax(0,34%) minmax(0,1fr); }
+.va-lead .va-lead-open, .va-assignment button { grid-template-columns: minmax(0,36%) minmax(0,1fr); }
+.va-lead .va-lead-open { padding:.6rem; background:var(--bagyt-editorial-paper); border-radius:0; }
+.va-lead-caption { display:grid; gap:.2rem; min-inline-size:0; }
 .va-lead img, .va-assignment img {
   display: block; width: 100%; height: auto; border-radius: var(--radius);
 }
-.va-lead img { grid-row: span 2; }
-.va-lead button:first-child strong {
-  align-self: end; font-size: 1.22rem; letter-spacing: -.026em; line-height: 1.15;
-  overflow-wrap: anywhere;
+.va-archive-plate {
+  display:grid; place-items:center; min-width:0;
+  width:100%; background:var(--bagyt-apollo-matte); color:var(--bagyt-editorial-ink);
+}
+.va-lead .va-archive-plate img {
+  display:block; width:min(100%,17.25rem); height:auto; max-height:none; aspect-ratio:1;
+  padding:0; border-radius:0; background:transparent; clip-path:var(--bagyt-apollo-disc);
+}
+.va-archive-source { display:flex; flex-wrap:wrap; gap:0 .72rem; align-items:baseline; }
+.va-archive-source > a { min-height:var(--hit); align-content:center; color:var(--accent); font-size:.81rem; text-underline-offset:.2em; }
+@media(forced-colors:active){ .va-archive-plate{background:Canvas;border-color:CanvasText} }
+
+.va-lead-caption strong {
+  font-size: clamp(1.12rem,1rem + 1cqi,1.75rem); letter-spacing: -.024em;
+  line-height: 1.2; overflow-wrap: break-word; word-break: normal;
 }
 .va-lead strong [aria-hidden] { color: var(--accent); }
 #va-lead-question { font-size:.94rem; color:var(--muted); align-self:start; }
@@ -108,8 +138,9 @@
 .va-list li { min-width: 0; }
 .va-row {
   display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto;
-  gap: .75rem; width: 100%; text-align: start; border-radius: 8px;
+  gap: .65rem; width: 100%; text-align: start; border-radius: .375rem;
   padding: var(--row-space) .65rem; position: relative;
+  word-break: normal; overflow-wrap: break-word;
 }
 .va-list li + li .va-row::before {
   position: absolute; inset: 0 .65rem auto; content: ''; height: 1px; background: var(--line);
@@ -301,10 +332,10 @@
 @container atlas (min-width: 46rem) {
   .va-spread { grid-template-columns: minmax(0, .86fr) minmax(0, 1fr); align-items: start; }
   .va-lead { border:0; }
-  .va-lead button:first-child { grid-template-columns:minmax(0,1fr); gap:.6rem; }
-  .va-lead img { grid-row:auto; max-height:18rem; object-fit:contain; background:var(--exhibit); }
-  .va-lead[data-topic=space] img[width="540"] { background:black; }
-  .va-lead button:first-child strong { font-size:1.85rem; margin-top:.3rem; }
+  .va-lead .va-lead-open { grid-template-columns:minmax(0,1fr); gap:.6rem; padding:.85rem; }
+  .va-lead img { max-height:18rem; object-fit:contain; }
+  .va-archive-plate { padding-block:.25rem; }
+  .va-lead-caption { padding:.15rem .3rem .3rem; }
   #va-lead-question { font-size:1.06rem; }
   .va-lead button + button { padding-block-start:.85rem; margin-block-start:1rem; }
   .va-lead button + button strong { font-size:1rem; }
@@ -333,7 +364,7 @@
   .va-page[data-atlas-explore] .va-intro p { max-width: 64ch; }
 }
 @container atlas (max-width: 375px) {
-  .va-heading span { display: none; }
+  .va-picker { inline-size:100%; }
   .va-tabs button { font-size: .865rem; }
   .va-lesson .v1-btn { font-size:.89rem; padding-inline:.55rem; white-space: normal; }
   .va-source th, .va-source td { padding-inline: .3rem; }

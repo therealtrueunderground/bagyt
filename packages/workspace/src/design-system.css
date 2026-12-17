@@ -6,6 +6,20 @@
   --bagyt-control: .8125rem;
   --bagyt-label: .875rem;
   --bagyt-text: 1rem;
+  /* Quiet paper for the subject, not for app chrome or editable canvases. */
+  --bagyt-editorial-paper: #f6f5ed;
+  --bagyt-editorial-ink: #182e2a;
+  --bagyt-editorial-accent: #205a48;
+  --bagyt-editorial-rule: #b8c9be;
+  /* Same unchanged 540px Apollo 17 file in each archival preview. */
+  --bagyt-apollo-matte: #edf1e8;
+  --bagyt-apollo-disc: circle(46% at 49.5% 49.8%);
+}
+.bagyt-index-label {
+  margin: 0;
+  color: var(--bagyt-editorial-accent);
+  font: 690 var(--bagyt-label)/1.35 var(--bagyt-type);
+  letter-spacing: .018em;
 }
 :where(.bagyt-shell, .bagyt-learning, .bagyt-studio) {
   --bagyt-paper: #ffffff;

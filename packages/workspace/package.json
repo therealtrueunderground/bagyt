@@ -4,12 +4,19 @@
   "private": true,
   "type": "module",
   "exports": "./src/index.tsx",
-  "scripts": {"test": "node --test tests/*.test.mjs"},
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
   "dependencies": {
+    "@bagyt/journeys": "workspace:*",
     "@bagyt/project-domain": "workspace:*",
     "@bagyt/project-store": "workspace:*",
     "@bagyt/scene": "workspace:*",
-    "@bagyt/journeys": "workspace:*",
-    "react": "19.2.9"
+    "cannon-es": "0.20.0",
+    "react": "19.2.9",
+    "three": "0.162.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.162.0"
   }
 }

@@ -5,9 +5,9 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 
 const site = new URL(process.env.BAGYT_SITE || 'http://127.0.0.1:4204/');
-const expected = process.env.BAGYT_ENTRY || '#home';
+const expected = process.env.BAGYT_ENTRY || '#learn/stellar-distance';
 const out = path.resolve(process.env.BAGYT_EVIDENCE || '.cache/site-ux');
-if (!['localhost', '127.0.0.1'].includes(site.hostname) || !['#home','#learn'].includes(expected)) throw Error('Only local Site/Web QA');
+if (!['localhost', '127.0.0.1'].includes(site.hostname) || !['#home','#learn','#learn/conveyor-motion','#learn/stellar-distance'].includes(expected)) throw Error('Only local Site/Web QA');
 mkdirSync(out, {recursive:true});
 
 (async () => {
@@ -21,11 +21,11 @@ mkdirSync(out, {recursive:true});
    await context.route('**/*', route => ['127.0.0.1','localhost'].includes(new URL(route.request().url()).hostname)?route.continue():route.abort());
    const url=new URL(site); url.searchParams.set('lang',lang);
    await page.goto(url.href);
-   const cta=page.locator('.introduction .entry a.action').first();
+   const cta=page.locator('[data-optics-continue] a.action').first();
    await cta.waitFor({state:'visible'});
    const record=await page.evaluate(()=>{
     const box=s=>{const r=document.querySelector(s)?.getBoundingClientRect();return r ? [Math.round(r.top),Math.round(r.bottom)] : null};
-    return {title:document.querySelector('main h1')?.textContent,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,hero:box('.introduction'),action:box('.introduction .entry a.action')};
+    return {title:document.querySelector('main h1')?.textContent,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,hero:box('[data-optics-scene]'),action:box('[data-optics-continue] a.action')};
    });
    const name=lang+'-'+width;
    await page.screenshot({path:path.join(out,name+'-site.png'),animations:'disabled'});
@@ -34,7 +34,7 @@ mkdirSync(out, {recursive:true});
    assert.ok(link.hostname==='127.0.0.1'||link.hostname==='localhost');
    await cta.click();
    await page.waitForURL(link.href);
-   await page.locator(expected==='#learn'?'[data-lesson] h1':'.bagyt-home h1').waitFor({state:'visible'});
+   await page.locator(expected.startsWith('#learn')?'[data-lesson] h1':'.bagyt-home h1').waitFor({state:'visible'});
    await page.screenshot({path:path.join(out,name+'-web.png'),animations:'disabled'});
    assert.equal(await page.locator('html').getAttribute('lang'),lang);
    assert.deepEqual(errors,[]);

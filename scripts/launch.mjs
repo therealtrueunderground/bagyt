@@ -10,9 +10,11 @@ import { parseArgs } from 'node:util';
 
 const root = resolve(import.meta.dirname, '..');
 const host = '127.0.0.1';
-const usage = `node scripts/launch.mjs [both|web|desktop|demo] [--port 4179] [--site-port 4180] [--no-open]
+const usage = `node scripts/launch.mjs [both|web|desktop|demo|unified] [--port 4179] [--site-port 4180] [--no-open]
 По умолчанию: Web и нативный Desktop. Ctrl+C останавливает запуск.
 demo: сайт и Web на loopback без регистрации и внешних зависимостей.
+unified: Site / и Web /app/ на одном адресе, постоянный адрес по умолчанию http://127.0.0.1:4181/.
+Для своих работ всегда используйте один выбранный адрес и профиль браузера; для QA задавайте отдельный порт явно.
 Готовый Desktop: задайте BAGYT_DESKTOP и доверенный BAGYT_DESKTOP_SHA256.`;
 
 function options() {
@@ -23,11 +25,12 @@ function options() {
     options: { port: { type: 'string' }, 'site-port': { type: 'string' }, 'no-open': { type: 'boolean' }, help: { type: 'boolean', short: 'h' } },
   });
   const [mode = 'both'] = positionals;
-  const port = values.port ?? '4179';
+  const port = values.port ?? (mode === 'unified' ? '4181' : '4179');
   const sitePort = values['site-port'] ?? '4180';
   const validPort = value => /^[1-9][0-9]{3,4}$/.test(value) && +value >= 1024 && +value <= 65535;
-  if (positionals.length > 1 || !['both', 'web', 'desktop', 'demo'].includes(mode) ||
+  if (positionals.length > 1 || !['both', 'web', 'desktop', 'demo', 'unified'].includes(mode) ||
       !validPort(port) || (mode === 'demo' ? !validPort(sitePort) || +port === +sitePort : values['site-port'] !== undefined) ||
+      (mode === 'unified' && ['4179','4180'].includes(port)) ||
       (mode === 'desktop' && (values.port || values['no-open']))) throw new Error(usage);
   return { mode, port: Number(port), sitePort: Number(sitePort), open: !values['no-open'], help: values.help };
 }
@@ -102,7 +105,7 @@ async function desktopBinary() {
   if (linux) {
     await run('bash', ['apps/native/arch-build.sh', '--probe']);
     await access(join(root, '.cache/cargo/registry')).catch(() => {
-      throw new Error('Нужен подготовленный кэш Cargo (.cache/cargo). Подготовь Cargo-кэш перед нативной сборкой.');
+      throw new Error('Нужен подготовленный кэш Cargo (.cache/cargo). См. README.md.');
     });
     await mkdir(target, { recursive: true });
   }
@@ -127,8 +130,27 @@ async function launch({ mode, port, sitePort, open, help }) {
     await reserve(port);
     if (mode === 'demo') await reserve(sitePort);
   }
-  const binary = mode === 'web' || mode === 'demo' ? undefined : await desktopBinary();
-  if (mode !== 'desktop') {
+  const binary = ['web','demo','unified'].includes(mode) ? undefined : await desktopBinary();
+  if (mode === 'unified') {
+    const outDir = await output('unified',port);
+    const appDir = join(outDir,'app');
+    const appURL = `http://${host}:${port}/app/`;
+    // Site must build first: emptying its dedicated dir must not erase Web.
+    await assets('site',['--outDir',outDir,'--emptyOutDir'],{
+      VITE_BAGYT_WEB_URL: appURL,
+      VITE_BAGYT_PREVIEW_WEB_ORIGIN: '',
+    });
+    await assets('web',['--outDir',appDir,'--emptyOutDir','--base','/app/']);
+    const { preview } = await import('vite');
+    await new Promise(resolve => reservations[0].close(resolve));
+    if (stopping) return;
+    web = await preview({
+      root:join(root,'apps/site'), configFile:false, envDir:false, appType:'mpa',
+      build:{outDir}, preview:{host,port,open,strictPort:true,cors:false},
+    });
+    console.log(`BAĞYT: http://${host}:${port}/ · Web: ${appURL}`);
+    console.log('Хранилище привязано к адресу и порту. Прежние проекты не переносятся автоматически.');
+  } else if (mode !== 'desktop') {
     const outDir = await output('web',port);
     await assets('web', ['--outDir', outDir, '--emptyOutDir']);
     const siteDir = mode === 'demo' ? await output('site',sitePort) : undefined;
@@ -161,12 +183,23 @@ async function launch({ mode, port, sitePort, open, help }) {
   else await once(web.httpServer, 'close');
 }
 
+let launchOptions;
 try {
-  await launch(options());
+  launchOptions = options();
+  await launch(launchOptions);
 } catch (err) {
   if (!stopping) {
     console.error(err.message);
-    if (err.code === 'EADDRINUSE') console.error('Выберите свободный --port или --site-port для demo. Действующий процесс не остановлен.');
+    if (err.code === 'EADDRINUSE') {
+      console.error('Действующий процесс не остановлен. Адрес не заменён, хранилище не изменено.');
+      if (launchOptions?.mode === 'unified') {
+        const address = `http://${host}:${launchOptions.port}/app/`;
+        console.error(`Для своих работ сохраните ${address} и тот же профиль браузера. Если адрес занят другим приложением, освободите его и повторите запуск.`);
+        console.error('Для изолированной QA-проверки задайте другой порт явно. Другой origin не видит прежние проекты.');
+      } else {
+        console.error('Для проверки на другом адресе укажите свободный --port, а в demo при необходимости также --site-port.');
+      }
+    }
     process.exitCode ??= 1;
   }
 } finally {

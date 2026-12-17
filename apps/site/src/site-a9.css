@@ -1,0 +1,165 @@
+/* An educational exhibit, not a hero photograph: portable diagram, measured
+   output, normal controls. The pale interface preserves a strong local focal area. */
+[data-editorial-home]{
+ --editorial-paper:#f4f6f8;--editorial-board:#f9faf8;--editorial-ink:#172a3a;
+ --editorial-muted:#3e5570;--editorial-line:#aebed0;--editorial-active:#263d72;
+}
+[data-site-editorial=exhibit]{
+ background:var(--editorial-paper);color:var(--editorial-ink);border-top:0;border-bottom:0;
+}
+[data-site-editorial=exhibit] .introduction{
+ grid-template-columns:minmax(0,1.45fr) minmax(0,.82fr);align-items:end;
+ padding-block:clamp(.9rem,1.1vw,1.05rem);gap:clamp(.8rem,3.6vw,3.7rem);
+}
+.editorial-intro,.exhibit-intro{min-width:0}
+[data-site-editorial=exhibit] .introduction h1{
+ font-size:clamp(2rem,3.7vw,3.4rem);max-width:26ch;line-height:1.03;letter-spacing:-.039em;
+ text-wrap:balance;color:var(--editorial-ink);
+}
+[data-site-editorial=exhibit] .site-kicker{
+ margin:0 0 .3rem;font-weight:710;letter-spacing:.018em;text-transform:none;color:var(--editorial-muted);
+}
+[data-site-editorial=exhibit] .site-lede{
+ margin:0;max-width:38ch;color:var(--editorial-muted);font-size:clamp(.96rem,1.09vw,1.06rem);line-height:1.38;letter-spacing:0;
+}
+[data-site-editorial=exhibit] .entry{gap:.1rem .82rem;margin-top:.38rem}
+[data-site-editorial=exhibit] .entry > .action{
+ background:transparent;border-color:var(--editorial-active);color:var(--editorial-active);border-radius:.24rem;min-height:44px;
+}
+[data-site-editorial=exhibit] .entry > .action:hover{background:#e2e9f1}
+[data-site-editorial=exhibit] .entry > .plain-link{color:var(--editorial-active)}
+[data-site-editorial=exhibit] .entry>a{font-size:.9rem}
+[data-site-editorial=exhibit] .introduction .site-entry-note{
+ font-size:.76rem;letter-spacing:0;line-height:1.3;margin-top:.28rem;color:var(--editorial-muted)
+}
+[data-site-editorial=exhibit] .site-exhibit{
+ --stage-ink:#eef4ff;--stage-dim:#c0d0e7;--stage-rule:#7089ae;
+ --stage-back:#19335d;--stage-rule-light:#526e97;--current-mark:#ffe4a4;--first-mark:#f8b898;
+ --panel:#eef2f5;--panel-ink:#172a3a;--panel-blue:#223d75;
+ max-width:none;margin:0;padding:0;background:var(--stage-back);color:var(--stage-ink);border:0;border-radius:0;
+}
+.exhibit-inner{max-width:82rem;padding-block:.42rem .35rem}
+.exhibit-head{display:grid;grid-template-columns:minmax(5rem,8.25rem) minmax(0,1fr) auto;align-items:center;gap:.42rem .85rem;padding-block:.65rem;border-bottom:1px solid var(--stage-rule)}
+.exhibit-head h2{font-size:clamp(1.35rem,2.38vw,2.32rem);color:inherit;line-height:1.09;letter-spacing:-.034em;text-wrap:pretty}
+.site-exhibit .exhibit-head p{margin:0;font-weight:680;color:var(--stage-dim);font-size:.83rem;line-height:1.2;letter-spacing:0}
+.exhibit-time{font-variant-numeric:tabular-nums;text-align:end}
+.exhibit-time b{color:var(--stage-ink);white-space:nowrap;margin-left:.15rem}
+.exhibit-figure{margin:0;min-height:0;display:block}
+.exhibit-figure svg{display:block;width:100%;height:auto;max-height:219px;color:#b4c9e4}
+.exhibit-figure text{fill:currentColor;font:700 17px/1 system-ui,sans-serif;text-anchor:middle;font-variant-numeric:tabular-nums}
+.exhibit-figure figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.12rem .75rem;padding:.34rem 0 .49rem;color:var(--stage-dim);border-top:1px solid var(--stage-rule-light);font-size:.78rem}
+.exhibit-figure figcaption span{color:inherit;font-size:inherit}
+.exhibit-belt{fill:#314e85;stroke:#8faad2;stroke-width:1.45}
+.exhibit-belt-top{fill:#57759d;stroke:#9eb8dd;stroke-width:1}
+.exhibit-rail,.exhibit-dimension{stroke:#a7bedc}
+.exhibit-roller{fill:#243f6c;stroke:#99b3d7;stroke-width:1.27}
+.exhibit-roller-axle{fill:#a7bedc}
+.exhibit-origin{transform:translateX(var(--travel));color:#acbfdd}
+.exhibit-measure-line{color:var(--stage-ink)}
+.exhibit-sample,.exhibit-reference{transform:translateX(var(--travel))}
+.exhibit-sample{transition:transform 195ms cubic-bezier(.18,.66,.34,1)}
+.exhibit-reference{color:var(--first-mark)}
+.exhibit-indicator,.exhibit-crate-mark{stroke:var(--current-mark)}
+.exhibit-dot{fill:var(--current-mark)}
+.exhibit-crate-top{fill:#ffedbf}.exhibit-crate-side{fill:#b77e41}.exhibit-crate-front{fill:#ffd59c}.exhibit-crate-tape{fill:#fff0c2}.exhibit-crate-mark{stroke:#744120}
+.exhibit-controls{display:grid;grid-template-columns:minmax(7rem,.56fr) minmax(0,1.30fr) minmax(10rem,.81fr);gap:.42rem 1.35rem;align-items:center;background:var(--panel);color:var(--panel-ink);padding:.75rem 1.1rem}
+.exhibit-controls output{display:grid;align-content:start;gap:.13rem;font-size:.82rem;line-height:1.2;font-weight:650;color:#375175;text-align:start;font-variant-numeric:tabular-nums}
+.exhibit-controls output b{font-size:clamp(2.25rem,4.34vw,3.75rem);line-height:.98;letter-spacing:-.047em;color:var(--panel-blue)}
+.exhibit-controls output small{font-size:.48em;letter-spacing:normal}
+.exhibit-drive{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 .4rem;min-width:0;font-size:.88rem;line-height:1.22;font-weight:720}
+.exhibit-drive strong,.exhibit-end{color:var(--panel-blue);font-variant-numeric:tabular-nums}
+.exhibit-drive strong{white-space:nowrap}
+.exhibit-drive input{grid-column:1/-1;width:100%;min-width:0;block-size:38px;margin:0;accent-color:var(--panel-blue);touch-action:pan-y}
+.exhibit-end{font-size:.73rem}.exhibit-end:last-child{text-align:end}
+.exhibit-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .45rem;min-width:0}
+.exhibit-actions button,.exhibit-comparison button,.exhibit-assumption summary{
+ min-height:44px;padding:.38rem .68rem;line-height:1.25;font-size:.83rem;font-weight:680;
+ white-space:normal;word-break:normal;border:1px solid currentColor;border-radius:.22rem;
+}
+.exhibit-actions button{color:var(--panel-blue);background:transparent;text-align:start}
+.exhibit-actions button:hover{background:#dde6f2}
+.exhibit-actions [data-site-record]{background:var(--panel-blue);color:#fff;border-color:var(--panel-blue)}
+.exhibit-actions [data-site-record]:hover{background:#183058}
+.exhibit-actions [data-site-play]{border-color:transparent;text-decoration:underline;text-underline-offset:.2em}
+.exhibit-comparison{display:flex;align-items:center;gap:.15rem .85rem;flex-wrap:wrap;color:var(--stage-ink)}
+.exhibit-comparison > p{flex:1 1 18rem;display:flex;align-items:center;gap:.2rem .9rem;flex-wrap:wrap;min-height:44px;margin:0;font-size:.86rem;font-weight:640;font-variant-numeric:tabular-nums;color:inherit}
+.exhibit-series{display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}
+.exhibit-series i{width:.72rem;height:.72rem;border:1px dashed var(--first-mark);border-radius:50%;flex:none}
+.exhibit-series:nth-child(2) i{border:0;background:var(--current-mark)}
+.exhibit-comparison button,.exhibit-assumption summary{color:var(--stage-ink);border-color:transparent;background:transparent;text-decoration:underline;text-underline-offset:.21em;cursor:pointer}
+/* Keep a single, legible disclosure marker; the link underline belongs to words. */
+.exhibit-assumption summary{text-decoration:none}
+.exhibit-assumption summary span{text-decoration:underline;text-underline-offset:.21em}
+.exhibit-assumption summary::after{color:inherit;text-decoration:none;margin-left:.1rem;font-weight:780}
+.exhibit-assumption summary::-webkit-details-marker{display:none}
+.exhibit-comparison button:hover,.exhibit-assumption summary:hover{background:#28436c}
+.exhibit-assumption[open]{flex:1 0 100%;border-top:1px solid var(--stage-rule-light)}
+.exhibit-assumption p{max-width:66ch;margin:0 0 .63rem;font-size:.86rem;line-height:1.4;color:var(--stage-dim)}
+.exhibit-comparison :focus-visible{outline-color:var(--current-mark)}
+.exhibit-controls :focus-visible{outline-color:var(--panel-blue)}
+/* On a wide exhibit, place the instrument and its controls inside one
+   sightline. Compact screens keep the model then controls in DOM order. */
+@media(min-width:901px){
+ .exhibit-inner{display:grid;grid-template-columns:minmax(0,3.25fr) minmax(15.5rem,1fr);gap:.35rem 1.05rem}
+ .exhibit-head,.exhibit-comparison{grid-column:1/-1}
+ .exhibit-figure svg{max-height:305px}
+ .exhibit-controls{grid-template-columns:minmax(0,1fr);align-content:center;gap:.36rem;padding:.75rem .92rem}
+ .exhibit-actions{gap:.04rem .32rem}
+ .exhibit-comparison{border-top:1px solid var(--stage-rule-light)}
+}
+@media(max-width:820px){
+ [data-site-editorial=exhibit] .introduction{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:1rem}
+ .exhibit-head{grid-template-columns:5rem minmax(0,1fr) auto}
+ .exhibit-controls{gap:.48rem .9rem}
+}
+@media(max-width:650px){
+ [data-site-editorial=exhibit] .introduction{display:grid;grid-template-columns:minmax(0,1fr);gap:.46rem;padding-block:.68rem .75rem}
+ [data-site-editorial=exhibit] .introduction h1{font-size:clamp(1.84rem,8.2vw,2.75rem);max-width:18ch;text-wrap:initial}
+ [data-site-editorial=exhibit] .site-kicker{margin-bottom:.22rem;font-size:.75rem}
+ [data-site-editorial=exhibit] .site-lede{font-size:.89rem;line-height:1.35}
+ [data-site-editorial=exhibit] .entry{gap:.1rem .5rem;margin-top:.15rem}
+ [data-site-editorial=exhibit] .entry>a{font-size:.82rem}
+ [data-site-editorial=exhibit] .entry>.action{padding-inline:.55rem}
+ [data-site-editorial=exhibit] .introduction .site-entry-note{margin-top:.1rem}
+ .exhibit-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;padding-block:.22rem .46rem;gap:.18rem .75rem}
+ .exhibit-head h2{flex:1 0 100%;order:1;font-size:clamp(1.28rem,5.8vw,1.6rem)}
+ .site-exhibit .exhibit-head p{font-size:.73rem}
+ .exhibit-figure svg{max-height:none}
+ .exhibit-figure text{font-size:27px}
+ .exhibit-figure figcaption{font-size:.69rem;padding-block:.25rem .31rem}
+ .exhibit-controls{grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.22rem .61rem;padding:.44rem .56rem}
+ .exhibit-controls output{font-size:.72rem}
+ .exhibit-drive{font-size:.78rem}
+ .exhibit-drive input{block-size:39px}
+ .exhibit-actions{grid-column:1/-1}
+ .exhibit-actions button,.exhibit-comparison button,.exhibit-assumption summary{font-size:.76rem;padding-inline:.40rem}
+ .exhibit-comparison > p{font-size:.77rem;min-height:26px;padding-block:.33rem}
+}
+@media(prefers-reduced-motion:reduce){.exhibit-sample{transition:none}}
+@media(forced-colors:active){
+ .exhibit-figure svg,.exhibit-reference{color:CanvasText}
+ .exhibit-rail,.exhibit-indicator,.exhibit-crate-mark,.exhibit-belt,.exhibit-belt-top,.exhibit-dimension,.exhibit-roller{stroke:CanvasText}
+ .exhibit-origin,.exhibit-measure-line{color:CanvasText}
+ .exhibit-dot,.exhibit-crate-front,.exhibit-crate-top,.exhibit-crate-side{fill:Highlight}
+ .exhibit-belt{fill:Canvas}
+ .exhibit-series i{border-color:CanvasText}
+}
+[data-editorial-home] .editorial-path{align-items:end;border-bottom:1px solid var(--editorial-line);padding-block:clamp(2.1rem,4.2vw,4.2rem)}
+.editorial-path>div>p:last-child{margin-top:.78rem;max-width:43ch}
+[data-editorial-home] .site-studio-section{border-top:0}
+[data-editorial-home] .site-hero-figure{border-radius:3px;background:#1b2d2a}
+[data-editorial-home] .other-paths{background:#edf1ec}
+[data-editorial-home] #earth-view .earth-archive{max-width:100%}
+[data-editorial-home] .earth-archive figcaption{max-width:54ch;color:var(--editorial-muted)}
+@media(min-width:1080px){
+ [data-editorial-home] .earth-study{grid-template-columns:minmax(0,1.28fr) minmax(15rem,.72fr);gap:1.25rem 3rem;align-items:start}
+ [data-editorial-home] .earth-study>header{grid-column:1/-1;grid-row:auto}
+ [data-editorial-home] .earth-source{grid-column:1;grid-row:2}
+ [data-editorial-home] .earth-routes{grid-column:2;grid-row:2;padding-left:1.25rem;border-left:1px solid var(--editorial-line)}
+ [data-editorial-home] #earth-view>.earth-archive{display:grid;grid-template-columns:minmax(9rem,.82fr) minmax(0,1fr);align-items:center;gap:.8rem 1.3rem;width:auto;min-height:0}
+ [data-editorial-home] #earth-view>.earth-archive img{width:min(100%,17rem);justify-self:start}
+ [data-editorial-home] #earth-view>.earth-archive figcaption{padding-block:.2rem;align-self:center}
+}
+@media(max-width:820px){
+ [data-editorial-home] .editorial-path{grid-template-columns:minmax(0,1fr);gap:1rem}
+}

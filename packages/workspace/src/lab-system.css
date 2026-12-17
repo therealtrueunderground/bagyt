@@ -691,3 +691,24 @@
   .bgl-glyph {forced-color-adjust:none;color:ButtonText}
   .bgl-glyph.play,.bgl-glyph.pause {color:HighlightText}
 }
+
+/* Put the first action on the empty canvas, not in a competing second page. */
+.bgl-professional .bgl-dock-main { position:relative }
+.bgl-professional .bgl-scene-start {
+  position:absolute;z-index:2;inset-block-start:clamp(52px,14%,100px);inset-inline-start:12px;
+  display:grid;gap:8px;max-inline-size:min(285px,calc(100% - 24px));padding:12px;
+  background:#fff;border:1px solid #aebdca;color:#172a38;font-size:.875rem;
+}
+.bgl-professional .bgl-scene-start p { margin:0;line-height:1.45 }
+.bgl.bgl-professional .bgl-scene-start button {
+  justify-self:start;min-height:36px;padding-inline:10px;
+  background:#244d76;color:#fff;border-color:#244d76;
+}
+.bgl.bgl-professional [data-testid=lab-selection-properties] {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-inline-size:0;max-inline-size:27ch;
+}
+
+.bgl-transport .bgl-transport-policy{flex-basis:100%;margin:0;color:var(--bagyt-muted,#526273);font-size:.85rem}
+
+.bgl-dependencies{flex-basis:100%;display:grid;gap:.5rem;min-inline-size:0;margin:0;padding-inline-start:1.3rem}
+.bgl-dependencies li{overflow-wrap:anywhere}.bgl-dependencies :is(button,small){margin-block-start:.25rem;margin-inline-end:.5rem}

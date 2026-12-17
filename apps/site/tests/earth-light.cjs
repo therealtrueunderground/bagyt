@@ -14,7 +14,7 @@ const show=async(p,url,lang)=>{
 }
 const sample=page=>page.evaluate(()=>{
  const color=(sel,property='backgroundColor')=>getComputedStyle(document.querySelector(sel))[property]
- return {page:color('#earth-view'),panel:color('#earth-view .be-earth'),scene:color('#earth-view .eg-view'),
+ return {page:color('.other-paths'),panel:color('#earth-view .be-earth'),scene:color('#earth-view .eg-view'),
  toolbar:color('#earth-view .eg-bar'),canvas:color('#earth-view [data-earth-canvas]'),foreground:color('#earth-view .be-earth','color'),
  select:color('#earth-view .be-earth select'),selectText:color('#earth-view .be-earth select','color')}
 })

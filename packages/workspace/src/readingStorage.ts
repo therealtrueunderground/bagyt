@@ -37,6 +37,11 @@ async function body(key: string, value?: string): Promise<string | null> {
 }
 
 export const browserReadingStorage: ReadingStorage = {
+  async update(key, transform) {
+    const commit = () => window.localStorage.setItem(key, transform(window.localStorage.getItem(key)))
+    if (navigator.locks) await navigator.locks.request(key, commit)
+    else commit()
+  },
   get: async key => {
     const local = window.localStorage.getItem(key)
     if (local !== null || !isImport(key) || !window.indexedDB) return local

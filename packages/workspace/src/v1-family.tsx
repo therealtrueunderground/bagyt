@@ -18,7 +18,7 @@ const labels = {
     retry:'Проверить снова', until:'Доступ открыт до', revoke:'Отозвать доступ', revoked:'Доступ закрыт.',
     enter:'Перейти к просмотру', lock:'Закрыть снимок', code:'Код снимка', open:'Открыть снимок',
     hint:'Введи код там, где создали снимок: на том же устройстве, в том же приложении или профиле браузера.',
-    invalid:'Не удалось открыть снимок. Проверь код и срок доступа.', checking:'Проверяем доступ…'
+    invalid:'Не удалось открыть снимок. Проверь код и срок доступа.', accessClosed:'Доступ к снимку закрыт.', checking:'Проверяем доступ…'
   },
   kk:{
     title:'Отбасыңа арналған сурет',private:'Нені көрсететініңді өзің шешесің. Жобаң мен нобайларың берілмейді.',
@@ -33,7 +33,7 @@ const labels = {
     retry:'Қайта тексеру',until:'Рұқсаттың аяқталу уақыты:',revoke:'Рұқсатты қайтарып алу',revoked:'Рұқсат қайтарып алынды.',
     enter:'Суретті көруге өту',lock:'Суретті жабу',code:'Сурет коды',open:'Суретті ашу',
     hint:'Кодты сурет жасалған құрылғыда, сол қолданбада немесе сол браузер профилінде енгіз.',
-    invalid:'Сурет ашылмады. Кодты және рұқсат мерзімін тексер.',checking:'Рұқсат тексеріліп жатыр…'
+    invalid:'Сурет ашылмады. Кодты және рұқсат мерзімін тексер.',accessClosed:'Суретті көруге берілген рұқсат тоқтады.',checking:'Рұқсат тексеріліп жатыр…'
   }
 }
 
@@ -157,14 +157,25 @@ export function V1FamilyViewer({lang}:{lang:GuideLanguage}) {
   const t = labels[lang]
   const pending = useRef(0)
   const [result,setResult] = useState<Display|null>(null)
-  const [failed,setFailed] = useState(false)
+  const [failed,setFailed] = useState<'invalid'|'accessClosed'|null>(null)
   const [busy,setBusy] = useState(false)
   const field = useRef<HTMLInputElement>(null)
-  function lock(error=false) {
+  const closeSnapshot = useRef<HTMLButtonElement>(null)
+  const returnToCode = useRef(false)
+  function lock(error:'invalid'|'accessClosed'|null=null,returnFocus=false) {
     pending.current++
+    returnToCode.current=returnFocus&&!document.hidden
     if (field.current) field.current.value=''
     setBusy(false);setResult(null);setFailed(error)
   }
+  useLayoutEffect(()=>{
+    if(document.hidden)return
+    if(result)closeSnapshot.current?.focus({preventScroll:true})
+    else if(returnToCode.current){
+      returnToCode.current=false
+      field.current?.focus({preventScroll:true})
+    }
+  },[result])
   useEffect(()=>{
     const hide = () => { if (document.hidden) lock() }
     const leave = () => lock()
@@ -183,9 +194,9 @@ export function V1FamilyViewer({lang}:{lang:GuideLanguage}) {
     function check() {
       stillGranted(result!.grant).then(ok=>{
         if (!live) return
-        if (!ok) lock(true)
+        if (!ok) lock('accessClosed',true)
         else timer=setTimeout(check,2000)
-      },()=>{if (live) lock(true)})
+      },()=>{if (live) lock('invalid',true)})
     }
     check()
     return ()=>{ live=false;clearTimeout(timer) }
@@ -196,19 +207,27 @@ export function V1FamilyViewer({lang}:{lang:GuideLanguage}) {
     const token = ++pending.current
     const code = field.current.value.trim()
     field.current.value=''
-    setFailed(false);setBusy(true)
+    setFailed(null);setBusy(true)
     try {
       const display=await openPng(code)
       if (token===pending.current && !document.hidden) setResult(display)
-    } catch { if (token===pending.current) setFailed(true) }
+    } catch {
+      if(token===pending.current){
+        setFailed('invalid')
+        if(!document.hidden)field.current?.focus({preventScroll:true})
+      }
+    }
     finally { if (token===pending.current) setBusy(false) }
   }
 
-  return <section className="vf-panel vf-view" data-family-viewer aria-label={t.title}>
+  return <section className="vf-panel vf-view" data-family-viewer aria-label={t.title}
+    onKeyDown={e=>{
+      if(result&&e.key==='Escape'){e.preventDefault();e.stopPropagation();lock(null,true)}
+    }}>
     <h1>{t.title}</h1>
     {result ? <div data-family-result>
-      <Raster png={result.png} alt={t.preview} onError={()=>lock(true)}/>
-      <button className="v1-btn" type="button" onClick={()=>lock()}>{t.lock}</button>
+      <Raster png={result.png} alt={t.preview} onError={()=>lock('invalid',true)}/>
+      <button ref={closeSnapshot} className="v1-btn" type="button" onClick={()=>lock(null,true)}>{t.lock}</button>
     </div> : <>
       <p>{t.hint}</p>
       <form onSubmit={e=>{e.preventDefault();void unlock()}} autoComplete="off">
@@ -216,7 +235,7 @@ export function V1FamilyViewer({lang}:{lang:GuideLanguage}) {
           spellCheck={false} autoComplete="off" autoCapitalize="none" readOnly={busy}/></label>
         <button type="submit" className="v1-btn v1-primary" data-family-open disabled={busy}>{t.open}</button>
       </form>
-      {failed && <p role="alert">{t.invalid}</p>}
+      {failed && <p role="alert">{t[failed]}</p>}
       {busy && <p role="status">{t.checking}</p>}
     </>}
   </section>

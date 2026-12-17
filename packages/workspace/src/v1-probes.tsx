@@ -110,8 +110,10 @@ function LightTrial({lang,mode,onContinue,disabled,lightDepth}:ProbeProps) {
     // A direct comparison link targets the trial, not the blank-project action.
     // Never take focus back from someone who has already started navigating.
     const slider=depthControl.current;
-    if(journal.pending||!fromTour||!slider||window.scrollY!==0||document.activeElement!==document.body)return;
-    canvas.current?.scrollIntoView({block:'center'});
+    if(journal.pending||!fromTour||!slider||document.activeElement!==document.body)return;
+    const arriving=(performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined)?.type==='back_forward';
+    if(window.scrollY!==0&&!arriving)return;
+    if(!arriving)canvas.current?.scrollIntoView({block:'center'});
     slider.scrollIntoView({block:'nearest'});
     slider.focus({preventScroll:true});
   },[fromTour,journal.pending]);

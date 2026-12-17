@@ -1,6 +1,6 @@
-import {useLayoutEffect,useRef,useState} from 'react';
-import {changeTile,closeColors,costs,emptyPrint,grid,isPrint,layouts,limits,noteLimit,paper,parseCost,quote,shapes,titleLimit,toDraft,toPlan} from './print-model';
-import type {CostKey,Cover,PrintDraft} from './print-model';
+import {useId,useLayoutEffect,useRef,useState} from 'react';
+import {changeTile,closeColors,costs,emptyPrint,firstCover,firstCoverPalette,grid,isPrint,layouts,limits,noteLimit,paper,parseCost,quote,shapes,titleLimit,toDraft,toPlan} from './print-model';
+import type {CostKey,Cover,PrintDraft,PrintPlan} from './print-model';
 import {drawCover,height,inset,width} from './print-canvas';
 import './print-studio.css';
 
@@ -10,6 +10,8 @@ type Props={
   artifact:unknown;
   save:(value:unknown)=>boolean;
   setDirty:(value:boolean)=>void;
+  allowDownload?:boolean;
+  saving?:boolean;
 };
 
 const labels={
@@ -31,7 +33,7 @@ const labels={
     rates:'Изменить цены',total:'Всего',again:'Если взять ещё один экземпляр, доплата только за печать:',
     alt:'Вместо первого тиража',difference:'Разница в затратах',balance:'Останется',short:'Не хватает',
     divided:'На один экземпляр первого тиража',rest:'Остаток от деления',
-    note:'Кому и сколько нужно? Почему?',outside:'Найди журнал дома. Какие фигуры на его обложке повторяются? Попробуй передать этот ритм.',
+    note:'Наблюдение или решение',outside:'Найди журнал дома. Какие фигуры на его обложке повторяются? Попробуй передать этот ритм.',
     integer:'Нужно целое число',invalid:'Проверь символы в названии и пояснении.',
     apply:'Применить к проекту',discard:'Отменить правки',cancel:'Назад',confirm:'Сбросить все правки после последнего применения?',
     dirty:'Правки ещё не в проекте.',failed:'Не удалось применить. Правки остались в редакторе.',
@@ -56,7 +58,7 @@ const labels={
     rates:'Бағаны өзгерту',total:'Барлығы',again:'Тағы бір данаға тек басып шығару құны қосылады:',
     alt:'Бірінші таралымның орнына',difference:'Шығын айырмасы',balance:'Қалатыны',short:'Жетпейтіні',
     divided:'Бірінші таралымның бір данасына',rest:'Бөлгендегі қалдық',
-    note:'Кімге қанша дана керек? Неліктен?',outside:'Үйден журнал тауып ал. Мұқабасында қандай пішіндер қайталанады? Сол ырғақты қайталап көр.',
+    note:'Бақылау немесе шешім',outside:'Үйден журнал тауып ал. Мұқабасында қандай пішіндер қайталанады? Сол ырғақты қайталап көр.',
     integer:'Бүтін сан енгіз',invalid:'Атау мен түсіндірмедегі таңбаларды тексер.',
     apply:'Жобаға енгізу',discard:'Өзгерістерді болдырмау',cancel:'Артқа',confirm:'Соңғы енгізуден кейінгі өзгерістердің бәрін қайтарасың ба?',
     dirty:'Өзгерістер әлі жобаға енгізілмеді.',failed:'Енгізу мүмкін болмады. Өзгерістер редакторда қалды.',
@@ -140,10 +142,12 @@ function Artwork({cover,lang,edit,guided,allowDownload=true,shortHint,onCanvas}:
 // Uses the existing artwork renderer and output format, with no project or print-order dependency.
 const playCopy={
   ru:{ title:'Сделай свою обложку', start:'Нажми на любую клетку и посмотри, как меняется рисунок.',
-    draft:'Черновик не сохраняется при выходе.', quick:['Палитра','Цвета ↔','Отменить'],
-    native:'Черновик не сохраняется при выходе. PNG можно скачать в веб-версии.',
+    draft:'Черновик останется только до выхода, пока не сохранишь проект.', quick:['Палитра','Цвета ↔','Отменить'],
+    save:'Сохранить как проект', saving:'Сохраняю…', failed:'Не удалось сохранить проект. Черновик остался здесь.',
+    note:'Что изменилось и почему? (необязательно)', lessonContrast:'Проверить себя: контраст', local:'Откроется отдельная работа в «Проектах» на этом устройстве.', invalidTitle:'Проверь символы в названии или записи.',
     undo:'Отменить последнее изменение', fresh:'Начать с пустого листа',
-    swap:'Поменять цвета местами', change:'Поменять палитру', defaultTitle:'Моя история',
+    withoutHeading:'Сохранить без надписи', listName:'В списке проектов:',
+    swap:'Поменять цвета местами', change:'Поменять палитру',
     swapped:'Цвета поменялись местами', palette:['Тёплые цвета','Сине-зелёные цвета','Фиолетовые и золотые цвета'],
     learn:'Что меняет ритм рисунка?',
     bridge:'Повтори одну фигуру, а потом замени только её последнюю копию. Что первым бросается в глаза? Повтор создаёт ритм, а отличающаяся фигура может привлечь внимание. Это не правило, по которому нужно рисовать.',
@@ -158,10 +162,12 @@ const playCopy={
     library:'Краеведческие материалы библиотеки им. Сланова ↗', libraryBody:'Если будешь в библиотеке в Атырау, сравни две доступные обложки книг о крае: на какой быстрее понять тему? Это не запись на мероприятие.' ,
     back:'К другим пробам', tileIntro:'Нажми на клетку, чтобы сменить узор.'},
   kk:{ title:'Өз мұқабаңды жаса', start:'Кез келген торкөзді басып, өрнектің қалай өзгеретінін көр.',
-    draft:'Шыққан кезде нобай сақталмайды.', quick:['Түстер','Ауыстыр ↔','Болдырмау'],
-    native:'Шыққан кезде нобай сақталмайды. PNG файлын веб-нұсқадан жүктеп алуға болады.',
+    draft:'Жоба ретінде сақтамасаң, нобай шыққанға дейін ғана қалады.', quick:['Түстер','Ауыстыр ↔','Болдырмау'],
+    save:'Жоба ретінде сақтау', saving:'Сақталып жатыр…', failed:'Жоба сақталмады. Нобай осында қалды.',
+    note:'Не өзгерді және неге? (міндетті емес)', lessonContrast:'Өзіңді тексер: контраст', local:'«Жобалар» бөлімінде осы құрылғыға сақталатын бөлек жұмыс ашылады.', invalidTitle:'Атау мен жазбадағы таңбаларды тексер.',
     undo:'Соңғы өзгерісті болдырмау', fresh:'Бос парақтан бастау',
-    swap:'Түстердің орнын ауыстыру', change:'Түс үйлесімін өзгерту', defaultTitle:'Менің оқиғам',
+    withoutHeading:'Жазусыз сақтау', listName:'Жобалар тізіміндегі атауы:',
+    swap:'Түстердің орнын ауыстыру', change:'Түс үйлесімін өзгерту',
     swapped:'Түстердің орны ауысты', palette:['Жылы түстер','Көк және жасыл түстер','Күлгін және алтын түстер'],
     learn:'Өрнектің ырғағы қалай өзгереді?',
     bridge:'Бір пішінді бірнеше рет қайтала, содан кейін тек соңғысын өзгерт. Көзің алдымен қай пішінге түседі? Қайталану ырғақ береді, ал өзгеше пішін назарды аударуы мүмкін. Бұл міндетті сурет салу ережесі емес.',
@@ -176,7 +182,8 @@ const playCopy={
     library:'Ғ. Сланов атындағы кітапхананың өлкетану материалдары ↗', libraryBody:'Атыраудағы кітапханаға барсаң, өлке туралы қолжетімді екі кітаптың мұқабасын салыстыр. Қайсысының тақырыбы бірден түсінікті? Бұл іс-шараға жазылу емес.',
     back:'Басқа сынамаларға оралу', tileIntro:'Өрнекті өзгерту үшін торкөзді бас.'},
 } as const;
-const playPalettes=[['#183e54','#b33e25'],['#185275','#25704d'],['#542366','#916121']] as const;
+const singleNote=(value:string)=>value.replace(/\r?\n/gu,' ');
+const playPalettes=[firstCoverPalette,['#185275','#25704d'],['#542366','#916121']] as const;
 
 // Copy the finished artwork, never its editor grid or a second interpretation of the design.
 function CoverThumbnail({source,cover,lang}:{source:HTMLCanvasElement|null;cover:Cover;lang:Props['lang']}) {
@@ -210,8 +217,12 @@ function CoverThumbnail({source,cover,lang}:{source:HTMLCanvasElement|null;cover
   </figure>;
 }
 
-export function CoverPlay({lang,allowDownload,active,onVisit,initialSwap=false}:{lang:Props['lang'];allowDownload:boolean;active:boolean;onVisit:(stop:'contrast'|'design'|'path'|'lesson')=>void;initialSwap?:boolean}) {
-  const t=playCopy[lang];
+export function CoverPlay({lang,allowDownload,active,onVisit,initialSwap=false,onSave,untitledName,blocked,busy,failed}:{
+  lang:Props['lang'];allowDownload:boolean;active:boolean;
+  onVisit:(stop:'contrast'|'design'|'path'|'lesson'|'contrast-lesson')=>void;initialSwap?:boolean;
+  onSave?:((value:PrintPlan)=>void)|undefined;untitledName:string;blocked?:boolean;busy?:boolean;failed?:boolean;
+}) {
+  const t=playCopy[lang], nameHint=useId();
   const area=useRef<HTMLElement>(null);
   const [source,setSource]=useState<HTMLCanvasElement|null>(null);
   const [designOpen,setDesignOpen]=useState(false);
@@ -223,42 +234,61 @@ export function CoverPlay({lang,allowDownload,active,onVisit,initialSwap=false}:
     const frame=requestAnimationFrame(()=>area.current?.querySelector<HTMLButtonElement>('[data-print-cell="0"]')?.focus());
     return ()=>cancelAnimationFrame(frame);
   },[active]);
-  const [state,setState]=useState<{now:Cover;previous?:Cover}>(()=>{
-    const [first,second]=playPalettes[0];
-    return {now:{...emptyPrint(),title:t.defaultTitle,ink:initialSwap?second:first,accent:initialSwap?first:second}};
-  });
+  const [state,setState]=useState<{now:Cover;previous?:Cover}>(()=>({now:firstCover(lang,initialSwap)}));
   const cover=state.now;
-  const edit=(patch:Partial<Cover>)=>setState(s=>({now:{...s.now,...patch},previous:s.now}));
+  const plan={...emptyPrint(),...cover};
+  const valid=isPrint(plan), named=cover.title.trim().length>0;
+  const edit=(patch:Partial<Cover>)=>{if(!busy)setState(s=>({now:{...s.now,...patch},previous:s.now}));};
   const palette=playPalettes.findIndex(([ink,accent])=>ink===cover.ink&&accent===cover.accent);
   const paletteLabel=palette<0?t.swapped:t.palette[palette];
   function nextPalette(){
     const [ink,accent]=playPalettes[(palette+1)%playPalettes.length]!;
     edit({ink,accent});
   }
-  return <section ref={area} className="cover-play v1-local" data-cover-play="" aria-labelledby="cover-play-title">
+  return <section ref={area} className="cover-play v1-local" data-cover-play="" aria-busy={busy||undefined} aria-labelledby="cover-play-title">
     <header>
       <div className="cover-play-top">
         <a href="#home" className="v1-btn" data-cover-exit>{t.back}</a>
-        <p className="cover-play-note" data-cover-draft>{allowDownload?t.draft:t.native}</p>
+        <p className="cover-play-note" data-cover-draft>{t.draft}</p>
       </div>
       <h1 id="cover-play-title">{t.title}</h1>
       <p>{t.start}</p>
     </header>
     <div className="cover-play-actions cover-play-quick">
-      <button type="button" className="v1-btn" aria-label={t.change} onClick={nextPalette} data-cover-palette>{t.quick[0]}</button>
-      <button type="button" className="v1-btn" aria-label={t.swap} onClick={()=>edit({ink:cover.accent,accent:cover.ink})} data-cover-swap>{t.quick[1]}</button>
-      <button type="button" className="v1-btn" aria-label={t.undo} disabled={!state.previous} onClick={()=>setState(s=>s.previous?{now:s.previous}:s)} data-cover-undo>{t.quick[2]}</button>
+      <button type="button" className="v1-btn" aria-label={t.change} disabled={busy} onClick={nextPalette} data-cover-palette>{t.quick[0]}</button>
+      <button type="button" className="v1-btn" aria-label={t.swap} disabled={busy} onClick={()=>edit({ink:cover.accent,accent:cover.ink})} data-cover-swap>{t.quick[1]}</button>
+      <button type="button" className="v1-btn" aria-label={t.undo} disabled={!state.previous||busy} onClick={()=>setState(s=>s.previous?{now:s.previous}:s)} data-cover-undo>{t.quick[2]}</button>
       <span className="visually-hidden" data-cover-palette-value={String(palette)} role="status">{paletteLabel}</span>
     </div>
     <div className="cover-play-stage">
       <Artwork cover={cover} lang={lang} edit={edit} guided allowDownload={allowDownload} shortHint={t.tileIntro} onCanvas={setSource}/>
       <div className="cover-play-controls">
         <label>{labels[lang].title}
-          <input type="text" value={cover.title} maxLength={titleLimit} autoComplete="off" data-cover-title onChange={e=>edit({title:e.currentTarget.value})}/>
+          <input type="text" value={cover.title} maxLength={titleLimit} autoComplete="off" data-cover-title disabled={busy} onChange={e=>edit({title:e.currentTarget.value})}/>
         </label>
         <div className="cover-play-actions">
           <button type="button" className="v1-btn" onClick={()=>edit({tiles:Array(grid*grid).fill(0)})} data-cover-blank>{t.fresh}</button>
         </div>
+        <section className="cover-play-observe" aria-label={t.color}>
+          <h2>{t.color}</h2>
+          <p>{t.colorBody}</p>
+          <label>{t.note}
+            <textarea rows={2} value={cover.note} maxLength={noteLimit} autoComplete="off" data-cover-observation disabled={busy} onChange={e=>edit({note:singleNote(e.currentTarget.value)})}/>
+          </label>
+          <button type="button" className="v1-btn" data-cover-lesson onClick={()=>onVisit('contrast-lesson')}>{t.lessonContrast}</button>
+        </section>
+        {onSave&&<div className="cover-play-commit">
+          <button type="button" className="v1-btn v1-primary" data-cover-save disabled={!valid||!named||blocked||busy}
+            onClick={()=>{if(valid&&named&&!blocked&&!busy)onSave(plan);}}>{busy?t.saving:t.save}</button>
+          {valid&&!named&&<div className="cover-play-untitled">
+            <p id={nameHint}>{t.listName} <strong>{untitledName}</strong></p>
+            <button type="button" className="v1-btn" data-cover-save-without-heading disabled={blocked||busy}
+              aria-describedby={nameHint} onClick={()=>{if(!blocked&&!busy)onSave(plan);}}>{t.withoutHeading}</button>
+          </div>}
+          <p className="cover-play-note">{t.local}</p>
+          {!valid&&<p role="alert">{t.invalidTitle}</p>}
+          {failed&&<p role="alert">{t.failed}</p>}
+        </div>}
       </div>
     </div>
     <div className="cover-play-more">
@@ -286,11 +316,12 @@ export function CoverPlay({lang,allowDownload,active,onVisit,initialSwap=false}:
   </section>;
 }
 
-export function PrintStudio({lang,mode,artifact,save,setDirty}:Props) {
+export function PrintStudio({lang,mode,artifact,save,setDirty,allowDownload=true,saving=false}:Props) {
   const t=labels[lang], guided=mode==='guided', studio=mode==='studio';
   const [draft,setDraft]=useState<{base:unknown;value:PrintDraft}|null>(null);
   const [confirm,setConfirm]=useState(false);
   const [ratesOpen,setRatesOpen]=useState(false);
+  const [costOpen,setCostOpen]=useState(false);
   const [failed,setFailed]=useState(false);
   const stored=artifact===undefined?emptyPrint():isPrint(artifact)?artifact:null;
   const work=draft?.value??(stored?toDraft(stored):null);
@@ -328,7 +359,7 @@ export function PrintStudio({lang,mode,artifact,save,setDirty}:Props) {
   return <section className="print-work" data-print-mode={mode}>
     <header><h1>{t.heading}</h1><p>{t[mode]}</p></header>
     <div className="print-workbench">
-      <Artwork cover={work} lang={lang} edit={edit} guided={guided}/>
+      <Artwork cover={work} lang={lang} edit={edit} guided={guided} allowDownload={allowDownload}/>
       <div className="print-settings">
         <h2>{t.design}</h2>
         <label>{t.title}<input data-print-title maxLength={titleLimit} value={work.title} onChange={e=>edit({title:e.target.value})}/></label>
@@ -345,7 +376,13 @@ export function PrintStudio({lang,mode,artifact,save,setDirty}:Props) {
       </div>
     </div>
     <div className="print-cost">
-      <h2>{t.cost}</h2>
+      <h2>{t.note}</h2>
+      <label className="print-observation">
+        <textarea rows={2} aria-label={t.note} data-print-note maxLength={noteLimit} value={work.note} onChange={e=>edit({note:singleNote(e.currentTarget.value)})}/>
+      </label>
+      {guided&&<button className="btn secondary" type="button" data-print-cost aria-expanded={costOpen} onClick={()=>setCostOpen(!costOpen)}>{t.cost}</button>}
+      {(!guided||costOpen)&&<>
+      {!guided&&<h2>{t.cost}</h2>}
       <p>{t.model}</p>
       {guided&&<button type="button" className="btn secondary" data-print-rates aria-expanded={showRates}
         disabled={invalid('fixed')||invalid('unit')} onClick={()=>setRatesOpen(!showRates)}>{t.rates}</button>}
@@ -364,7 +401,7 @@ export function PrintStudio({lang,mode,artifact,save,setDirty}:Props) {
           {studio&&<p>{t.divided}: {money(a.perCopyFloor)}. {t.rest}: {money(a.remainder)}.</p>}
         </>:costs.some(invalid)?null:<p role="alert">{t.invalid}</p>}
       </div>
-      {(!guided||!!work.note)&&<label>{t.note}<input data-print-note maxLength={noteLimit} value={work.note} onChange={e=>edit({note:e.target.value})}/></label>}
+      </>}
     </div>
     <footer>
       {changed?<p role="alert">{t.changed}</p>:failed?<p role="alert">{t.failed}</p>:draft?<p role="status">{t.dirty}</p>:null}
@@ -372,7 +409,7 @@ export function PrintStudio({lang,mode,artifact,save,setDirty}:Props) {
         <button className="btn secondary" type="button" onClick={()=>setConfirm(false)}>{t.cancel}</button>
         <button className="btn plain" type="button" onClick={reset}>{t.discard}</button>
       </>:<>
-        <button data-print-save type="button" className="btn solid" disabled={!draft||!plan||changed} onClick={commit}>{t.apply}</button>
+        <button data-print-save type="button" className="btn solid" disabled={!draft||!plan||changed||saving} onClick={commit}>{t.apply}</button>
         {draft&&<button className="btn secondary" type="button" onClick={()=>setConfirm(true)}>{t.discard}</button>}
       </>}
       <p>{t.outside}</p>

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { atlasLenses, relatedV1, searchV1, v1Node } from '@bagyt/journeys';
 import type { V1Tool } from '@bagyt/journeys';
 import { HomeApproach } from './v1-approach';
+import type { PublicMatch, SearchPart } from './workbench-search';
 import './v1-shell.css';
 export { LearningEntry } from './learning-entry';
 
@@ -10,7 +11,7 @@ const sections = ['home', 'atlas', 'workshop', 'projects', 'path'] as const;
 export type V1Section = typeof sections[number];
 type Lang = 'ru' | 'kk';
 type Depth = 'guided' | 'compare' | 'studio';
-type ProjectLink = { title: string; open: () => void };
+type ProjectLink = { title: string; open: () => void | boolean | Promise<boolean> };
 type ShellProps = {
   platform: 'web' | 'desktop' | 'mobile';
   lang: Lang;
@@ -25,6 +26,7 @@ type ShellProps = {
   onCommunity?:()=>void;
   workbench?: boolean;
   projects?: readonly ProjectLink[];
+  loadSearchProjects?: () => Promise<readonly ProjectLink[]>;
   mainRef?: Ref<HTMLElement>;
   children: ReactNode;
 };
@@ -34,9 +36,11 @@ const words = {
     nav: 'Разделы BAĞYT', skip: 'К содержанию',
     home: 'Главная', atlas: 'Атлас', workshop: 'Мастерская', projects: 'Проекты', path: 'Мой путь',
     settings: 'Настройки', family: 'Семья', search: 'Поиск', close: 'Закрыть',
-    find: 'Поиск по Атласу и проектам', hint: 'Тема Атласа, профессия или проект',
+    find: 'Поиск в BAĞYT', hint: 'Тема, источник, инструмент или своя работа',
     suggestions: 'Разделы Атласа', matches: 'Найдено', notFound: 'Ничего не нашлось. Попробуй другой запрос или раздел.',
-    scope: 'Где искать', scopes: { all: 'Везде', knowledge: 'Атлас', roles: 'Профессии', own: 'Мои проекты' },
+    scope: 'Где искать', scopes: { all: 'Везде', knowledge: 'Знания', roles: 'Профессии', materials: 'Материалы', tools: 'Инструменты', parts: 'Компоненты', own: 'Мои проекты' },
+    ownHint:'Введи название. Твои работы не показываются по пустому запросу.', searchHint:'Введи название или понятие.', loading:'Проверяю локальные данные…', stale:'Запись изменилась или недоступна. Поиск обновлён.',
+    back:'К результатам', library:'Открыть Studio',
     interests: 'Что ещё исследовать?', allInterests: 'Все интересы',
     start: { guided: 'Что тебе интересно?', compare: 'Что хочется узнать?', studio: 'Над чем поработаем?' },
     returning: 'Продолжить работу', more: 'Другие проекты', resume: 'Открыть проект',
@@ -48,9 +52,11 @@ const words = {
     nav: 'BAĞYT бөлімдері', skip: 'Мазмұнға өту',
     home: 'Басты бет', atlas: 'Атлас', workshop: 'Шеберхана', projects: 'Жобалар', path: 'Менің жолым',
     settings: 'Баптаулар', family: 'Отбасы', search: 'Іздеу', close: 'Жабу',
-    find: 'Атлас пен жобалардан іздеу', hint: 'Атлас тақырыбы, мамандық не жоба',
+    find: 'BAĞYT ішінен іздеу', hint: 'Тақырып, дереккөз, құрал не өз жұмысың',
     suggestions: 'Атлас бөлімдері', matches: 'Нәтиже саны', notFound: 'Ештеңе табылмады. Басқа сөзді не бөлімді таңдап көр.',
-    scope: 'Іздеу аясы', scopes: { all: 'Бәрі', knowledge: 'Атлас', roles: 'Мамандықтар', own: 'Менің жобаларым' },
+    scope: 'Іздеу аясы', scopes: { all: 'Бәрі', knowledge: 'Білім', roles: 'Мамандықтар', materials: 'Материалдар', tools: 'Құралдар', parts: 'Компоненттер', own: 'Менің жобаларым' },
+    ownHint:'Атауды енгіз. Сұрау бос болса, жұмыстарың көрсетілмейді.', searchHint:'Атауды немесе ұғымды енгіз.', loading:'Жергілікті деректер тексеріліп жатыр…', stale:'Жазба өзгерген не қолжетімсіз. Іздеу жаңартылды.',
+    back:'Нәтижелерге оралу', library:'Studio ашу',
     interests: 'Тағы нені зерттейміз?', allInterests: 'Барлық бағыт',
     start: { guided: 'Саған не қызық?', compare: 'Не білгің келеді?', studio: 'Бүгін немен айналысамыз?' },
     returning: 'Жұмысты жалғастыру', more: 'Басқа жобалар', resume: 'Жобаны ашу',
@@ -62,12 +68,17 @@ const words = {
 
 const tools: readonly V1Tool[] = ['light', 'guide', 'plan'];
 const entries = ['interest', 'subject', 'concept', 'profession', 'template'] as const;
-type SearchProps = Pick<ShellProps, 'lang' | 'navigate' | 'onSelectNode' | 'projects'>;
-type Match = ProjectLink & { kind: string };
-const scopes = ['all','knowledge','roles','own'] as const;
+type SearchProps = Pick<ShellProps, 'platform' | 'lang' | 'navigate' | 'onSelectNode' | 'projects' | 'loadSearchProjects' | 'onStudio'>;
+type Match = ProjectLink & { kind: string; group?:string; part?:SearchPart; key?:string };
+const scopes = ['all','knowledge','roles','materials','tools','parts','own'] as const;
+const Passport=lazy(()=>import('./spatial-component-passport').then(m=>({default:m.SpatialComponentPassport})));
+type SearchCatalog=typeof import('./workbench-search');
+const normalizeSearch=(value:string,lang:Lang)=>value.normalize('NFKC').toLocaleLowerCase(lang).replace(/ё/g,'е');
 const firstInterests = ['game','space','robot','print-art','nature','evidence'] as const;
 const actions = [
+  ['#knowledge','Маршруты исследования','Зерттеу бағыттары','практика теория профессия құбылыс тәжірибе мамандық оқу'],
   ['#create/cover','Сделать свою обложку','Өз мұқабаңды жасау','обложка обложку мұқаба'],
+  ['#learn/cover-contrast','Почему надпись теряется на фоне?','Неліктен жазу фонмен араласып кетеді?','контраст contrast обложка мұқаба'],
   ['#atlas/moon','Сравнить фазы Луны','Ай фазаларын салыстыру','луна луны ай'],
   ['#atlas/charyn','Проверить историю Чарына','Шарын тарихын тексеру','чарын шарын'],
   ['#learn/reading','Книги и чтение','Кітаптар және оқу','книга книги чтение кітап'],
@@ -76,49 +87,96 @@ const actions = [
   ['#workshop','Начать свою работу','Өз жұмысыңды бастау','мастерская шеберхана сделать жасау'],
 ] as const;
 
-function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
+function Search({ platform,lang,projects,loadSearchProjects,navigate,onSelectNode,onStudio }: SearchProps) {
   const t = words[lang];
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const load = useRef(loadSearchProjects);load.current=loadSearchProjects;
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState<typeof scopes[number]>('all');
-  const term = query.trim().toLocaleLowerCase(lang);
+  const [active,setActive]=useState(false),[refresh,setRefresh]=useState(0);
+  const [notice,setNotice]=useState(false),[opening,setOpening]=useState(false);
+  const detailFocus=useRef<HTMLButtonElement>(null);
+  const [part,setPart]=useState<SearchPart>();
+  const [page,setPage]=useState(0);
+  const [catalog,setCatalog]=useState<SearchCatalog>();
+  const [found,setFound]=useState<{key:string;public:PublicMatch[];parts:SearchPart[];local:readonly ProjectLink[]} >();
+  const term = normalizeSearch(query.trim(),lang);
+  const key=[term,scope,lang,refresh].join('\u001f');
+  const loaded=found?.key===key?found:undefined;
+  const preview=useMemo(()=>part&&catalog?catalog.partPreview(part,lang):undefined,[part,catalog,lang]);
   const matches: Match[] = [];
-  if (scope === 'own' || (scope === 'all' && term)) {
-    const tokens = term.normalize('NFKC').split(/\s+/u);
-    for (const item of projects ?? []) {
-      const title = item.title.normalize('NFKC').toLocaleLowerCase(lang);
-      if (tokens.every(token => title.includes(token))) matches.push({ ...item, kind: t.projects });
+  const tokens = term.split(/\s+/u).filter(Boolean);
+  const includes = (title: string) => tokens.length>0&&tokens.every(token => normalizeSearch(title,lang).includes(token));
+  useEffect(()=>{
+    if(!active||!term)return;
+    let live=true;
+    const timer=window.setTimeout(()=>{
+     const run=async()=>{
+      const local=(scope==='own'||scope==='all')&&load.current?await load.current().catch(()=>[]):[];
+      if(!live)return;
+      if(scope==='own'){setFound({key,local,public:[],parts:[]});return;}
+      const registry=await import('./workbench-search');
+      if(!live)return;
+      const parts=(scope==='all'||scope==='parts')?await registry.searchParts(term,lang):[];
+      if(live){setCatalog(registry);setFound({key,local,parts,public:registry.searchPublic(term,lang,platform)});}
+     };
+     void run().catch(()=>{if(live)setFound({key,local:[],public:[],parts:[]})});
+    },120);
+    return ()=>{live=false;window.clearTimeout(timer)};
+  },[active,key,term,scope,lang,platform]);
+  useEffect(()=>{
+    if(!active)return;
+    const reread=()=>setRefresh(n=>n+1);
+    window.addEventListener('focus',reread);
+    return ()=>window.removeEventListener('focus',reread);
+  },[active]);
+  if (term && (scope === 'own' || scope === 'all')) {
+    for (const item of (loadSearchProjects?loaded?.local:projects) ?? []) {
+      if(includes(item.title))matches.push({...item,kind:t.projects,group:'own'});
     }
   }
   if (term) {
-    const normalize = (value: string) => value.normalize('NFKC').toLocaleLowerCase(lang).replace(/ё/g, 'е');
-    const tokens = normalize(term).split(/\s+/u);
-    const includes = (title: string) => tokens.every(token => normalize(title).includes(token));
     if (scope === 'all') for (const [hash, ru, kk, hints] of actions) {
       const title = lang === 'ru' ? ru : kk;
-      if (includes(title + ' ' + hints)) matches.push({ title, kind: lang === 'ru' ? 'Открыть' : 'Ашу', open: () => { window.location.hash = hash; } });
+      if (includes(title + ' ' + hints)) matches.push({ title, kind:lang==='ru'?'Действие':'Әрекет', group:'action',key:hash,open:()=>{window.location.hash=hash;} });
     }
-    for (const item of scope === 'own' ? [] : searchV1(term, lang)) {
+    for (const item of ['all','knowledge','roles'].includes(scope)?searchV1(term,lang):[]) {
       if (scope === 'roles' && !item.id.startsWith('profession:')) continue;
-      matches.push({ ...item, open: () => onSelectNode(item.id) });
+      matches.push({...item,group:item.id.startsWith('profession:')?'roles':'atlas',key:item.id,open:()=>onSelectNode(item.id)});
     }
+    for(const item of loaded?.public??[])if(scope==='all'||scope===item.scope){
+     matches.push({title:item.title,kind:item.label,group:item.scope,key:item.id,open:()=>{window.location.hash=item.hash;}});
+    }
+    for(const part of loaded?.parts??[])matches.push({title:part.title,kind:part.label,group:'parts',key:part.ref,part,open:()=>{}});
     for (const section of scope === 'all' ? sections : []) {
-      if (includes(t[section])) matches.push({ title: t[section], kind: 'BAĞYT', open: () => navigate(section) });
+      if (includes(t[section])) matches.push({title:t[section],kind:'BAĞYT',group:'action',key:section,open:()=>navigate(section)});
     }
   }
-  // A matching activity is actionable; graph and lens results remain available below it.
   for (const entry of [...entries, 'phenomenon'] as const) {
-    if (scope === 'own' || (scope === 'roles' && entry !== 'profession')) continue;
-    if (!term || [words.ru, words.kk].some(locale => locale.categories[entry].toLowerCase().includes(term))) {
-      matches.push({title: t.categories[entry], kind: t.atlas, open: () => onSelectNode('catalog:' + entry)});
+    if(!['all','knowledge','roles'].includes(scope)||(scope==='roles'&&entry!=='profession'))continue;
+    if (!term || [words.ru, words.kk].some(locale => normalizeSearch(locale.categories[entry],lang).includes(term))) {
+      matches.push({title:t.categories[entry],kind:t.atlas,group:'atlas',key:'catalog:'+entry,open:()=>onSelectNode('catalog:'+entry)});
     }
   }
 
+  const pageSize=24,pageCount=Math.max(1,Math.ceil(matches.length/pageSize)),pageNow=Math.min(page,pageCount-1);
+  const visible=matches.slice(pageNow*pageSize,(pageNow+1)*pageSize);
+
   function show() {
+    setActive(true);
     if (!dialog.current?.open) dialog.current?.showModal();
     input.current?.focus();
     input.current?.select();
+  }
+
+  function clearSearch() {
+    setActive(false);setQuery('');setScope('all');setPart(undefined);setNotice(false);setFound(undefined);setPage(0);
+  }
+
+  function closeSearch() {
+    dialog.current?.close();
+    clearSearch();
   }
 
   useEffect(() => {
@@ -133,16 +191,29 @@ function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
     return () => document.removeEventListener('keydown', shortcut);
   }, []);
 
-  function choose(item: Match) {
-    dialog.current?.close();
-    item.open();
+  async function choose(item:Match){
+    if(opening)return;
+    if(item.part||item.group==='own'){
+     setOpening(true);setNotice(false);
+     try{
+      if(item.part){
+       const resolved=await catalog?.verifiedPart(item.part);
+       if(!dialog.current?.open)return;
+       if(resolved){setPart(resolved);requestAnimationFrame(()=>detailFocus.current?.focus());return;}
+      }else if((await item.open())!==false){closeSearch();return;}
+     }catch{ /* Show the stale/data notice instead of opening an unrelated result. */ }
+     finally{setOpening(false);}
+     if(dialog.current?.open){setNotice(true);setRefresh(n=>n+1);input.current?.focus();}
+     return;
+    }
+    closeSearch();item.open();
   }
 
   function move(e: KeyboardEvent<HTMLDialogElement>) {
-    if (e.nativeEvent.isComposing) return;
-    if (e.key === 'Enter' && e.target === input.current && matches[0]) {
+    if (e.nativeEvent.isComposing||part) return;
+    if (e.key === 'Enter' && e.target === input.current && visible[0]) {
       e.preventDefault();
-      choose(matches[0]);
+      void choose(visible[0]);
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       const results = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-match]'));
       const current = results.indexOf(e.target as HTMLButtonElement);
@@ -158,31 +229,54 @@ function Search({ lang, projects, navigate, onSelectNode }: SearchProps) {
       <span className="v1-loupe" aria-hidden="true"/><span className="v1-find-name">{t.search}</span>
       <span className="v1-find-hint">{t.hint}</span><kbd>Ctrl K</kbd>
     </button>
-    <dialog ref={dialog} className="v1-search" aria-labelledby="v1-search-title" onKeyDown={move} onClose={() => {setQuery('');setScope('all');}}>
+    <dialog ref={dialog} className="v1-search" aria-labelledby="v1-search-title" onKeyDown={move}
+      onCancel={e=>{e.preventDefault();closeSearch();}} onClose={()=>{
+        // The native close event is queued. It must not clear a search
+        // already reopened (for example, after dismissing a part passport).
+        if(!dialog.current?.open)clearSearch();
+      }}>
       <div className="v1-search-line">
-        <h2 id="v1-search-title">{t.find}</h2>
-        <button className="v1-btn" type="button" onClick={() => dialog.current?.close()}>{t.close}</button>
+        <h2 id="v1-search-title">{part?.title??t.find}</h2>
+        <button className="v1-btn" type="button" onClick={closeSearch}>{t.close}</button>
       </div>
-      <input ref={input} role="searchbox" inputMode="search" autoComplete="off" spellCheck={false}
-        aria-label={t.hint} placeholder={t.hint} value={query} onChange={e => setQuery(e.currentTarget.value)} />
+      {part&&preview?<div className="v1-search-preview" data-search-part-preview>
+        <button ref={detailFocus} type="button" className="v1-btn" onClick={()=>{setPart(undefined);requestAnimationFrame(()=>input.current?.focus());}}>{t.back}</button>
+        <Suspense fallback={<p role="status">{t.loading}</p>}><Passport {...preview} title={part.title} language={lang}/></Suspense>
+        {onStudio&&<button type="button" className="v1-btn" onClick={()=>{closeSearch();onStudio();}}>{t.library}</button>}
+      </div>:<>
+      <input ref={input} role="searchbox" inputMode="search" autoComplete="off" spellCheck={false} maxLength={120}
+        aria-label={t.hint} placeholder={t.hint} value={query} onChange={e=>{setQuery(e.currentTarget.value);setNotice(false);setPage(0);}} />
       <div className="v1-search-scopes" role="group" aria-label={t.scope}>
-        {scopes.map(id => <button key={id} type="button" data-search-scope={id} aria-pressed={scope===id}
-          onClick={() => {setScope(id);input.current?.focus();}}>{t.scopes[id]}</button>)}
+        {scopes.map(id=><button key={id} type="button" data-search-scope={id} aria-pressed={scope===id}
+          onClick={()=>{setScope(id);setNotice(false);setPage(0);input.current?.focus();}}>{t.scopes[id]}</button>)}
       </div>
-      <p role="status">{!term && scope !== 'own' ? t.suggestions : matches.length ? t.matches + ': ' + matches.length : t.notFound}</p>
+      <p role="status">{notice?t.stale:!term?(scope==='own'?t.ownHint:matches.length?t.suggestions:t.searchHint):
+        !loaded?t.loading:matches.length?t.matches+': '+matches.length:t.notFound}</p>
       <div className="v1-matches">
-        {matches.map((item, i) => <button key={i} type="button" data-match="" onClick={() => choose(item)}>
-          <span dir="auto">{item.title}</span><small>{item.kind}</small>
-        </button>)}
-      </div>
+        {visible.map((item,i)=><button key={item.key??i} type="button" data-match="" data-match-group={item.group} disabled={opening}
+          onClick={()=>void choose(item)}><span dir="auto">{item.title}</span><small>{item.kind}</small></button>)}
+        {pageCount>1&&<nav className="v1-search-paging" aria-label={lang==='ru'?'Страницы поиска':'Іздеу беттері'}>
+         <button type="button" disabled={pageNow===0} onClick={()=>setPage(pageNow-1)}>{lang==='ru'?'Назад':'Артқа'}</button>
+         <span>{pageNow+1} / {pageCount}</span>
+         <button type="button" disabled={pageNow===pageCount-1} onClick={()=>setPage(pageNow+1)}>{lang==='ru'?'Далее':'Келесі'}</button>
+        </nav>}
+      </div></>}
     </dialog>
   </>;
 }
 
-// The mobile document keeps the same routes and guarded callbacks as the rail.
+function ShellUtilities({lang,section,onFamily,onSettings,before}:Pick<ShellProps,'lang'|'section'|'onFamily'|'onSettings'> & {before?:()=>void}) {
+  const t = words[lang];
+  return (['family','settings'] as const).map(id=><button key={id} type="button" data-v1-utility={id}
+    aria-label={id==='settings' ? t.settings : undefined} aria-current={section===id ? 'page' : undefined}
+    onClick={()=>{before?.();(id==='family' ? onFamily : onSettings)()}}>
+    {t[id]}{id==='settings' && <span className="v1-locale">{lang==='ru' ? 'РУС' : 'ҚАЗ'}</span>}
+  </button>);
+}
+
 // Render one set of destinations, not parallel lists that duplicate focus stops.
-function Destinations(props: ShellProps) {
-  const { platform, lang, section, navigate } = props;
+function Destinations(props: ShellProps & {packed:boolean; changePacking:(packed:boolean)=>void}) {
+  const { platform, lang, section, navigate, packed, changePacking } = props;
   const t = words[lang];
   const dialog = useRef<HTMLDialogElement>(null);
   const more = useRef<HTMLButtonElement>(null);
@@ -202,42 +296,94 @@ function Destinations(props: ShellProps) {
   }, [platform]);
   const full = props.onLearning && props.onStudio && props.onCommunity;
   const compact = !!full && (platform === 'mobile' || (platform === 'web' && small));
-  const primary = ['home','workshop','atlas','projects'] as const;
-  const secondary = ['learn','studio','community','path'] as const;
-  const ids = full ? primary : sections;
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = nav.current;
+    if (!bar || !compact) { changePacking(false); return; }
+    const root = document.documentElement;
+    let previous: boolean | undefined;
+    const measure = () => {
+      root.style.setProperty('--v1-touch-bar-size', Math.ceil(bar.getBoundingClientRect().height) + 'px');
+      const style = getComputedStyle(bar);
+      const usable = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      // Same five 3.88rem tracks as CSS. Prefer a labelled menu to obscuring
+      // the document once the actual text scale would put them on multiple rows.
+      const next = usable < 5 * 3.88 * parseFloat(getComputedStyle(root).fontSize);
+      if (next === previous) return;
+      previous = next;
+      const focus = document.activeElement;
+      if (dialog.current?.open) {
+        dialog.current.close();
+        setExpanded(false);
+        more.current?.focus();
+      } else if (next && (bar.contains(focus) || focus?.matches('.v1-top [data-v1-utility]'))) more.current?.focus();
+      changePacking(next);
+    };
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : undefined;
+    measure();
+    observer?.observe(bar);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      root.style.removeProperty('--v1-touch-bar-size');
+    };
+  }, [compact, changePacking]);
+  const collapsed = compact && packed;
+  const secondary = compact ? ['learn','studio','path','community'] as const : ['path','community'] as const;
+  const ids = full ? (compact ? ['home','atlas','workshop','projects'] as const :
+    ['home','atlas','learn','workshop','studio','projects'] as const) : sections;
   const current = section;
   const secondaryActive = secondary.some(id => id === current);
-  function destination(id: typeof ids[number] | typeof secondary[number]) {
-    const label = id === 'learn' ? (lang === 'ru' ? 'Уроки и книги' : 'Сабақтар мен кітаптар')
-      : id === 'studio' ? (lang === 'ru' ? 'Лаборатории' : 'Зертханалар')
-      : id === 'community' ? (lang === 'ru' ? 'Компоненты' : 'Компоненттер')
-      : full && id === 'workshop' ? (lang === 'ru' ? 'Сделать' : 'Жасау')
-      : full && id === 'atlas' ? (lang === 'ru' ? (compact ? 'Узнать' : 'Исследовать') : 'Зерттеу')
-      : full && id === 'projects' ? (lang === 'ru' ? 'Мои работы' : 'Жұмыстар') : t[id];
+  const ru = lang === 'ru';
+  const menuHints: Partial<Record<typeof ids[number] | typeof secondary[number], string>> = {
+    learn: ru ? 'Курсы, чтение и практика' : 'Курстар, кітап оқу және практика',
+    studio: ru ? 'Модели, измерения и свои эксперименты' : 'Модельдер, өлшеулер және өз тәжірибелерің',
+    path: ru ? 'Личный журнал наблюдений' : 'Жеке бақылау күнделігі',
+    community: ru ? 'Каталог и свои компоненты' : 'Каталог пен өз компоненттерің',
+  };
+  function closeMore(restoreFocus = false) {
+    dialog.current?.close();
+    setExpanded(false);
+    if (restoreFocus) more.current?.focus();
+  }
+  function destination(id: typeof ids[number] | typeof secondary[number], inMenu = false) {
+    const label = id === 'learn' ? (ru ? 'Уроки и книги' : 'Сабақтар мен кітаптар')
+      : id === 'studio' ? (ru ? 'Лаборатории' : 'Зертханалар')
+      : id === 'community' ? (ru ? 'Компоненты' : 'Компоненттер')
+      : id === 'workshop' && compact ? (ru ? 'Сделать' : 'Жасау')
+      : id === 'projects' && full && !compact ? (ru ? 'Мои работы' : 'Жобаларым') : t[id];
+    const hint = inMenu ? menuHints[id] : undefined;
+    const hintId = 'v1-more-hint-' + id;
     const action = id === 'learn' ? props.onLearning : id === 'studio' ? props.onStudio
       : id === 'community' ? props.onCommunity : () => navigate(id);
     return <button key={id} type="button" data-section={id} aria-current={id === current ? 'page' : undefined}
-      onClick={() => { dialog.current?.close(); action?.(); }}>
-      <span aria-hidden="true" className="v1-symbol"/><span>{label}</span>
-      {id === 'studio' && platform === 'desktop' && <small>BAĞYT</small>}
+      aria-label={hint ? label : undefined} aria-describedby={hint ? hintId : undefined}
+      onClick={() => { if (inMenu) closeMore(); action?.(); }}>
+      <span aria-hidden="true" className="v1-symbol"/>
+      <span className="v1-destination-copy"><span>{label}</span>{hint && <small id={hintId}>{hint}</small>}</span>
     </button>;
   }
-  return <nav className={compact ? 'v1-nav v1-touch-nav' : 'v1-nav'} aria-label={t.nav}>
-    {ids.map(destination)}
+  const moreLabel = collapsed ? (ru ? 'Разделы' : 'Бөлімдер') : (ru ? 'Ещё' : 'Тағы');
+  return <nav ref={nav} className={compact ? 'v1-nav v1-touch-nav' : 'v1-nav'} data-packed={collapsed || undefined} aria-label={t.nav}>
+    {!collapsed && ids.map(id => destination(id))}
     {full && <>
-      <button ref={more} type="button" data-v1-more="" data-current={secondaryActive || undefined}
-        aria-current={secondaryActive && !expanded ? 'page' : undefined}
-        aria-label={lang === 'ru' ? 'Другие разделы' : 'Басқа бөлімдер'}
+      <button ref={more} type="button" data-v1-more="" data-current={(!collapsed && secondaryActive) || undefined}
+        aria-current={!collapsed && secondaryActive && !expanded ? 'page' : undefined}
+        aria-label={collapsed ? undefined : ru ? 'Ещё: другие разделы' : 'Тағы: басқа бөлімдер'}
         aria-haspopup="dialog" aria-expanded={expanded} aria-controls="v1-more-dialog"
         onClick={() => { dialog.current?.showModal(); setExpanded(true); }}>
-        <span className="v1-more-icon" aria-hidden="true">•••</span>{lang === 'ru' ? 'Ещё' : 'Тағы'}
+        <span className="v1-more-icon" aria-hidden="true">•••</span>{moreLabel}
       </button>
       <dialog id="v1-more-dialog" ref={dialog} className="v1-destinations" aria-labelledby="v1-more-label"
-        onClose={() => setExpanded(false)} onCancel={e => { e.preventDefault(); dialog.current?.close(); more.current?.focus(); }}>
-        <div><h2 id="v1-more-label">{t.nav}</h2>
-          <button type="button" className="v1-btn" onClick={() => dialog.current?.close()}>{t.close}</button>
+        onClose={() => { if (!dialog.current?.open) setExpanded(false); }}
+        onCancel={e => { e.preventDefault(); closeMore(true); }}>
+        <div><h2 id="v1-more-label">{collapsed ? moreLabel : t.nav}</h2>
+          <button type="button" className="v1-btn" onClick={() => closeMore(true)}>{t.close}</button>
         </div>
-        {secondary.map(destination)}
+        {collapsed && ids.map(id => destination(id, true))}
+        {secondary.map(id => destination(id, true))}
+        {collapsed && <ShellUtilities {...props} before={()=>closeMore(true)}/>}
       </dialog>
     </>}
   </nav>;
@@ -246,21 +392,19 @@ function Destinations(props: ShellProps) {
 export function V1Shell(props: ShellProps) {
   const { platform, section, mode, lang, navigate, onSettings, onFamily, mainRef, children } = props;
   const t = words[lang];
-  const active = (id: ShellProps['section']) => section === id ? 'page' : undefined;
-  return <div className="v1-shell" data-platform={platform} data-help-mode={mode} data-section={section} data-studio-workbench={props.workbench || undefined} lang={lang}>
+  const [packed,changePacking] = useState(false);
+  return <div className="v1-shell" data-platform={platform} data-help-mode={mode} data-section={section}
+    data-packed-navigation={(!props.workbench && packed) || undefined} data-studio-workbench={props.workbench || undefined} lang={lang}>
     <button className="v1-skip" type="button" onClick={() => document.getElementById('main')?.focus()}>{t.skip}</button>
     {!props.workbench && <>
       <header className="v1-top">
         <strong className="v1-brand">BAĞYT</strong>
-        <Search lang={lang} projects={props.projects} navigate={navigate} onSelectNode={props.onSelectNode} />
-        <button type="button" aria-current={active('family')} onClick={onFamily}>{t.family}</button>
-        <button type="button" aria-label={t.settings} aria-current={active('settings')} onClick={onSettings}>
-          {t.settings}<span className="v1-locale">{lang === 'ru' ? 'РУС' : 'ҚАЗ'}</span>
-        </button>
+        <Search platform={props.platform} lang={lang} projects={props.projects} loadSearchProjects={props.loadSearchProjects} navigate={navigate} onSelectNode={props.onSelectNode} onStudio={props.onStudio} />
+        {!packed && <ShellUtilities lang={lang} section={section} onFamily={onFamily} onSettings={onSettings}/>}
         <span id="compact-guide-target"/>
       </header>
       <div className="v1-rail">
-        <Destinations {...props}/>
+        <Destinations {...props} packed={packed} changePacking={changePacking}/>
         {platform === 'desktop' && <>
           {section !== 'studio' && <section className="v1-rail-group" aria-labelledby="v1-rail-atlas">
             <h2 id="v1-rail-atlas">{t.atlas}</h2>

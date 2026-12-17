@@ -31,6 +31,15 @@ export function emptyPrint():PrintPlan {
   };
 }
 
+export const firstCoverPalette=['#183e54','#b33e25'] as const;
+
+// One real sample shared by the two entrances and the actual cover editor.
+export function firstCover(lang:'ru'|'kk',swapped=false):PrintPlan {
+  const [first,second]=firstCoverPalette;
+  return {...emptyPrint(),title:lang==='ru'?'Моя история':'Менің оқиғам',
+    ink:swapped?second:first,accent:swapped?first:second};
+}
+
 function inRange(field:CostKey,n:unknown):n is number {
   const min=field==='count'||field==='other'?1:0;
   return typeof n==='number' && Number.isSafeInteger(n) && n>=min && n<=limits[field];
@@ -41,6 +50,20 @@ function singleLine(s:unknown,max:number):s is string {
 function isInk(s:unknown) {
   return typeof s==='string' && /^#[0-9a-f]{6}$/i.test(s);
 }
+// W3C WCAG 2.2 contrast ratio for opaque sRGB colors; this measure alone
+// cannot tell which shape a particular person sees first.
+export function contrastRatio(a:string,b:string) {
+  const luminance=(color:string)=>{
+    const [r,g,b]=[1,3,5].map(i=>{
+      const s=parseInt(color.slice(i,i+2),16)/255;
+      return s<=0.04045?s/12.92:((s+0.055)/1.055)**2.4;
+    });
+    return .2126*r!+.7152*g!+.0722*b!;
+  };
+  const x=luminance(a),y=luminance(b);
+  return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+}
+
 // A quiet hint about near-identical pigments, not a readability score.
 export function closeColors(a:string,b:string) {
   return [1,3,5].every(i=>Math.abs(parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16))<=24);

@@ -1,0 +1,125 @@
+/* Scientific Humanism · light plate / neutral paper, copper measurement,
+   dark mineral stage. The stage is a diagram, not a full-page backdrop. */
+.site-hero.optics-exhibit {
+ --optic-paper:#edf0e8; --optic-ink:#18302b; --optic-dim:#425b54;
+ --optic-line:#a7b9ad; --optic-active:#175548; --optic-focus:#156252;
+ --optic-surface:#172d2b; --optic-surface-rule:#689084; --optic-light:#f5dbab;
+ --optic-quick:140ms; --optic-ease:cubic-bezier(.2,.68,.32,1);
+ background:var(--optic-paper); color:var(--optic-ink); border-block:1px solid var(--optic-line);
+}
+.optics-grid {
+ display:grid; grid-template-columns:minmax(0,.87fr) minmax(0,1.33fr);
+ grid-template-areas:"intro plate" "console plate" "proof plate";
+ column-gap:clamp(1rem,4vw,4rem); align-content:center; align-items:start;
+ padding-block:clamp(1.5rem,4vw,4rem);
+}
+.optics-grid > * {min-width:0;}
+.optics-intro {grid-area:intro;}
+.optics-intro .optics-eyebrow {
+ display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .7rem;
+ margin:0 0 clamp(.65rem,1.5vw,1.25rem); color:var(--optic-active); font-size:.78rem; font-weight:780; letter-spacing:.055em;
+}
+.optics-eyebrow span {border-inline-start:1px solid var(--optic-line); padding-inline-start:.7rem; font-weight:580; letter-spacing:0;}
+.optics-grid .optics-intro h1 {
+ font-size:clamp(2.7rem,4.7vw,5.2rem); font-weight:730; line-height:.99; letter-spacing:-.047em;
+ max-inline-size:14ch; text-wrap:balance; overflow-wrap:break-word; margin:0; color:var(--optic-ink);
+}
+.optics-intro .optics-lede {
+ max-inline-size:36ch; color:var(--optic-dim); margin:.82rem 0 0;
+ font-size:clamp(.99rem,1.25vw,1.19rem); line-height:1.44; text-wrap:pretty;
+}
+.optics-plate {
+ grid-area:plate; display:grid; align-self:center; margin:0; min-inline-size:0;
+ background:var(--optic-surface); border:1px solid var(--optic-active); color:var(--optic-light);
+}
+.optics-plate svg {display:block; width:100%; height:auto; min-width:0;}
+.optics-plate figcaption {
+ border-block-start:1px solid var(--optic-surface-rule); margin:0; padding:.45rem .75rem;
+ color:#d4e8db; font-size:.81rem; line-height:1.32; text-wrap:pretty;
+}
+.optics-grid-lines {stroke:#41635b; stroke-width:1; opacity:.49; fill:none;}
+.optics-rays {stroke:#d8bc80; stroke-width:1.4; opacity:.78; fill:none;}
+.optics-rail {stroke:#8aa294; stroke-width:1.1;}
+.optics-measure {stroke:#f7dba5; stroke-width:1.9;}
+.optics-scale path {stroke:#a4baaf; stroke-width:1.5;}
+.optics-scale text,.optics-plate-label {
+ fill:#e4ece0; font:650 24px/1 var(--type,system-ui,sans-serif); text-anchor:middle;
+}
+.optics-console {
+ grid-area:console; display:grid; grid-template-columns:minmax(0,1fr) minmax(7rem,.58fr);
+ padding-block:.8rem 0; margin-block:clamp(.8rem,2vw,1.45rem) 0;
+ border-block-start:1px solid var(--optic-line); gap:.5rem 1rem; align-items:center;
+}
+.optics-ruler {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:.08rem .36rem; min-width:0;}
+.optics-ruler label,.optics-ruler output {font-size:.88rem; line-height:1.25; font-weight:700; color:var(--optic-ink);}
+.optics-ruler output {white-space:nowrap; font-variant-numeric:tabular-nums;}
+.optics-ruler input {
+ grid-column:1/-1; inline-size:100%; min-inline-size:0; block-size:44px; margin:0; touch-action:pan-y;
+ accent-color:var(--optic-active); cursor:ew-resize;
+}
+.optics-ruler > span {color:var(--optic-dim); font-size:.76rem; line-height:1.2;}
+.optics-ruler > span:last-child {text-align:end;}
+.optics-readout {display:grid; gap:.18rem; min-inline-size:0; border-inline-start:1px solid var(--optic-line); padding-inline-start:.65rem;}
+.optics-readout span {font-size:.77rem; line-height:1.32; color:var(--optic-dim);}
+.optics-readout strong {
+ font-variant-numeric:tabular-nums; font-size:clamp(1.18rem,2.65vw,2.25rem); line-height:1.08; letter-spacing:-.042em;
+ color:var(--optic-active); overflow-wrap:anywhere;
+}
+.optics-readout strong small {font-size:.55em; letter-spacing:normal}
+.optics-readout .optics-compare {font-variant-numeric:tabular-nums;}
+.optics-compare b {display:inline-block; white-space:nowrap;}
+.optics-control-row {grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.1rem .65rem; min-width:0;}
+.optics-actions {display:flex; flex-wrap:wrap; align-items:center; gap:.1rem .65rem;}
+.optics-actions button,.optics-proof summary {
+ min-block-size:44px; max-inline-size:100%; border:0; background:transparent; padding:.3rem 0;
+ color:var(--optic-active); font:650 .87rem/1.25 var(--type,system-ui,sans-serif);
+ text-underline-offset:.22rem; cursor:pointer; text-align:start; text-decoration:underline; white-space:normal; word-break:normal;
+}
+.optics-next {min-width:0; max-inline-size:100%;}
+.optics-next .action {
+ min-height:44px; max-width:100%; min-width:0; color:#fff; background:#164f42; border:1px solid #164f42;
+ padding:.45rem .75rem; border-radius:.2rem; text-align:start; transition:background var(--optic-quick) var(--optic-ease);
+}
+.optics-next .site-action-label {line-height:1.24; font-size:.91rem;}
+.optics-next .action:hover {background:#0d372e;}
+.optics-proof {grid-area:proof; margin-block:.42rem 0; border-block-start:1px solid var(--optic-line);}
+.optics-proof summary {padding-block:.72rem; text-decoration:none;}
+.optics-proof summary span {text-decoration:underline;}
+.optics-proof summary::after {text-decoration:none;}
+.optics-proof p {color:var(--optic-dim); max-inline-size:56ch; margin:0 0 .65rem; font-size:.86rem; line-height:1.54;}
+.optics-exhibit :focus-visible {outline:3px solid var(--optic-focus); outline-offset:3px;}
+.site-mechanics [data-site-handoff="conveyor"] {
+ display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1.15rem; padding-block:.62rem .8rem;
+}
+.site-mechanics [data-site-handoff] .plain-link {min-height:44px;}
+@media (max-width:850px) {
+ .optics-grid {grid-template-columns:minmax(0,1fr); grid-template-areas:"intro" "plate" "console" "proof";
+  padding-block:.87rem .72rem; row-gap:.72rem;}
+ .optics-grid .optics-intro h1 {max-inline-size:20ch;font-size:clamp(1.9rem,8vw,3.25rem);line-height:1.03;text-wrap:pretty;}
+ .optics-intro .optics-eyebrow {margin-bottom:.42rem;}
+ .optics-intro .optics-lede {margin-top:.45rem; font-size:.94rem; line-height:1.38;}
+ /* Let the actual text size determine whether the measurement fits beside
+    the slider. At large text it belongs on its own line, never on the track. */
+ .optics-console {margin:0; padding-top:.43rem;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,9.25rem),1fr));}
+ .optics-proof {margin:0;}
+ .optics-plate figcaption {font-size:.73rem; padding:.34rem .48rem;}
+ .optics-scale text,.optics-plate-label {font-size:33px;}
+}
+@media (max-width:365px) {
+ .optics-actions {gap:0 .45rem;}
+}
+@media (max-width:340px) {
+ .optics-grid .optics-intro h1 {font-size:clamp(1.7rem,8vw,2.75rem);}
+ .optics-next .action {padding-inline:.42rem;}
+}
+@media(prefers-reduced-motion:reduce) {
+ .optics-next .action {transition:none;}
+}
+@media(forced-colors:active) {
+ .optics-exhibit :focus-visible {outline-color:Highlight;}
+ .optics-plate {border:1px solid CanvasText;}
+ .optics-rays,.optics-measure,.optics-rail,.optics-scale path {stroke:CanvasText;}
+ .optics-scale text,.optics-plate-label {fill:CanvasText;}
+ .optics-next .action {border-color:ButtonText;}
+}

@@ -186,6 +186,7 @@ interface CatalogProps extends Pick<V1AtlasProps, 'lang' | 'mode' | 'onSelect' |
 
 function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, query, onQuery}: CatalogProps) {
   const t = copy[lang]
+  const filterInput = useRef<HTMLInputElement>(null)
   const group = searchV1('', lang).filter(item => item.id.startsWith(lens + ':'))
   const school = lens === 'concept' || lens === 'subject'
   const years = [...new Set(group.flatMap(row => row.grades))].sort((a,b) => a-b)
@@ -200,10 +201,13 @@ function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, que
   // One filter and list. The handset uses its native picker so the first
   // result stays near the top, even with long Kazakh category names.
   const directory = <>
+    <div className="va-refine">
     <div className="va-filter">
-      <input type="search" placeholder={t.filter + ' · ' + t[lens]} aria-label={t.filter + ' · ' + t[lens]}
+      <input ref={filterInput} type="search" placeholder={t.filter + ' · ' + t[lens]} aria-label={t.filter + ' · ' + t[lens]}
         data-atlas-filter="" value={query} onChange={e=>onQuery(e.target.value)} autoComplete="off" maxLength={120}/>
-      {query && <button type="button" onClick={()=>onQuery('')}>{t.reset}</button>}
+      {query && <button type="button" onClick={()=>{onQuery('');filterInput.current?.focus()}}>{t.reset}</button>}
+    </div>
+    <p className="va-total">{lang==='ru'?'Найдено':'Нәтиже саны'}: <bdi>{rows.length}</bdi></p>
     </div>
     {school && years.length > 0 && <div className="va-grade">
       <label>{t.grade}
@@ -217,18 +221,31 @@ function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, que
     {!rows.length && <p role="status">{t.empty}</p>}
     <div className={lead ? 'va-spread' : 'va-directory'}>
       {lead && photo && <section data-topic={lead.group} className="va-lead">
-        <button type="button" data-atlas-open={lead.id} onClick={() => enter(lead.id)}
+        <button type="button" className="va-lead-open" data-atlas-open={lead.id} onClick={() => enter(lead.id)}
           aria-label={lead.title} aria-describedby="va-lead-question">
-          <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}/>
-          <strong>{lead.title} <span aria-hidden="true">→</span></strong>
-          <span id="va-lead-question">{photo.prompt}</span>
+          {lead.id==='interest:space'
+            ? <span className="va-archive-plate" data-atlas-matte="apollo17">
+              <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}/>
+            </span>
+            : <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height}/>}
+          <span className="va-lead-caption">
+            <span className="bagyt-index-label">{lead.id==='interest:space' ? 'Apollo 17' : (lang==='ru'?'В фокусе':'Назарда')}</span>
+            <strong>{lead.title} <span aria-hidden="true">→</span></strong>
+            <span id="va-lead-question">{photo.prompt}</span>
+          </span>
         </button>
         {adjacent && <button type="button" data-atlas-via={adjacent.id}
           onClick={() => enter(adjacent.id,lead.id)}>
-          <span className="va-kicker">{adjacent.kind}</span>
+          <span className="bagyt-index-label">{adjacent.id==='phenomenon:space-earth'?
+            (lang==='ru'?'Живая модель':'Интерактивті модель'):adjacent.kind}</span>
           <strong>{adjacent.title} <span aria-hidden="true">→</span></strong>
         </button>}
-        <Credit photo={photo}/>
+        {lead.id==='interest:space'
+          ? <div className="va-archive-source"><Credit photo={photo}/>
+            <a href={photo.src} data-atlas-original-photo target="_blank" rel="noopener noreferrer">
+              {lang==='ru'?'Оригинал фото':'Суреттің түпнұсқасы'}
+            </a></div>
+          : <Credit photo={photo}/>}
       </section>}
       <ul className="va-list">
         {rows.filter(item => item !== lead).map(item => {
@@ -246,13 +263,21 @@ function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, que
     </div>
   </>
   return <>
-    <div className="va-heading">
-      <h1>Атлас</h1>
-      {mobile ? <select data-mobile-lens="" aria-label={t.catalog} value={lens}
-        onChange={event => onSelect('catalog:' + event.currentTarget.value)}>
-        {lenses.map(key => <option key={key} value={key}>{t[key]}</option>)}
-      </select> : <span>{t.prompt[mode]}</span>}
-    </div>
+    <header className="va-heading">
+      <div>
+        <p className="bagyt-index-label">{lang==='ru'?'Карта знаний':'Білім картасы'}</p>
+        <h1>Атлас</h1>
+        <p className="va-prompt">{lang==='ru'?'Найди вопрос, открой явление и попробуй его исследовать.':
+          'Сұрақ таңда, құбылыспен таныс та, оны зерттеп көр.'}</p>
+      </div>
+      {mobile && <label className="va-picker">
+        <span>{lang==='ru'?'Раздел Атласа':'Атлас бөлімі'}</span>
+        <select data-mobile-lens="" value={lens}
+          onChange={event => onSelect('catalog:' + event.currentTarget.value)}>
+          {lenses.map(key => <option key={key} value={key}>{t[key]}</option>)}
+        </select>
+      </label>}
+    </header>
     {mobile ? <div className="va-index">{directory}</div> :
       <Tabs.Root value={lens} onValueChange={value => onSelect('catalog:' + value)}>
         <Tabs.List aria-label={t.catalog} className="va-tabs">

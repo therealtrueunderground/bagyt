@@ -105,7 +105,7 @@ def render_volume(source, revision, title, expected):
     payload = json.dumps(chapters, ensure_ascii=False, separators=(",", ":")).encode()
     encoded = base64.b64encode(gzip.compress(payload, compresslevel=9, mtime=0)).decode()
     # Short string lines keep the generated text tractable for code review/tools.
-    ts = (f"// Wikisource oldid {revision}; see NOTICE. Generated; do not edit.\n"
+    ts = (f"// Wikisource oldid {revision}; see CREDITS.md. Generated; do not edit.\n"
           "export default [\n" +
           "".join(f"  '{encoded[i:i+120]}',\n" for i in range(0, len(encoded), 120)) +
           "].join('');\n")

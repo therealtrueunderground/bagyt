@@ -1,7 +1,10 @@
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useLayoutEffect, useMemo, useRef, useState} from "react";
 import {ComponentEditor, DeveloperNotes, createPreset, copyAssembly, nextEdition, readParam} from "./community-editor";
 import {KitGallery, KitPreview} from "./community-preview";
-import {openLabExample} from "./lab-bridge";
+import {labKey,localLabStorage,openLabExample,waitForLab} from "./lab-bridge";
+import {decodeLibrary,type Part} from "./lab-system-model";
+import {communityDependencies,type CommunityDependency} from "./community-dependencies";
+import {CommunityDependencyList} from "./community-dependency-list";
 import {buildCommunityExample} from "./community-example";
 import {
   COMMUNITY_MAX_BYTES, LEGACY_KITS, OFFICIAL_KITS, PRIMITIVES, PackageError,
@@ -103,6 +106,16 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
   const notice = useRef<HTMLDivElement>(null);
   const guide = useRef(onGuideContext);
   const blocked = db.phase !== "ready" || reading || opening;
+  const [checked,setChecked]=useState<'idle'|'reading'|'empty'|'unreadable'|{project:number;parts:Pick<Part,'id'|'kind'|'kit'>[]}>('idle');
+  const checkTarget=useRef<HTMLElement>(null),restoredKey=useRef<string|null>(null);
+  const checkedDependencies=useMemo(()=>typeof checked==='object'?communityDependencies(checked.parts,db.installed):[],[checked,db.installed]);
+  useLayoutEffect(()=>{
+    if(db.phase!=="ready"||!restoredKey.current)return;
+    const key=restoredKey.current;restoredKey.current=null;
+    if(document.activeElement!==document.body)return;
+    Array.from(checkTarget.current?.querySelectorAll<HTMLElement>("[data-lab-dependency]")??[])
+     .find(row=>row.dataset.labDependency===key)?.focus({preventScroll:true});
+  },[db.phase,checkedDependencies]);
   const problem = db.phase === "corrupt" || db.phase === "storage" ? db.phase : error;
   const mode = draft ? "editor" : incoming ? "import" : removing ? "remove" : details ? "details" : "catalog";
   useEffect(() => {guide.current = onGuideContext;}, [onGuideContext]);
@@ -192,6 +205,25 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
       onOpenLab(classify(item));
     } catch (reason) {fail(reason);}
     finally {openingRef.current = false; setOpening(false);}
+  }
+  async function checkProject(){
+    if(checked==='reading')return;
+    setChecked('reading');
+    try{
+      // This is an explicit inspection of the active saved teaching scheme,
+      // not a census of the owner's library and never a project write.
+      await waitForLab();
+      const raw=await (storage??localLabStorage).get(labKey);
+      if(raw===null){setChecked('empty');return;}
+      const stock=decodeLibrary(raw),active=stock?.projects.find(project=>project.id===stock.active);
+      if(!active){setChecked('unreadable');return;}
+      setChecked({project:active.id,parts:active.parts.filter(node=>node.kit).map(({id,kind,kit})=>({id,kind,kit:kit?{...kit}:null}))});
+    }catch{setChecked('unreadable');}
+  }
+  function restoreInspected(item:CommunityDependency){
+    if(!item.manifest||db.phase!=="ready")return;
+    restoredKey.current=item.key;
+    void commit({type:"install",manifest:item.manifest},item.mode==="disabled"?"enabled":"installed");
   }
   function download(manifest: CommunityPackage) {
     try {
@@ -384,6 +416,29 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
           </details>
         </article>}
         {mode === "catalog" && <>
+          <section ref={checkTarget} className="bc-project-dependencies" aria-labelledby="bc-project-versions"
+           data-community-project-dependencies={typeof checked==='object'?'checked':checked}>
+            <div>
+             <h2 id="bc-project-versions">{t("Зависимости сохранённой схемы","Сақталған сызбаның тәуелділіктері")}</h2>
+             <p>{t("Сверь точные версии компонентов текущей учебной работы. Проверка ничего не записывает.",
+              "Ағымдағы оқу жұмысындағы компоненттердің дәл нұсқаларын тексер. Тексеру ештеңе жазбайды.")}</p>
+            </div>
+            <button type="button" disabled={checked==='reading'} data-community-check-project onClick={()=>void checkProject()}>
+             {checked==='reading'?t("Читаем…","Оқылып жатыр…"):t("Проверить схему","Сызбаны тексеру")}</button>
+            {checked==='empty'&&<p role="status" data-community-project-empty>
+             {t("Нет сохранённой учебной схемы.","Сақталған оқу сызбасы жоқ.")}</p>}
+            {checked==='unreadable'&&<p role="alert">
+             {t("Не удалось прочитать текущую схему. Она не изменена.","Ағымдағы сызба оқылмады. Ол өзгерген жоқ.")}</p>}
+            {typeof checked==='object'&&<div className="bc-dependency-report">
+             <p data-community-inspected-project={checked.project}>{t("Сохранённая схема","Сақталған сызба")} #{checked.project}</p>
+             {db.phase==='ready'||db.phase==='saving'?
+              checked.parts.length?<CommunityDependencyList rows={checkedDependencies} locale={locale} ready={db.phase==='ready'}
+               recover={restoreInspected} openImport={()=>file.current?.click()}/>:
+               <p role="status">{t("Схема не использует пакеты Community.","Сызба Community жинақтарын пайдаланбайды.")}</p>:
+              <p role="status">{t("Каталог версий пока недоступен. Совместимость не проверена.",
+               "Нұсқалар каталогы әзірге қолжетімсіз. Үйлесімділік тексерілген жоқ.")}</p>}
+            </div>}
+          </section>
           <div className="bc-filter">
             <div className="bc-actions" role="group" aria-label={t("Фильтр каталога", "Каталог сүзгісі")}>
               {filters.map(([id, name, count]) => <button type="button" key={id} aria-pressed={filter === id}

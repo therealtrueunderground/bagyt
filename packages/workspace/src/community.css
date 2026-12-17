@@ -304,3 +304,8 @@
   .v1-local.contest-shell[data-contest-section=community] { gap: .35rem; }
   [data-contest-section=community] .contest-shell__back, [data-contest-section=community] .contest-shell__related summary { font-size: .8rem; }
 }
+
+.bc-project-dependencies{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:flex-start;gap:.55rem 1rem;margin:.5rem 0;padding:.8rem;border:1px solid #c9d3da;background:#f7f9fa;min-inline-size:0}
+.bc-project-dependencies :is(h2,p){margin:0;overflow-wrap:anywhere}.bc-project-dependencies h2{font-size:1.03rem}
+.bc-project-dependencies :is(.bc-dependency-report,[data-community-project-empty]){flex-basis:100%;min-inline-size:0}
+.bc-dependency-report .bgl-dependencies{margin-block-start:.4rem}.bc-dependency-report li button{margin-inline-start:.45rem}

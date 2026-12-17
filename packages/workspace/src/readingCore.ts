@@ -1,8 +1,11 @@
-/** Reading's data boundary: plain UTF-8 only. No HTML, scripts, URLs or remote resources in book files. */
+import {readingEditionId} from './reading-edition.ts'
+
+/** Reading storage uses normalized UTF-8 text, never live markup or remote resources. */
 export type ReadingLocale = 'ru' | 'kk'
 export type ReadingStorage = {
   get: (key: string) => Promise<string | null>
   set: (key: string, value: string) => Promise<void>
+  update?: (key: string, transform: (previous: string | null) => string, options?:IDBTransactionOptions) => Promise<void>
 }
 
 export const trackNames = {
@@ -18,21 +21,22 @@ export const trackNames = {
 } as const
 export type Track = keyof typeof trackNames
 export const tracks = Object.keys(trackNames) as Track[]
-export type BookInfo = { id: string; title: string; author: string; language: ReadingLocale; track: Track }
+export type ReadingImportMetadata={localFormat?:'html'|'epub';textlessParts?:number}
+export type BookInfo = { id: string; title: string; author: string; language: string; track: Track } & ReadingImportMetadata
 export type Page = { heading: string; text: string; chapter: number }
 export type Book = BookInfo & { pages: Page[]; excerpt?: boolean }
 export type BookPackage = {
   format: 'bagyt.reading/1'
   title: string
   author?: string
-  language: ReadingLocale
+  language: string
   chapters: { title: string; text: string }[]
 }
 export const maxBookBytes = 12 * 1024 * 1024
 export const shelfKey = 'bagyt.reading.v1.shelf'
 export const bookKey = (id: string) => 'bagyt.reading.v1.body.' + id
 const maxPages = 18000
-const maxChapters = 3000
+export const maxReadingChapters = 3000
 const pageSize = 1250
 // UTF-8 TextDecoder rejects broken bytes, but JSON.parse also accepts escaped,
 // isolated surrogates. Reject those without rejecting valid emoji pairs.
@@ -44,6 +48,25 @@ const label = (s: unknown, len: number) =>
 function clean(text: string) {
   if (badChars.test(text)) throw new Error('encoding')
   return text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').trim()
+}
+
+export function decodeReadingText(bytes:Uint8Array,limit=maxBookBytes):string{
+  if(bytes.byteLength>limit)throw new Error('large')
+  try{return clean(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}
+  catch{throw new Error('encoding')}
+}
+
+export function readingLanguage(value:unknown):string|undefined{
+  if(typeof value!=='string'||! /^[a-z]{2,8}(?:-[a-z0-9]{1,8}){0,5}$/i.test(value))return
+  try{return Intl.getCanonicalLocales(value)[0]}catch{return undefined}
+}
+
+export function readingImportMetadata(source:Record<string,unknown>|ReadingImportMetadata):ReadingImportMetadata{
+  if(source.localFormat==='html')return {localFormat:'html'}
+  if(source.localFormat!=='epub')return {}
+  const n=source.textlessParts
+  return typeof n==='number'&&Number.isInteger(n)&&n>0&&n<=maxReadingChapters
+    ?{localFormat:'epub',textlessParts:n}:{localFormat:'epub'}
 }
 
 /** Split long material on paragraph/word boundaries without splitting surrogate pairs. */
@@ -77,9 +100,10 @@ function paginate(chapters: BookPackage['chapters']): Page[] {
 }
 
 export function unpack(input: unknown): BookPackage {
+  const language=own(input)?readingLanguage(input.language):undefined
   if (!own(input) || input.format !== 'bagyt.reading/1' || !label(input.title, 140)
-    || (input.language !== 'ru' && input.language !== 'kk')
-    || !Array.isArray(input.chapters) || input.chapters.length < 1 || input.chapters.length > maxChapters) {
+    || !language
+    || !Array.isArray(input.chapters) || input.chapters.length < 1 || input.chapters.length > maxReadingChapters) {
     throw new Error('format')
   }
   let size = 0
@@ -91,16 +115,13 @@ export function unpack(input: unknown): BookPackage {
     if (!text) throw new Error('blank')
     return { title: label(part.title, 150), text }
   })
-  return { format: 'bagyt.reading/1', title: label(input.title, 140), author: label(input.author, 100), language: input.language, chapters }
+  return { format: 'bagyt.reading/1', title: label(input.title, 140), author: label(input.author, 100), language, chapters }
 }
 
 export function parseBook(name: string, bytes: Uint8Array, language: ReadingLocale): BookPackage {
   if (bytes.byteLength > maxBookBytes) throw new Error('large')
   if (!/\.(?:txt|md|json)$/i.test(name)) throw new Error('extension')
-  let raw: string
-  try { raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes) }
-  catch { throw new Error('encoding') }
-  const source = clean(raw)
+  const source=decodeReadingText(bytes)
   if (!source) throw new Error('blank')
   if (/\.json$/i.test(name)) {
     let data: unknown
@@ -117,7 +138,7 @@ export function parseBook(name: string, bytes: Uint8Array, language: ReadingLoca
     const text = lines.join('\n').trim()
     lines = []
     if (!text) return
-    if (chapters.length >= maxChapters) throw new Error('large')
+    if (chapters.length >= maxReadingChapters) throw new Error('large')
     const heading = [...new Set([volume, part, ...titles].filter(Boolean))].join(' · ')
     chapters.push({ title: label(heading, 150) || title, text })
     titles = []
@@ -203,7 +224,10 @@ export function readingLines(text: string, index: number, hit: TextHit | null) {
   })
 }
 
-export type Progress = { index: number; bookmarks: number[]; notes: Record<number, string> }
+export type Progress = { index: number; bookmarks: number[]; notes: Record<number, string>; edition?:string }
+export function hasReadingMarks(p:Progress|undefined){
+ return Boolean(p&&(p.index!==0||p.bookmarks.length||Object.keys(p.notes).length))
+}
 export type Shelf = {
   imports: BookInfo[]
   recent: string
@@ -212,6 +236,8 @@ export type Shelf = {
   lineHeight: number
   measure: number
   paper: 'natural' | 'warm' | 'night'
+  readerView?:'continuous'|'pages'
+  typeface?:'serif'|'sans'
 }
 export const emptyProgress = (): Progress => ({ index: 0, bookmarks: [], notes: {} })
 export const emptyShelf = (): Shelf => ({ imports: [], recent: '', progress: {}, fontSize: 20, lineHeight: 1.72, measure: 64, paper: 'natural' })
@@ -226,26 +252,96 @@ export function readShelf(raw: string | null): Shelf {
   if (!own(data) || !Array.isArray(data.imports) || !own(data.progress)) throw new Error('shelf')
   const ids = new Set(['tolstoy', 'tolstoy-scene', 'letter-ru', 'letter-kk'])
   for (const item of data.imports as unknown[]) {
+    const language=own(item)?readingLanguage(item.language):undefined
     if (!own(item) || typeof item.id !== 'string' || !userId.test(item.id) || ids.has(item.id)
-      || !label(item.title, 140) || (item.language !== 'ru' && item.language !== 'kk')
-      || !tracks.includes(item.track as Track)) throw new Error('shelf')
+      || !label(item.title, 140) || !language || !tracks.includes(item.track as Track)) throw new Error('shelf')
     ids.add(item.id)
-    shelf.imports.push({ id: item.id, title: label(item.title, 140), author: label(item.author, 100), language: item.language, track: item.track as Track })
+    shelf.imports.push({id:item.id,title:label(item.title,140),author:label(item.author,100),language,track:item.track as Track,
+      ...readingImportMetadata(item)})
   }
   if (typeof data.recent === 'string' && ids.has(data.recent)) shelf.recent = data.recent
   if (typeof data.fontSize === 'number' && Number.isInteger(data.fontSize) && data.fontSize >= 16 && data.fontSize <= 32) shelf.fontSize = data.fontSize
   shelf.lineHeight = readingLeading.find(item => item === data.lineHeight) ?? shelf.lineHeight
   shelf.measure = readingMeasures.find(item => item === data.measure) ?? shelf.measure
   if (data.paper === 'warm' || data.paper === 'night') shelf.paper = data.paper
+  if(data.readerView==='continuous'||data.readerView==='pages')shelf.readerView=data.readerView
+  if(data.typeface==='serif'||data.typeface==='sans')shelf.typeface=data.typeface
   for (const [id, value] of Object.entries(data.progress)) {
     if (!ids.has(id) || !own(value) || !pageNum(value.index) || !Array.isArray(value.bookmarks) || !own(value.notes)) throw new Error('shelf')
     const notes: Record<number, string> = {}
     for (const [k, v] of Object.entries(value.notes)) {
-      if (pageNum(+k) && String(+k) === k && typeof v === 'string') notes[+k] = v.slice(0, 4000)
+      // If a saved note is damaged, protect the entire original record. Dropping
+      // or truncating it here would quietly discard data on the next good write.
+      if (!pageNum(+k) || String(+k) !== k || typeof v !== 'string' || v.length > 4000) throw new Error('shelf-note')
+      notes[+k] = v
     }
-    shelf.progress[id] = { index: value.index, bookmarks: [...new Set(value.bookmarks.filter(pageNum))], notes }
+    if (!value.bookmarks.every(pageNum)) throw new Error('shelf-bookmark')
+    if(value.edition!==undefined&&(typeof value.edition!=='string'||!readingEditionId.test(value.edition)))throw new Error('reading-edition-format')
+    shelf.progress[id] = { index: value.index, bookmarks: [...new Set(value.bookmarks)], notes,
+      ...(value.edition?{edition:value.edition}:{}) }
   }
   return shelf
+}
+
+export type ReadingDraft = { bookId:string; title:string; index:number; heading:string; text:string }
+export function readingProgressBackup(saved:Shelf|null,working:Shelf,draft:ReadingDraft|null,savedSource:'storage'|'last-verified'|'unreadable'=saved?'storage':'unreadable'){
+  // A backup never includes the contents of either a bundled or imported
+  // book. Persisted state and what is still open in this view stay distinct.
+  const copy = (value:Shelf) => ({
+    recent:value.recent,
+    books:value.imports.map(({id,title,language,localFormat})=>({id,title,language,...(localFormat?{localFormat}:{})})),
+    progress:Object.fromEntries(Object.entries(value.progress).map(([id,p])=>[id,{
+      index:p.index,bookmarks:[...p.bookmarks],notes:{...p.notes},...(p.edition?{edition:p.edition}:{}),
+    }])),
+  })
+  return {
+    format:'bagyt.reading-progress/1',
+    saved:saved?copy(saved):null, savedSource,
+    working:copy(working),
+    draft:draft?{...draft}:null,
+  } as const
+}
+
+/** Apply only edits made in this view. An unrelated action may not overwrite
+ * notes added elsewhere, and a competing edit of the same note is not merged
+ * by concatenation or by picking a winner. Edition metadata is additive:
+ * an old bookmark or a competing edition can never be silently rebound. */
+export function mergeReadingShelf(base: Shelf, next: Shelf, stored: Shelf): Shelf {
+  const result: Shelf = { ...stored, progress: { ...stored.progress } }
+  for (const key of ['recent', 'fontSize', 'lineHeight', 'measure', 'paper','readerView','typeface'] as const) {
+    if (base[key] !== next[key]) Object.assign(result, { [key]: next[key] })
+  }
+  const known = new Set([...stored.imports, ...base.imports].map(item => item.id))
+  result.imports = [...next.imports.filter(item => !known.has(item.id)), ...stored.imports]
+  for (const [id, after] of Object.entries(next.progress)) {
+    if (after === base.progress[id]) continue
+    const before = base.progress[id] ?? emptyProgress()
+    const live = stored.progress[id] ?? emptyProgress()
+    if(before.edition&&before.edition!==after.edition||
+      live.edition&&live.edition!==after.edition||
+      before.edition&&stored.progress[id]&&!live.edition||
+      !before.edition&&!live.edition&&after.edition&&JSON.stringify(before)!==JSON.stringify(live)){
+      throw new Error('reading-edition-conflict')
+    }
+    const notes: Progress['notes'] = { ...live.notes }
+    for (const key of new Set([...Object.keys(before.notes), ...Object.keys(after.notes)])) {
+      const i = Number(key), a = before.notes[i], b = after.notes[i], c = live.notes[i]
+      if (a === b) continue
+      if (a !== c && b !== c) throw new Error('reading-note-conflict')
+      if (b === undefined) delete notes[i]
+      else notes[i] = b
+    }
+    const marks = new Set(live.bookmarks)
+    const beforeMarks = new Set(before.bookmarks)
+    const afterMarks = new Set(after.bookmarks)
+    for (const i of beforeMarks) if (!afterMarks.has(i)) marks.delete(i)
+    for (const i of afterMarks) if (!beforeMarks.has(i)) marks.add(i)
+    result.progress[id] = {
+      index: before.index !== after.index || !stored.progress[id] ? after.index : live.index,
+      bookmarks: [...marks], notes,...(after.edition?{edition:after.edition}:{}),
+    }
+  }
+  return result
 }
 
 export const taskNames = {

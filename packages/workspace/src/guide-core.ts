@@ -1,9 +1,17 @@
+import {subjectLessonHints} from './learning-catalog.mjs'
+import { isResearchGuide, researchHint, guideToolAnswer } from './guide-research.ts'
+import {findGuideTool,type GuideRegistry,type GuideTool} from './guide-capabilities.ts'
+import type {ResearchFocus} from './guide-observations'
+import type {ModulePlatform} from './research-workspace-contract'
 // No network, persistence, personal training data, executable actions, or project writes.
 export type GuideLocale = 'ru' | 'kk'
 export type GuideIntent = 'plan' | 'diagnose' | 'purpose' | 'reflect' | 'author'
 export interface GuideContext {
   locale: GuideLocale
   section: string
+  client?: ModulePlatform
+  registry?: GuideRegistry
+  research?: ResearchFocus
   selected?: string | undefined
   goal?: string | undefined
   tools?: readonly string[] | undefined
@@ -12,6 +20,7 @@ export interface GuideContext {
   // Local UI hints only: never forward these fields or an entire project to a model.
   project?: string | undefined
   projectId?: string | undefined
+  localSlot?: string | undefined
   selectionKind?: string | undefined
   excerpt?: string | undefined
   assessed?: boolean | undefined
@@ -243,6 +252,7 @@ function normalize(value: string) {
 // wording, project title or pasted document. Never read an answer key here.
 type LessonHints = { topic: GuideTopic } & Record<GuideLocale, readonly [string, string, string]>
 const lessonHints: Readonly<Record<string, LessonHints>> = {
+  ...subjectLessonHints,
   'moon-phases': {
     topic: 'sky',
     ru: ['Если на мяч сбоку падает свет, какую его часть ты видишь со своего места?', 'Представь, что смотришь на освещённый мяч с другой стороны. Изменились лучи или твоя точка наблюдения?', 'Сравни новолуние и первую четверть. Что осталось прежним у источника света и что изменилось для тебя?'],
@@ -293,6 +303,36 @@ const lessonHints: Readonly<Record<string, LessonHints>> = {
     ru: ['Какие два правила ты сравниваешь? Прочитай каждое вслух, не заменяя слова.', 'Для каждого примера заполни две колонки: выполняется ли первое и второе правило?', 'Найди строку, где отметки не совпали. Как объяснить разницу словами, не ссылаясь на таблицу?'],
     kk: ['Қандай екі ережені салыстырасың? Сөздерін өзгертпей әрқайсысын дауыстап оқы.', 'Әр мысал үшін екі бағанды толтыр: бірінші және екінші ереже орындала ма?', 'Белгілері сәйкес келмейтін жолды тап. Айырмашылықты кестеге қарамай қалай түсіндіресің?'],
   },
+  'cover-contrast': {
+    topic: 'cover',
+    ru: ['Если оставить тот же размер букв, что ещё можно изменить, чтобы увидеть разницу?', 'Проверь два сочетания на том же фоне, меняя только цвет букв. Что осталось одинаковым?', 'На какой части собственной обложки ты хочешь повторить такой опыт?'],
+    kk: ['Әріптердің өлшемін өзгертпей, айырмашылықты көру үшін тағы нені өзгертуге болады?', 'Тек әріптердің түсін ауыстырып, екі нұсқаны бір фонда тексер. Не өзгеріссіз қалды?', 'Өз мұқабаңа осындай тәжірибені қай тұста қайталар едің?'],
+  },
+  'sample-variation': {
+    topic:'data',
+    ru:['Что в двух сравниваемых выборках должно остаться неизменным?', 'Смени только ключ, оставь тот же набор и размер выборки. Запиши оба значения, не заменяя старое.', 'Какие свойства отбора нужно проверить, прежде чем распространить сравнение на реальные измерения?'],
+    kk:['Салыстырылатын екі іріктемеде не өзгеріссіз қалуы керек?', 'Жинақ пен іріктеме көлемін өзгертпей, тек кілтті ауыстыр. Бұрынғы мәнді алмастырмай, екеуін де жаз.', 'Салыстыруды нақты өлшемдерге таратпас бұрын іріктеудің қандай қасиеттерін тексеру керек?'],
+  },
+  'stellar-distance': {
+    topic: 'sky',
+    ru: ['Какую величину оставишь неизменной, чтобы сравнить два расстояния до одного источника?', 'Сначала запиши прогноз. Измени только расстояние, затем сравни оба показания в одинаковых единицах.', 'Объясни, что осталось прежним у источника и почему по одному показанию нельзя отдельно определить расстояние и светимость.'],
+    kk: ['Бір жарық көзінің екі қашықтығын салыстыру үшін қай шаманы өзгертпейсің?', 'Алдымен болжамыңды жаз. Тек қашықтықты өзгерт те, екі көрсеткішті бір өлшем бірлігімен салыстыр.', 'Жарық көзінде не өзгермегенін және бір көрсеткішпен қашықтық пен жарқырау қуатын неге бөлек анықтай алмайтыныңды түсіндір.'],
+  },
+  'stellar-background': {
+    topic: 'sky',
+    ru: ['Какие два сигнала в этой модели складываются в показание датчика?', 'Удержи свои условия для двух источников, сравни показания до вычитания фона и после. Как изменилось отношение?', 'Сохрани оба опыта. Чем отличается известный одинаковый фон в модели от неоднородного фона в реальном наблюдении?'],
+    kk: ['Бұл үлгіде қандай екі сигнал қосылып, датчик көрсеткішін береді?', 'Екі көздің шарттарын өзгертпей, фонды шегергенге дейінгі және кейінгі көрсеткіштерді салыстыр. Қатынас қалай өзгерді?', 'Екі тәжірибені де сақта. Үлгідегі белгілі, біркелкі фон мен нақты бақылаудағы әркелкі фонның айырмасы қандай?'],
+  },
+  'history-draft': {
+    topic:'reading',
+    ru:['Что ты можешь узнать из одного экземпляра, не прибегая к другому?', 'Смени архивную карточку и сравни, какие сведения относятся именно к этому предмету.', 'Назови факт, который выдерживает сравнение, и неопределённость, которая остаётся.'],
+    kk:['Бір данадан екіншісін қарамай не білуге болады?', 'Мұрағат карточкасын ауыстырып, қай мәлімет осы затқа ғана қатысты екенін салыстыр.', 'Салыстырғанда сақталатын бір деректі және әлі анықталмаған бір тұсты ата.'],
+  },
+  'history-label': {
+    topic:'reading',
+    ru:['В твоей фразе говорится о дате события или о предмете?', 'Отдельно сформулируй, что подтверждает запись о предмете, и где начинается предположение.', 'Укажи один источник и проверь, не станет ли читатель принимать вероятность за факт.'],
+    kk:['Сөйлемің оқиғаның күні туралы ма, әлде зат туралы ма?', 'Зат туралы жазба нені растайтынын және болжам қай жерден басталатынын бөлек тұжырымда.', 'Бір дереккөзді көрсет. Оқырман ықтимал нәрсені нақты дерек деп қабылдап қоймай ма, тексер.'],
+  },
   'reading-evidence': {
     topic: 'reading',
     ru: ['Что в отрывке можно наблюдать со стороны, а что знают только сами участники?', 'Закрой исходную фразу. Скажи своими словами, что произошло и как это поняли участники.', 'Вернись к тексту. Не пропала ли чья-то точка зрения? Нет ли в пересказе факта, которого у автора не было?'],
@@ -332,6 +372,12 @@ function nodeKind(context: GuideContext) {
 // Syllabus is selected by the host section, not by pasted text or the model.
 export function topicFor(context: GuideContext, question = ''): GuideTopic {
   const source = normalize(context.section)
+  if(source==='spatial')return 'engineering'
+  if(context.section==='int-research')return 'data'
+  if(context.section==='astro-research')return 'sky'
+  if(context.section==='motion-lab')return 'workshop'
+  if(context.section==='knowledge-notebook')return 'atlas'
+  if(context.taskId==='conveyor-motion'&&source==='lesson')return 'engineering'
   if (source === 'cover') return 'cover'
   const hints = courseHints(context)
   if (hints) return hints.topic
@@ -425,14 +471,14 @@ const centroids = (Object.keys(samples) as Array<keyof typeof samples>).map(inte
   return { intent, weights, norm: Math.hypot(...weights.values()) }
 })
 
-export function intentFor(input: string): GuideIntent {
+function recognizedIntent(input: string): GuideIntent | undefined {
   const question = normalize(input.slice(0, 500))
   if (/отзыв|за меня|напиши|сочини|готов[а-я]* (ответ|решени|эссе)|дай ответ|реши задач|реши задани|правильн[а-я]* ответ|покажи решени|дай решени|дұрыс жауап|жауапты айт|шешіп бер|жазып бер|дайын жауап|орныма|пікір жаз|шығарып бер/.test(question)) return 'author'
   if (/не работает|что не так|ошибк|не получ|не реагир|не включ|не запуска|не соедин|не сортир|не подключ|қате|істемей|жұмыс істемеді|қосылма/.test(question)) return 'diagnose'
   if (/зачем|для чего|не үшін/.test(question)) return 'purpose'
   if (referenceFor(question)) return 'plan'
   const features = grams(question)
-  let best: GuideIntent = 'plan'
+  let best: GuideIntent | undefined
   let score = 0.205
   for (const { intent, weights, norm } of centroids) {
     let dot = 0
@@ -446,12 +492,16 @@ export function intentFor(input: string): GuideIntent {
   return best
 }
 
+export function intentFor(input: string): GuideIntent { return recognizedIntent(input) ?? 'plan' }
+
 export type GuideStage = 0 | 1 | 2
 export interface GuideTurn {
   topic: GuideTopic
   intent: GuideIntent
   stage: GuideStage
+  feature?: GuideTool
   reference?: keyof typeof glossary | undefined
+  unverified?: true
 }
 
 // Deliberately small bilingual reference shelf. Only a term key enters the
@@ -551,11 +601,18 @@ export function createGuideAdapter(complete: (instruction: string, signal: Abort
 }
 
 export function initialTurn(context: GuideContext, question: string, intent?: GuideIntent): GuideTurn {
-  const chosen = intent ?? ((context.issue || context.diagnostic) && !question ? 'diagnose' : intentFor(question))
+  const inferred = intent ?? recognizedIntent(question)
+  const chosen = (context.issue || context.diagnostic) && !question && !intent ? 'diagnose' : inferred ?? 'plan'
   const local = topicFor(context, chosen === 'author' ? '' : question)
   const topic = chosen === 'author' && local === 'language' ? 'reading' : local
+  const feature=!intent&&findGuideTool(context,question)
+  if(feature)return {intent:chosen,topic,stage:0,feature}
   const reference = !context.assessed && !intent && chosen !== 'author' && chosen !== 'diagnose' ? referenceFor(question) : undefined
-  return reference ? { intent: chosen, topic, stage: 0, reference } : { intent: chosen, topic, stage: 0 }
+  if (reference) return { intent: chosen, topic, stage: 0, reference }
+  const text = normalize(question.slice(0, 500))
+  const askingAvailability = /есть ли|доступ(ен|на|но|ны) ли|поддержива(ет|ется) ли|бар ма|қолжетімді ме|қолдау таба ма|как открыть|где (открыть|найти)|қалай ашамын|қайдан табамын/u.test(text)
+  if (text && !intent && !context.assessed && (!inferred || askingAvailability)) return { intent: chosen, topic, stage: 0, unverified: true }
+  return { intent: chosen, topic, stage: 0 }
 }
 
 export function nextTurn(turn: GuideTurn): GuideTurn {
@@ -567,7 +624,7 @@ export function guideTitle(context: GuideContext) {
 }
 
 export function movesFor(turn: GuideTurn): readonly GuideMove[] {
-  if (turn.reference) return ['question']
+  if (turn.feature || turn.reference || turn.unverified) return ['question']
   if (turn.stage === 2) return ['verify']
   if (turn.stage === 1) return ['experiment', 'question']
   switch (turn.intent) {
@@ -581,6 +638,10 @@ export function movesFor(turn: GuideTurn): readonly GuideMove[] {
 
 export function answerFor(context: GuideContext, turn: GuideTurn, suggested?: GuideMove) {
   const isRu = context.locale === 'ru'
+  if (turn.feature) return guideToolAnswer(context,turn.feature)
+  if (turn.unverified) return isRu
+    ? 'Я помогаю с BAĞYT: уроками, инструментами и текущей работой. В локальной справке не нашёл ответа на этот вопрос. Можно назвать инструмент или выбрать одну из подсказок.'
+    : 'Мен BAĞYT бойынша көмектесемін: сабақтар, құралдар және қазіргі жұмыс. Бұл сұрақтың жауабын жергілікті анықтамадан таппадым. Құралдың атын жаз немесе дайын кеңесті таңда.'
   if (turn.reference && !context.assessed) return glossary[turn.reference][context.locale]
   const lesson = (isRu ? ru : kk)[turn.topic]
   const moves = movesFor(turn)
@@ -598,7 +659,7 @@ export function answerFor(context: GuideContext, turn: GuideTurn, suggested?: Gu
         : isRu ? 'Что ты уже знаешь об этом задании?' : 'Бұл тапсырма туралы не білесің?')
     }
     if (turn.intent === 'purpose') parts.push(lesson.purpose)
-    if (issue && turn.intent === 'diagnose' && !assessed) {
+    if (issue && turn.intent === 'diagnose' && !assessed && !isResearchGuide(context.section)) {
       parts.push((isRu ? 'Проверь сообщение: ' : 'Хабарламаны тексер: ') + issue.slice(0, 150))
     }
   }
@@ -607,7 +668,9 @@ export function answerFor(context: GuideContext, turn: GuideTurn, suggested?: Gu
   const course = courseHints(context)
   const node = kind ? nodeQuestions[kind] : undefined
   const excerpt = context.excerpt?.trim()
-  if (move === 'diagnose' && /верси.{0,12}пакета|пакеттің орнатылған/i.test(issue ?? '')) {
+  const hint=researchHint(context,turn.stage,turn.intent==='diagnose')
+  if(hint) parts.push(hint)
+  else if (move === 'diagnose' && /верси.{0,12}пакета|пакеттің орнатылған/i.test(issue ?? '')) {
     parts.push(isRu
       ? 'В Community сверь нужную версию и проверь, включён ли пакет. Не удаляй компонент из проекта.'
       : 'Community бөлімінде қажетті нұсқаны салыстыр және пакеттің іске қосылғанын тексер. Компонентті жобадан өшірме.')

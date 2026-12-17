@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useCommunityRegistry } from './community'
+import {communityDependencies,type CommunityDependency} from './community-dependencies'
+import {CommunityDependencyList} from './community-dependency-list'
 import { activeComponents, type CommunityPackage } from './community-schema'
 import { buildCommunityExample, placeCommunityExample } from './community-example'
 import { labKey as key, localLabStorage as local, queueLab, saveLab, waitForLab } from './lab-bridge'
@@ -552,7 +554,9 @@ const handoff=new WeakMap<Storage,{raw:string;past:Project[];future:Project[];se
 function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideContext, initial, complexity='advanced' }: Props & { initial: Lab }) {
   const t: Text = (ru, kk) => locale === 'ru' ? ru : kk
   const names = labels(t), messages = errors(t)
-  const {installed}=useCommunityRegistry(storage)
+  const registry=useCommunityRegistry(storage),{installed}=registry
+  const [repairNotice,setRepairNotice]=useState('')
+  const repairBusy=useRef(false)
   const catalog = useMemo(()=>activeComponents(installed),[installed])
   const assemblies=installed.filter(item=>item.enabled&&item.manifest.layout)
   const advanced=complexity==='advanced'
@@ -574,7 +578,15 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
   const [selectedId, setSelected] = useState(1)
   const past = useRef<Project[]>([]), future = useRef<Project[]>([])
   const [cursor, setCursor] = useState(0)
-  const [playing, setPlaying] = useState(false)
+  const [transportPhase,setTransportPhase]=useState<'edit'|'running'|'paused'>('edit')
+  const playing=transportPhase==='running'
+  const timer=useRef<number|null>(null)
+  function cancelTimer(){
+    if(timer.current!==null)window.clearTimeout(timer.current)
+    timer.current=null
+  }
+  function pauseTrace(){cancelTimer();setTransportPhase(mode=>mode==='running'?'paused':mode)}
+  function stopTrace(){cancelTimer();setTransportPhase('edit');setCursor(0)}
   const [speed, setSpeed] = useState(300)
   const [showTools, setShowTools] = useState(false)
   const [side,setSide] = useState(true)
@@ -584,7 +596,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
   const p = library?.projects.find(item => item.id === library.active)
   const native=!!studioChrome
   const view=useLabView()
-  const dock=useStudioDock<DockPage>(native&&!!p)
+  const dock=useStudioDock<DockPage>(native&&!!p,lab)
   const [context,setContext]=useState<ContextPoint|null>(null)
   const [copy,setCopy]=useState<Part>()
   const [dialog,setDialog]=useState<'import'|'export'|'copy'|null>(null)
@@ -595,6 +607,25 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
   const objectTree=useRef<HTMLDivElement>(null)
   const label = (n: Part) => n.name || findKit(n, catalog)?.title[locale] || (n.kit ? n.kit.componentId : names[n.kind])
   const blocked = useMemo(() => p?.parts.filter(n => n.kit && !findKit(n, catalog)).map(n => n.id) ?? [], [p, catalog])
+  const dependencies=useMemo(()=>p?communityDependencies(p.parts,installed).filter(row=>row.mode!=='available'):[],[p,installed])
+  useLayoutEffect(()=>{
+    if(!repairNotice||document.activeElement!==document.body)return
+    workspace.current?.querySelector<HTMLButtonElement>(dependencies.length?
+      'button[data-lab-recover-dependency]:enabled,button[data-lab-import-dependency]':'[data-testid=lab-run]:enabled')?.focus({preventScroll:true})
+  },[repairNotice,dependencies])
+  async function recoverDependency(dependency:CommunityDependency){
+    if(!dependency.manifest||registry.phase!=='ready'||repairBusy.current)return
+    repairBusy.current=true;setRepairNotice('')
+    try{
+      // Explicitly enable exactly these validated bytes, never toggle a
+      // possibly stale row and never save/replace the working project.
+      await registry.commit({type:'install',manifest:dependency.manifest})
+      setRepairNotice(t('Точная версия подключена. Проект не изменён.','Дәл нұсқа қосылды. Жоба өзгерген жоқ.'))
+    }catch{
+      setRepairNotice(t('Версия не подключена. Обнови каталог и повтори. Сохранённые работы не изменены.',
+        'Нұсқа қосылмады. Каталогты жаңартып, қайталап көр. Сақталған жұмыстар өзгерген жоқ.'))
+    }finally{repairBusy.current=false}
+  }
   const result = useMemo(() => p && !blocked.length ? trace(p) : null, [p, blocked])
   const total = result?.steps.length ?? 0
   const progress = clamp(cursor, 0, total)
@@ -622,7 +653,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
     let current = true
     setStatus('load')
     setLibrary(null)
-    setPlaying(false)
+    stopTrace()
     past.current = []; future.current = []
     const load = async () => {
       await waitForLab()
@@ -641,7 +672,9 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
       }
       setLibrary(data)
       const saved = data.positions?.[data.active]
-      setCursor(typeof saved === 'number' && Number.isInteger(saved) ? saved : 0)
+      const position=typeof saved==='number'&&Number.isInteger(saved)?saved:0
+      setCursor(position)
+      setTransportPhase(position>0?'paused':'edit')
       setStatus('ready')
     }
     void load().catch(() => { if (current) setStatus('failed') })
@@ -662,11 +695,16 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
     try{localStorage.setItem(recentKey,JSON.stringify(next))}catch{/* Optional list; project writes use guarded storage. */}
   },[native,p?.id])
   useEffect(() => {
-    if (!playing) return
-    if (progress >= total) { setPlaying(false); return }
-    const handle = window.setTimeout(() => setCursor(progress + 1), speed)
-    return () => window.clearTimeout(handle)
-  }, [playing, progress, total, speed])
+    if(!playing)return
+    if(progress>=total){pauseTrace();return}
+    timer.current=window.setTimeout(()=>{timer.current=null;setCursor(progress+1)},speed)
+    return cancelTimer
+  },[playing,progress,total,speed])
+  useEffect(()=>{
+    const hide=()=>{if(document.visibilityState==='hidden')pauseTrace()}
+    document.addEventListener('visibilitychange',hide)
+    return ()=>document.removeEventListener('visibilitychange',hide)
+  },[])
   if (!p || !library || status === 'load') {
     return <>{studioChrome&&<StudioChrome {...studioChrome}/>}<section className="bgl" lang={locale} aria-live="polite">
       <p>{status === 'load' ? t('Открываем проект…', 'Жоба ашылуда…') : status === 'corrupt'
@@ -689,7 +727,8 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
   }
   const save = () => commit({ ...library, positions: { ...library.positions, [p.id]: progress } })
   const change = (next: Project) => {
-    setPlaying(false); setCursor(0); setNotice('')
+    stopTrace()
+    setNotice(transportPhase!=='edit'?t('Опыт остановлен перед изменением схемы.','Сызбаны өзгертпес бұрын тәжірибе тоқтатылды.'):'')
     void commit({ ...library, positions: { ...library.positions, [p.id]: 0 },
       projects: library.projects.map(pr => pr.id === next.id ? next : pr) })
   }
@@ -706,11 +745,12 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
   }
   const open = (id: number, projects = library.projects, position=library.positions?.[id]??0) => {
     if(id===p.id)return
+    setRepairNotice('')
     view.reset()
     setContext(null)
     past.current = []; future.current = []
-    setPlaying(false); setSelected(1); setCompareRun(null); setNotice('');setDiagram(false)
-    setCursor(position)
+    pauseTrace(); setSelected(1); setCompareRun(null); setNotice('');setDiagram(false)
+    setCursor(position);setTransportPhase(position>0?'paused':'edit')
     void commit({ ...library, positions: { ...library.positions, [p.id]: progress, [id]:position }, active: id, projects })
   }
   const create = (type: 'line' | 'circuit' | 'empty' | 'copy',name?:string) => {
@@ -810,7 +850,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
   }
   const navigate = async (next: Lab) => {
     if (next === lab) return
-    setPlaying(false)
+    pauseTrace()
     if (onNavigate) {
       await save()
       if (await storage.get(key).catch(() => null) !== JSON.stringify({ ...library,
@@ -842,6 +882,17 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
     failed: '', corrupt: '',
   }[status]
   const canRun = total > 0 && !blocked.length
+  function showTraceFrame(frame:number){
+    if(!canRun)return
+    cancelTimer();setTransportPhase('paused');setCursor(frame)
+  }
+  function playTrace(){
+    if(!canRun)return
+    if(playing){pauseTrace();return}
+    if(progress>=total)setCursor(0)
+    setNotice('');setTransportPhase('running')
+  }
+  const shownPhase=!canRun||transportPhase==='edit'?'edit':progress>=total?'complete':transportPhase
   const flagged=result?.fault?[result.fault,...(result.obstruction?[result.obstruction]:[])]:blocked
   const showMenu=(id:number,x:number,y:number)=>{
     if(id)choose(id)
@@ -854,25 +905,29 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
         </select>
       </label>
   )
-  const transport=<div className="bgl-transport" role="group" aria-label={t('Управление опытом','Тәжірибені басқару')}>
-        <button className="bgl-primary" title={playing?t("Приостановить","Кідірту"):t("Запустить опыт","Тәжірибені іске қосу")} aria-pressed={playing} data-testid="lab-run" disabled={!canRun} onClick={() => {
-          if (progress >= total) setCursor(0)
-          setPlaying(!playing)
-        }}>{native&&<i className={'bgl-glyph '+(playing?'pause':'play')} aria-hidden="true"/>}{playing ? t('Пауза', 'Кідіріс') : t('Пуск', 'Іске қосу')}</button>
-        <button disabled={!canRun || progress >= total} data-testid="lab-step" onClick={() => {
-          setPlaying(false); setCursor(progress + 1)
-        }}>{t('Шаг', 'Қадам')}</button>
-        <button disabled={!canRun} data-testid="lab-finish" onClick={() => {
-          setPlaying(false); setCursor(total)
-        }}>{t('До конца', 'Соңына дейін')}</button>
-    {native&&<button type="button" data-testid="lab-stop" disabled={!playing&&!progress}
-      title={t('Остановить опыт','Тәжірибені тоқтату')} aria-label={t('Стоп','Тоқтату')}
-      onClick={()=>{setPlaying(false);setCursor(0)}}><i className="bgl-glyph stop" aria-hidden="true"/></button>}
+  const transport=<div className="bgl-transport" role="group" aria-label={t('Управление опытом','Тәжірибені басқару')}
+       data-lab-transport={shownPhase} data-lab-trace-step={progress}>
+        <button className="bgl-primary" title={playing?t("Приостановить","Кідірту"):t("Запустить опыт","Тәжірибені іске қосу")}
+          aria-pressed={playing} data-testid="lab-run" disabled={!canRun} onClick={playTrace}>
+          {native&&<i className={'bgl-glyph '+(playing?'pause':'play')} aria-hidden="true"/>}
+          {playing?t('Пауза','Кідіріс'):shownPhase==='paused'?t('Продолжить','Жалғастыру'):t('Пуск','Іске қосу')}</button>
+        <button disabled={!canRun||playing||progress>=total} data-testid="lab-step" onClick={()=>showTraceFrame(progress+1)}>{t('Шаг','Қадам')}</button>
+        <button disabled={!canRun} data-testid="lab-finish" onClick={()=>showTraceFrame(total)}>{t('До конца','Соңына дейін')}</button>
+        <button type="button" data-testid="lab-stop" disabled={shownPhase==='edit'}
+          title={t('Остановить опыт','Тәжірибені тоқтату')} aria-label={t('Стоп','Тоқтату')} onClick={stopTrace}>
+          {native?<i className="bgl-glyph stop" aria-hidden="true"/>:t('Стоп','Тоқтату')}</button>
+        <button type="button" data-testid="lab-reset" disabled={!canRun||shownPhase==='edit'} onClick={()=>showTraceFrame(0)}>
+         {t('Сбросить','Бастапқы күйге қайтару')}</button>
         {reading&&<output className="bgl-count" data-testid="lab-output">{reading}</output>}
+        <p className="bgl-transport-policy">{t('Сброс оставляет схему на паузе в начале. Стоп возвращает к редактированию. Правка останавливает опыт.',
+            'Қалпына келтіру сызбаны басында кідіртіп қалдырады. Тоқтату өңдеуге қайтарады. Түзету тәжірибені тоқтатады.')}</p>
       </div>
-  const diagnostic=issue&&(
-      <div className="bgl-row bgl-alert" role="status" data-testid="lab-diagnostic">
-        <span>{issue}</span>
+  const diagnostic=(issue||repairNotice)&&(
+      <div className={issue?"bgl-row bgl-alert":"bgl-row bgl-note"} role="status" data-testid="lab-diagnostic">
+        {issue&&<span>{issue}</span>}
+        {repairNotice&&<span data-lab-repair-notice>{repairNotice}</span>}
+        {dependencies.length>0&&<CommunityDependencyList rows={dependencies} locale={locale} ready={registry.phase==='ready'}
+         recover={item=>void recoverDependency(item)} openImport={onNavigate?()=>onNavigate('community'):undefined}/>}
         {(native||lab === 'engineering') && (result?.fault || blocked[0]) && <button onClick={() => {setSide(true);setSelected((result?.fault ?? blocked[0])!);if(native){dock.showInspector();setProgram(false)}}}>
           {t('Выбрать узел', 'Түйінді таңдау')} #{result?.fault ?? blocked[0]}
         </button>}
@@ -939,7 +994,6 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
   )
   const timeline=(
     <div className="bgl-timeline">
-        <button disabled={!progress && !playing} onClick={() => { setPlaying(false); setCursor(0) }}>{t('Сброс', 'Қалпына келтіру')}</button>
         <label>{t('Темп', 'Қарқын')}
           <select value={speed} onChange={e => setSpeed(+e.target.value)}>
             <option value="600">0.5×</option><option value="300">1×</option><option value="100">3×</option>
@@ -948,7 +1002,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
       <div className="bgl-meter">
         <label>{t('Шаг', 'Қадам')} {progress} / {total}
           <input type="range" data-testid="lab-timeline" min={0} max={total} value={progress} disabled={!canRun}
-            onChange={e => { setPlaying(false); setCursor(+e.target.value) }}/>
+            onChange={e=>showTraceFrame(+e.target.value)}/>
         </label>
         <span>{last ? traceText(last) : t('Запусти эксперимент или пройди по шагам.', 'Тәжірибені іске қос немесе қадаммен орында.')}</span>
       </div>
@@ -1015,7 +1069,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
       reveal('.bgl-inspector,.bgl-empty')
     }
     const leave=async (next:()=>void,transfer=false)=>{
-      setPlaying(false)
+      pauseTrace()
       const raw=JSON.stringify({...library,positions:{...library.positions,[p.id]:progress}})
       const stamp=ticket.current+1
       await save()
@@ -1027,7 +1081,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
     const switchLab:StudioChromeProps['onWorkspace']=next=>{
       if(next!==lab)void leave(()=>studioChrome.onWorkspace(next),next!=='space')
     }
-    const prepare=(mode:'import'|'export'|'copy')=>{setPlaying(false);setDialog(mode)}
+    const prepare=(mode:'import'|'export'|'copy')=>{pauseTrace();setDialog(mode)}
     const readCopy=(raw:string)=>{
       const result=decodeLibrary(raw)
       if(!result||result.projects.length!==1)throw Error('Expected one lab project')
@@ -1072,10 +1126,11 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
       projectSettings:()=>showProjects('all','[data-testid=lab-name]'),
       info:()=>showProjects('info'),
       properties,
-      run:!playing&&canRun?()=>{if(progress===total)setCursor(0);setPlaying(true)}:undefined,
-      pause:playing?()=>setPlaying(false):undefined,
-      stop:playing||progress?()=>{setPlaying(false);setCursor(0)}:undefined,
-      reset:progress?()=>setCursor(0):undefined,
+      run:!playing&&canRun?playTrace:undefined,
+      pause:playing?pauseTrace:undefined,
+      step:!playing&&canRun&&progress<total?()=>showTraceFrame(progress+1):undefined,
+      stop:shownPhase!=='edit'?stopTrace:undefined,
+      reset:canRun&&shownPhase!=='edit'?()=>showTraceFrame(0):undefined,
       simulationSettings:()=>showPanel('timeline','.bgl-timeline select'),
     }
     const contextItems:MenuItem[]=context?.id&&selected?[
@@ -1185,7 +1240,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
             onClick={()=>setDiagram(!diagram)}>{diagram?t('3D-сцена','3D көрініс'):t('Схема','Сызба')}</button>
           <button type="button" data-testid="lab-panels" title={rightLabel} aria-label={rightLabel}
             aria-expanded={right} aria-controls={panelId+'-side'} onClick={dock.toggleRight}><i className="bgl-glyph panels" aria-hidden="true"/>
-            {!right&&<span>{program?t('Программа','Бағдарлама'):propertyTitle}</span>}
+            {(!right||!advanced)&&<span>{program?t('Программа','Бағдарлама'):propertyTitle}</span>}
           </button>
           <button type="button" aria-label={maximizeLabel} title={maximizeLabel}
             data-testid="lab-maximize" onClick={maximize}><i className="bgl-glyph maximize" aria-hidden="true"/></button>
@@ -1193,6 +1248,14 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
         <div className="bgl-dock-area" ref={dock.host}>
           <div className="bgl-dock-main">
             {scene}
+            {lab==='engineering'&&!diagram&&!dock.maximized&&!activePanel&&!p.parts.length&&
+              <div className="bgl-scene-start">
+                <strong>{t('С чего начнётся сортировка?','Сұрыптау неден басталады?')}</strong>
+                {!advanced&&<p>{t('Добавь подачу, конвейер и приёмник. Затем соедини их по порядку.','Беру құрылғысын, конвейерді және қабылдағышты қос. Содан кейін оларды ретімен жалға.')}</p>}
+                <button type="button" data-testid="lab-scene-start" onClick={()=>showPanel('library','[data-testid=lab-add-source]')}>
+                  {t('Добавить компонент','Компонент қосу')}
+                </button>
+              </div>}
             {dock.maximized&&<button type="button" className="bgl-restore" data-testid="lab-restore"
               title={maximizeLabel} onClick={maximize}>⤢ {t('Вернуть панели','Панельдерді қайтару')}</button>}
             <aside id={panelId+'-side'} className="bgl-dock-side" hidden={!right}
@@ -1251,7 +1314,10 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
               {panelTitles[id]}{id==='diagnostics'&&(issue||badSave)&&<b aria-hidden="true"> !</b>}
             </button>)}
           </div>
-          <span title={statusLabel} className="bgl-status-caption">{statusLabel}</span>
+          {selected&&!right&&<button type="button" data-testid="lab-selection-properties" onClick={properties}>
+            {'#'+selected.id+' · '+label(selected)+' · '+propertyTitle}
+          </button>}
+          {advanced&&<span title={statusLabel} className="bgl-status-caption">{statusLabel}</span>}
           {!diagram&&<span data-testid="lab-zoom" title={t('Масштаб камеры','Камера масштабы')}>{Math.round(view.camera.zoom*100)}%</span>}
           <span title={t('Шаг симуляции','Симуляция қадамы')}>{progress} / {total}</span>
           <span title={saveText} data-testid="lab-save-state" data-state={status} role="status">{saveText}</span>

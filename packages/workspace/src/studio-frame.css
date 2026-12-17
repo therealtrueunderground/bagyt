@@ -31,7 +31,7 @@
   margin-inline-end:var(--bagyt-guide-dock,0px);
   overflow:hidden;
 }
-.app-frame.v1-active[data-studio-frame="true"]:is([data-view="studio"],[data-view="lunar"]) .v1-shell[data-studio-workbench] > .v1-main {
+.app-frame.v1-active[data-studio-frame="true"]:is([data-view="studio"],[data-view="lunar"],[data-view="int-research"],[data-view="astro-research"],[data-view="motion-lab"]) .v1-shell[data-studio-workbench] > .v1-main {
   overflow:auto;
 }
 .app-frame.v1-active[data-studio-frame="true"] .v1-main > [data-studio-chrome] {
@@ -65,3 +65,25 @@
 @media (pointer:coarse) {
   .app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub :where(button) {min-block-size:44px}
 }
+
+/* A compact editor keeps its return link; the reading material is available
+   on demand instead of taking the room needed by the active model. */
+.study-inline-context {
+  display:flex; flex-wrap:wrap; align-items:start; gap:0 .7rem;
+  min-inline-size:0; margin-block-end:.35rem; padding-inline:.6rem;
+  background:var(--bagyt-editorial-paper); border-block:1px solid var(--bagyt-editorial-rule);
+  color:var(--bagyt-editorial-ink);
+}
+.study-inline-context > a,.study-inline-context summary {
+  display:flex; align-items:center; gap:.4rem;
+  min-block-size:var(--bagyt-target,44px); padding-block:.2rem; box-sizing:border-box;
+  color:var(--bagyt-editorial-ink); font-weight:650; font-size:var(--bagyt-label);
+  text-underline-offset:.22em; word-break:normal; overflow-wrap:break-word;
+}
+.study-inline-context > details { flex:1 1 8.5rem; min-inline-size:0; }
+.study-inline-context > details[open] { flex-basis:100%; border-block-start:1px solid var(--bagyt-editorial-rule); padding-block-end:.5rem; }
+.study-inline-context summary { cursor:pointer; }
+.study-inline-context summary::before { content:'▸'; flex:none; color:var(--bagyt-editorial-accent); }
+.study-inline-context details[open] > summary::before { content:'▾'; }
+.study-inline-context details > p { margin:0 0 .35rem; color:inherit; }
+.study-inline-context .knowledge-context { margin:0; padding:.25rem 0; border:0; background:transparent; gap:0 .9rem; }

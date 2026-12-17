@@ -17,7 +17,9 @@ function database(): Promise<IDBDatabase> {
     request.onsuccess = () => {
       const db = request.result;
       if (blocked) { db.close(); return; }
-      db.onversionchange = () => { db.close(); opening = undefined; };
+      const released=()=>{if(opening===attempt)opening=undefined;};
+      db.onversionchange = () => { db.close(); released(); };
+      db.onclose = released; // A backing-store fault must not poison every retry.
       resolve(db);
     };
   });
@@ -38,6 +40,29 @@ export const contestStorage = {
         if (value === undefined) resolve(null);
         else if (typeof value === 'string') resolve(value);
         else reject(new Error('Unknown record format'));
+      };
+    });
+  },
+  // A read and the derived write share one serial IndexedDB transaction.
+  // Do not resolve until commit; a transform error aborts without a write.
+  async update(key: string, transform: (previous: string | null) => string, options?:IDBTransactionOptions): Promise<void> {
+    const db = await database();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(table, 'readwrite', options);
+      const records = tx.objectStore(table);
+      const read = records.get(key);
+      let failure: unknown;
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(failure ?? tx.error ?? new Error('Write aborted'));
+      read.onsuccess = () => {
+        try {
+          const value: unknown = read.result;
+          if (value !== undefined && typeof value !== 'string') throw new Error('Unknown record format');
+          records.put(transform(value ?? null), key);
+        } catch (error) {
+          failure = error;
+          tx.abort();
+        }
       };
     });
   },

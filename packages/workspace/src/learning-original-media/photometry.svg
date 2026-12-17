@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+<title>Scaled areas and fixed detector</title>
+<rect x="0" y="0" width="960" height="540" rx="0" fill="#101d2c"/>
+<defs><pattern id="h" width="8" height="8" patternUnits="userSpaceOnUse">
+<rect x="0" y="0" width="8" height="8" rx="0" fill="#513d21"/>
+<path d="M-1 1l2-2m-2 10l10-10m-2 10l2-2" stroke="#ffe395" stroke-width="1.6"/></pattern></defs>
+<g font-family="DejaVu Sans, sans-serif" font-weight="650" text-anchor="middle">
+<text x="250" y="74" fill="#e8f3f6" font-size="48">A · 1×</text>
+<text x="710" y="74" fill="#e8f3f6" font-size="48">B · 2×</text>
+<rect x="206" y="171" width="88" height="88" rx="0" fill="#173445" stroke="#9fe8db" stroke-width="3"/>
+<path d="M228 171v88 M206 193h88" fill="none" stroke="#63869c"/>
+<path d="M250 171v88 M206 215h88" fill="none" stroke="#63869c"/>
+<path d="M272 171v88 M206 237h88" fill="none" stroke="#63869c"/>
+<rect x="228" y="193" width="44" height="44" rx="0" fill="url(#h)" stroke="#ffe395" stroke-width="3"/>
+<rect x="622" y="127" width="176" height="176" rx="0" fill="#173445" stroke="#9fe8db" stroke-width="3"/>
+<path d="M644 127v176 M622 149h176" fill="none" stroke="#63869c"/>
+<path d="M666 127v176 M622 171h176" fill="none" stroke="#63869c"/>
+<path d="M688 127v176 M622 193h176" fill="none" stroke="#63869c"/>
+<path d="M710 127v176 M622 215h176" fill="none" stroke="#63869c"/>
+<path d="M732 127v176 M622 237h176" fill="none" stroke="#63869c"/>
+<path d="M754 127v176 M622 259h176" fill="none" stroke="#63869c"/>
+<path d="M776 127v176 M622 281h176" fill="none" stroke="#63869c"/>
+<rect x="688" y="193" width="44" height="44" rx="0" fill="url(#h)" stroke="#ffe395" stroke-width="3"/>
+<text x="250" y="366" fill="#e8f3f6" font-size="38">4 / 16 = 0,25</text>
+<text x="710" y="366" fill="#e8f3f6" font-size="38">4 / 64 = 0,0625</text>
+</g></svg>

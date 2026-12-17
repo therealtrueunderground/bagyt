@@ -1,7 +1,9 @@
+import {freezeDocumentData} from './studio-document-core'
+
 // Private, disposable working copies. This namespace is never an export,
 // sync payload, family snapshot or project revision. A guest profile is
 // scoped to the current browser origin/WebView, not to an account.
-export type DraftTool = 'guide' | 'light' | 'plan-room' | 'title' | 'path-note'
+export type DraftTool = 'guide' | 'light' | 'plan-room' | 'title' | 'path-note' | 'spatial' | 'astro-research' | 'int-research' | 'motion-lab' | 'knowledge-notebook'
 // On a first direct visit the same empty guest slot can host different tools.
 export const titleSlot = (slot: string, tool: string) => slot + '/' + tool
 export const isTitleField = (value: unknown): value is string =>
@@ -25,7 +27,7 @@ function prefix(slot: string, tool: DraftTool) {
 
 // The largest two 24-stop scripts, including JSON escapes, fit this bound.
 // A future or damaged record is left intact, never decoded into the editor.
-const maxChars = 1024 * 1024
+const maxChars = (tool:DraftTool) => (tool==='spatial'?2:1) * 1024 * 1024
 
 export function readDrafts<T>(slot: string, tool: DraftTool, valid: Check<T>): DraftRead<T> {
   const entries: DraftEntry<T>[] = []
@@ -39,14 +41,14 @@ export function readDrafts<T>(slot: string, tool: DraftTool, valid: Check<T>): D
       const raw = storage.getItem(key)
       if (raw === null) continue
       try {
-        const data = raw.length <= maxChars ? JSON.parse(raw) : null
+        const data = raw.length <= maxChars(tool) ? JSON.parse(raw) : null
         if (data?.v !== 1 || data.slot !== slot || data.tool !== tool ||
             Object.keys(data).length !== 6 || !Number.isSafeInteger(data.at) ||
             data.at < 0 || data.at > 8.64e15 || !valid(data.base) || !valid(data.value)) {
           issue = 'unsupported'
           continue
         }
-        entries.push({key, raw, at: data.at, base: data.base, value: data.value})
+        entries.push(freezeDocumentData({key, raw, at: data.at, base: data.base, value: data.value}))
       } catch { issue = 'unsupported' }
     }
   } catch { issue = 'unavailable' }
@@ -83,12 +85,16 @@ export function writeDraft<T>(
     const root = prefix(slot, tool)
     const at = Date.now()
     const raw = JSON.stringify({v: 1, slot, tool, at, base: work.base, value: work.value})
-    if (raw.length > maxChars) return null
+    if (raw.length > maxChars(tool)) return null
     const before = previous?.key.startsWith(root) ? previous : null
     const key = root + crypto.randomUUID()
     localStorage.setItem(key, raw)
     // Never remove a recovered copy until its edited successor exists.
     if (before) removeExact(before)
-    return {...work, key, raw, at}
+    // Most callers only need key/raw to rotate the receipt. Decode the
+    // recorded bytes on demand, not on each pointer or keyboard event.
+    let saved:WorkingCopy<T>|undefined
+    const decode=()=>saved??=freezeDocumentData(JSON.parse(raw) as WorkingCopy<T>)
+    return Object.freeze({key, raw, at, get base(){return decode().base}, get value(){return decode().value}})
   } catch { return null }
 }

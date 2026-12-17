@@ -117,3 +117,14 @@ test('every tour view resolves to the real Web client with a local, bilingual ra
     }
   }
 });
+
+test('Studio and lesson example use only authored routes on the unified local origin', () => {
+  for (const lang of ['ru','kk']) {
+    const base = 'http://127.0.0.1:4181/app/';
+    for (const route of ['studio/engineering/scene','learn/conveyor-motion','lunar']) {
+      assert.equal(editorLink(base,lang,route),base+'?lang='+lang+'#'+route);
+      assert.equal(editorLink(base,lang,route,true),null);
+      assert.equal(editorLink(base,lang,route+'?other=private'),null);
+    }
+  }
+});

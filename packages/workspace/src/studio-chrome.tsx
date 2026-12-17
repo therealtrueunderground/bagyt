@@ -1,30 +1,8 @@
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKey } from 'react'
 import './studio-chrome.css'
 
-const commands = {
-  new: ['Новый проект', 'Жаңа жоба'], open: ['Открыть…', 'Ашу…'],
-  recent: ['Недавние проекты', 'Соңғы жобалар'], save: ['Сохранить', 'Сақтау'],
-  saveAs: ['Сохранить как…', 'Басқаша сақтау…'], import: ['Импорт…', 'Импорттау…'],
-  export: ['Экспорт…', 'Экспорттау…'], close: ['Закрыть', 'Жабу'],
-  undo: ['Отменить', 'Болдырмау'], redo: ['Повторить', 'Қайталау'],
-  copy: ['Копировать', 'Көшіру'], paste: ['Вставить', 'Қою'],
-  duplicate: ['Дублировать', 'Көшірмесін жасау'], delete: ['Удалить', 'Жою'],
-  preferences: ['Настройки…', 'Баптаулар…'],
-  zoomIn: ['Приблизить', 'Жақындату'], zoomOut: ['Отдалить', 'Алыстату'],
-  camera: ['Камера', 'Камера'], overlays: ['Наложения', 'Қосымша белгілер'],
-  grid: ['Сетка', 'Тор'], panels: ['Панели', 'Панельдер'],
-  maximize: ['Развернуть сцену', 'Сахнаны кеңейту'],
-  projectSettings: ['Настройки проекта…', 'Жоба баптаулары…'],
-  info: ['Сведения о проекте', 'Жоба туралы мәлімет'],
-  properties: ['Свойства сцены', 'Сахна қасиеттері'],
-  run: ['Запустить', 'Іске қосу'], pause: ['Пауза', 'Кідірту'],
-  stop: ['Остановить', 'Тоқтату'], reset: ['Сбросить', 'Бастапқы күйге қайтару'],
-  simulationSettings: ['Настройки симуляции…', 'Симуляция баптаулары…'],
-  restore: ['Восстановить расположение панелей', 'Панельдердің орнын қалпына келтіру'],
-  docs: ['Документация', 'Құжаттама'], tutorials: ['Уроки', 'Сабақтар'],
-  shortcuts: ['Сочетания клавиш', 'Пернелер тіркесімдері'], about: ['О программе', 'Бағдарлама туралы'],
-  guide: ['Помощник', 'Көмекші'],
-} as const
+import {commands,shortcuts,type Command,type StudioActions} from './studio-command-contract'
+export type {StudioActions} from './studio-command-contract'
 
 const workspaces = {
   space: ['Космос', 'Ғарыш'],
@@ -33,10 +11,8 @@ const workspaces = {
 } as const
 export type StudioWorkspace = keyof typeof workspaces
 const tabs = Object.keys(workspaces) as StudioWorkspace[]
-type Command = keyof typeof commands
 type Sheet = 'docs' | 'shortcuts' | 'about' | 'recent'
 type Entry = Command | 'workspaces' | null
-export type StudioActions = Partial<Record<Command, (() => void) | undefined>>
 export type StudioChromeProps = {
   language: 'ru' | 'kk'
   workspace: StudioWorkspace | 'studio'
@@ -61,18 +37,12 @@ const contents: Record<Menu, Entry[]> = {
   edit: ['undo', 'redo', null, 'copy', 'paste', 'duplicate', 'delete', null, 'preferences'],
   view: ['zoomIn', 'zoomOut', 'camera', null, 'overlays', 'grid', null, 'panels', 'maximize'],
   project: ['projectSettings', 'info', 'properties'],
-  simulation: ['run', 'pause', 'stop', 'reset', null, 'simulationSettings'],
+  simulation: ['run', 'pause', 'step', 'stop', 'reset', null, 'simulationSettings'],
   window: ['workspaces', null, 'panels', 'restore'],
-  help: ['docs', 'tutorials', 'shortcuts', null, 'about'],
+  help: ['docs', 'tutorials', 'knowledge', 'shortcuts', null, 'about'],
 }
 type Popup = { name: Menu; anchor: HTMLButtonElement; last?: boolean; hovered?: boolean; context?: StudioWorkspace }
 
-const shortcuts: Partial<Record<Command, string>> = {
-  new: 'Ctrl+N', open: 'Ctrl+O', save: 'Ctrl+S', saveAs: 'Ctrl+Shift+S',
-  undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z', copy: 'Ctrl+C', paste: 'Ctrl+V',
-  duplicate: 'Ctrl+D', delete: 'Delete', preferences: 'Ctrl+,', maximize: 'Ctrl+Space',
-  zoomIn: '+', zoomOut: '−', camera: 'Ctrl+0', docs: 'F1',
-}
 const shortcutKeys = Object.keys(shortcuts) as Command[]
 // A docked Guide is a non-modal dialog. Only block scene keys while focus
 // is inside it, or when a true modal makes the rest of the window inert.

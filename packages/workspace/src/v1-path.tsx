@@ -5,8 +5,9 @@ import {projectRows} from './v1-projects-model';
 import './v1-projects.css';
 
 import {useLocalDraft} from './local-draft'
-import {isPathNote,pathNote,readPath,type PathNote,type PathState} from './v1-path-model'
-export {readPath,writePath,changePathNote,type PathState} from './v1-path-model'
+import {isPathNote,pathNote,readPath,type PathEntry,type PathNote,type PathState} from './v1-path-model'
+import {PathReflection} from './v1-path-reflection'
+export {readPath,writePath,changePathNote,changePathEntry,observePath,type PathState} from './v1-path-model'
 
 type Lang='ru'|'kk';
 // kk_review_pending
@@ -24,6 +25,7 @@ const words = {
     familyTitle:'Для семьи', privacy:'Выбери снимок в редакторе и покажи код близким. Он действует здесь, на этом устройстве. Заметка в снимок не входит.',
     unreadable:'Личный путь недоступен. Записи не изменены.', loading:'Открываю работы…',
     missing:'Некоторые работы не удалось открыть. Выбор сохранён.',
+    export:'Скачать мой путь', exportHint:'В файл попадут только сохранённые здесь записи и названия закреплённых доступных работ.',
     guided:'Что тебя удивило? Кому хочется об этом рассказать?',
     compare:'Что получилось не так, как ты ожидал? Что ещё можно попробовать без экрана?',
     studio:'Какая идея изменилась по ходу работы? Как проверишь её за пределами мастерской?'
@@ -41,6 +43,7 @@ const words = {
     familyTitle:'Отбасыма', privacy:'Редактордан суретті таңдап, кодты жақындарыңа көрсет. Код тек осы құрылғыда жұмыс істейді. Жазбаң суретке кірмейді.',
     unreadable:'Жеке жол ашылмады. Жазбалар өзгертілген жоқ.', loading:'Жұмыстар ашылып жатыр…',
     missing:'Кейбір жұмыстар ашылмады. Таңдауың сақталды.',
+    export:'Менің жолымды жүктеп алу', exportHint:'Файлға осы жерде сақталған жазбалар мен қолжетімді бекітілген жұмыстарыңның атауы ғана кіреді.',
     guided:'Сені не таңғалдырды? Ол туралы кімге айтқың келеді?',
     compare:'Қандай нәтиже сен күткендей болмады? Экраннан тыс тағы не істеп көруге болады?',
     studio:'Жұмыс барысында қай ойың өзгерді? Оны шеберханадан тыс жерде қалай тексересің?'
@@ -52,7 +55,9 @@ type Props = {
   state:PathState|null
   entries:readonly ShelfEntry[]|null
   failed?:boolean
+  jump?:'question'|'interest'
   saveNote:(value:string,base:PathNote)=>boolean
+  saveEntry:(base:PathEntry|null,value:PathEntry|null)=>boolean
   setDirty:(value:boolean)=>void
   open:(slot:string)=>void
   projects:()=>void
@@ -60,8 +65,9 @@ type Props = {
   orientation:ReactNode
 }
 
-export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDirty,open,projects,family,orientation}:Props) {
+export function V1Path({lang,mode='compare',state,entries,failed,jump,saveNote,saveEntry,setDirty,open,projects,family,orientation}:Props) {
   const t = words[lang]
+  const [entryDirty,setEntryDirty] = useState(false)
   const [newer,setNewer] = useState<PathNote|null>(null)
   const clean = state ? newer??pathNote(state) : null
   const journal = useLocalDraft('my-path','path-note',clean,isPathNote)
@@ -72,6 +78,16 @@ export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDir
 
   const shown = projectRows(entries??[],state.pins).filter(row=>row.pin!==undefined)
     .sort((a,b)=>Number(b.pin)-Number(a.pin))
+  const reflections=state.journal??[]
+  function exportPath(){
+    if(!state)return
+    const titles=new Map(shown.map(row=>[row.slot,row.label]))
+    const record={format:'bagyt-my-path',version:1,note:state.note,works:shown.map(row=>row.label),
+      records:reflections.map(({kind,text,work})=>({kind,text,...(work&&titles.has(work)?{work:titles.get(work)}:{})}))}
+    const url=URL.createObjectURL(new Blob([JSON.stringify(record,null,2)+'\n'],{type:'application/json'}))
+    const link=document.createElement('a');link.href=url;link.download='bagyt-my-path.json'
+    document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  }
   return <section className="vp-space vp-path" data-v1-path="" aria-labelledby="v1-path-title">
     <header className="vp-mast"><h1 id="v1-path-title">{t.title}</h1><p>{t.body}</p></header>
     <div className="vp-journal">
@@ -93,6 +109,8 @@ export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDir
         {state.pins.length===0 ? <><p className="vp-empty">{t.none}</p>{!failed&&orientation}</>
           :failed || (entries && shown.length<state.pins.length) ? <p role="alert">{t.missing}</p>
           :!entries && <p role="status">{t.loading}</p>}
+        <PathReflection lang={lang} rows={reflections} jump={jump} works={shown} open={open} update={saveEntry}
+          setDirty={value=>{setEntryDirty(value);setDirty(value||!!journal.draft)}}/>
       </section>
       <div className="vp-paper">
         {journal.notice(lang,()=>{setDirty(true);setStatus('')})}
@@ -111,7 +129,7 @@ export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDir
             return true
           })
           setStatus(saved?'saved':'failed')
-          if (saved) {setDirty(false);setNewer(null)}
+          if (saved) {setDirty(entryDirty);setNewer(null)}
         }}>
           <div className="vp-heading">
             <label htmlFor="v1-path-note">{t.note}</label>
@@ -120,7 +138,7 @@ export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDir
           <textarea id="v1-path-note" value={note} readOnly={journal.pending} maxLength={800} rows={5}
             aria-describedby="vp-prompt" autoComplete="off" spellCheck={false}
             onChange={event=>{
-              setDirty(journal.edit({text:event.currentTarget.value,revision:journal.draft?.base.revision??clean.revision}))
+              setDirty(journal.edit({text:event.currentTarget.value,revision:journal.draft?.base.revision??clean.revision})||entryDirty)
               setStatus('')
             }}/>
           <div className="vp-heading">
@@ -135,9 +153,13 @@ export function V1Path({lang,mode='compare',state,entries,failed,saveNote,setDir
         {journal.draft && <div className="vp-caption" data-i18n-status={lang==='kk'?'kk_review_pending':undefined}>
           <p>{t.draftPrivacy}</p>
           <button type="button" className="v1-btn" data-path-discard onClick={()=>{
-            if(journal.discard()){setStatus('');setDirty(false)}
+            if(journal.discard()){setStatus('');setDirty(entryDirty)}
           }}>{t.discard}</button>
         </div>}
+        <section><p id="vp-path-export">{t.exportHint}</p>
+          <button type="button" className="v1-btn" data-path-export aria-describedby="vp-path-export"
+            disabled={!state.note&&!reflections.length&&!shown.length} onClick={exportPath}>{t.export}</button>
+        </section>
         <section aria-labelledby="vp-family">
           <h2 id="vp-family">{t.familyTitle}</h2>
           <p>{t.privacy}</p><button className="v1-btn" type="button" onClick={family}>{t.family}</button>

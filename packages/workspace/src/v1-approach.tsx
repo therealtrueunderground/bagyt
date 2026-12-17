@@ -154,9 +154,6 @@ export function HomeApproach({lang,mode,onSelectNode,onStart,navigate,disabled,r
     <div id="v1-exhibit">
       {earth && target ? <button className="v1-earth-entry" type="button" {...{['data-'+mode+'-open']:target.id}}
         onClick={()=>onSelectNode(target.id)}>
-        {photoFailed ? <span className="v1-field-copy">{apollo17.alt[lang]}</span> :
-          <img src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}
-            fetchPriority="high" onError={()=>setPhotoFailed(true)}/>}
         <span className="v1-field-copy">
           <strong aria-live="polite">{mode==='compare' ?
             t('Почему на снимке не видно всей Земли?', 'Неге бір суреттен бүкіл Жерді көре алмаймыз?') :
@@ -167,6 +164,11 @@ export function HomeApproach({lang,mode,onSelectNode,onStart,navigate,disabled,r
             : t('На снимке видна Африка. А где Тихий океан? Проверь на глобусе.',
                 'Суретте Африка көрінеді. Ал Тынық мұхиты қайда? Глобустан қарап көр.')}</span>
           <span className="v1-earth-go">{t('Открыть глобус','Глобусты ашу')} <span aria-hidden="true">→</span></span>
+        </span>
+        <span className="v1-earth-matte" data-apollo-preview="">
+          {photoFailed ? <span>{apollo17.alt[lang]}</span> :
+            <img src={apollo17.src} width={apollo17.width} height={apollo17.height} alt={apollo17.alt[lang]}
+              loading="lazy" onError={()=>setPhotoFailed(true)}/>}
         </span>
       </button> : <>
         {canyon && <HomeField lang={lang} mode={mode} onSelectNode={onSelectNode}/>}
@@ -185,8 +187,11 @@ export function HomeApproach({lang,mode,onSelectNode,onStart,navigate,disabled,r
       <details>
         <summary>{t('Снимок','Сурет')} · NASA, Apollo 17</summary>
         <p>{apollo17.credit} · {t('7 декабря 1972 года','1972 жылғы 7 желтоқсан')}</p>
+        <a href={apollo17.src} target="_blank" rel="noopener noreferrer" data-home-apollo-original>
+          {t('Оригинал фото','Суреттің түпнұсқасы')}
+        </a>{' · '}
         <a href={apollo17.source} target="_blank" rel="noopener noreferrer">
-          {t('Оригинал в архиве NASA','NASA мұрағатындағы түпнұсқа')} ↗
+          {t('Запись в архиве NASA','NASA мұрағатындағы жазба')}
         </a>
       </details>
     </div>}

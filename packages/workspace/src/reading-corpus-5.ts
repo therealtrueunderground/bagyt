@@ -1,4 +1,4 @@
-// Wikisource oldid 5138217; see NOTICE. Generated; do not edit.
+// Wikisource oldid 5138217; see CREDITS.md. Generated; do not edit.
 export default [
   'H4sIAAAAAAACA7S9y44l2ZUl9iuXHDEBiwCT7KpiRwwSkEY1aE00VE+I7pREgWQBJEsQIAjwB+OR5ZHuxWRSlWDli2RJRYEgaH79mrv5fTmQOdUg/BOkL5Gd',
   'vdZ+HTvXI8hqNbqS4e73mh07ds4++7H2Wv/d//rNn/3gZz98/5tPvvn6j6/vXo+vN6/3r68WX90sXv/r6/7++P7k/tXiXfn5l9Pf+tfL1/3i3W923/zZ+//L',

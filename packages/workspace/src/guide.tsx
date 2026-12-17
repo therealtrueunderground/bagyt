@@ -1,6 +1,11 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { isResearchGuide, researchGuideLink, researchGuideVersion } from './guide-research'
+import { currentGuideTool, makeGuideRegistry } from './guide-capabilities'
+import { registeredModules } from './workspace-modules'
+import { careerLesson } from './learning-catalog.mjs'
+import { knowledgeNode } from './knowledge-network'
 import { answerFor, guideTitle, initialTurn, movesFor, nextTurn, recommend } from './guide-core'
 import type { GuideAdapter, GuideContext, GuideIntent, GuideMove, GuideTurn } from './guide-core'
 import { browserRecognition, dictate, dictationStatus, localVoice, prepareDictation } from './guide-voice'
@@ -8,7 +13,9 @@ import type { DictationSetup, GuideSpeechLanguage, SpeechFailure } from './guide
 import './contest-guide.css'
 
 export interface ContestGuideProps extends GuideContext {
+  hasShelf?: boolean
   adapter?: GuideAdapter | undefined
+  onFollowLocalLink?: (()=>void) | undefined
   /** The floating shell keeps this component mounted while minimized. */
   active?: boolean | undefined
 }
@@ -206,16 +213,17 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
   const [target, setTarget] = useState<HTMLElement | null>(null)
   const [dockTop, setDockTop] = useState(0)
   const [customWidth, setCustomWidth] = useState<number>()
-  const inline = surface !== 'studio' && (surface === 'mobile' || window.innerWidth<832)
+  const inline = surface !== 'studio' && (surface === 'mobile' || isResearchGuide(context.section) || view.width<832)
   const slot = surface === 'studio' || inline ? target : null
-  const docked = open && surface === 'studio' && view.width >= 1080 && view.height >= 540 && !!onDockChange
+  const studioMode = surface === 'studio' || slot?.id === 'studio-guide-target'
+  const docked = open && studioMode && view.width >= 1080 && view.height >= 540 && !!onDockChange
   const minWidth = 268
   const maxWidth = Math.min(420, view.width - 780)
   const defaultWidth = Math.max(288, Math.min(320, Math.floor(view.width * 0.21)))
   const reserve = docked ? Math.max(minWidth, Math.min(maxWidth, customWidth ?? defaultWidth)) : 0
   // Studio never overlays an interactive scene with a non-modal drawer.
   // If the host cannot provide a column, use a dismissible dialog instead.
-  const compact = view.width < 760 || view.height < 540 || (surface === 'studio' && !docked)
+  const compact = view.width < 760 || view.height < 540 || (studioMode && !docked)
   const gap = docked ? 0 : view.width < 400 || view.height < 540 ? 8 : 16
   const width = Math.max(1, Math.min(view.width - 2 * gap, docked ? reserve : 352))
   const maxHeight = Math.max(1, view.height - gap * 2 - (docked ? dockTop : 0))
@@ -231,7 +239,11 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
   // registration and removal, never to every change in the interactive scene.
   useLayoutEffect(() => {
     if (surface !== 'studio' && !inline) { setTarget(null); return }
-    const refresh = () => setTarget(document.getElementById(surface === 'studio' ? 'studio-guide-target' : 'compact-guide-target'))
+    const refresh = () => {
+      const studioTarget = document.getElementById('studio-guide-target')
+      const useStudio = surface === 'studio' || (isResearchGuide(context.section) && !!studioTarget?.closest('[data-studio-frame]'))
+      setTarget((useStudio ? studioTarget : null) ?? document.getElementById('compact-guide-target'))
+    }
     refresh()
     window.addEventListener('bagyt:guide-target', refresh)
     return () => window.removeEventListener('bagyt:guide-target', refresh)
@@ -364,15 +376,19 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
           </svg>
         </button>
       </header>
-      <ContestGuide {...context} active={open} />
+      <ContestGuide {...context} active={open} onFollowLocalLink={()=>setOpen(false)} />
     </dialog>
   </div>
 }
 
 export function ContestGuide(props: ContestGuideProps) {
+  // Studio routes are only mounted when the host has a project shelf.
+  const registry=useMemo(()=>props.client&&props.hasShelf
+    ?makeGuideRegistry(props.client,registeredModules.values(),careerLesson,knowledgeNode):undefined,
+    [props.client,props.hasShelf])
   // Clamp local display context even if the host accidentally passes a book.
   const context = {
-    ...props,
+    ...props,registry,
     excerpt: props.excerpt?.trim().slice(0, 160),
     diagnostic: props.diagnostic?.trim().slice(0, 180),
     issue: props.issue?.trim().slice(0, 180),
@@ -382,8 +398,8 @@ export function ContestGuide(props: ContestGuideProps) {
     lesson: props.lesson?.trim().slice(0, 140),
   }
   // Never carry a draft, selection, previous turn or voice between projects.
-  const key = JSON.stringify([context.locale, context.section, context.projectId, context.taskId,
-    context.lesson, context.assessed])
+  const key = JSON.stringify([context.locale, context.section, context.projectId, context.localSlot, context.taskId,
+    context.lesson, context.assessed, context.client, context.hasShelf])
   return <GuideSession key={key} {...context} />
 }
 
@@ -402,6 +418,10 @@ function GuideSession(context: ContestGuideProps) {
   const adapterRequest = useRef<AbortController | undefined>(undefined)
   const replyBox = useRef<HTMLElement>(null)
   const answer = turn ? answerFor(context, turn, move) : ''
+  const tool=currentGuideTool(context,false)
+  const active=tool?context.registry?.get(tool):undefined
+  const feature=turn?.feature?context.registry?.get(turn.feature):undefined
+  const nextLink=feature?.learn??(turn&&!turn.feature&&!turn.unverified&&!turn.reference?researchGuideLink(context,turn.intent==='diagnose'):undefined)
   const audio = useLocalSpeech(context.locale === 'kk' ? 'kk-KZ' : 'ru-RU', text => {
     setDraft(value => (value.trim() ? value.trim() + ' ' + text : text).slice(0, 500))
     input.current?.focus()
@@ -410,7 +430,7 @@ function GuideSession(context: ContestGuideProps) {
   // Changing an object, page or diagnostic should not erase a half-written
   // question. Cancel stale work, and bind the next question to the new focus.
   const focus = JSON.stringify([context.selected, context.selectionKind, context.issue,
-    context.goal, context.diagnostic, context.excerpt, context.attempts])
+    context.goal, context.diagnostic, context.excerpt, context.attempts, context.research])
   const previousFocus = useRef(focus)
   useLayoutEffect(() => {
     if (focus === previousFocus.current) return
@@ -473,7 +493,7 @@ function GuideSession(context: ContestGuideProps) {
     if (asked && answer) setHistory(items => [...items.slice(-3), { question: asked, reply: answer }])
     setAsked(text)
     if (!intent) setDraft('')
-    if (turn && !turn.reference && turn.stage < 2 && /^(ещ[её]|дальше|продолжи|следующая подсказка|тағы|жалғастыр)[.!? ]*$/i.test(text)) {
+    if (turn && !turn.feature && !turn.reference && !turn.unverified && turn.stage < 2 && /^(ещ[её]|дальше|продолжи|следующая подсказка|тағы|жалғастыр)[.!? ]*$/i.test(text)) {
       run(nextTurn(turn))
     } else {
       run(initialTurn(context, text, intent))
@@ -493,12 +513,14 @@ function GuideSession(context: ContestGuideProps) {
   }
 
   return (
-    <section className="bg-guide" lang={context.locale} aria-labelledby={heading} data-testid="contest-guide">
+    <section className="bg-guide" lang={context.locale} aria-labelledby={heading} data-testid="contest-guide"
+      data-guide-registry={context.registry?researchGuideVersion:undefined} data-guide-client={context.client}>
       <div className="bg-guide__context" data-testid="guide-context">
         {context.adapter
           ? <span className="bg-guide__mode">{modelState === 'ready' ? t.model : t.mode}</span>
           : <small data-testid="guide-local-only">{t.localOnly}</small>}
         <h3 id={heading}>{context.lesson ? t.lesson + ': ' + context.lesson : guideTitle(context)}</h3>
+        {active && <p data-testid="guide-active" data-guide-tool={active.id}>{active.label[context.locale]}</p>}
         {context.project && <p data-testid="guide-project"><strong>{t.project}:</strong> <bdi>{context.project}</bdi></p>}
         {context.excerpt && <blockquote data-testid="guide-excerpt"><strong>{t.excerpt}:</strong> {context.excerpt}</blockquote>}
         {context.selected && <p data-testid="guide-selection"><strong>{t.selected}:</strong> <bdi>{context.selected}</bdi></p>}
@@ -518,14 +540,17 @@ function GuideSession(context: ContestGuideProps) {
       <div role="status" aria-live="polite" aria-atomic="true">
         {turn && <article className="bg-guide__reply" ref={replyBox}>
           <p className="bg-guide__asked">{asked}</p>
-          <strong>{turn.reference ? t.lookup : t.step[turn.stage] + ' · ' + (turn.stage + 1) + '/3'}</strong>
-          <p data-testid="guide-reply">{answer}</p>
+          <strong>{turn.feature || turn.reference || turn.unverified ? t.lookup : t.step[turn.stage] + ' · ' + (turn.stage + 1) + '/3'}</strong>
+          <p data-testid="guide-reply" data-guide-unverified={turn.unverified}>{answer}</p>
           {modelState === 'pending' && <small>{t.pending}</small>}
           {modelState === 'fallback' && <small>{t.fallback}</small>}
         </article>}
       </div>
+      {feature&&feature.module!==active?.module&&<p><a data-testid="guide-feature-link" href={feature.open.href}
+        onClick={context.onFollowLocalLink}>{context.locale==='ru'?'Открыть: ':'Ашу: '}{feature.open[context.locale]}</a></p>}
+      {nextLink&&<p><a data-testid="guide-learning-link" onClick={context.onFollowLocalLink} href={nextLink.href}>{nextLink[context.locale]}</a></p>}
       {turn && <div className="bg-guide__actions">
-        {!turn.reference && turn.stage < 2 && <button type="button" className="bg-guide__primary"
+        {!turn.feature && !turn.reference && !turn.unverified && turn.stage < 2 && <button type="button" className="bg-guide__primary"
           onClick={() => run(nextTurn(turn))} data-testid="guide-next">{turn.stage === 0 ? t.hint : t.verify}</button>}
         <button type="button" onClick={reset} data-testid="guide-reset">{t.clear}</button>
         {audio.voice && <button type="button" onClick={() => audio.speak(answer)}
@@ -544,6 +569,14 @@ function GuideSession(context: ContestGuideProps) {
           <button type="submit" className="bg-guide__primary" data-testid="guide-send" disabled={!draft.trim()}>{t.send}</button>
         </div>
       </form>
+      {!!context.registry?.size&&!context.assessed&&<details className="bg-guide__history" data-testid="guide-tools">
+        <summary>{context.locale==='ru'?'Инструменты Studio':'Studio құралдары'} ({context.registry.size})</summary>
+        <div className="bg-guide__actions">
+          {[...context.registry.values()].map(item=><button type="button" key={item.id} data-guide-entry={item.id}
+            onClick={event=>{event.currentTarget.closest('details')!.open=false;ask(item.label[context.locale])}}>
+            {item.label[context.locale]}</button>)}
+        </div>
+      </details>}
       <div className="bg-guide__speech" aria-label={t.voice} data-testid="guide-speech">
         {audio.status === 'available' && <button type="button" aria-pressed={audio.listening}
           onClick={audio.listen} data-testid="guide-mic">{audio.listening ? t.stopMic : t.mic}</button>}

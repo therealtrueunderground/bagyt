@@ -1,0 +1,27 @@
+.astro-photometry{display:grid;gap:1rem;margin-top:.85rem;min-width:0;color:#1a3447}
+.astro-photometry h2,.astro-photometry h3,.astro-photometry p{margin:0 0 .5rem;overflow-wrap:anywhere}
+.astro-photometry>header{padding:.5rem 0 .2rem;max-width:72ch}
+.photo-kicker{font-size:.75rem;letter-spacing:.08em;font-weight:750;color:#486176}
+.astro-photometry h2{font-size:clamp(1.35rem,2.3vw,2rem);line-height:1.2;margin-block-end:.45rem}
+.photo-grid,.photo-pair,.photo-notes{display:grid;gap:.75rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.photo-conditions,.photo-readings,.photo-journal,.photo-method{border:1px solid #acbfcb;padding:.9rem;border-radius:7px;background:#fff;min-width:0}
+.photo-conditions .studio-inspector{margin:0 0 .55rem;border:1px solid #bdccd6;padding:.55rem;min-inline-size:0}
+.photo-conditions .studio-inspector legend{padding-inline:.28rem;font-weight:650}
+.photo-conditions input:not([type=checkbox]){background:#f6f9fb;color:#172d3f;border:1px solid #829aab;border-radius:4px;padding:.3rem .45rem;min-height:2.35rem;box-sizing:border-box;font:inherit;font-variant-numeric:tabular-nums}
+.astro-photometry .studio-notebook figure{max-width:52rem}
+.astro-photometry .studio-notebook svg{width:min(100%,42rem);max-height:12rem}
+.photo-readings table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.photo-readings :is(th,td){text-align:start;border-bottom:1px solid #c7d2db;padding:.5rem .35rem}
+.photo-readings caption{text-align:start;font-size:.85rem;color:#4a6274;margin-bottom:.45rem}
+.photo-readings td{font-weight:700}
+.photo-ratio{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.5rem .35rem;background:#e9f1f6}
+.photo-ratio output{font-size:1.45rem;line-height:1.1;font-weight:780;font-variant-numeric:tabular-nums}
+.photo-method summary{font-weight:650;cursor:pointer}
+.photo-method p{margin-block:.7rem 0}
+.photo-method a{color:#174e91}
+.photo-notes{grid-template-columns:repeat(3,minmax(0,1fr));margin-block:.65rem}
+.photo-notes label{display:grid;gap:.35rem;min-width:0}
+.photo-notes textarea{width:100%;box-sizing:border-box;padding:.4rem;border:1px solid #8095a6;color:#192d42;background:#fff;resize:vertical;font:inherit}
+.photo-repeats button{max-width:100%;overflow-wrap:anywhere;margin:.2rem 0}
+@media(max-width:760px){.photo-grid,.photo-notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:385px){.photo-pair{grid-template-columns:minmax(0,1fr)}}

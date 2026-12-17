@@ -13,7 +13,9 @@ const copy={
     paste:'JSON мәтінін толық кірістір. Келесі қадамда көшірменің бөлек жоба болып ашылатынын тексер.',
     next:'JSON деректерін тексеру',close:'Жабу',bad:'Жоба оқылмады. Мәтін толығымен көшірілгенін және 1 МиБ-тан аспайтынын тексер.'},
 }
-type Props<T>={lang:keyof typeof copy;document:string|null;close:()=>void} & (
+type Props<T>={lang:keyof typeof copy;document:string|null;close:()=>void;
+  exportLabels?:{title:string;description:string;field:string}
+} & (
   | {decode?:never;onImport:(project:Project)=>void}
   | {decode:(raw:string)=>T;onImport:(project:T)=>void;fileName?:string}
 )
@@ -57,12 +59,12 @@ export function ProjectTransfer<T=Project>(props:Props<T>){
   }
   return <dialog className="modal project-transfer" ref={dialog} aria-labelledby="project-transfer-title"
     onCancel={e=>{e.preventDefault();close()}}>
-    <h2 id="project-transfer-title">{exporting?t.share:t.bring}</h2>
-    <p>{exporting?t.help:t.paste}</p>
+    <h2 id="project-transfer-title">{exporting?(props.exportLabels?.title??t.share):t.bring}</h2>
+    <p>{exporting?(props.exportLabels?.description??t.help):t.paste}</p>
     {props.decode&&!exporting&&<label>{lang==='ru'?'Выбрать файл JSON':'JSON файлын таңдау'}
       <input type="file" accept=".json,application/json" disabled={reading} onChange={e=>void readFile(e.target.files?.[0])}/>
     </label>}
-    <label>{t.data}<textarea ref={field} data-transfer-json readOnly={exporting||reading} defaultValue={document??''}
+    <label>{exporting?(props.exportLabels?.field??t.data):t.data}<textarea ref={field} data-transfer-json readOnly={exporting||reading} defaultValue={document??''}
       autoCapitalize="off" spellCheck={false} aria-invalid={invalid} onChange={()=>setInvalid(false)}/></label>
     {invalid&&<p role="alert">{t.bad}</p>}
     <div><button type="button" className="btn secondary" onClick={close}>{t.close}</button>

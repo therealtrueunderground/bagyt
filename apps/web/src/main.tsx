@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { Workspace, type GuestShelf } from '@bagyt/workspace';
 import { LEGACY_SLOT, createGuestProject, listGuestProjects, openGuestProject, setGuestTrash } from '@bagyt/project-store';
 import charynImage from '../../../ui/media/charyn.jpg';
+import './compact-entry.css';
+import {OfflineStatus} from './offline-status';
 
 const rememberedKey='bagyt-active-guest-project';
 const AccountPanel = import.meta.env.VITE_BAGYT_SYNTHETIC_ACCOUNTS==='1' &&
@@ -23,7 +25,7 @@ const shelf:GuestShelf={
 };
 function render(start:ReturnType<typeof startingProject>){
  root.render(<Workspace platform="web" store={start.store} shelf={{...shelf,initialSlot:start.slot}} sourceImage={charynImage}
-  settingsExtra={AccountPanel?lang=><Suspense fallback={null}><AccountPanel lang={lang}/></Suspense>:undefined}/>);
+  settingsExtra={lang=><><OfflineStatus lang={lang}/>{AccountPanel&&<Suspense fallback={null}><AccountPanel lang={lang}/></Suspense>}</>}/>);
 }
 // Workspace handles a missing or trashed last selection without accidentally
 // opening an unrelated legacy project or issuing two separate reads.
@@ -31,5 +33,5 @@ render(startingProject());
 
 // Registration is Web-only and does not replace an active editing session.
 if(import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
- window.addEventListener('load',()=>{void navigator.serviceWorker.register('/sw.js').catch(()=>{});},{once:true});
+ window.addEventListener('load',()=>{void navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js').catch(()=>{});},{once:true});
 }

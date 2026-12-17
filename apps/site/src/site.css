@@ -29,13 +29,13 @@ p { text-wrap: pretty; color: var(--dim) }
 .frame { width: min(89%, 82rem); margin-inline: auto }
 .sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .skip:focus { display: inline-block; padding: 1rem }
-.header, nav, .languages, .entry, .choices { display: flex; align-items: center }
+.header, .header nav, .languages, .entry, .choices { display: flex; align-items: center }
 .header { min-height: 5rem; gap: clamp(1rem, 2.3vw, 2.5rem); border-bottom: 1px solid var(--rule) }
 .wordmark { font-size: 1.8rem; letter-spacing: -.07em; font-weight: 860; line-height: 1 }
 .wordmark { min-height: 44px; display: flex; align-items: center; white-space: nowrap }
-nav { gap: clamp(1.05rem, 2.6vw, 2.6rem); margin-right: auto; margin-left: 1.2rem }
-nav a, footer a { display: inline-flex; align-items: center; min-height: 44px; font-size: .94rem; font-weight: 590; letter-spacing: -.02em }
-nav a:hover, nav [aria-current], footer a:hover { color: var(--active); text-decoration: underline; text-underline-offset: .35rem }
+.header nav { gap: clamp(1.05rem, 2.6vw, 2.6rem); margin-right: auto; margin-left: 1.2rem }
+.header nav a, footer a { display: inline-flex; align-items: center; min-height: 44px; font-size: .94rem; font-weight: 590; letter-spacing: -.02em }
+.header nav a:hover, .header nav [aria-current], footer a:hover { color: var(--active); text-decoration: underline; text-underline-offset: .35rem }
 .menu-toggle { display: none }
 .header nav .plain-link { display: none }
 .languages { gap: .1rem }
@@ -73,6 +73,7 @@ nav a:hover, nav [aria-current], footer a:hover { color: var(--active); text-dec
   padding-block: .55rem; border-block-end: 1px solid var(--rule); line-height: 1.35
 }
 .story-entries .plain-link > span { flex: none }
+.story-entries .plain-link > .site-action-label { flex: 1 1 auto; min-inline-size: 0 }
 @media (max-width: 720px) {
   .entry-examples, .story-entries {grid-template-columns: minmax(0,1fr)}
 }
@@ -251,12 +252,12 @@ details[open] summary::after { content: '−' }
   .tour-launch button { flex: 1 0 auto; font-size: .95rem }
 }
 @media(max-width:560px) {
-  .tour-launch { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); border-bottom: none; gap: .3rem }
+  .tour-launch { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,5.2rem),1fr)); border-bottom: none; gap: .3rem }
   .tour-launch button { font-size: .875rem; min-height: 44px; line-height: 1.25; padding: .3rem; border: 1px solid var(--rule); border-radius: .45rem }
   .tour-launch button[aria-pressed=true] { background: #e9efff; border-color: var(--active) }
   .tour-capture > button { border-radius: .65rem; padding: .45rem }
-  .tour-capture > div { margin-top: .25rem; font-size: .8rem; line-height: 1.32; flex-wrap: nowrap }
-  .tour-capture > div button { flex-shrink: 0 }
+  .tour-capture > div { margin-top: .25rem; font-size: .8rem; line-height: 1.32; gap: .2rem .75rem }
+  .tour-capture > div button { max-inline-size: 100%; text-align: start }
   #tour-work { gap: .75rem }
   .tour-lightbox { padding: .25rem .5rem .6rem }
   .tour-lightbox button { font-size: .94rem }
@@ -323,8 +324,8 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
 .foot-legal { border-top: 1px solid var(--rule); padding-top: 1rem; grid-column: 1/-1; flex-flow: row wrap; justify-content: space-between; gap: .3rem 1.1rem }
 @media (min-width: 1181px) and (max-width: 1280px) {
   .header { gap: 1rem }
-  nav { margin-left: 0; gap: .85rem }
-  nav a { font-size: .88rem }
+  .header nav { margin-left: 0; gap: .85rem }
+  .header nav a { font-size: .88rem }
   .header .action { padding-inline: .75rem }
 }
 @media (max-width: 900px) {
@@ -367,7 +368,7 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
 @media(max-width: 1080px) {
   .frame { width: 93% }
   .header { gap: 1rem }
-  nav { margin-left: .5rem; gap: 1rem }
+  .header nav { margin-left: .5rem; gap: 1rem }
   .field { grid-template-columns: minmax(0,1fr) minmax(0,1.1fr) }
   .entry { gap: .65rem }
   .study { padding: 1.35rem }
@@ -380,9 +381,9 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
   .wordmark { margin-right: auto; font-size: 1.55rem }
   .header nav .plain-link { display: inline-flex; justify-content: flex-start }
   .header .action { display: none }
-  nav { order: 4; flex: 1 1 100%; margin: 0; border-top: 1px solid var(--rule); gap: .24rem; align-items: stretch; flex-direction: column }
-  nav a { min-height: 48px }
-  nav:not([data-expanded=true]) { display: none }
+  .header nav { order: 4; flex: 1 1 100%; margin: 0; border-top: 1px solid var(--rule); gap: .24rem; align-items: stretch; flex-direction: column }
+  .header nav a { min-height: 48px }
+  .header nav:not([data-expanded=true]) { display: none }
 }
 @media(max-width: 900px) {
   .introduction { grid-template-columns: minmax(0,1fr); gap: 1.3rem }
@@ -397,10 +398,10 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
   .choices button { font-size: .98rem }
   .path { grid-template-columns: minmax(0,.8fr) minmax(0,1.5fr); gap: .8rem 1.5rem }
   .path > :last-child { grid-column: 2; justify-self: start; text-align: left }
-  .split { grid-template-columns: 1fr; gap: 2rem }
+  .split { grid-template-columns: minmax(0,1fr); gap: 2rem }
 }
 @media(max-width: 540px) {
-  .frame { width: calc(100% - 2.25rem) }
+  .frame { width: 89% }
   .header { column-gap: .6rem }
   .wordmark { font-size: 1.4rem }
   .introduction { padding: 1.75rem 0 1.65rem; gap: 1rem }
@@ -427,7 +428,14 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
   .earth-study img { width: min(75%,14rem) }
   .earth-study figcaption { font-size: .9rem }
   .inquiry button { padding-block: .85rem }
-  .answers summary { min-height: 4.3rem }
+  .answers summary { min-height: 4.3rem; overflow-wrap: anywhere }
+  footer { grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)) }
+  /* Preserve normal word wrapping; allow an emergency break only when a
+     single enlarged word cannot fit the available content column. */
+  .site-product-path h2, .site-studio-section h2, .earth-study h2,
+  .field :is(h2,h3,p), footer p { overflow-wrap: anywhere; hyphens: auto }
+  .earth-switch { flex-wrap: wrap }
+  .earth-switch button { flex: 1 1 4.2rem; padding-inline: .46rem; overflow-wrap: anywhere }
 }
 @media(prefers-reduced-motion:no-preference) {
   html { scroll-behavior: smooth }
@@ -442,10 +450,137 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
   .choices button[aria-pressed=true], .languages button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -3px }
 }
 
-/* Give the public Earth study its own light surface even when adjacent chapters are dark. */
-#earth-view { background: #eef2f6; border-radius: .55rem; padding: clamp(.75rem,2vw,1.25rem); color: var(--ink) }
-#earth-view > [role=status], #earth-view > .earth-archive figcaption { color: var(--dim) }
-#earth-view .earth-archive-links a { color: var(--active) }
+/* Public product language: calm page, compact navigation, real work in focus. */
+:root {
+  --ink: #192b2c;
+  --dim: #415653;
+  --rule: #cdd9d4;
+  --active: #185847;
+  --hover: #103b30;
+  --paper: #fafbf8;
+}
+.header { min-height: 4rem; border: 0 }
+.header nav { gap: clamp(.8rem, 2vw, 2rem) }
+.action { border-radius: .35rem }
+.site-hero { background: #edf2ed; border-block: 1px solid var(--rule) }
+.site-hero .introduction {
+  position: relative; grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr);
+  gap: clamp(1.6rem,4vw,4rem); padding-block: clamp(2rem,5.2vw,5.5rem);
+}
+.site-hero .introduction h1 { font-size: clamp(2.45rem,5.55vw,5.4rem); letter-spacing: -.055em; line-height: .99; max-width: 12ch }
+.site-hero .site-kicker, .site-kicker {
+  font-size: .78rem; font-weight: 720; text-transform: uppercase; letter-spacing: .095em; margin-bottom: .9rem
+}
+.site-hero .site-lede { margin-top: 1.1rem; font-size: clamp(1rem,1.48vw,1.34rem); max-width: 38ch }
+.site-hero .site-install-link { font-size: .92rem; min-height: 44px }
+.site-hero-figure {
+  min-width: 0; align-self: center; background: #21302e; padding: clamp(.5rem,1.4vw,1.125rem);
+  border-radius: .65rem;
+}
+.site-hero-figure img { display: block; width: 100%; height: auto; border-radius: .22rem }
+.site-hero-figure figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; color: #f0f7ef; font-size: .8rem; padding: .7rem .2rem .1rem }
+.site-hero-figure figcaption span { color: #becfc8 }
+.site-product-path { display: grid; grid-template-columns: .82fr 1.18fr; gap: 2rem; padding-block: clamp(2.5rem,6vw,6rem) 1.8rem }
+.site-product-path h2 { max-width: 14ch }
+.site-product-path ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule) }
+.site-product-path li { display: grid; grid-template-columns: 2.5ch 1fr auto; align-items: center; gap: .65rem; border-bottom: 1px solid var(--rule); min-height: 4.2rem }
+.site-product-path li > span { font-size: .75rem; color: var(--dim); font-variant-numeric: tabular-nums }
+.site-product-path .plain-link { justify-self: start; text-align: start; font-size: .91rem }
+.site-hero .entry { margin-top: 1rem }
+@media (max-width: 780px) {
+  .site-hero .introduction { grid-template-columns: 1fr; padding-block: 2rem; gap: 1rem }
+  .site-hero .introduction h1 { max-width: 14ch }
+  .site-hero .site-lede { margin-top: .8rem }
+  .site-product-path { grid-template-columns: 1fr; gap: 1.1rem }
+}
+@media (max-width: 460px) {
+  .site-hero .introduction h1 { font-size: clamp(2.35rem,10.7vw,3rem) }
+  .site-hero .entry { gap: .2rem .85rem }
+  .site-product-path li { grid-template-columns: 2.5ch 1fr; row-gap: 0; padding-top: .45rem }
+  .site-product-path li .plain-link { grid-column: 2 }
+}
+.site-studio-section {
+  border-top: 1px solid var(--rule); padding-block: clamp(2.25rem,5vw,5rem);
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1.25rem,4vw,3.5rem); align-items: center
+}
+.site-studio-section h2 { max-width: 18ch; margin-bottom: .9rem }
+.site-studio-section p:not(.site-kicker) { max-width: 52ch }
+.site-studio-section .site-studio-notice { font-size: .9rem; margin-top: .8rem }
+.site-studio-section:has(figure) { grid-template-columns: minmax(0,.88fr) minmax(0,1.12fr) }
+@media(max-width:780px) { .site-studio-section:has(figure) { grid-template-columns: minmax(0,1fr) } }
+
+/* The first gesture should continue into the exact lesson shown beside it. */
+.site-hero .introduction {
+  grid-template-columns: minmax(0,.91fr) minmax(0,1.09fr);
+  padding-block: clamp(2rem,4.2vw,4.5rem)
+}
+.site-hero .introduction h1 { font-size: clamp(2.45rem,5vw,5rem); max-width: 12ch; line-height: 1.03 }
+.site-hero .introduction .site-entry-note { font-size: .9rem; margin-top: .85rem; line-height: 1.45 }
+.site-lesson-figure { min-width: 0; background: #fdfefc; border: 1px solid var(--rule); border-radius: .55rem; overflow: hidden }
+.site-lesson-image { aspect-ratio: 4 / 3; overflow: hidden; background: #fff }
+.site-lesson-image img { display: block; width: 100%; height: auto }
+.site-lesson-figure figcaption { display: flex; justify-content: space-between; gap: .9rem; align-items: baseline; padding: .8rem 1rem; border-top: 1px solid var(--rule); font-size: .8rem }
+.site-lesson-figure figcaption span { color: var(--dim); text-align: right }
+.site-access-strip { border-top: 1px solid var(--rule); padding-block: 1.1rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 2rem; align-items: center }
+.site-access-strip p { max-width: 58ch }
+.site-hero .entry > .action, .site-hero .entry > .plain-link { justify-content: flex-start; text-align: start }
+@media(max-width:780px) {
+  .site-hero .introduction { grid-template-columns: 1fr; gap: 1rem }
+  .site-hero .introduction h1 { max-width: none }
+  .site-lesson-image { aspect-ratio: 16 / 10 }
+}
+@media(max-width:390px) {
+  .site-hero .introduction h1 { font-size: clamp(2.25rem,10.3vw,2.8rem) }
+  .site-lesson-figure figcaption { align-items: flex-start }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto }
+  .site-hero *, .site-product-path *, .site-studio-section *, .header * {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important
+  }
+}
+
+/* A6: the primary task is a working object, not a reduced picture of buttons. */
+body { overflow-wrap: normal }
+.site-action-label { min-inline-size: 0; font-size: inherit !important; line-height: inherit !important; white-space: normal; word-break: normal }
+.header > .action { flex: 0 0 auto; white-space: nowrap }
+.header > .action .site-action-label { white-space: nowrap }
+.site-hero .entry, .site-studio-section .entry { gap: .5rem 1.25rem; align-items: flex-start }
+.site-hero .entry > *, .site-studio-section .entry > * { flex: 0 0 auto; max-inline-size: 100% }
+.site-hero .entry > .plain-link, .site-studio-section .entry > .plain-link { text-decoration: underline; text-underline-offset: .24em }
+.site-demo {
+  min-width: 0; padding: clamp(1rem,3vw,2rem); background: #fafbf8;
+  border: 1px solid var(--rule); border-radius: .55rem; align-self: center
+}
+.site-demo header p { color: var(--active); font-weight: 700; font-size: .82rem; margin-bottom: .45rem }
+.site-demo h2 { text-wrap: pretty; font-size: clamp(1.45rem,2.65vw,2.5rem); line-height: 1.12 }
+.demo-stage { margin-top: clamp(1.3rem,4vw,3rem); padding: 1.3rem 1.1rem .5rem; background: #e9efe9; border-radius: .3rem }
+.demo-track { position: relative; border-bottom: 4px solid #517066; height: 2rem; margin-inline: .9rem }
+.demo-track::after { position: absolute; content: ""; bottom: -.78rem; inset-inline: 0; height: .7rem; background: repeating-linear-gradient(90deg,#627f75 0 2px,transparent 2px 33.3%) }
+.demo-runner { position: absolute; bottom: 0; translate: -50% 0; width: 1.8rem; height: 1.55rem; background: #ae713a; border: 2px solid #75461f; border-top-color: #d1a166; border-right-width: .35rem; border-radius: .15rem }
+.demo-scale { display: flex; justify-content: space-between; gap: .25rem; margin-top: 1.1rem; font-size: .81rem; font-variant-numeric: tabular-nums; color: var(--dim) }
+.demo-controls { display: grid; grid-template-columns: minmax(0,1fr) max-content; gap: .7rem 1.25rem; align-items: center; padding-block: .9rem .4rem }
+.demo-controls label { display: grid; min-width: 0; font-weight: 650; font-size: .95rem }
+.demo-controls input { width: 100%; min-inline-size: 0; height: 44px; accent-color: var(--active); touch-action: pan-y }
+.demo-controls input:focus-visible { outline: 3px solid var(--active); outline-offset: 3px }
+.demo-controls output { display: grid; text-align: right; gap: .15rem; font-variant-numeric: tabular-nums; color: var(--ink) }
+.demo-controls output b { font-size: clamp(1.6rem,3vw,2.4rem); line-height: 1 }
+.demo-controls output span, .demo-note { font-size: .83rem; line-height: 1.4 }
+.site-hero .demo-note { font-size: .86rem; color: var(--dim) }
+.site-product-path li { grid-template-columns: 2.2ch minmax(0,1fr) max-content }
+.site-product-path li > a { color: var(--active); justify-self: end; text-decoration: underline; text-underline-offset: .22em }
+.site-studio-notice a { color: var(--active); text-decoration: underline; text-underline-offset: .22em }
+.earth-study { grid-template-columns: minmax(0,1fr); row-gap: 1rem }
+.earth-study > header, .earth-source, .earth-routes { grid-column: 1; grid-row: auto }
+.earth-study > header { width: min(100%, 62rem) }
+.earth-study > header h2 { margin-bottom: .5rem }
+.earth-switch { margin: 0 0 .8rem; background: transparent; border: 1px solid var(--rule); border-radius: .35rem }
+.earth-switch button { color: var(--ink); border-radius: .2rem }
+.earth-switch button:hover { color: var(--active) }
+.earth-switch button[aria-pressed=true] { background: var(--ink); color: white }
+#earth-view > .earth-archive { margin-inline: 0; width: min(100%, 34rem) }
 /* The shared Atlas panel has a dark scene theme. The public exercise sits on
    the same paper as its explanation; outside the sphere WebGL is transparent. */
 #earth-view .be-earth[data-compact] {
@@ -471,4 +606,19 @@ footer .wordmark { color: var(--ink); font-size: 1.6rem; font-weight: 850; lette
 #earth-view > .earth-archive figcaption { max-width: 50ch }
 #earth-view .earth-archive-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem }
 #earth-view .earth-archive-links a { min-height: 44px; align-content: center; text-decoration: underline; text-underline-offset: .2em }
-#earth-view .earth-archive-links a { color: var(--active) }
+.earth-routes .inquiry button { min-height: 44px; padding-block: .85rem }
+.other-paths { margin-block-end: clamp(2rem,5vw,4rem) }
+.openings { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: .35rem 1.4rem }
+.openings li { min-width: 0; border-top: 1px solid var(--rule); padding: .65rem 0 }
+.openings a { min-height: 44px; text-decoration: underline; text-underline-offset: .2em; line-height: 1.3 }
+@media (max-width: 540px) {
+  .site-hero .entry, .site-studio-section .entry { flex-direction: row; flex-wrap: wrap }
+  .site-product-path li { grid-template-columns: 2ch minmax(0,1fr) }
+  .site-product-path li > a { justify-self: start; grid-column: 2 }
+  .demo-stage { padding-inline: .65rem }
+  .demo-controls { gap: .45rem .65rem }
+  .openings { grid-template-columns: minmax(0,1fr) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .demo-runner { transition: left 130ms ease-out }
+}
