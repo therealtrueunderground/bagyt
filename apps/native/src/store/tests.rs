@@ -206,6 +206,36 @@ fn migration_preserves_legacy_bytes_tokens_and_independent_retention() {
         )]
     );
     assert_eq!(version(&open(path).unwrap()), Ok(2));
+    let backups: Vec<_> = std::fs::read_dir(path.join("migration-backups"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    assert_eq!(backups.len(), 1);
+    assert!(backups[0]
+        .file_name()
+        .unwrap()
+        .to_string_lossy()
+        .ends_with(".sqlite"));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            backups[0].metadata().unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+    }
+    let standalone =
+        Connection::open_with_flags(&backups[0], OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    assert_eq!(version(&standalone), Ok(1));
+    let contents: Vec<(Token, String)> = standalone
+        .prepare("SELECT generation, stamp, document FROM draft ORDER BY generation")
+        .unwrap()
+        .query_map([], |row| Ok(((row.get(0)?, row.get(1)?), row.get(2)?)))
+        .unwrap()
+        .collect::<std::result::Result<_, _>>()
+        .unwrap();
+    assert_eq!(contents, originals);
+    assert!(standalone.prepare("SELECT * FROM shelf").is_err());
     let mut token_a = write_slot(path, A, None, SAMPLE).unwrap();
     let token_b = write_slot(path, B, None, SAMPLE).unwrap();
     assert_eq!(write_slot(path, B, None, SAMPLE), Err("conflict"));
@@ -522,4 +552,52 @@ fn managed_guest_bridge() {
         writeln!(writer, "#guest {result}").unwrap();
         writer.flush().unwrap();
     }
+}
+
+#[test]
+fn blocked_backup_does_not_migrate_or_replace_old_data() {
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+    let legacy = Connection::open(path.join("guest.sqlite")).unwrap();
+    legacy
+        .execute_batch(
+            "PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;
+        CREATE TABLE draft (stamp TEXT NOT NULL, generation INTEGER PRIMARY KEY,
+        document TEXT NOT NULL) STRICT; PRAGMA user_version=1;",
+        )
+        .unwrap();
+    let stamp = "b".repeat(32);
+    legacy
+        .execute("INSERT INTO draft VALUES(?1,1,?2)", params![stamp, SAMPLE])
+        .unwrap();
+
+    // A plain file occupying the dedicated destination makes backup impossible,
+    // but never authorizes rewriting the database or replacing that file.
+    let blocked = path.join("migration-backups");
+    std::fs::write(&blocked, b"keep exact").unwrap();
+    assert_eq!(list(path, false), Err("migration_backup"));
+    assert_eq!(version(&legacy), Ok(1));
+    let raw: String = legacy
+        .query_row("SELECT document FROM draft", [], |row| row.get(0))
+        .unwrap();
+    assert_eq!(raw, SAMPLE);
+    assert_eq!(std::fs::read(&blocked).unwrap(), b"keep exact");
+    std::fs::rename(blocked, path.join("previous-owner-file")).unwrap();
+
+    assert_eq!(list(path, false).unwrap()[0].2, 1);
+    let backup = std::fs::read_dir(path.join("migration-backups"))
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    let read = Connection::open_with_flags(backup, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    assert_eq!(version(&read), Ok(1));
+    let copied: String = read
+        .query_row("SELECT document FROM draft WHERE generation=1", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(copied, SAMPLE);
+    assert_eq!(version(&legacy), Ok(2));
 }

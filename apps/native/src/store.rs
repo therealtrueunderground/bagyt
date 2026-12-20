@@ -1,4 +1,7 @@
-use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
+use rusqlite::{
+    backup::{Backup, StepResult},
+    params, Connection, OpenFlags, OptionalExtension, TransactionBehavior,
+};
 use std::path::Path;
 
 mod validation;
@@ -53,9 +56,74 @@ fn version(db: &Connection) -> Result<u32> {
         .map_err(|_| "storage")
 }
 
+// The caller holds BEGIN IMMEDIATE on the source until the migration commits.
+// Read from a separate connection through SQLite (including committed WAL pages),
+// never copy a live SQLite file with fs::copy.
+fn backup_v1(dir: &Path, token: &str) -> Result<()> {
+    use std::io::ErrorKind;
+
+    let folder = dir.join("migration-backups");
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    if let Err(err) = builder.create(&folder) {
+        if err.kind() != ErrorKind::AlreadyExists
+            || !std::fs::symlink_metadata(&folder)
+                .map_err(|_| "migration_backup")?
+                .file_type()
+                .is_dir()
+        {
+            return Err("migration_backup");
+        }
+    }
+    let source =
+        Connection::open_with_flags(dir.join("guest.sqlite"), OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .map_err(|_| "migration_backup")?;
+    source
+        .busy_timeout(std::time::Duration::from_secs(2))
+        .map_err(|_| "migration_backup")?;
+    let temporary = tempfile::Builder::new()
+        .prefix(".v1-backup-")
+        .tempfile_in(&folder)
+        .map_err(|_| "migration_backup")?;
+    let mut destination =
+        Connection::open_with_flags(temporary.path(), OpenFlags::SQLITE_OPEN_READ_WRITE)
+            .map_err(|_| "migration_backup")?;
+    if !matches!(
+        Backup::new(&source, &mut destination)
+            .and_then(|backup| backup.step(-1))
+            .map_err(|_| "migration_backup")?,
+        StepResult::Done
+    ) {
+        return Err("migration_backup");
+    }
+    let integrity: String = destination
+        .query_row("PRAGMA quick_check", [], |row| row.get(0))
+        .map_err(|_| "migration_backup")?;
+    if integrity != "ok" || version(&destination)? != 1 {
+        return Err("migration_backup");
+    }
+    drop(destination);
+    temporary
+        .as_file()
+        .sync_all()
+        .map_err(|_| "migration_backup")?;
+    temporary
+        .persist_noclobber(folder.join(format!("guest-before-v2-{token}.sqlite")))
+        .map_err(|_| "migration_backup")?;
+    #[cfg(unix)]
+    std::fs::File::open(folder)
+        .and_then(|directory| directory.sync_all())
+        .map_err(|_| "migration_backup")?;
+    Ok(())
+}
+
 // Add a new partitioned table rather than rewriting the only copy of a guest's
 // originals. A v1 writer will reject v2 instead of handling a partial shelf.
-fn migrate(db: &mut Connection) -> Result<()> {
+fn migrate(db: &mut Connection, dir: &Path) -> Result<()> {
     if version(db)? == 2 {
         return Ok(());
     }
@@ -76,6 +144,10 @@ fn migrate(db: &mut Connection) -> Result<()> {
         1 => {
             tx.prepare("SELECT stamp, generation, document FROM draft LIMIT 0")
                 .map_err(|_| "storage")?;
+            let token: String = tx
+                .query_row("SELECT lower(hex(randomblob(16)))", [], |row| row.get(0))
+                .map_err(|_| "migration_backup")?;
+            backup_v1(dir, &token)?;
         }
         _ => return Err("unsupported_storage"),
     }
@@ -106,7 +178,7 @@ fn open(dir: &Path) -> Result<Connection> {
         .map_err(|_| "storage")?;
     db.execute_batch("PRAGMA trusted_schema = OFF; PRAGMA synchronous = FULL;")
         .map_err(|_| "storage")?;
-    migrate(&mut db)?;
+    migrate(&mut db, dir)?;
     Ok(db)
 }
 

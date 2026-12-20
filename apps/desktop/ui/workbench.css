@@ -222,3 +222,10 @@
   .plan-dock .route-lab {order:3;}
   .plan-dock .bagyt-plan {--bagyt-plan-height:clamp(165px,calc(100dvh - 325px),320px);}
 }
+
+.desktop-offline-availability { border-block-start: 1px solid var(--line, currentColor); margin-block-start: .75rem; padding-block-start: .5rem; }
+.desktop-offline-availability h3 { margin: 0 0 .65rem; font-size: 1rem; }
+.desktop-offline-availability dd { margin: .3rem 0 .65rem; }
+.desktop-offline-availability ul { padding-inline-start: 1.2rem; margin: 0; }
+.desktop-offline-availability li + li { margin-block-start: .3rem; }
+.desktop-offline-availability p { margin-block-end: 0; }
