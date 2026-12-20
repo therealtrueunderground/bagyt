@@ -10,6 +10,7 @@ import {StudioCommandStrip,type StudioToolCommand} from './studio-commands'
 import type {StudioActions} from './studio-command-contract'
 import {useStudioDocument} from './studio-document'
 import {useStudioPlayback} from './studio-playback'
+import {LessonClips} from './lesson-clips'
 import type {StudioWriteIntent} from './studio-document-core'
 import {ProjectTransfer} from './project-transfer'
 import {useEffect,useRef,useState,useMemo} from 'react';
@@ -359,7 +360,7 @@ export function IntelligenceWorkspace(props:P){
      <N id="integral-to" label={t('До','Аяғына дейін')} v={project.plot.integralTo??project.plot.to} min={-10000} max={10000} change={integralTo=>plot({integralFrom:project.plot.integralFrom??project.plot.from,integralTo})}/>
      <button type="button" onClick={()=>plot({integralFrom:undefined,integralTo:undefined})}>{t('Вся видимая область','Толық көрінетін аралық')}</button>
     </fieldset>
-    {<details className="int-extra"><summary>{t('Вектор и матрица 2×2','Вектор және 2×2 матрица')}</summary><div className="int-fields">
+    {<details className="int-extra"><summary>{t('Вектор и матрица 2×2','Вектор және 2×2 матрица')}</summary><LessonClips place="intelligence-matrix" locale={language}/><div className="int-fields">
      {transform.map((v,i)=><N key={i} id={'matrix-'+i} label={['m₁₁','m₁₂','m₂₁','m₂₂','vₓ','vᵧ'][i]} v={v} min={-20} max={20} change={next=>{const matrix:MatrixState=[...transform];matrix[i]=next;put({...work.value(),matrix});}}/>)}
      </div><p data-int-matrix-result>Mv = ({fmt(tx,language)}; {fmt(ty,language)})</p><Plot series={[{points:[{x:0,y:0},{x:vx,y:vy}],color:color.train,line:true},{points:[{x:0,y:0},{x:tx,y:ty}],color:color.model,line:true}]} axis={['x','y']} desc={t('Исходный и преобразованный вектор','Бастапқы және түрленген вектор')} drag select={(x,y)=>{const limit=(v:number)=>Math.max(-20,Math.min(20,Math.round(v*10)/10));put({...work.value(),matrix:[m00,m01,m10,m11,limit(x),limit(y)]});}}/>
      <p data-int-matrix-det>det M = {fmt(det,language)} · {Math.abs(det)<1e-9?t('Площадь сжимается до нуля','Аудан нөлге дейін сығылады'):t('Множитель площади','Аудан көбейткіші')+' '+fmt(Math.abs(det),language)}</p>

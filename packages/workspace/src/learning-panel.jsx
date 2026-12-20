@@ -4,6 +4,7 @@ import { courses } from './learning-catalog.mjs';
 import { createLearningMap } from './learning-navigation.mjs';
 import { CourseTree, CoursePosition, StepList, CourseJumps } from './learning-navigation.jsx';
 import { LessonVideo } from './learning-video.jsx';
+import { LessonClips, LessonKey, hasLessonKey } from './lesson-clips.tsx';
 import { SourceComparison, SampleStudy, CompoundAnswer } from './learning-course-blocks.jsx';
 import { CodePractice } from './learning-code.jsx';
 import { runBoundaryRule } from './learning-code-runner.mjs';
@@ -138,6 +139,19 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
     setSnapshot(store.snapshot());setError(store.persistenceFailed());
   };
   const toStep=step=>{remember(step.point);focusPoint(step.point);};
+  // After a solved task: the next task, then the project step, then the next lesson.
+  function continueAfter(i) {
+    const label=text=>(locale==='kk'?'Әрі қарай':'Дальше')+': '+text+' →';
+    const nextTask=lesson.tasks[i+1];
+    if(nextTask)return <button type="button" className="lesson-next-step lesson-next-step--primary" data-learning-continue
+      onClick={()=>toStep({point:'task:'+nextTask.id})}>{label(tr('task')+' '+(i+2))}</button>;
+    const project=steps.find(step=>step.id==='project');
+    if(project)return <button type="button" className="lesson-next-step lesson-next-step--primary" data-learning-continue
+      onClick={()=>toStep(project)}>{label(project.label)}</button>;
+    const after=flat[idx+1];
+    return after?<button type="button" className="lesson-next-step lesson-next-step--primary" data-learning-continue
+      onClick={event=>route(event,after.lesson.id)}>{label(textFor(after.lesson.title,locale))}</button>:null;
+  }
   function nextStep(id) {
     const next=steps[steps.findIndex(step=>step.id===id)+1];
     return next ? <button className="lesson-next-step" type="button" onClick={()=>toStep(next)}>{tr('nextStep')}: {next.label} →</button> : null;
@@ -246,16 +260,23 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
               data-learning-step={step.id} onClick={()=>toStep(step)}><span aria-hidden="true">{i+1}</span>{step.label}</button></li>)}
           </ol>
         </nav>
-        {contextTrail}
-        <CoursePosition here={here} summary={store.summary} openContents={openContents} locale={locale}/>
-        <StepList lesson={lesson} point={point} snapshot={snapshot} comparison={store.savedInquiry(lesson.id)}
-          canLaunch={!!onStudio} locale={locale} toStep={toStep}/>
+        {/* Course position, step list and links stay available but off the first screen. */}
+        <details className="lesson-course-more" data-lesson-more>
+          <summary>{locale==='kk'?'Курс, қадамдар және байланыстар':'Курс, шаги и связи'}</summary>
+          {contextTrail}
+          <CoursePosition here={here} summary={store.summary} openContents={openContents} locale={locale}/>
+          <StepList lesson={lesson} point={point} snapshot={snapshot} comparison={store.savedInquiry(lesson.id)}
+            canLaunch={!!onStudio} locale={locale} toStep={toStep}/>
+        </details>
       </header>
       {error && <p role="status">{tr('readonly')}</p>}
       <LearningReferenceHistory lesson={lesson} references={references} locale={locale}/>
       {referenceStatus?.lesson===lesson.id&&referenceStatus.status==='full'&&<p role="status" data-learning-reference-full>
        {locale==='kk'?'Сақталған нұсқалар шегіне жетті. Бұрынғы сілтемелер өзгерген жоқ.':'Достигнут предел сохранённых версий. Прежние ссылки не изменены.'}</p>}
-      <section aria-labelledby="learning-theory"><h2 id="learning-theory" data-learning-point="theory" tabIndex={-1}>{tr('theory')}</h2>{lesson.theory.map((p,i) => <p key={i}>{textFor(p,locale)}</p>)}{nextStep('theory')}</section>
+      <section aria-labelledby="learning-theory"><h2 id="learning-theory" data-learning-point="theory" tabIndex={-1}>{tr('theory')}</h2><LessonClips place={lesson.id} locale={locale} platform={platform}/>
+        {hasLessonKey(lesson.id)?<><LessonKey place={lesson.id} locale={locale}/>
+          <details className="lesson-theory-more"><summary>{locale==='kk'?'Толығырақ':'Подробнее'}</summary>{lesson.theory.map((p,i) => <p key={i}>{textFor(p,locale)}</p>)}</details></>
+        :lesson.theory.map((p,i) => <p key={i}>{textFor(p,locale)}</p>)}{nextStep('theory')}</section>
       {lesson.video&&(provenance.media?<LessonVideo key={'film:'+lesson.id} video={lesson.video} locale={locale} platform={platform} onContinue={task=>toStep({point:'task:'+task})}/>:
        <section aria-labelledby="learning-video"><h2 data-learning-point="video" id="learning-video" tabIndex={-1}>{tr('clips')}</h2>
         <p role="status" data-learning-media-unavailable>{locale==='kk'?'Бейненің дереккөзі расталмады. Мәтін мен тапсырма қолжетімді.':
@@ -340,6 +361,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
             </p>}
             {numeric&&['correct','incorrect'].includes(status)&&quantityUnitOmitted(task,value)&&
               <UnitTip contract={numeric} locale={locale} value={value} correct={status==='correct'}/>}
+            {['correct','reflected'].includes(status)&&continueAfter(i)}
             {status==='review' && <button type="button" onClick={()=>{if(store.reflect(lesson.id,task.id)){setPoint('task:'+task.id);setSnapshot(store.snapshot());setFeedback(old=>({...old,[id]:'reflected'}));setError(store.persistenceFailed());}}}>{tr('reflect')}</button>}
             </>}
           </fieldset>

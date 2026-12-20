@@ -4,6 +4,7 @@ import {analyze, fuelBudget, PARTS, positions, type Design, type Engineering} fr
 import {ATMOSPHERE, EARTH_GRAVITY, G0, launch} from './space-physics'
 import {defaultMissionGoal,isMissionGoal,missionRequirements,type MissionGoal} from './space-mission'
 import './space-instruments.css'
+import {LessonClips} from './lesson-clips'
 
 type Lang='ru'|'kk'
 type Props={lang:Lang;design:Design;versions?:readonly {name:string;design:Design}[]}
@@ -252,6 +253,7 @@ export function SpaceInstruments(props:Props) {
   const a=useMemo(()=>analyze(design),[design])
   return <section className="space-instruments" data-space-instruments aria-label={t.title}>
     <h3>{t.title}</h3>
+    <LessonClips place="space-delta-v" locale={props.lang}/>
     {!a.mass ? <p>{t.start}</p> : <>
       <p>{t.basis}</p>
       <div className="space-mass-bar" title={t.hint} aria-hidden="true">
