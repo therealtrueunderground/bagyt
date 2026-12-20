@@ -6,15 +6,26 @@ import {bindMissionStation,missionStationStatus,bands,emptyMission,exampleMissio
 import {StudioNotebook} from './studio-notebook'
 import './astronomy-mission.css'
 
-const colors={blue:'#246b9c',green:'#347964',red:'#a94d43'}
+type Fix='source'|'goal'|'prediction'|'exposure'|'series'|'station'
+type Notice={at:'measure'|'decision';text:string;fix?:Fix;error?:true}
 const copy={
  bands:{blue:['Синяя','Көк'],green:['Зелёная','Жасыл'],red:['Красная','Қызыл']},
  patterns:{blue:['Синий образец','Көк үлгі'],mixed:['Смешанный образец','Аралас үлгі'],red:['Красный образец','Қызыл үлгі'],undecided:['Пока не различаю','Әзір ажырата алмаймын']},
 } as const
+/** One bounded spectral readout shared by the instrument and preset previews. */
+export function SpectrumTrack({value,error}:{value:number;error:number}){
+ const lo=Math.max(0,value-error),hi=Math.min(100,value+error)
+ return <div className="mission-bar" aria-hidden="true">
+  <span style={{width:value+'%'}}/>
+  <i style={{insetInlineStart:lo+'%',inlineSize:hi-lo+'%'}}/>
+  <b className="mission-signal-point" style={{insetInlineStart:value+'%'}}/>
+ </div>
+}
 export function AstronomyMission({value,station,onChange,finishEdit,language,advanced,locked:recoveryOpen=false}:{value?:SpectralMission|undefined;station?:Station|undefined;onChange:(value:SpectralMission,intent?:StudioWriteIntent)=>void;finishEdit:()=>void;language:'ru'|'kk';advanced:boolean;locked?:boolean}){
  const empty=useRef(emptyMission()),m=value??empty.current
  const ru=language==='ru',t=(a:string,b:string)=>ru?a:b
- const [source,setSource]=useState<Source|''>(''),[band,setBand]=useState<Band>('blue'),[exposure,setExposure]=useState(3),[notice,setNotice]=useState('')
+ const page=useRef<HTMLElement>(null),[notice,setNotice]=useState<Notice|null>(null)
+ const [source,setSource]=useState<Source|''>(''),[band,setBand]=useState<Band>('blue'),[exposure,setExposure]=useState(3)
  const [shown,setShown]=useState<string[]>([]),[openMethod,setOpenMethod]=useState(false)
  const stationState=missionStationStatus(m.plan)
  const stateName=(state:ReturnType<typeof missionStationStatus>)=>({clear:t('сигнал различим','сигнал анық'),shade:t('образец в тени','үлгі көлеңкеде'),unpowered:t('нет условного питания','шартты қорек жоқ'),empty:t('нет блока или образца','блок немесе үлгі жоқ'),distance:t('образец вне зоны макета','үлгі макет аймағынан тыс'),weak:t('сигнал слишком слабый','сигнал тым әлсіз')})[state??'empty']
@@ -25,27 +36,53 @@ export function AstronomyMission({value,station,onChange,finishEdit,language,adv
  const label=(b:Band)=>copy.bands[b][ru?0:1]
  const pattern=(p:Pattern)=>copy.patterns[p][ru?0:1]
  const unit=(n:number)=>new Intl.NumberFormat(ru?'ru-RU':'kk-KZ',{maximumFractionDigits:1}).format(n)
- function edit(v:SpectralMission,intent?:StudioWriteIntent){onChange(v,intent);setNotice('')}
+ function edit(v:SpectralMission,intent?:StudioWriteIntent){onChange(v,intent);setNotice(null)}
+ const fixes:Record<Fix,{target:string;label:string}>={
+  source:{target:'.mission-source-list input:enabled',label:t('К выбору источника','Жарық көзін таңдауға өту')},
+  goal:{target:'[data-testid=mission-goal]',label:t('К цели','Мақсатқа өту')},
+  prediction:{target:'[data-testid=mission-prediction]',label:t('К прогнозу','Болжамға өту')},
+  exposure:{target:'[data-testid=mission-exposure]',label:t('К выдержке','Шығын өрісіне')},
+  series:{target:'[data-testid=mission-new]',label:t('К новой серии','Жаңа серияға өту')},
+  station:{target:'[data-testid=mission-detach-station]',label:t('К настройке макета','Макет баптауына өту')},
+ }
+ function goToFix(fix:Fix){
+  const node=page.current?.querySelector<HTMLElement>(fixes[fix].target)
+  if(!node)return
+  node.focus({preventScroll:true});node.scrollIntoView({block:'center',inline:'nearest'})
+ }
+ const failed=(text:string,fix:Fix)=>setNotice({at:'measure',error:true,text,fix})
  function startExample(){if(!locked||window.confirm(t('Начать новый незавершённый опыт? Сохранённые решения останутся.','Жаңа аяқталмаған тәжірибені бастау керек пе? Сақталған шешімдер қалады.')))edit({...exampleMission(ru),history:m.history})}
  function restart(id?:string){
   if(locked&&!window.confirm(t('Заменить рабочую серию пустой, не удаляя журнал?','Журналды жоймай, жұмыс сериясын жаңадан бастау керек пе?')))return
   edit(repeatMission(m,id))
  }
  function measure(){
-  if(!selected){setNotice(t('Добавь источник в план.','Жоспарға дереккөз қос.'));return}
-  try{edit(takeSpectrum({...m,assessment:ass},selected,band,exposure))}catch(e){setNotice((e as Error).message==='budget'?
-   t('Ресурса не хватает. Уменьши выдержку или закончи серию.','Ресурс жетпейді. Экспозицияны азайт немесе серияны аяқта.'):
-   (e as Error).message.startsWith('station-')?t('Измерение не выполнено; ресурс не потрачен. Снимок макета: ','Өлшеу орындалмады; ресурс жұмсалмады. Макет көшірмесі: ')+stateName(stationState):
-   t('Сначала запиши цель и прогноз.','Алдымен мақсат пен болжамды жаз.'))}
+  if(!selected){failed(t('Добавь источник в план.','Жоспарға дереккөз қос.'),'source');return}
+  try{edit(takeSpectrum({...m,assessment:ass},selected,band,exposure))}
+  catch(e){
+   const reason=(e as Error).message
+   if(reason==='budget')failed(t('Выдержка больше остатка ресурса. Ресурс не потрачен.','Экспозиция қалған ресурстан асып кетті. Ресурс жұмсалмады.'),left>0?'exposure':'series')
+   else if(reason.startsWith('station-'))failed(t('Измерение не выполнено; ресурс не потрачен. Снимок макета: ','Өлшеу орындалмады; ресурс жұмсалмады. Макет көшірмесі: ')+stateName(stationState),m.data.length?'series':'station')
+   else failed(t('Сначала запиши цель и прогноз.','Алдымен мақсат пен болжамды жаз.'),m.plan.goal.trim()?'prediction':'goal')
+  }
  }
  function record(){
   try{
    const next=finishMission({...m,assessment:ass})
    edit(next,false);setShown(ids=>[next.history[0]!.id,...ids].slice(0,2))
-   setNotice(t('Решение в журнале. Сохрани проект, чтобы открыть его позже.','Шешім журналға қосылды. Кейін ашу үшін жобаны сақта.'))
-  }catch{setNotice(t('Сравни хотя бы два условия, выбери объект классификации и запиши вывод. В журнале до 16 серий.','Кемінде екі шартты салыстыр, жіктейтін нысанды таңда және қорытынды жаз. Журналда 16 серияға дейін.'))}
+   setNotice({at:'decision',text:t('Решение в журнале. Сохрани проект, чтобы открыть его позже.','Шешім журналға қосылды. Кейін ашу үшін жобаны сақта.')})
+  }catch{setNotice({at:'decision',error:true,text:t('Сравни хотя бы два условия, выбери объект классификации и запиши вывод. В журнале до 16 серий.','Кемінде екі шартты салыстыр, жіктейтін нысанды таңда және қорытынды жаз. Журналда 16 серияға дейін.')})}
  }
- return <section className="astro-mission" data-testid="mission-workspace" inert={recoveryOpen}>
+ function feedback(at:Notice['at']){
+  if(notice?.at!==at)return null
+  const fix=notice.fix
+  return <div className="studio-feedback" data-studio-state={notice.error?'error':undefined} data-mission-status={at}
+    role="status" data-testid="mission-status">
+   <p>{notice.text}</p>
+   {fix&&<button type="button" data-mission-fix={fix} onClick={()=>goToFix(fix)}>{fixes[fix].label}</button>}
+  </div>
+ }
+ return <section className="astro-mission" ref={page} data-testid="mission-workspace" inert={recoveryOpen}>
   <header className="mission-top">
    <div><h2>{t('Спектральная миссия','Спектрлік зерттеу')}</h2><p>{t('На неподвижной станции различи вымышленные источники по трём цветовым полосам. Ресурс на серию ограничен: выбери, что измерять и что можно заключить из результата.',
     'Қозғалмайтын станцияда ойдан шығарылған жарық көздерін үш түс жолағы бойынша ажырат. Серия ресурсы шектеулі: нені өлшеуді және қандай қорытынды жасауға болатынын таңда.')}</p></div>
@@ -80,23 +117,22 @@ export function AstronomyMission({value,station,onChange,finishEdit,language,adv
     <h3>{t('2. Измерения','2. Өлшеулер')}</h3>
     <p className="mission-meter">{t('Остаток ресурса','Қалған ресурс')} <strong data-testid="mission-remaining" data-value={left}>{left} / {m.plan.budget}</strong></p>
     <div className="mission-fields">
-     <label>{t('Источник','Жарық көзі')}<select data-testid="mission-target" value={selected} onChange={e=>setSource(e.currentTarget.value as Source)}>
+     <label>{t('Источник','Жарық көзі')}<select data-testid="mission-target" value={selected} onChange={e=>{setSource(e.currentTarget.value as Source);if(notice?.at==='measure')setNotice(null)}}>
       {!selected&&<option value="">—</option>}{m.plan.sources.map(k=><option key={k}>{k}</option>)}</select></label>
-     <label>{t('Полоса','Жолақ')}<select data-testid="mission-band" value={band} onChange={e=>setBand(e.currentTarget.value as Band)}>
+     <label>{t('Полоса','Жолақ')}<select data-testid="mission-band" value={band} onChange={e=>{setBand(e.currentTarget.value as Band);if(notice?.at==='measure')setNotice(null)}}>
       {bands.map(k=><option value={k} key={k}>{label(k)}</option>)}</select></label>
      <label>{t('Выдержка · расход','Экспозиция · шығын')} <output>{exposure}</output><input data-testid="mission-exposure" type="range" min={1} max={5} step={1}
-      value={exposure} onChange={e=>setExposure(e.currentTarget.valueAsNumber)}/></label>
+      value={exposure} onChange={e=>{setExposure(e.currentTarget.valueAsNumber);if(notice?.at==='measure')setNotice(null)}}/></label>
     </div>
     <button type="button" className="astro-primary" data-testid="mission-measure" onClick={measure}>{t('Измерить','Өлшеу')}</button>
-    {groups.length>0?<div className="mission-spectrum" aria-label={t('Сводка результатов','Нәтижелер түйіні')}>
+    {feedback('measure')}
+    {groups.length>0?<div className="mission-spectrum" aria-label={t('Сигнал и предел ошибки, шкала от 0 до 100','Сигнал мен қате шегі, 0-ден 100-ге дейінгі шкала')}>
+     <div className="mission-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
      {groups.map(r=><div key={r.source+r.band} className="mission-row" data-testid="mission-reading" data-band={r.band}>
       <div><b>{r.source} · {label(r.band)}</b> <output data-value={r.value} data-error={r.error}>{unit(r.value)} ± {unit(r.error)} {advanced&&'· n='+r.n}</output></div>
-      <div className="mission-bar" aria-hidden="true">
-       <span style={{background:colors[r.band],width:r.value+'%'}}/>
-       <i style={{insetInlineStart:Math.max(0,r.value-r.error)+'%',inlineSize:Math.min(100,r.value+r.error)-Math.max(0,r.value-r.error)+'%'}}/>
-      </div>
+      <SpectrumTrack value={r.value} error={r.error}/>
      </div>)}
-    </div>:<p>{t('Здесь появятся сигнал и граница неопределённости.','Мұнда сигнал мен белгісіздік шегі шығады.')}</p>}
+    </div>:<p className="studio-feedback" data-studio-state="empty">{t('Здесь появятся сигнал и предел ошибки после первого измерения.','Алғашқы өлшеуден кейін мұнда сигнал мен қате шегі көрсетіледі.')}</p>}
     {advanced&&m.data.length>0&&<details><summary>{t('Сырые измерения','Бастапқы өлшеулер')}</summary>
      <ol className="mission-raw">{m.data.map((r,i)=><li key={i}>{r.source} / {label(r.band)}: {unit(r.value)} ± {unit(r.error)} · {r.exposure}×</li>)}</ol>
     </details>}
@@ -106,8 +142,12 @@ export function AstronomyMission({value,station,onChange,finishEdit,language,adv
    <section className="mission-panel">
     <h3>{t('3. Сопоставление и решение','3. Салыстыру және шешім')}</h3>
     <p>{t('Сравни интервалы с эталонами. Если подходят несколько классов или ни одного, зафиксируй неопределённость.','Аралықтарды эталондармен салыстыр. Бірнеше класс немесе бірде-бірі сәйкес келмесе, белгісіздікті жаз.')}</p>
-    <table><thead><tr><th scope="col">{t('Шаблон','Үлгі')}</th>{bands.map(b=><th key={b} scope="col">{label(b)}</th>)}</tr></thead>
-     <tbody>{Object.entries(spectralTemplates).map(([p,values])=><tr key={p}><th scope="row">{pattern(p as Pattern)}</th>{values.map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table>
+    <div className="mission-templates" aria-label={t('Эталонные сигналы','Үлгі сигналдары')}>
+     {Object.entries(spectralTemplates).map(([p,values])=><section key={p} data-mission-template={p}>
+      <h4>{pattern(p as Pattern)}</h4>
+      <dl>{bands.map((b,i)=><div key={b}><dt>{label(b)}</dt><dd>{values[i]}</dd></div>)}</dl>
+     </section>)}
+    </div>
     <div className="mission-fields"><label>{t('Для какого источника?','Қай көз үшін?')}<select data-testid="mission-assessment" value={ass}
       onChange={e=>edit({...m,assessment:e.currentTarget.value as Source})}>{!ass&&<option value="">—</option>}
       {m.plan.sources.map(k=><option key={k}>{k}</option>)}</select></label>
@@ -118,7 +158,7 @@ export function AstronomyMission({value,station,onChange,finishEdit,language,adv
     <label>{t('Вывод · наблюдения и оговорки','Қорытынды · бақылаулар мен шектеулер')}<textarea data-testid="mission-conclusion" maxLength={640} rows={3}
      value={m.conclusion} onBlur={finishEdit} onChange={e=>edit({...m,conclusion:e.currentTarget.value},'mission-conclusion')}/></label>
     <button type="button" data-testid="mission-record" className="astro-primary" onClick={record}>{t('Записать решение','Шешімді жазу')}</button>
-    {notice&&<p role="status" data-testid="mission-status">{notice}</p>}
+    {feedback('decision')}
    </section>
    <section className="mission-panel"><h3>{t('Журнал решений','Шешімдер журналы')} · {m.history.length}/16</h3>
     {m.history.length===0&&<p>{t('Сохранённые решения можно сравнить и повторить с новым бюджетом.','Сақталған шешімдерді салыстыруға және жаңа бюджетпен қайталауға болады.')}</p>}

@@ -61,9 +61,13 @@ export function applyObservationConditions(p:AstronomyProject,parts:readonly Lib
 export function previewMoon(s:SkyPair){return [readMoon(s.a),readMoon(s.b)] as const}
 export function previewLight(s:LightSetup){return photometryRead(s)}
 export function previewSpectrum(s:SpectrumSetup){
+ if(!isObservationConditions({kind:'spectrum',settings:s}))return []
  const m=emptyMission()
- const example={...m,plan:{...m.plan,...s,goal:'Compare colour bands.',prediction:'The bands differ.'}}
- return takeSpectrum(takeSpectrum(example,s.sources[0]!,'blue',1),s.sources[0]!,'red',1).data
+ let example={...m,plan:{...m.plan,...s,goal:'Compare colour bands.',prediction:'The bands differ.'}}
+ // Two observations per source, at the minimum exposure. With at most three
+ // sources and budget >= 6 this preview never exhausts the copied plan.
+ for(const source of s.sources)for(const band of ['blue','red'] as const)example=takeSpectrum(example,source,band,1)
+ return example.data
 }
 
 export const stockObservations:readonly {id:string;revision:number;title:readonly [string,string];description:readonly [string,string];payload:ObservationConditions}[]=[

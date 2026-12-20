@@ -46,15 +46,19 @@ function Scene({pieces,selected,camera,zoom=1.65,readOnly=false,onSelect,onPlace
  useEffect(()=>{
   const c=canvas.current,ctx=c?.getContext('2d')
   if(!c||!ctx)return
+  const forced=matchMedia('(forced-colors: active)')
   const draw=()=>{
    const box=c.getBoundingClientRect(),w=box.width,h=box.height,dpr=Math.min(1.75,window.devicePixelRatio||1)
    if(w<10||h<10)return
    c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)
    const {project}=mapView(w,h,camera,zoom)
    const line=(a:readonly[number,number],b:readonly[number,number])=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1])}
-   ctx.fillStyle='#17283b';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#40566b';ctx.lineWidth=1;ctx.beginPath()
+   const colors=getComputedStyle(c),ink=colors.color,paper=colors.backgroundColor,high=forced.matches
+   ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.beginPath()
+   ctx.globalAlpha=high?.33:.17
    for(let i=-10;i<=10;i++){line(project(i,0,-10),project(i,0,10));line(project(-10,0,i),project(10,0,i))}
-   ctx.stroke()
+   ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=high?2:1.25;ctx.beginPath()
+   line(project(0,0,-10),project(0,0,10));line(project(-10,0,0),project(10,0,0));ctx.stroke()
    const render=pieces.map(p=>ghost?.id===p.id?{...p,x:ghost.x,z:ghost.z}:p).sort((a,b)=>(a.x+a.z)-(b.x+b.z))
    for(const p of render){
     const points=faces(p,project),color=names[p.kind][2]
@@ -62,18 +66,23 @@ function Scene({pieces,selected,camera,zoom=1.65,readOnly=false,onSelect,onPlace
      if(camera==='top'&&idx!==4)continue
      ctx.beginPath()
      for(const [i,k] of poly.entries()){const pt=points[k]!;if(i===0)ctx.moveTo(...pt);else ctx.lineTo(...pt)}
-     ctx.closePath();ctx.globalAlpha=idx===4?1:.69;ctx.fillStyle=color;ctx.fill()
-     ctx.globalAlpha=1;ctx.strokeStyle=p.id===selected?'#f7e5a4':'#111c28';ctx.lineWidth=p.id===selected?2:1;ctx.stroke()
+     ctx.closePath();ctx.globalAlpha=high||idx===4?1:.72;ctx.fillStyle=high?paper:color;ctx.fill()
+     ctx.globalAlpha=1;ctx.strokeStyle=high?ink:p.id===selected?'#174e9b':ink;ctx.lineWidth=p.id===selected?3:1;ctx.stroke()
     }
-    if(p.id===selected){const [x,y]=project(p.x,p.y,p.z);ctx.fillStyle='#fff';ctx.fillRect(x-2,y-2,4,4)}
+    if(p.id===selected){
+     const [x,y]=project(p.x,p.y,p.z)
+     ctx.fillStyle=paper;ctx.fillRect(x-4,y-4,8,8)
+     ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.strokeRect(x-4,y-4,8,8)
+     ctx.beginPath();line([x-3,y],[x+3,y]);line([x,y-3],[x,y+3]);ctx.stroke()
+    }
    }
   }
   draw()
-  const ro=new ResizeObserver(draw);ro.observe(c)
-  return ()=>ro.disconnect()
+  const ro=new ResizeObserver(draw);ro.observe(c);forced.addEventListener('change',draw)
+  return ()=>{ro.disconnect();forced.removeEventListener('change',draw)}
  },[camera,pieces,selected,ghost,zoom])
  const point=(e:PointerEvent<HTMLCanvasElement>)=>{const bounds=e.currentTarget.getBoundingClientRect();return {x:e.clientX-bounds.left,y:e.clientY-bounds.top,w:bounds.width,h:bounds.height}}
- return <canvas ref={canvas} role="img" aria-label={label} data-testid={testId??(readOnly?"station-snapshot-preview":"station-canvas")} onPointerDown={e=>{
+ return <canvas ref={canvas} className="station-view" role="img" aria-label={label} data-station-view={readOnly?'preview':camera} data-testid={testId??(readOnly?"station-snapshot-preview":"station-canvas")} onPointerDown={e=>{
   if(readOnly||e.button!==0||!e.isPrimary)return
   const p=point(e),{project}=mapView(p.w,p.h,camera,zoom)
   const winner=pieces.map(o=>{const [x,y]=project(o.x,o.y,o.z);return {o,d:Math.hypot(x-p.x,y-p.y)}}).sort((a,b)=>a.d-b.d)[0]
@@ -94,7 +103,9 @@ export function AstronomyStation({value,onChange,language,advanced,history,desti
  const fallback=useRef(emptyStation()),s=value??fallback.current
  const kk=language==='kk',t=(ru:string,kz:string)=>kk?kz:ru
  const [camera,setCamera]=useState<Camera>('axon'),[selection,setSelection]=useState(''),[run,setRun]=useState<StationReadout|null>(null)
- const [notice,setNotice]=useState('')
+ const root=useRef<HTMLElement>(null)
+ const [notice,setNotice]=useState<{text:string;error?:true;target?:string}|null>(null)
+ const fmt=new Intl.NumberFormat(kk?'kk-KZ':'ru-RU',{maximumFractionDigits:2})
  const study=useResearchStudy(language)
  const [opened,setOpened]=useState<string[]>([]),[zoom,setZoom]=useState(1.65)
  const selected=s.objects.find(p=>p.id===selection)
@@ -104,7 +115,7 @@ export function AstronomyStation({value,onChange,language,advanced,history,desti
  // stored scan; a measurement must be repeated if its conditions changed.
  useEffect(()=>{setRun(null)},[s.objects,s.setup])
  function apply(next:Station,intent:StudioWriteIntent=true){
-  onChange(next,intent);setRun(null);setNotice('')
+  onChange(next,intent);setRun(null);setNotice(null)
  }
  function addParts(parts:readonly LibrarySelection<StationPrototype>[]){
   const items=parts.map((part,i)=>{
@@ -136,7 +147,30 @@ export function AstronomyStation({value,onChange,language,advanced,history,desti
    clear:t('Получен различимый сигнал в модели.','Модельде анық сигнал алынды.'),
   })[v]
  }
- function observe(){setRun(measureStation(s));setNotice('')}
+ function observe(){setRun(measureStation(s));setNotice(null)}
+ function focusPart(target:string){
+  root.current?.querySelector<HTMLElement>('[data-testid="'+target+'"]')?.focus()
+ }
+ function correction(status:StationReadout['status']):{target:string;label:string;select?:string}|undefined{
+  if(status==='empty'){
+   const type=s.setup.optic?'sample':'optics'
+   const available=s.objects.some(p=>p.kind===type)
+   return {target:available?(type==='sample'?'station-sample':'station-optic'):'station-add-'+type,
+    label:type==='sample'?(available?t('Выбрать образец','Үлгіні таңдау'):t('К добавлению образца','Үлгі қосуға өту')):
+     (available?t('Выбрать оптику','Оптиканы таңдау'):t('К добавлению оптики','Оптика қосуға өту'))}
+  }
+  if(status==='unpowered'&&!s.objects.some(p=>p.kind==='panel'))
+   return {target:'station-add-panel',label:t('К панели питания','Қорек панеліне өту')}
+  if(status==='unpowered'||status==='shade')return {target:'station-light',label:t('К углу света','Жарық бұрышына өту')}
+  if(status==='distance')return {target:'station-x',select:s.setup.optic,label:t('К координатам оптики','Оптика координаттарына өту')}
+  if(status==='weak')return {target:'station-filter',label:t('Сравнить фильтры','Сүзгілерді салыстыру')}
+ }
+ const fix=run&&correction(run.status)
+ const measured=run&&(run.status==='clear'||run.status==='weak'||run.status==='shade')
+ function openCorrection(action:NonNullable<typeof fix>){
+  if(action.select&&selection!==action.select){setSelection(action.select);requestAnimationFrame(()=>focusPart(action.target));}
+  else focusPart(action.target)
+ }
  function explain(entry:'inspector'|'diagnostic',trigger:HTMLButtonElement){
   const active=selected??s.objects.find(o=>o.id===s.setup.sample)
   if(entry==='inspector'&&!active||entry==='diagnostic'&&!run)return
@@ -152,10 +186,18 @@ export function AstronomyStation({value,onChange,language,advanced,history,desti
   try{
    const next=snapshotStation(s,s.prediction,s.conclusion)
    onChange(next,false);setOpened(ids=>[next.journal[0]!.id,...ids].slice(0,2))
-   setNotice(t('Запись добавлена. Сохрани проект, чтобы открыть её позже.','Жазба қосылды. Кейін ашу үшін жобаны сақта.'))
-  }catch{setNotice(t('Добавь прогноз и вывод. В журнале до 20 записей.','Болжам мен қорытынды қос. Журналда 20 жазбаға дейін.'))}
+   setNotice({text:t('Запись добавлена. Сохрани проект, чтобы открыть её позже.','Жазба қосылды. Кейін ашу үшін жобаны сақта.')})
+  }catch{
+   const missing=s.prediction.trim()?(s.conclusion.trim()?null:'conclusion'):'prediction'
+   const full=s.journal.length>=20
+   setNotice({error:true,text:full?t('В журнале уже 20 записей. Новый результат не добавлен.','Журналда 20 жазба бар. Жаңа нәтиже қосылмады.'):
+    missing==='prediction'?t('Добавь прогноз. Результат пока не записан.','Болжам қос. Нәтиже әлі жазылған жоқ.'):
+    missing==='conclusion'?t('Добавь вывод. Результат пока не записан.','Қорытынды қос. Нәтиже әлі жазылған жоқ.'):
+    t('Не удалось записать результат. Журнал не изменился.','Нәтиже жазылмады. Журнал өзгерген жоқ.'),
+    ...(!full&&missing?{target:'station-'+missing}:{})})
+  }
  }
- return <section className="astro-station" data-testid="station-workspace" inert={locked}>
+ return <section ref={root} className="astro-station" data-testid="station-workspace" inert={locked}>
    {study.overlay}
   <header className="station-intro">
    <div><h2>{t('Станция наблюдений','Бақылау станциясы')}</h2><p>{t('Собери неподвижную станцию на вымышленном планетоиде. Сравни, как свет, экраны и фильтр влияют на результат. Это модель музейного опыта, а не инженерные измерения.','Қиялдағы планетоидта қозғалмайтын станция жина. Жарық, қалқан және сүзгі нәтижеге қалай әсер ететінін салыстыр. Бұл инженерлік өлшеу емес, музей тәжірибесінің моделі.')}</p></div>
@@ -189,7 +231,7 @@ export function AstronomyStation({value,onChange,language,advanced,history,desti
      </dl>}/>
     <Scene pieces={s.objects} selected={selection} camera={camera} zoom={zoom} onSelect={setSelection} onPlace={(id,x,z)=>edit(id,{x,z})}
      label={t('Координатная модель стационарных объектов. Позиции доступны в инспекторе.','Қозғалмайтын нысандардың координаталық моделі. Орындары инспекторда бар.')}/>
-    <p className="station-hint">{t('Положение в условных единицах макета; углы в градусах. Выбирай модуль на сцене или в инспекторе.','Орын макеттің шартты бірліктерімен, бұрыш градуспен. Модульді көріністен не инспектордан таңда.')}</p>
+    <p className="station-hint"><b>{camera==='top'?'X · Z':'X · Y · Z'}</b> · {t('Положение в условных единицах макета; углы в градусах. Крест отмечает выбранный объект.','Орын макеттің шартты бірліктерімен, бұрыш градуспен. Айқыш таңдалған нысанды көрсетеді.')}</p>
    </div>
    <aside className="station-inspector">
     <h3>{t('Объекты и свойства','Нысандар мен қасиеттер')}</h3>
@@ -228,16 +270,26 @@ export function AstronomyStation({value,onChange,language,advanced,history,desti
     <label className="station-writing">{t('Прогноз до измерения','Өлшеуге дейінгі болжам')}<textarea data-testid="station-prediction" maxLength={360} rows={2}
      value={s.prediction} onBlur={history.finish} onChange={e=>onChange({...s,prediction:e.currentTarget.value},'station-prediction')}/></label>
     <button type="button" className="astro-primary" data-testid="station-measure" onClick={observe}>{t('Измерить','Өлшеу')}</button>
-    {run&&<div className="station-result" role="status" data-testid="station-result" data-result={run.status}>
-     <p>{why(run.status)}</p><p>{t('Сигнал','Сигнал')}: <strong>{run.signal}/100</strong> · {t('Качество','Сапа')}: <strong>{run.quality}/100</strong>
-      {advanced&&<> · {t('Расстояние в макете','Макеттегі қашықтық')}: {run.distance}</>}</p>
+    {run&&<div className="station-result" data-testid="station-result" data-result={run.status}>
+     <div className="studio-feedback" data-studio-state={run.status==='clear'?'result':'error'} data-station-status>
+      <p role="status">{why(run.status)}</p>
+      {fix&&<button data-testid="station-fix" type="button" onClick={()=>openCorrection(fix)}>{fix.label}</button>}
+     </div>
+     {measured?<dl className="station-readout" data-station-reading>
+      <div><dt>{t('Сигнал','Сигнал')}</dt><dd data-station-signal={run.signal}>{fmt.format(run.signal)}/100</dd></div>
+      <div><dt>{t('Качество','Сапа')}</dt><dd>{fmt.format(run.quality)}/100</dd></div>
+      {advanced&&<div><dt>{t('Расстояние в макете','Макеттегі қашықтық')}</dt><dd>{fmt.format(run.distance)}</dd></div>}
+     </dl>:<p data-station-no-reading>{t('Показание не получено.','Көрсеткіш алынбады.')}</p>}
      <button type="button" data-testid="station-study-result" aria-haspopup="dialog" onClick={e=>explain('diagnostic',e.currentTarget)}>
       {t('Разобрать текущее показание','Ағымдағы көрсеткішті талдау')}</button>
      <label className="station-writing">{t('Что изменилось и почему?','Не өзгерді және неге?')}<textarea data-testid="station-conclusion" maxLength={480} rows={2}
       value={s.conclusion} onBlur={history.finish} onChange={e=>onChange({...s,conclusion:e.currentTarget.value},'station-conclusion')}/></label>
      <button type="button" data-testid="station-record" onClick={copyReading}>{t('Записать результат','Нәтижені жазу')}</button>
+     {notice&&<div className="studio-feedback" data-studio-state={notice.error?'error':'result'} data-station-record-note>
+      <p role="status">{notice.text}</p>
+      {notice.target&&<button type="button" onClick={()=>focusPart(notice.target!)}>{t('К полю','Өріске өту')}</button>}
+     </div>}
     </div>}
-    {notice&&<p role="status">{notice}</p>}
    </section>
    <aside className="station-journal">
     <h3>{t('Сравнение опытов','Тәжірибелерді салыстыру')} · {s.journal.length}/20</h3>
@@ -250,7 +302,7 @@ export function AstronomyStation({value,onChange,language,advanced,history,desti
      <Scene readOnly pieces={r.objects} selected={r.setup.sample} camera="axon" zoom={2.6}
       label={t('Сохранённая конфигурация неподвижной станции','Қозғалмайтын станцияның сақталған конфигурациясы')}
       onSelect={()=>{}} onPlace={()=>{}}/>
-     <p>{why(r.observation.status)} {r.observation.signal}/100.</p><p><b>{t('Прогноз','Болжам')}:</b> {r.prediction}</p>
+     <p>{why(r.observation.status)} {fmt.format(r.observation.signal)}/100.</p><p><b>{t('Прогноз','Болжам')}:</b> {r.prediction}</p>
      <p><b>{t('Вывод','Қорытынды')}:</b> {r.conclusion}</p>
      <button type="button" data-testid="station-repeat" onClick={()=>load({...s,objects:r.objects.map(p=>({...p})),setup:{...r.setup},prediction:r.prediction,conclusion:''})}>
       {t('Повторить из копии условий','Шарттардың көшірмесінен қайталау')}</button>

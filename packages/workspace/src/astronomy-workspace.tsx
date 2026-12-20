@@ -9,7 +9,7 @@ import {StudioRecovery} from './studio-recovery'
 import {useStudioPlayback} from './studio-playback'
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react'
 import {AstronomySources,ASTRO_RECORD_LIMIT,moonLight,readMoon,recordAstronomy,isAstronomy,moonSeriesPoint,readMoonSeries,moonSeriesSteps,type MoonSeriesPoint,type AstronomyProject,type MoonCondition,type MoonPhase,type ObservationKind} from './astronomy-domain'
-import {AstronomyMission} from './astronomy-mission'
+import {AstronomyMission,SpectrumTrack} from './astronomy-mission'
 import {AstronomyStation} from './astronomy-station'
 import {emptyMission} from './astronomy-mission-domain'
 import {emptyStation} from './astronomy-station-domain'
@@ -82,6 +82,7 @@ function MoonDisk({value,slot,description}:{value:MoonCondition;slot:string;desc
 }
 function ObservationPreview({value,language}:{value:ObservationConditions;language:'ru'|'kk'}){
  const kk=language==='kk',fmt=new Intl.NumberFormat(kk?'kk-KZ':'ru-RU',{maximumFractionDigits:4});
+ const t=(ru:string,kz:string)=>kk?kz:ru;
  if(value.kind==='moon'){
   const result=previewMoon(value.settings)
   return <div className="astro-preset-pair" data-astro-preview="moon">{([['a',0],['b',1]] as const).map(([k,i])=><figure key={k}>
@@ -90,20 +91,37 @@ function ObservationPreview({value,language}:{value:ObservationConditions;langua
   </figure>)}</div>
  }
  if(value.kind==='photometry'){
-  const s=value.settings,read=previewLight(s),max=Math.max(read.a.raw,read.b.raw)
-  return <div data-astro-preview="photometry"><p>A: {fmt.format(s.a.distance)} r₀ · B: {fmt.format(s.b.distance)} r₀ · Фон: {fmt.format(s.background)} F₀</p>
-   {(['a','b'] as const).map(k=><label key={k}>{k.toUpperCase()} · {fmt.format(s.subtract?read[k].clean:read[k].raw)} F₀ <meter
-    min={0} max={max} value={s.subtract?read[k].clean:read[k].raw}/></label>)}
-   <p>{kk?'Есептелген A/B':'Расчётное A/B'} = <strong>{fmt.format(read.ratio)}</strong>× · {s.subtract?(kk?'фон шегерілді':'фон вычтен'):(kk?'фон шегерілмеді':'с фоном')}</p>
-  </div>
+  const s=value.settings,read=previewLight(s),shown=(k:'a'|'b')=>s.subtract?read[k].clean:read[k].raw
+  const ceiling=Math.max(shown('a'),shown('b'))
+  return <figure className="astro-preset-readings" data-astro-preview="photometry">
+   <figcaption>{t('Поток в условиях A и B','A және B шарттарындағы жарық ағыны')}</figcaption>
+   <p>{t('Фоновый свет','Фондық жарық')}: {fmt.format(s.background)} F₀ · {s.subtract?t('фон вычтен','фон шегерілді'):t('с фоном','фонмен бірге')}</p>
+   <p>{t('Общая шкала A и B','A мен B ортақ шкаласы')}: <span>0–{fmt.format(ceiling)} F₀</span></p>
+   <dl className="astro-preset-flux">
+    {(['a','b'] as const).map(k=><div key={k} data-astro-flux={k}>
+     <dt>{k.toUpperCase()} · {fmt.format(s[k].distance)} r₀</dt>
+     <dd><span data-preview-flux={shown(k)}>{fmt.format(shown(k))} F₀</span>
+      <span className="astro-flux-track" aria-hidden="true"><span style={{inlineSize:100*shown(k)/ceiling+'%'}}/></span>
+     </dd>
+    </div>)}
+   </dl>
+   <p>{t('Расчётное A/B','Есептелген A/B')} = <strong data-preview-light-ratio={read.ratio}>{fmt.format(read.ratio)}</strong>×</p>
+  </figure>
  }
  const readings=previewSpectrum(value.settings)
- return <div data-astro-preview="spectrum">
-  <p>{kk?'Ойдан алынған көздер':'Вымышленные источники'}: {value.settings.sources.join(' · ')} · {kk?'Ресурс':'Ресурс'}: {value.settings.budget}</p>
-  <p>{kk?'Үлгі тек алдын ала көрсетіледі; жұмысқа өлшем қосылмайды.':'Иллюстрация по модели. В рабочую серию измерения не записываются.'}</p>
-  {readings.map(r=><label key={r.band}>{r.source} · {r.band==='blue'?(kk?'көк':'синяя'):(kk?'қызыл':'красная')} · {fmt.format(r.value)} ± {fmt.format(r.error)}
-   <meter min={0} max={100} value={r.value}/></label>)}
- </div>
+ return <figure className="astro-preset-readings" data-astro-preview="spectrum">
+  <figcaption>{t('Две полосы каждого источника','Әр көздің екі түс жолағы')}</figcaption>
+  <p>{t('Ресурс плана','Жоспар ресурсы')}: {value.settings.budget} · {t('Выдержка примера','Мысал экспозициясы')}: 1.</p>
+  <p>{t('Только расчётный пример. Измерения не записываются, ресурс не расходуется.','Бұл есептік мысал. Өлшем жазылмайды, ресурс жұмсалмайды.')}</p>
+  <div className="mission-scale" aria-hidden="true"><span>0</span><span>50</span><span>100</span></div>
+  {value.settings.sources.map(source=><section className="astro-spectrum-source" key={source} data-preview-source={source}>
+   <h5>{source}</h5>
+   {readings.filter(r=>r.source===source).map(r=><div key={r.band} className="mission-row" data-band={r.band}>
+    <div><b>{r.band==='blue'?t('Синяя','Көк'):t('Красная','Қызыл')}</b> <span data-preview-signal={r.value} data-preview-error={r.error}>{fmt.format(r.value)} ± {fmt.format(r.error)}</span></div>
+    <SpectrumTrack value={r.value} error={r.error}/>
+   </div>)}
+  </section>)}
+ </figure>
 }
 const axis=(ctx:CanvasRenderingContext2D,x:number,y:number,x2:number,y2:number)=>{
  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke()
@@ -134,39 +152,56 @@ function Orbit({a,b,description}:{a:MoonCondition;b:MoonCondition;description:st
  },[a,b])
  return <Diagram paint={paint} testId="astronomy-orbit" description={description}/>
 }
-function Curve({a,b,description}:{a:MoonCondition;b:MoonCondition;description:string}){
- const paint=useCallback((ctx:CanvasRenderingContext2D,w:number,h:number)=>{
-  const left=35,right=w-17,top=13,bottom=h-26,x=(d:number)=>left+(right-left)*d/360,y=(f:number)=>bottom-(bottom-top)*f
-  ctx.lineWidth=1;ctx.font='11px system-ui';ctx.fillStyle='#536175'
-  for(const f of [0,.5,1]){ctx.strokeStyle='#d6e0e9';axis(ctx,left,y(f),right,y(f));ctx.fillText(f*100+'%',1,y(f)+4)}
-  for(const d of [0,90,180,270,360]){ctx.textAlign='center';ctx.fillText(d+'°',x(d),bottom+19)}
-  for(const [key,p] of [['a',a],['b',b]] as const){
-   ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=key==='a'?'#207888':'#9d681e';ctx.setLineDash(key==='b'?[4,3]:[])
-   for(let d=0;d<=360;d+=3){
-    const f=readMoon({angle:d,latitude:p.latitude}).fraction
-    if(d===0)ctx.moveTo(x(d),y(f));else ctx.lineTo(x(d),y(f))
-   }
-   ctx.stroke();ctx.setLineDash([])
-   const py=y(readMoon(p).fraction),px=x(p.angle)
-   disk(ctx,px,py,4,key==='a'?'#207888':'#9d681e')
-   ctx.fillStyle=key==='a'?'#154d55':'#674311'
-   ctx.fillText(key.toUpperCase(),Math.min(right-8,px+6)+(key==='b'?4:0),Math.min(bottom-7,py+16))
-  }
- },[a,b])
- return <Diagram paint={paint} testId="astronomy-chart" description={description}/>
+function MoonAxes({language,series=false}:{language:'ru'|'kk';series?:boolean}){
+ const kk=language==='kk'
+ return <dl className="astro-plot-axes">
+  <div><dt>X · {series?(kk?'Қадам':'Шаг'):(kk?'Шартты бұрыш':'Условный угол')}</dt><dd>{series?'0 … '+moonSeriesSteps:'0° … 360°'}</dd></div>
+  <div><dt>Y · {kk?'Жарық үлесі':'Освещённая доля'}</dt><dd>0% … 100%</dd></div>
+ </dl>
+}
+function Curve({a,b,language}:{a:MoonCondition;b:MoonCondition;language:'ru'|'kk'}){
+ const t=(ru:string,kk:string)=>language==='ru'?ru:kk
+ const x=(angle:number)=>12+336*angle/360,y=(fraction:number)=>98-86*fraction
+ const mark=(p:MoonCondition)=>[x(p.angle),y(readMoon(p).fraction)] as const
+ const [ax,ay]=mark(a),[bx,by]=mark(b)
+ const samples=(p:MoonCondition)=>Array.from({length:121},(_,i)=>x(i*3)+','+y(readMoon({angle:i*3,latitude:p.latitude}).fraction)).join(' ')
+ return <figure className="astro-plot">
+  <svg viewBox="0 0 360 110" role="img" className="astro-series-chart" data-testid="astronomy-chart"
+   aria-label={t('Освещённая доля в модели, кривые условий A и B','Үлгідегі жарық үлесі, A мен B шарттарының қисықтары')}>
+   <path d="M 12 12H348V98H12Z M12 55H348 M96 12V98 M180 12V98 M264 12V98" className="astro-plot-grid"/>
+   <polyline className="astro-plot-a" points={samples(a)} data-astro-curve="a"/>
+   <polyline className="astro-plot-b" points={samples(b)} data-astro-curve="b" strokeDasharray="5 4"/>
+   <circle className="astro-plot-a astro-plot-marker" cx={ax} cy={ay} r="5.4"/>
+   <rect className="astro-plot-b astro-plot-marker" x={bx-3.7} y={by-3.7} width="7.4" height="7.4"/>
+  </svg>
+  <MoonAxes language={language}/>
+  <figcaption>
+   <p className="astro-plot-key"><span>A · {t('сплошная и круг','тұтас сызық пен дөңгелек')}</span><span>B · {t('пунктир и квадрат','үзік сызық пен шаршы')}</span></p>
+   {Math.abs(a.latitude)===Math.abs(b.latitude)&&<p className="astro-curve-note" data-astro-coincident>
+    {t('При этих широтах линии совпадают. Круг и квадрат отмечают выбранные углы A и B.','Бұл ендіктерде сызықтар беттеседі. Дөңгелек пен шаршы таңдалған A және B бұрыштарын көрсетеді.')}</p>}
+  </figcaption>
+ </figure>
 }
 function MoonSeriesTable({points,language}:{points:MoonSeriesPoint[];language:'ru'|'kk'}){
  const t=(ru:string,kk:string)=>language==='ru'?ru:kk
  const fmt=new Intl.NumberFormat(language==='ru'?'ru-RU':'kk-KZ',{maximumFractionDigits:2})
  return <div className="astro-series-readings">
-  {points.length>1&&<svg viewBox="0 0 360 110" aria-hidden="true" className="astro-series-chart">
-   <path d="M 18 12 V 96 H 348 M 18 54 H 348" fill="none" stroke="#c1cfd6"/>
-   <polyline points={points.map(point=>(18+330*point.step/moonSeriesSteps)+','+(96-84*point.fraction)).join(' ')}
-    fill="none" stroke="#267275" strokeWidth="3"/>
-  </svg>}
+  {points.length>1&&<figure className="astro-plot">
+   <svg viewBox="0 0 360 110" role="img" className="astro-series-chart" data-testid="astronomy-steps-chart"
+    aria-label={t('Записанная освещённая доля на каждом шаге. Числа доступны в таблице.','Әр қадамда жазылған жарық үлесі. Мәндер кестеде берілген.')}>
+    <path d="M12 12H348V98H12Z M12 55H348" className="astro-plot-grid"/>
+    <polyline points={points.map(point=>(12+336*point.step/moonSeriesSteps)+','+(98-86*point.fraction)).join(' ')} className="astro-plot-a"/>
+    <circle className="astro-plot-a astro-plot-marker" cx={12+336*points.at(-1)!.step/moonSeriesSteps} cy={98-86*points.at(-1)!.fraction} r="4"/>
+   </svg>
+   <MoonAxes language={language} series/>
+  </figure>}
   <details><summary>{t('Измеренные угол и доля по шагам','Қадам бойынша өлшенген бұрыш пен үлес')}</summary>
-   <table><thead><tr><th scope="col">{t('Шаг','Қадам')}</th><th scope="col">{t('Угол, °','Бұрыш, °')}</th>
-    <th scope="col">{t('Освещено, %','Жарық үлесі, %')}</th></tr></thead>
+   <table><thead><tr>{([
+    ['№',t('Шаг','Қадам')],['°',t('Угол, °','Бұрыш, °')],['%',t('Доля, %','Үлес, %')],
+   ] as const).map(([symbol,label])=><th scope="col" key={symbol} aria-label={label}>
+    <span className="astro-table-long" aria-hidden="true">{label}</span>
+    <span className="astro-table-short" aria-hidden="true">{symbol}</span>
+   </th>)}</tr></thead>
     <tbody>{points.map(point=><tr key={point.step}><th scope="row">{point.step}</th>
      <td>{fmt.format(point.angle)}</td><td>{fmt.format(point.fraction*100)}</td></tr>)}</tbody>
    </table>
@@ -325,7 +360,7 @@ export function AstronomyWorkspace(props:ResearchWorkspaceProps<AstronomyProject
    <input id={'astro-angle-'+slot} data-testid={'astronomy-angle-'+slot} type="range" min={astronomyProperties.angle.min} max={astronomyProperties.angle.max} step={astronomyProperties.angle.step} value={value.angle} onBlur={finish} onPointerUp={finish} onKeyUp={finish} onChange={e=>edit({angle:e.currentTarget.valueAsNumber},'moon-angle-'+slot)}/>
    <div className="astro-anchors">{[0,90,180,270].map(n=><button key={n} type="button" aria-pressed={value.angle===n}
     data-testid={'astronomy-angle-'+slot+'-'+n} onClick={()=>edit({angle:n})}>{n}°</button>)}</div>
-   {advanced&&<label className="astro-lat"><span>{t('Широта Луны в модели','Модельдегі Ай ендігі')}</span><output>{angle(value.latitude)}</output>
+   {(advanced||value.latitude!==0||a.latitude!==b.latitude)&&<label className="astro-lat"><span>{t('Широта Луны в модели','Модельдегі Ай ендігі')}</span><output>{angle(value.latitude)}</output>
     <input data-testid={'astronomy-latitude-'+slot} type="range" min={astronomyProperties.latitude.min} max={astronomyProperties.latitude.max} step={astronomyProperties.latitude.step} value={value.latitude} onBlur={finish} onPointerUp={finish} onKeyUp={finish} onChange={e=>edit({latitude:e.currentTarget.valueAsNumber},'moon-latitude-'+slot)}/>
    </label>}
   </fieldset>
@@ -396,12 +431,18 @@ export function AstronomyWorkspace(props:ResearchWorkspaceProps<AstronomyProject
      </div>
      {advanced&&<section className="astro-curve">
       <h2>{t('Освещённая доля по углу','Жарық үлесінің бұрышқа тәуелділігі')}</h2>
-      <Curve a={a} b={b} description={t('График освещённой доли между 0 и 360 градусами; точные значения в таблице.','0–360 градус арасындағы жарық үлесінің графигі; нақты мәндер кестеде.')}/>
-      <table><thead><tr><th scope="col">{t('Условие','Шарт')}</th><th scope="col">{t('Угол','Бұрыш')}</th><th scope="col">{t('Широта','Ендік')}</th>
-       <th scope="col">{t('Угловое расстояние от Солнца','Күннен бұрыштық қашықтық')}</th><th scope="col">{t('Доля','Үлес')}</th></tr></thead><tbody>
-       <tr><th scope="row">A</th><td>{angle(a.angle)}</td><td>{angle(a.latitude)}</td><td>{angle(ra.solarElongation)}</td><td>{percent(ra.fraction)}</td></tr>
-       <tr><th scope="row">B</th><td>{angle(b.angle)}</td><td>{angle(b.latitude)}</td><td>{angle(rb.solarElongation)}</td><td>{percent(rb.fraction)}</td></tr>
-      </tbody></table>
+      <Curve a={a} b={b} language={language}/>
+      <div className="astro-model-values">
+       {([['A',a,ra],['B',b,rb]] as const).map(([name,condition,disk])=><section key={name} aria-label={t('Условие ','Шарт ')+name}>
+        <h3>{name} · {phase(disk.phase)}</h3>
+        <dl>
+         <div><dt>{t('Угол','Бұрыш')}</dt><dd>{angle(condition.angle)}</dd></div>
+         <div><dt>{t('Широта','Ендік')}</dt><dd>{angle(condition.latitude)}</dd></div>
+         <div><dt>{t('От Солнца','Күннен бұрыш')}</dt><dd>{angle(disk.solarElongation)}</dd></div>
+         <div><dt>{t('Освещённая доля','Жарық үлесі')}</dt><dd>{percent(disk.fraction)}</dd></div>
+        </dl>
+       </section>)}
+      </div>
      </section>}
      <section className="astro-series" aria-labelledby="astro-series-title" data-testid="astronomy-series" data-series-state={record?'archived':seriesPhase}>
       <h2 id="astro-series-title">{t('Ряд фаз между углами A и B','A мен B бұрыштарының арасындағы фазалар қатары')}</h2>
@@ -417,10 +458,22 @@ export function AstronomyWorkspace(props:ResearchWorkspaceProps<AstronomyProject
       </div>}
       {seriesLocked&&tool==='moon'&&!record&&<p role="status">{t('Условия A и B зафиксированы. Можно изменять текст наблюдения. Сброс возвращает к исходному углу.',
         'A және B шарттары бекітілді. Бақылау мәтінін өзгертуге болады. Қалпына келтіру бастапқы бұрышқа қайтарады.')}</p>}
-      {series.state.error&&!record&&<p className="astro-series-error" role="alert" data-testid="astronomy-series-error">
-       {series.state.error==='different-latitudes'?t('Чтобы проверить влияние угла, выставь одинаковую широту для A и B.','Бұрыштың әсерін тексеру үшін A мен B ендіктерін бірдей қой.'):
+      {!position&&!series.state.error&&!record&&<div className="studio-feedback" data-studio-state="empty">
+       <strong>{t('Ряд пока не записан','Қатар әлі жазылмады')}</strong>
+       <p>{t('Задай разные углы A и B с одинаковой широтой. Затем запусти ряд или построй его по одному шагу.',
+        'A мен B үшін ендікті бірдей, бұрыштарды әртүрлі қой. Содан кейін қатарды іске қос немесе қадамдап құр.')}</p>
+      </div>}
+      {series.state.error&&!record&&<div className="studio-feedback" data-studio-state="error" role="alert" data-testid="astronomy-series-error">
+       <strong>{t('Ряд не рассчитан','Қатар есептелмеді')}</strong>
+       <p>{series.state.error==='different-latitudes'?t('Чтобы проверить влияние угла, выставь одинаковую широту для A и B.','Бұрыштың әсерін тексеру үшін A мен B ендіктерін бірдей қой.'):
         series.state.error==='same-angle'?t('Задай разные углы A и B.','A мен B бұрыштарын әртүрлі қой.'):
-         t('Ряд не рассчитан. Исходное сравнение осталось прежним.','Қатар есептелмеді. Бастапқы салыстыру өзгерген жоқ.')}</p>}
+         t('Исходное сравнение осталось прежним.','Бастапқы салыстыру өзгерген жоқ.')}</p>
+       {(series.state.error==='different-latitudes'||series.state.error==='same-angle')&&<button type="button" data-astro-fix-series
+        onClick={()=>notebook.current?.querySelector<HTMLInputElement>(series.state.error==='different-latitudes'?
+         '[data-testid=astronomy-latitude-b]':'[data-testid=astronomy-angle-b]')?.focus()}>
+        {series.state.error==='different-latitudes'?t('К широте B','B ендігіне өту'):t('К углу B','B бұрышына өту')}
+       </button>}
+      </div>}
       {position?<><p><output aria-live="off" data-testid="astronomy-series-position" data-step={position.step} data-angle={position.angle} data-fraction={position.fraction}>
        {position.step}/{moonSeriesSteps} · {angle(position.angle)} · {percent(position.fraction)}</output></p>
        <MoonSeriesTable points={(record?savedSeries:points)!} language={language}/>

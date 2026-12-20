@@ -43,9 +43,6 @@
 .astro-moon p {font-size:.75rem;min-block-size:2.4em}
 .astro-curve,.astro-explainer,.astro-notebook {background:white;border:1px solid var(--a-rule);border-radius:7px;padding:clamp(10px,1.4vw,18px)}
 .astro-explainer,.astro-curve {margin-block-start:13px}
-.astro-curve canvas {display:block;inline-size:100%;block-size:132px;margin-block:12px}
-.astro-curve table {border-collapse:collapse;width:100%;font-size:.79rem;font-variant-numeric:tabular-nums}
-.astro-curve :is(th,td) {padding:5px;border-block-end:1px solid var(--a-rule);text-align:start}
 .astro-explainer p {margin-block:7px;font-size:.88rem;max-inline-size:76ch;color:var(--a-text)}
 .astro-sources {margin-block-start:11px}
 .astro-notebook {min-inline-size:0;align-self:start;display:grid;gap:11px}
@@ -85,7 +82,6 @@
 }
 @media (max-width:390px) {
  .astro-scroll button {padding-inline:7px}
- .astro-curve :is(th,td) {padding-inline:3px;font-size:.69rem}
 }
 .astro-scroll .astro-mobile-only {display:none}
 @media (max-width:690px) {
@@ -95,7 +91,8 @@
  .astro-optics {order:1}
  .astro-notebook {order:2}
  .astro-curve {order:3;margin:0}
- .astro-explainer {order:4;margin:0}
+ .astro-series {order:4}
+ .astro-explainer {order:5;margin:0}
  .astro-orbit canvas {block-size:130px}
 }
 
@@ -104,10 +101,67 @@
 .astro-series table{inline-size:100%;border-collapse:collapse;margin-block-start:.35rem}
 .astro-series :is(th,td){text-align:start;border-block-end:1px solid #c8d7de;padding:.35rem;overflow-wrap:anywhere}
 .astro-series output{font-variant-numeric:tabular-nums;font-weight:700}
-.astro-series-error{border-inline-start:3px solid #a53d20;background:#fff0e9;color:#862f19;padding:.35rem .55rem}
 .astro-condition-workbench{padding:.35rem .65rem;min-inline-size:0;border-block-end:1px solid #c4d0db}
 .astro-condition-workbench [data-astro-template-origin]{margin:.2rem 0;font-size:.85rem}
-.astro-condition-workbench meter{width:min(13rem,100%);min-inline-size:0}
+.astro-preset-readings{
+ max-inline-size:34rem;margin:.5rem 0;padding:.55rem .65rem;min-inline-size:0;
+ border:1px solid var(--bagyt-line,#cbd6dd);background:var(--bagyt-paper,#fff);overflow-wrap:break-word
+}
+.astro-preset-readings :is(figcaption,h5){font-weight:700}
+.astro-preset-readings p{margin:.32rem 0}
+.astro-preset-flux{margin:.45rem 0;display:grid;gap:.55rem}
+.astro-preset-flux dt{font-weight:650}
+.astro-preset-flux dd{margin:.15rem 0 0;font-variant-numeric:tabular-nums}
+.astro-flux-track{display:block;border:1px solid var(--bagyt-line,#b5c6d2);background:#edf2f7;block-size:.55rem;margin-block-start:.2rem}
+.astro-flux-track>span{display:block;block-size:100%;background:#126a73;box-sizing:border-box}
+[data-astro-flux=b] .astro-flux-track>span{background:#efc09e;border:1px dashed #80391d}
+.astro-preset-readings .mission-bar{overflow:hidden}
+.astro-spectrum-source{border-block-start:1px solid var(--bagyt-line,#cbd6dd);padding-block-start:.45rem;margin-block-start:.5rem}
+.astro-spectrum-source h5{font-size:1em;margin:0 0 .35rem}
+.astro-spectrum-source .mission-row>div:first-child{font-size:inherit}
+@media(forced-colors:active){
+ .astro-flux-track,.astro-flux-track>span{forced-color-adjust:none}
+ .astro-flux-track{background:Canvas;border-color:CanvasText}
+ .astro-flux-track>span{background:CanvasText}
+ [data-astro-flux=b] .astro-flux-track>span{background:Canvas;border-color:CanvasText}
+}
 .astro-preset-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;max-width:25rem}
 .astro-preset-pair figure{margin:0;text-align:center;min-width:0}
 .astro-preset-pair canvas{width:100%;height:105px}
+
+
+/* Read the graph and its units even when the diagram is zoomed or high contrast. */
+.astro-plot{
+  --astro-plot-a:#126a73;--astro-plot-b:#965515;--astro-plot-line:#748796;--astro-plot-paper:var(--bagyt-canvas,#f5f7f9);
+  display:grid;gap:.55rem;min-inline-size:0;margin:.7rem 0
+}
+.astro-plot .astro-series-chart{inline-size:100%;background:var(--astro-plot-paper);border:1px solid var(--a-rule)}
+.astro-plot-grid{stroke:var(--astro-plot-line);stroke-width:.8;fill:none;vector-effect:non-scaling-stroke}
+.astro-plot-a,.astro-plot-b{stroke:var(--astro-plot-a);stroke-width:2.6;fill:none;vector-effect:non-scaling-stroke}
+.astro-plot-b{stroke:var(--astro-plot-b)}
+.astro-plot-marker{stroke-width:2;fill:var(--astro-plot-paper)}
+.astro-plot-axes,.astro-model-values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.5rem;margin:0}
+.astro-plot-axes>div,.astro-model-values>section{display:grid;align-content:start;gap:.18rem;min-inline-size:0;padding:.45rem .6rem;background:var(--bagyt-canvas,#f5f7f9);overflow-wrap:anywhere}
+.astro-plot-axes dt,.astro-model-values dt{color:var(--a-text)}
+.astro-plot-axes dd,.astro-model-values dd{margin:0;font-weight:640;font-variant-numeric:tabular-nums}
+.astro-plot-key{display:flex;flex-wrap:wrap;gap:.3rem .85rem}
+.astro-plot-key span{min-inline-size:0;overflow-wrap:break-word}
+.astro-curve .astro-curve-note{color:var(--a-text);margin-block-start:.4rem}
+.astro-model-values dl{display:grid;gap:.3rem;margin:.3rem 0 0}
+.astro-model-values dl>div{display:flex;flex-wrap:wrap;gap:.1rem .6rem;justify-content:space-between}
+.astro-series :is(.astro-anchors>button,[data-astro-fix-series],summary),.astro-condition .astro-anchors>button{min-block-size:44px}
+.astro-series summary{box-sizing:border-box;padding:.35rem 0;cursor:pointer}
+.astro-series .astro-anchors,.astro-condition .astro-anchors{grid-template-columns:repeat(auto-fit,minmax(min(100%,4.75rem),1fr))}
+.astro-series .astro-anchors>button{white-space:normal;overflow-wrap:break-word;padding:.35rem}
+.astro-series table{table-layout:fixed}
+.astro-series-readings{container-type:inline-size}
+.astro-table-short{display:none}
+@container(max-width:14rem){
+ .astro-table-long{display:none}
+ .astro-table-short{display:inline}
+}
+@media(forced-colors:active){
+ .astro-plot{--astro-plot-a:CanvasText;--astro-plot-b:CanvasText;--astro-plot-line:CanvasText;--astro-plot-paper:Canvas}
+ .astro-plot .astro-series-chart{forced-color-adjust:none;border-color:CanvasText}
+ .astro-plot-axes>div,.astro-model-values>section{background:Canvas;border-block-end:1px solid CanvasText}
+}

@@ -25,3 +25,4 @@
 .photo-repeats button{max-width:100%;overflow-wrap:anywhere;margin:.2rem 0}
 @media(max-width:760px){.photo-grid,.photo-notes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:385px){.photo-pair{grid-template-columns:minmax(0,1fr)}}
+
