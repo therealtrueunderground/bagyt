@@ -1,8 +1,8 @@
 import {Box3,BufferAttribute,Mesh,Object3D,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js'
-import {MAX_MESH_COORDINATES,type Vec} from './spatial-envelope'
-import {meshReceipt,type MeshReceipt} from './spatial-asset-record'
+import {MAX_MESH_COORDINATES,type Vec} from './spatial-envelope.ts'
+import {meshReceipt,type MeshReceipt} from './spatial-asset-record.ts'
 
 // Allow only self-contained, uncompressed triangle assets. The JSON/GLB
 // metadata is checked before the loader can resolve any URI or allocate meshes.

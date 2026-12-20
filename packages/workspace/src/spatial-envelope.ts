@@ -1,9 +1,9 @@
 import {engineeringProperties as prop,studioAmount,studioOptionalVirtualSignal,type StudioScalar} from './studio-properties.ts'
-import {decodeSpatialProgram,type SpatialProgram} from './spatial-logic'
-import {isSpatialTrials,type SpatialTrial} from './spatial-experiments'
-import {canAuthorMounts,isMechanicalMounts,isMechanicalPair,type MechanicalMounts,type MechanicalPair} from './mechanical-port-definition'
-import {isSpatialAssetRecord,type SpatialAssetRecord} from './spatial-asset-record'
-import {isSpatialCue,supportsSpatialCue,type SpatialCue} from './spatial-component-behavior'
+import {decodeSpatialProgram,type SpatialProgram} from './spatial-logic.ts'
+import {isSpatialTrials,type SpatialTrial} from './spatial-experiments.ts'
+import {canAuthorMounts,isMechanicalMounts,isMechanicalPair,type MechanicalMounts,type MechanicalPair} from './mechanical-port-definition.ts'
+import {isSpatialAssetRecord,type SpatialAssetRecord} from './spatial-asset-record.ts'
+import {isSpatialCue,supportsSpatialCue,type SpatialCue} from './spatial-component-behavior.ts'
 export const SPATIAL_KEY = 'bagyt-spatial-scene-v1'
 export const MAX_SPATIAL_OBJECTS = 120
 export const MAX_MESH_COORDINATES = 18_000

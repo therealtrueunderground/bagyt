@@ -1,4 +1,4 @@
-import {freezeDocumentData} from './studio-document-core'
+import {freezeDocumentData} from './studio-document-core.ts'
 
 // Private, disposable working copies. This namespace is never an export,
 // sync payload, family snapshot or project revision. A guest profile is

@@ -1,6 +1,6 @@
 import {Box3,Euler,Matrix3,Matrix4,Quaternion,Vector3,MathUtils} from 'three'
-import {newSpatialNode,validSpatialNodes,MAX_SPATIAL_OBJECTS,type SpatialKind,type SpatialNode,type SpatialScene,type Quat,type Vec} from './spatial-envelope'
-import type {PhysicsObject} from './spatial-physics'
+import {newSpatialNode,validSpatialNodes,MAX_SPATIAL_OBJECTS,type SpatialKind,type SpatialNode,type SpatialScene,type Quat,type Vec} from './spatial-envelope.ts'
+import type {PhysicsObject} from './spatial-physics.ts'
 
 const unit=new Vector3(1,1,1)
 const asRotation=(r:Vec)=>new Quaternion().setFromEuler(new Euler(...r.map(MathUtils.degToRad) as Vec,'XYZ'))

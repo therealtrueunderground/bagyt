@@ -1,6 +1,6 @@
 import {matchesObservation,observationSheet,type ObservationSheet} from './studio-observation.ts'
-import type {PhysicsFrame,PhysicsObject} from './spatial-physics'
-import type {SpatialProgram} from './spatial-logic'
+import type {PhysicsFrame,PhysicsObject} from './spatial-physics.ts'
+import type {SpatialProgram} from './spatial-logic.ts'
 import {decodeSpatialProgram} from './spatial-logic.ts'
 export type LabSample=[tick:number, speed:number, contacts:number, boxY:number|null]
 export type SpatialTrial={
