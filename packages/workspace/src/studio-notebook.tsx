@@ -1,7 +1,7 @@
 import {useId,useMemo,useState,type ReactNode} from 'react'
 import type {ObservationSheet} from './studio-observation'
 import {observationLabel,observationValue} from './studio-observation-labels'
-import {chartScale,lineColors,notebookCSV,notebookJSON,notebookSVG} from './studio-notebook-export'
+import {chartScale,notebookCSV,notebookJSON,notebookSVG} from './studio-notebook-export'
 import {ProjectTransfer} from './project-transfer'
 import './studio-inspector.css'
 export {notebookCSV} from './studio-notebook-export'
@@ -13,6 +13,83 @@ export type StudioNotebookEntry={
  series?:{origin:'recorded'|'derived';label:string;unit:string;xLabel:string;xUnit:string;points:readonly (readonly [number,number])[]}
 }
 type Language='ru'|'kk'
+const pointsPerPage=12
+const axisTitle=(label:string,unit:string)=>unit?label+' ('+unit+')':label
+
+function SeriesValues({entry,language}:{entry:StudioNotebookEntry;language:Language}){
+ const t=(ru:string,kk:string)=>language==='ru'?ru:kk
+ const [page,setPage]=useState(0)
+ const s=entry.series
+ if(!s)return null
+ const final=Math.max(0,Math.ceil(s.points.length/pointsPerPage)-1),current=Math.min(page,final)
+ const at=current*pointsPerPage,visible=s.points.slice(at,at+pointsPerPage)
+ const near=new Intl.NumberFormat(language==='ru'?'ru-KZ':'kk-KZ').formatToParts(1.1)
+ const decimal=near.find(token=>token.type==='decimal')?.value??'.'
+ const exact=(n:number)=>Number.isFinite(n)?String(n).replace('.',decimal):'—'
+ return <section className="studio-point-values">
+  <h5>{entry.title}</h5>
+  <table>
+   <caption className="visually-hidden">{t('Точные значения точек','Нүктелердің дәл мәндері')} · {entry.title}</caption>
+   <thead><tr>{([['X',s.xLabel,s.xUnit],['Y',s.label,s.unit]] as const).map(([key,label,unit])=>
+    <th scope="col" key={key} aria-label={key+' · '+axisTitle(label,unit)}>
+     <span className="studio-axis-long" aria-hidden="true">{axisTitle(label,unit)}</span>
+     <span className="studio-axis-short" aria-hidden="true">{key}</span>
+    </th>)}</tr></thead>
+   <tbody>{visible.map(([x,y],i)=><tr key={at+i} data-studio-plot-point={at+i+1}><td>{exact(x)}</td><td>{exact(y)}</td></tr>)}</tbody>
+  </table>
+  {final>0&&<div className="studio-point-pages">
+   <button type="button" data-studio-plot-page="prev" disabled={!current} onClick={()=>setPage(current-1)}>{t('Назад','Артқа')}</button>
+   <output aria-live="polite">{at+1}–{at+visible.length} / {s.points.length}</output>
+   <button type="button" data-studio-plot-page="next" disabled={current===final} onClick={()=>setPage(current+1)}>{t('Дальше','Келесі')}</button>
+  </div>}
+ </section>
+}
+
+function NotebookChart({entries,language,download}:{entries:readonly StudioNotebookEntry[];language:Language;download:()=>void}){
+ const t=(ru:string,kk:string)=>language==='ru'?ru:kk
+ const id=useId(),[open,setOpen]=useState(false)
+ const series=entries[0]!.series!,scale=chartScale(entries)
+ const px=(x:number)=>12+scale.x(x)*286,py=(y:number)=>10+scale.y(y)*80
+ const fmt=new Intl.NumberFormat(language==='ru'?'ru-KZ':'kk-KZ',{maximumSignificantDigits:6})
+ const range=(lo:number,hi:number)=>lo===hi?fmt.format(lo):fmt.format(lo)+' … '+fmt.format(hi)
+ const measure=axisTitle(series.label,series.unit),coordinate=axisTitle(series.xLabel,series.xUnit)
+ return <figure className="studio-observation-plot" aria-labelledby={id}>
+  <figcaption id={id}><strong>{measure}</strong><span>{t('По оси X','X осі')}: {coordinate}</span></figcaption>
+  <svg viewBox="0 0 310 101" role="img" aria-label={measure+' · '+t('общая шкала','ортақ шкала')} aria-describedby={id+'-key'} data-studio-notebook-graph>
+   <path d="M12 10H298V90H12Z" className="studio-plot-grid" fill="none"/>
+   <path d={'M12 '+py(0)+'H298'} className="studio-plot-axis" fill="none"/>
+   {entries.map((entry,i)=>{
+    const points=entry.series!.points,[x,y]=points.at(-1)!
+    return <g key={entry.id} data-studio-plot-series={i+1}>
+     <polyline points={points.map(([x,y])=>px(x)+','+py(y)).join(' ')}
+      fill="none" vectorEffect="non-scaling-stroke" strokeWidth="2.6" strokeDasharray={i?'5 4':undefined}/>
+     {i?<rect x={px(x)-3.5} y={py(y)-3.5} width="7" height="7"/>:<circle cx={px(x)} cy={py(y)} r="3.6"/>}
+    </g>
+   })}
+  </svg>
+  <dl className="studio-plot-scales" aria-label={t('Диапазоны осей','Осьтер ауқымдары')}>
+   <div><dt>X · {coordinate}</dt><dd>{range(scale.x0,scale.x1)}</dd></div>
+   <div><dt>Y · {measure}</dt><dd>{range(scale.y0,scale.y1)}</dd></div>
+  </dl>
+  <ul id={id+'-key'} className="studio-plot-key" aria-label={t('Ряды графика','График қатарлары')}>{entries.map((entry,i)=><li key={entry.id}>
+   <span aria-hidden="true" className="studio-plot-swatch" data-studio-plot-series={i+1}/>
+   <span><strong>{entry.title}</strong><small>{i?t('Пунктир и квадрат','Үзік сызық пен шаршы'):t('Сплошная и круг','Тұтас сызық пен дөңгелек')} · {entry.series!.origin==='recorded'?t('записанные точки','жазылған нүктелер'):t('расчёт по условиям','шарттар бойынша есеп')}</small></span>
+  </li>)}</ul>
+  <div className="studio-plot-actions">
+   <details onToggle={event=>setOpen(event.currentTarget.open)}>
+    <summary data-studio-plot-values>{t('Значения точек','Нүктелердің мәндері')}</summary>
+    {open&&<div className="studio-exact-table">
+     <p className="studio-table-axis-key">
+      <span><b>X</b> · {coordinate}</span>
+      <span><b>Y</b> · {measure}</span>
+     </p>
+     {entries.map(entry=><SeriesValues key={entry.id} entry={entry} language={language}/>)}
+    </div>}
+   </details>
+   <button type="button" data-studio-notebook-svg onClick={download} aria-label={t('Скачать график SVG: ','SVG графигін жүктеу: ')+measure}>{t('График SVG','SVG графигі')}</button>
+  </div>
+ </figure>
+}
 function Sheet({entry:e,language}:{entry:StudioNotebookEntry;language:Language}){
  const t=(ru:string,kk:string)=>language==='ru'?ru:kk,id=useId()
  const [expanded,setExpanded]=useState(false)
@@ -69,32 +146,26 @@ export function StudioNotebook({language,entries,title,downloadName='bagyt-obser
     <button type="button" data-studio-notebook-json disabled={!use.length} onClick={()=>setReport(notebookJSON(use,language))}>{t('Отчёт JSON','JSON есебі')}</button>
    </div>
   </header>
-  {failed&&<p role="alert">{t('Не удалось создать файл. Данные можно скопировать из отчёта JSON.','Файл жасалмады. Деректерді JSON есебінен көшіруге болады.')}</p>}
+  {failed&&<div role="alert" className="studio-feedback" data-studio-state="error">
+   <strong>{t('Файл не создан','Файл жасалмады')}</strong>
+   <p>{t('Наблюдения не изменены. Можно скопировать данные из отчёта JSON.','Бақылаулар өзгерген жоқ. Деректерді JSON есебінен көшіруге болады.')}</p>
+   <button type="button" data-studio-export-recover disabled={!use.length} onClick={()=>{setFailed(false);setReport(notebookJSON(use,language))}}>{t('Открыть отчёт JSON','JSON есебін ашу')}</button>
+  </div>}
   {!!entries.length&&<small>{t('Выбери до двух записей. CSV и JSON включают их прогнозы и выводы.','Екі жазбаға дейін таңда. CSV мен JSON ішінде олардың болжамдары мен қорытындылары бар.')}</small>}
-  {!entries.length&&<p>{t('Здесь появятся сохранённые наблюдения.','Сақталған бақылаулар осы жерде көрінеді.')}</p>}
+  {!entries.length&&<div className="studio-feedback" data-studio-state="empty">
+   <strong>{t('В журнале пока нет наблюдений','Журналда әзірге бақылау жоқ')}</strong>
+   <p>{t('Сделай измерение и запиши результат в инструменте. Запись появится здесь для сравнения.','Өлшеу жасап, нәтижені құралда жаз. Жазба осы жерде салыстыру үшін көрсетіледі.')}</p>
+  </div>}
   {!!entries.length&&<div className="studio-notebook-choices" role="group" aria-label={t('Наблюдения для сравнения','Салыстырылатын бақылаулар')}>
    {entries.map((e,i)=><button type="button" key={e.id} data-studio-notebook-item={i+1} aria-pressed={use.includes(e)} onClick={()=>toggle(e.id)}>
     {i+1} · {e.title}<small>{d(e.at)}</small></button>)}
   </div>}
-  {Array.from(groups.values()).map((cur,i)=>{
-   const series=cur[0]!.series!,scale=chartScale(cur)
-   const px=(x:number)=>55+scale.x(x)*248,py=(y:number)=>14+scale.y(y)*68
-   const tick=(x:number)=>Math.abs(x)>99999||(x!==0&&Math.abs(x)<.001)?x.toExponential(1):fmt.format(Number(x.toPrecision(4)))
-   const measure=series.unit?series.label+' ('+series.unit+')':series.label
-   return <figure key={i}><figcaption>{measure} · {series.xLabel} {series.xUnit}</figcaption>
-    <svg viewBox="0 0 330 105" role="img" aria-label={measure+' · '+t('общая шкала','ортақ шкала')} data-studio-notebook-graph>
-     <path d={'M55 14V82H303 M55 '+py(0)+'H303'} stroke="currentColor" opacity=".44" fill="none"/>
-     <text x="2" y={py(scale.y1)+4}>{tick(scale.y1)}</text>{scale.y0!==scale.y1&&<text x="2" y="83">{tick(scale.y0)}</text>}
-     <text x={px(scale.x0)} y="100">{tick(scale.x0)}</text>{scale.x1!==scale.x0&&<text x="303" textAnchor="end" y="100">{tick(scale.x1)}</text>}
-     {cur.map((e,j)=><polyline key={e.id} points={e.series!.points.map(([x,y])=>px(x)+','+py(y)).join(' ')}
-      fill="none" stroke={lineColors[j]} strokeWidth="2.6" strokeDasharray={j%2?'5 3':undefined}/>)}
-     {cur.map((e,j)=>{const ps=e.series!.points;return ps.length===1?<circle key={e.id} cx={px(ps[0]![0])} cy={py(ps[0]![1])} r="3" fill={lineColors[j]}/>:null})}
-    </svg>
-    <ul aria-label={t('Ряды графика','График қатарлары')}>{cur.map((e,j)=><li key={e.id}>
-     {j%2?t('Пунктир','Үзік сызық'):t('Сплошная','Тұтас сызық')} · {e.title} · {e.series?.origin==='recorded'?t('записанные точки','жазылған нүктелер'):t('расчёт по условиям','шарттар бойынша есеп')}</li>)}</ul>
-    <button type="button" data-studio-notebook-svg={i+1} onClick={()=>download(cur,i)} aria-label={t('Скачать график SVG: ','SVG графигін жүктеу: ')+measure}>{t('График SVG','SVG графигі')}</button>
-   </figure>
-  })}
+  {!!entries.length&&!use.length&&<div role="status" className="studio-feedback" data-studio-state="empty-selection">
+   <strong>{t('Записи не выбраны','Жазбалар таңдалмады')}</strong>
+   <p>{t('Выбери одну или две записи выше. Они останутся в журнале независимо от выбора.','Жоғарыдан бір не екі жазбаны таңда. Таңдауыңа қарамастан, олар журналда қалады.')}</p>
+  </div>}
+  {!!use.length&&!groups.size&&<p className="studio-feedback" data-studio-state="no-series">{t('Для выбранных наблюдений нет ряда точек. Значения и выводы сохранены ниже.','Таңдалған бақылауларда нүктелер қатары жоқ. Мәндер мен қорытындылар төменде сақталған.')}</p>}
+  {Array.from(groups.entries()).map(([key,cur],i)=><NotebookChart key={key} entries={cur} language={language} download={()=>download(cur,i)}/>)}
   <div className="studio-notebook-reports">
    {use.map(e=><article key={e.id}><h4>{e.title}</h4>
     {e.prediction&&<p>{t('Прогноз','Болжам')}: {e.prediction}</p>}
@@ -113,3 +184,4 @@ export function StudioNotebook({language,entries,title,downloadName='bagyt-obser
    }}/>}
  </section>
 }
+

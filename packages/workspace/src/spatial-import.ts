@@ -90,3 +90,4 @@ export async function importSpatialMesh(file:File):Promise<{ mesh:number[];size:
   }})
  }
 }
+

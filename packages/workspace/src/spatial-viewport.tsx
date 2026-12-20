@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {TransformControls} from 'three/addons/controls/TransformControls.js'
@@ -27,6 +27,11 @@ const runtimeKey=(id:string)=>id.startsWith('@source-box:')
 export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObject<SpatialViewportHandle|null>}){
  const mount=useRef<HTMLDivElement>(null), live=useRef(props),sync=useRef<()=>void>(()=>{})
  const [noGL,setNoGL]=useState(false)
+ const viewportRelease=useRef<null|(()=>void)>(null)
+ // OrbitControls removes its capture listener from canvas.getRootNode().
+ // Release while the canvas still belongs to the document; passive
+ // unmount cleanup alone sees the detached editor instead.
+ useLayoutEffect(()=>()=>viewportRelease.current?.(),[])
  useEffect(()=>{live.current=props;sync.current()},[props])
  useEffect(()=>{
   const node=mount.current
@@ -93,8 +98,9 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
   let animation=0, start:T.Matrix4|null=null,dragOrigin:T.Vector2|null=null,click:T.Vector2|null=null
   let moved=false,hover=new T.Vector2(),pendingReset:SpatialScene['nodes']|undefined
   const ray=new T.Raycaster()
+  let disposed=false
   const draw=()=>{
-   if(animation)return
+   if(animation||disposed)return
    animation=requestAnimationFrame(()=>{
     animation=0
     if(node.clientWidth&&node.clientHeight)renderer.render(scene,camera)
@@ -380,8 +386,14 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restore)
   const observer=new ResizeObserver(resize);observer.observe(node)
   refresh();resize()
-  return ()=>{
+  function dispose(){
+   if(disposed)return
+   disposed=true
+   if(viewportRelease.current===dispose)viewportRelease.current=null
    observer.disconnect();if(animation)cancelAnimationFrame(animation)
+   orbit.removeEventListener('change',draw)
+   control.removeEventListener('mouseDown',startDrag);control.removeEventListener('mouseUp',endDrag)
+   control.removeEventListener('objectChange',change);control.removeEventListener('change',draw)
    orbit.dispose();control.dispose()
    canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move,true);canvas.removeEventListener('pointerup',upEvent)
    canvas.removeEventListener('contextmenu',context);canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restore)
@@ -394,9 +406,12 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    key.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove()
    sync.current=()=>{};api.current=null
   }
+  viewportRelease.current=dispose
+  return dispose
  // Editing methods and inputs are supplied via live, not captured with the GPU context.
  },[api])
  return <div ref={mount} className="sp-graphics" data-sp-webgl={noGL?'unavailable':'ready'}>
   {noGL&&<p role="status">{props.language==='ru'?'WebGL недоступен. Дерево, точный ввод, программа и показания симуляции продолжают работать.':'WebGL қолжетімсіз. Ағаш, нақты енгізу, бағдарлама және симуляция көрсеткіштері жұмыс істейді.'}</p>}
  </div>
 }
+

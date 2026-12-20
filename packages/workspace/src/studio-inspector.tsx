@@ -77,3 +77,4 @@ export function StudioInspector({label,fields,language,children,locked=false}:{
   {children}
  </fieldset>
 }
+

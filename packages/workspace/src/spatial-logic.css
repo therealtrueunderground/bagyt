@@ -17,3 +17,56 @@
 .spatial-logic .sl-pin.sl-armed:not(:disabled){background:#d9eefc;outline:2px solid #126394}
 
 .sl-component-preview{display:block;width:100%;min-height:4.5rem;max-height:12rem;background:#e7eef3;border:1px solid #bccbd6}
+
+/* All three code layers share real zoomable type and one line height. */
+.sl-lines,.sl-buffer pre,.sl-buffer textarea{
+ font-size:.875rem;line-height:1.55
+}
+.sl-lines{min-inline-size:2rem}
+.sl-edit-surface{grid-template-columns:minmax(0,1fr)}
+.spatial-logic .sl-toolbar,.spatial-logic .sl-confirm{min-inline-size:0;max-inline-size:100%}
+.spatial-logic .sl-toolbar :is(label,button,select){
+ min-inline-size:0;max-inline-size:100%;box-sizing:border-box;white-space:normal;overflow-wrap:break-word
+}
+.sl-language-detail{overflow-wrap:break-word;min-width:0}
+.spatial-logic .sl-diagnostics[data-logic-message],.sl-connections{
+ min-inline-size:0;max-inline-size:100%;padding:.55rem .65rem;
+ border:1px solid var(--bagyt-line,#b6c5ce);background:var(--bagyt-paper,#fff);
+ overflow-wrap:break-word
+}
+.spatial-logic .sl-diagnostics[data-logic-message=error]{border-inline-start:4px solid #923225}
+.sl-diagnostics li,.sl-connections li{margin-block:.35rem}
+.sl-connection-controls{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.25rem),1fr));
+ gap:.45rem;align-items:end;margin-block:.45rem
+}
+.sl-connection-controls label{display:grid;gap:.25rem;min-inline-size:0}
+.sl-connection-controls>div{min-inline-size:0}
+.sl-connection-controls small{display:block;overflow-wrap:break-word}
+.sl-connections>summary span{display:inline-block;white-space:nowrap}
+.spatial-logic :is(.sl-diagnostics,.sl-connections,.sl-properties,.sl-binding-warnings) :is(button,select,input:not([type=checkbox])),
+.spatial-logic .sl-connections>summary{
+ min-block-size:44px;max-inline-size:100%;box-sizing:border-box;white-space:normal;overflow-wrap:break-word
+}
+.spatial-logic .sl-connections>summary{padding:.4rem 0;cursor:pointer}
+.sl-link-receipt{margin:.35rem 0}
+@media(max-width:380px){
+ .sl-connection-controls{grid-template-columns:minmax(0,1fr)}
+ .spatial-logic .sl-toolbar>label{
+  display:grid;flex:1 1 100%;grid-template-columns:minmax(0,1fr)
+ }
+ .spatial-logic .sl-toolbar>label select{inline-size:100%}
+ .spatial-logic .sl-toolbar .sl-language-detail{flex-basis:100%}
+ .sl-toolbar :is(select,input),.sl-properties :is(select,input){max-inline-size:100%;min-inline-size:0}
+ .spatial-logic .sl-lines{padding-inline:.35rem}
+}
+@media(forced-colors:active){
+ .sl-canvas,.sl-node{color:CanvasText;background:Canvas;border-color:CanvasText}
+ .sl-node.sl-selected{outline-color:Highlight}
+ .spatial-logic .sl-wire::before{border-color:CanvasText}
+ .spatial-logic .sl-wire.sl-high{outline:none}
+ .spatial-logic .sl-wire.sl-high::before{border-block-start:3px dashed CanvasText}
+ .spatial-logic .sl-node.sl-live{border-style:double;border-color:CanvasText}
+ .spatial-logic .sl-diagnostics[data-logic-message=error],.sl-connections{border-color:CanvasText}
+ .sl-buffer textarea{caret-color:CanvasText}
+}

@@ -134,3 +134,4 @@ export function visual(o:SpatialNode):Feature{
 export function visualTransient(id:string,size:[number,number,number]):Feature{
  return visual({id,kind:'box',size,color:components.box.color,roughness:.76,metalness:0} as SpatialNode)
 }
+

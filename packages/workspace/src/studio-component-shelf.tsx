@@ -173,7 +173,7 @@ export function StudioComponentShelf<T>({language,storageKey,scope,registry,stoc
  const field=(title:string,value:ReactNode)=><><dt>{title}</dt><dd>{value}</dd></>
  return <section className="studio-component-shelf" data-component-shelf={scope}>
   <button type="button" aria-expanded={opened} aria-controls={uid} data-component-shelf-open
-   onClick={()=>setOpened(v=>!v)}>{t('Библиотека компонентов','Компоненттер кітапханасы')}</button>
+   onClick={()=>setOpened(v=>!v)}>{t('Библиотека компонентов','Компонент қоры')}</button>
   {opened&&<div id={uid} className="studio-component-shelf-body">
    <div className="studio-component-controls">
     <label>{t('Найти компонент','Компонент табу')}<input type="search" data-component-query value={query} maxLength={100} onChange={e=>setQuery(e.target.value)}/></label>

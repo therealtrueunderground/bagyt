@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useId,useMemo,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import type {PointerEvent, KeyboardEvent} from 'react';
 import {compileSpatialProgram,createSpatialProgram,logicLanguages,logicPalette,logicPorts,logicSample,logicTruth,logicBindingWarnings} from './spatial-logic';
@@ -16,6 +16,8 @@ type History={undo:()=>void;redo:()=>void;canUndo:boolean;canRedo:boolean};
 type Props={onExplain?:(problem:LogicDiagnostic,trigger:HTMLButtonElement)=>void;scanSeconds?:number;history?:History;debugScan?:DebugScan;programEditable?:boolean;program:SpatialProgram;onChange:(p:SpatialProgram)=>void;language:'ru'|'kk';inputs?:Bits;outputs?:Bits;nodeSignals?:Bits;availableInputs?:string[];availableOutputs?:string[]};
 const control=(k:LogicKind)=>['INPUT','CONTACT','NC','TRANSITION','STEP','INITIAL','OUTPUT'].includes(k);
 const title:Record<LogicLanguage,string>={ST:'Structured Text',IL:'Instruction List',LD:'Ladder Diagram',FBD:'Function Block Diagram',SFC:'Sequential Function Chart',GATES:'Logic Gates'};
+const shortLanguage:Record<LogicLanguage,[string,string]>={ST:['Текст','Мәтін'],IL:['Команды','Нұсқаулар'],
+ LD:['Реле','Реле'],FBD:['Блоки','Блоктар'],SFC:['Шаги','Қадамдар'],GATES:['Логика','Логика']};
 const paletteText={ru:{language:'Язык программы',example:'Загрузить пример',exampleTitle:'Заменить текущую программу?',back:'Отмена',reset:'Загрузить пример',blank:'Пустая программа',add:'Добавить блок',test:'Проверить',one:'Шаг проверки',resetTest:'Сброс проверки',diagnostics:'Диагностика',ok:'Ошибок синтаксиса и схемы нет',program:'Код программы',input:'Входы',output:'Выходы',nodes:'Сигналы блоков',canvas:'Схема программы',cancelWire:'Отмена связи',remove:'Удалить выбранное',selection:'Выделение: Shift + выбор блока',move:'Панорама: потяните фон',zoom:'Масштаб',fit:'Вписать схему',signal:'Сигнал',empty:'Нет назначенных сигналов',preset:'Такты / порог',port:'Вход',out:'Выход',switch:'Источник сигнала',complete:'Дополнение',testMode:'Проверка редактора: не меняет сцену',line:'Строка',select:'Выбрать блок'},kk:{language:'Бағдарлама тілі',example:'Мысалды жүктеу',exampleTitle:'Ағымдағы бағдарлама ауыстырылсын ба?',back:'Бас тарту',reset:'Мысалды жүктеу',blank:'Бос бағдарлама',add:'Блок қосу',test:'Тексеру',one:'Тексеру қадамы',resetTest:'Тексеруді ысыру',diagnostics:'Диагностика',ok:'Синтаксис пен сызбада қате жоқ',program:'Бағдарлама коды',input:'Кірістер',output:'Шығыстар',nodes:'Блок сигналдары',canvas:'Бағдарлама сызбасы',cancelWire:'Байланыстан бас тарту',remove:'Таңдалғанды жою',selection:'Таңдау: Shift + блокты таңдау',move:'Панорама: фонды сүйреңіз',zoom:'Масштаб',fit:'Сызбаны сыйдыру',signal:'Сигнал',empty:'Тағайындалған сигнал жоқ',preset:'Такт / шек',port:'Кіріс',out:'Шығыс',switch:'Сигнал көзі',complete:'Толықтыру',testMode:'Редакторды тексеру: көрініс өзгермейді',line:'Жол',select:'Блокты таңдау'}};
 const limit=(x:number)=>Math.min(5000,Math.max(-5000,Math.round(x)));
 const unique=(a:string[])=>Array.from(new Set(a));
@@ -26,6 +28,7 @@ function tokens(text:string){
 export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSignals={},availableInputs,availableOutputs,language,scanSeconds=1/60,history,debugScan,programEditable=true,onExplain}:Props){
 
  const [wireNotice,setWireNotice]=useState('');
+ const [linkFields,setLinkFields]=useState({from:'',to:'',port:0}),[linkNotice,setLinkNotice]=useState('');
  const tr=(ru:string,kk:string)=>language==='ru'?ru:kk;
  const back=useRef<SpatialProgram[]>([]), forward=useRef<SpatialProgram[]>([]);
  const [,setHistoryEpoch]=useState(0);const redraw=()=>setHistoryEpoch(n=>n+1);
@@ -52,7 +55,7 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
   if(expanded&&!d.open)d.showModal();
   if(!expanded&&d.open){d.close();toggle.current?.focus();}
  },[expanded]);
- const t=paletteText[language],visual=!['ST','IL'].includes(program.language);
+ const t=paletteText[language],visual=!['ST','IL'].includes(program.language),languageDetail=useId(),linkDetail=useId();
  const ins=unique(availableInputs??['SENSOR']).filter(x=>nameRE.test(x)), outs=unique(availableOutputs??['MOTOR']).filter(x=>nameRE.test(x));
  const [selected,setSelected]=useState<string[]>([]), [wire,setWire]=useState<string|null>(null), [kind,setKind]=useState<LogicKind|null>(null);
  const [zoom,setZoom]=useState(1),[pan,setPan]=useState({x:0,y:0});
@@ -80,7 +83,7 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
  const update=(id:string,p:Partial<LogicNode>)=>commit({...program,nodes:program.nodes.map(n=>n.id===id?{...n,...p}:n)});
  function switchLanguage(l:LogicLanguage){if(l===program.language)return;setPending(l);}
  function accept(l:LogicLanguage,blank=false){
-  setPending(null);setSelected([]);setWire(null);setKind(null);setDiagramIssue(null);setPan({x:0,y:0});setZoom(1);setTestSignals({});
+  setPending(null);setSelected([]);setWire(null);setWireNotice('');setLinkFields({from:'',to:'',port:0});setLinkNotice('');setKind(null);setDiagramIssue(null);setPan({x:0,y:0});setZoom(1);setTestSignals({});
   const next=blank?{language:l,text:'',nodes:[],edges:[]}:logicSample(l,ins[0],outs[0]);commit(next);
   if(!blank)requestAnimationFrame(()=>fit(next.nodes));
  }
@@ -92,14 +95,24 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
    ...(control(k)&&k!=='INITIAL'?{name:preferred??(k==='OUTPUT'||k==='STEP'?'MOTOR':'SENSOR')}:{}),...(k==='SWITCH'?{value:false}:{}),...(['TON','CTU'].includes(k)?{preset:2}:{})};
   setSelected([id]);commit({...program,nodes:[...program.nodes,n]});
  }
- function connect(to:string,port:number){
-  if(!programEditable)return;
-  if(!wire){setWireNotice(tr('Сначала выбери выход блока.','Алдымен блок шығысын таңдаңыз.'));return;}
-  if(wire===to){setWireNotice(tr('Прямая связь блока с собой запрещена.','Блокты өзіне тікелей жалғауға болмайды.'));return;}
-  setWireNotice('');
+ const inputCount=(node:LogicNode)=>program.language==='SFC'?1:logicPorts(node.kind);
+ function placeConnection(from:string|null,to:string,port:number){
+  if(!programEditable)return tr('Останови виртуальную сцену перед правкой.','Өңдемес бұрын виртуалды көріністі тоқтат.');
+  const a=program.nodes.find(n=>n.id===from),b=program.nodes.find(n=>n.id===to);
+  if(!a||a.kind==='OUTPUT')return tr('Сначала выбери выход блока.','Алдымен блок шығысын таңда.');
+  if(!b||port<0||port>=inputCount(b)||!Number.isInteger(port))return tr('Выбери вход другого блока.','Басқа блоктың кірісін таңда.');
+  if(a===b)return tr('Прямая связь блока с собой запрещена.','Блокты өзіне тікелей жалғауға болмайды.');
+  if(program.edges.some(e=>e.from===a.id&&e.to===to&&e.port===port))
+   return tr('Эта связь уже есть.','Бұл байланыс бар.');
   const edges=program.edges.filter(e=>e.to!==to||e.port!==port);
-  if(edges.length<160)commit({...program,edges:[...edges,{from:wire,to,port}]});
-  setWire(null);
+  if(edges.length>=160)return tr('Лимит: 160 связей. Для новой сначала освободи порт или удали связь.','Шек: 160 байланыс. Жаңасын қосу үшін портты босат немесе байланысты жой.');
+  commit({...program,edges:[...edges,{from:a.id,to,port}]});
+  return '';
+ }
+ function connect(to:string,port:number){
+  const issue=placeConnection(wire,to,port);
+  setWireNotice(issue);
+  if(!issue)setWire(null);
  }
  function remove(){
   if(!selected.length)return;const set=new Set(selected);setWire(null);setSelected([]);
@@ -230,13 +243,30 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
    const el=editor.current, parts=program.text.split('\n');
    const pos=parts.slice(0,d.line-1).reduce((offset,line)=>offset+line.length+1,0)+(d.column??1)-1;
    el.focus();el.setSelectionRange(pos,Math.min(pos+1,program.text.length));
-   if(d.line*22>el.scrollTop+el.clientHeight-22||d.line*22<el.scrollTop)el.scrollTop=Math.max(0,(d.line-2)*22);
+   const style=getComputedStyle(el),lineHeight=parseFloat(style.lineHeight)||parseFloat(style.fontSize)*1.55;
+   const lineTop=(d.line-1)*lineHeight+parseFloat(style.paddingTop);
+   if(lineTop<el.scrollTop||lineTop+lineHeight>el.scrollTop+el.clientHeight)
+    el.scrollTop=Math.max(0,lineTop-2*lineHeight);
   }else if(d.node){
    const node=find(d.node);
-   if(node){setSelected([node.id]);fit([node]);}
+   if(node){
+    const before=document.activeElement;
+    setSelected([node.id]);fit([node]);
+    requestAnimationFrame(()=>{
+     if(document.activeElement!==before&&document.activeElement!==document.body)return;
+     const target=Array.from(canvas.current?.querySelectorAll<HTMLElement>('[data-logic-node]')??[])
+      .find(el=>el.dataset.logicNode===node.id);
+     const button=target?.querySelector<HTMLButtonElement>('.sl-node-title');
+     if(button){canvas.current?.scrollIntoView({block:'center',inline:'nearest'});button.focus({preventScroll:true});}
+    });
+   }
   }
  }
  const diagnosticTitle=language==='ru'?'Исправьте программу перед запуском.':'Іске қоспас бұрын бағдарламаны түзетіңіз.';
+ const fromNodes=program.nodes.filter(n=>n.kind!=='OUTPUT'),toNodes=program.nodes.filter(n=>inputCount(n)>0);
+ const linkTo=toNodes.find(n=>n.id===linkFields.to),linkFrom=fromNodes.find(n=>n.id===linkFields.from);
+ const canLink=!!linkTo&&!!linkFrom&&programEditable;
+ const portCount=linkTo?inputCount(linkTo):0;
  const truths=entry?logicTruth(entry.kind):[];
  const mechanismExplanation:Partial<Record<LogicKind,[string,string]>>={
   AND:['Q=1 только если оба входа равны 1.','Q=1, егер екі кіріс те 1 болса.'],
@@ -255,6 +285,7 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
  const explain=entry?mechanismExplanation[entry.kind]:undefined;
  const isSFC=program.language==='SFC';
  const shownName=(n:LogicNode|undefined)=>n?.label||n?.name||n?.id||'—';
+ const optionName=(n:LogicNode)=>n.name||n.label?n.id+' · '+shownName(n):n.kind+' #'+n.id;
  const availableResult=Object.keys(alive).length>0;
  const liveValue=(n:LogicNode)=>availableResult?String(Number(alive['$'+n.id]===true)):'—';
  const actualTransition=(n:LogicNode)=>n.name&&Object.hasOwn(visibleIn,n.name)?String(Number(visibleIn[n.name])):n.name&&!sandbox&&!ins.includes(n.name)?tr('0 (не назначен)','0 (тағайындалмаған)'):availableResult||sandbox?'0':'—';
@@ -270,7 +301,9 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
   <header className="sl-toolbar">
    <button type="button" data-logic-undo aria-keyshortcuts="Control+Z" onClick={()=>rewind('undo')} disabled={!(history?.canUndo??back.current.length)}>{tr('Отменить','Болдырмау')}</button>
    <button type="button" data-logic-redo aria-keyshortcuts="Control+Shift+Z" onClick={()=>rewind('redo')} disabled={!(history?.canRedo??forward.current.length)}>{tr('Повторить','Қайталау')}</button>
-   <label>{t.language} <select data-logic-language value={program.language} onChange={e=>switchLanguage(e.target.value as LogicLanguage)}>{logicLanguages.map(l=><option value={l} key={l}>{l} · {title[l]}</option>)}</select></label>
+   <label className="sl-language">{t.language} <select data-logic-language aria-describedby={languageDetail} value={program.language}
+    onChange={e=>switchLanguage(e.target.value as LogicLanguage)}>{logicLanguages.map(l=><option value={l} key={l}>{l} · {shortLanguage[l][language==='ru'?0:1]}</option>)}</select></label>
+   <small className="sl-language-detail" id={languageDetail}>{title[program.language]}</small>
    <button type="button" data-logic-example onClick={()=>setPending(program.language)}>{t.example}</button>
    <button type="button" data-logic-check onClick={()=>setChecked(true)}>{t.test}</button>
    {pending&&<span className="sl-confirm" role="group" aria-label={t.exampleTitle}>{t.exampleTitle} <button type="button" data-logic-replace onClick={()=>accept(pending)}>{t.reset}</button><button type="button" data-logic-blank onClick={()=>accept(pending,true)}>{t.blank}</button><button type="button" onClick={()=>setPending(null)}>{t.back}</button></span>}
@@ -302,7 +335,7 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
       return <button type="button" title={t.remove} aria-label={t.remove+': '+a.id+' → '+b.id} data-logic-edge={i} key={i} className={'sl-wire '+(alive['$'+a.id]?'sl-high':'')} style={{left:start.x,top:start.y,width:len,transform:'rotate('+Math.atan2(end.y-start.y,end.x-start.x)+'rad)'}} onClick={()=>commit({...program,edges:program.edges.filter((_,j)=>i!==j)})}/>;
      })}
      {program.nodes.map(n=>{
-      const sfc=program.language==='SFC';const count=sfc?1:logicPorts(n.kind);
+      const count=inputCount(n);
       const v=alive['$'+n.id]===true||alive[n.id]===true, pos=xy(n), active=selected.includes(n.id);
       return <div data-logic-node={n.id} data-logic-position={n.x+':'+n.y} key={n.id} className={'sl-node '+(active?'sl-selected ':'')+(v?'sl-live':'')} style={{left:pos.x,top:pos.y}} onPointerDown={e=>pointerStart(e,n.id)}>
        <button type="button" className="sl-node-title" aria-pressed={active} title={t.select} onDoubleClick={()=>setSelected([n.id])} onClick={e=>setSelected(e.altKey?[n.id]:selectNode(n.id,e.shiftKey))}>{n.kind}<small>{shownName(n)}</small><small>{isSFC&&n.name?'· '+n.name+' ':''}{n.kind==='SWITCH'?Number(n.value??false):liveValue(n)}</small></button>
@@ -321,10 +354,29 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
     {entry.kind==='SWITCH'&&<label><input data-logic-switch type="checkbox" checked={entry.value===true} onChange={e=>update(entry.id,{value:e.target.checked})}/> {t.switch}</label>}
     {['TON','CTU'].includes(entry.kind)&&<label>{t.preset} <input type="number" min={1} max={600} step={1} value={entry.preset??2} onChange={e=>{const v=+e.target.value;if(Number.isInteger(v)&&v>=1&&v<=600)update(entry.id,{preset:v});}}/> {entry.kind==='TON'?'≈ '+seconds(entry.preset??2)+' s':tr('фронтов','фронт')}</label>}
    </div>}
-   {!!program.edges.length&&<details className="sl-connections"><summary>{tr('Соединения','Байланыстар')} · {program.edges.length}</summary><ul>
-    {program.edges.map((e,i)=><li key={i}>{find(e.from)?.name??e.from} → {find(e.to)?.name??e.to} · {t.port} {e.port+1} · {Number(!!alive['$'+e.from])}
-     <button type="button" data-logic-edge-remove={i} onClick={()=>commit({...program,edges:program.edges.filter((_,j)=>i!==j)})}>{tr('Разорвать','Ажырату')}</button></li>)}
-   </ul></details>}
+   {!!program.nodes.length&&<details className="sl-connections"><summary>{tr('Соединения','Байланыстар')} <span>({program.edges.length})</span></summary>
+    <div className="sl-connection-controls" role="group" aria-label={tr('Соединить блоки без перетаскивания','Блоктарды сүйремей жалғау')}>
+     <div><label>{tr('Выход блока','Блок шығысы')}<select data-logic-link-from value={linkFrom?.id??''} aria-describedby={linkFrom&&shownName(linkFrom).length>12?linkDetail+'-from':undefined}
+      onChange={e=>{setLinkFields({...linkFields,from:e.currentTarget.value});setLinkNotice('');}}>
+      <option value="">—</option>{fromNodes.map(n=><option key={n.id} value={n.id}>{optionName(n)}</option>)}</select></label>
+      {linkFrom&&shownName(linkFrom).length>12&&<small id={linkDetail+'-from'} data-logic-link-from-detail>{shownName(linkFrom)}</small>}</div>
+     <div><label>{tr('Вход блока','Блок кірісі')}<select data-logic-link-to value={linkTo?.id??''} aria-describedby={linkTo&&shownName(linkTo).length>12?linkDetail+'-to':undefined}
+      onChange={e=>{setLinkFields({...linkFields,to:e.currentTarget.value,port:0});setLinkNotice('');}}>
+      <option value="">—</option>{toNodes.map(n=><option key={n.id} value={n.id}>{optionName(n)}</option>)}</select></label>
+      {linkTo&&shownName(linkTo).length>12&&<small id={linkDetail+'-to'} data-logic-link-to-detail>{shownName(linkTo)}</small>}</div>
+     {portCount>0&&<label>{tr('Номер входа','Кіріс нөмірі')}<select data-logic-link-port value={Math.min(linkFields.port,portCount-1)} onChange={e=>{setLinkFields({...linkFields,port:Number(e.currentTarget.value)});setLinkNotice('');}}>
+      {Array.from({length:portCount},(_,i)=><option key={i} value={i}>{i+1}</option>)}</select></label>}
+     <button type="button" data-logic-link-commit disabled={!canLink} onClick={()=>{
+      if(!canLink)return;
+      const issue=placeConnection(linkFrom.id,linkTo.id,Math.min(linkFields.port,portCount-1));
+      setLinkNotice(issue||tr('Соединение записано в черновик.','Байланыс жоба нобайына жазылды.'));
+     }}>{tr('Соединить','Жалғау')}</button>
+    </div>
+    <p className="sl-units">{tr('Занятый вход получит новый источник. Действие можно отменить.','Бос емес кіріске жаңа көз жалғанады. Әрекетті болдырмауға болады.')}</p>
+    {linkNotice&&<p className="sl-link-receipt" role="status" data-logic-link-result>{linkNotice}</p>}
+    {!!program.edges.length&&<ul>{program.edges.map((e,i)=><li key={i}>{find(e.from)?.name??e.from} → {find(e.to)?.name??e.to} · {t.port} {e.port+1} · {Number(!!alive['$'+e.from])}
+     <button type="button" data-logic-edge-remove={i} onClick={()=>{setLinkNotice('');commit({...program,edges:program.edges.filter((_,j)=>i!==j)});}}>{tr('Разорвать','Ажырату')}</button></li>)}</ul>}
+   </details>}
    {activeGroup?.origin&&<p className="sl-units" data-logic-selected-origin>
     {tr('Основа группы','Топтың негізі')}: {logicOriginLabel(activeGroup.origin)}</p>}
    <StudioComponentShelf language={language} scope="logic" storageKey={logicComponentKey} registry={logicDiagramRegistry}
@@ -362,7 +414,7 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
   {!!truths.length&&<table className="sl-truth" data-logic-truth><caption>{tr('Таблица истинности','Ақиқат кестесі')} · {entry?.kind}</caption><thead><tr><th>A</th>{truths[0]?.[1]!==null&&<th>B</th>}<th>Q</th></tr></thead><tbody>{truths.map(([a,b,q],i)=><tr key={i}><td>{+a}</td>{b!==null&&<td>{+b}</td>}<td>{+q}</td></tr>)}</tbody></table>}
   <p className="sl-units">{tr('Такт виртуальной сцены','Виртуалды көрініс тактісі')} ≈ {seconds(1)} s. TON {tr('считает непрерывные такты 1; CTU — фронты, сброс имеет приоритет.','үздіксіз 1 такттерін санайды; CTU — фронттарды, ысыру басым.')} SR {tr('запоминает установку до сброса.','орнатуды ысыруға дейін сақтайды.')}</p>
   {!programEditable&&<p className="sl-units">{tr('Для правки останови виртуальную сцену.','Өңдеу үшін виртуалды көріністі тоқтатыңыз.')}</p>}
-  <div className="sl-diagnostics" aria-live="polite" data-logic-diagnostics>
+  <div className="sl-diagnostics" aria-live="polite" data-logic-diagnostics data-logic-message={flags.diagnostics.length?'error':checked?'checked':undefined}>
    {flags.diagnostics.length?<><strong>{diagnosticTitle}</strong><ul>{flags.diagnostics.slice(0,12).map((d,i)=><li key={i}>{d.line||d.node?<button type="button" onClick={()=>inspect(d)}>{d.line?t.line+' '+d.line+':'+d.column:d.node} · {diagnostic(d.message)}</button>:diagnostic(d.message)}
     {onExplain&&<button type="button" aria-haspopup="dialog" data-sp-study-open="logic"
      onClick={e=>onExplain({...d,message:diagnostic(d.message)},e.currentTarget)}>{tr('Как найти причину?','Себебін қалай табамыз?')}</button>}
@@ -387,3 +439,4 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
  </>;
 }
 export const emptySpatialLogic=createSpatialProgram;
+

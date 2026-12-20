@@ -48,3 +48,4 @@ export function addSample(data:LabSample[],frame:PhysicsFrame,tracks:SpatialTria
  return [...data.slice(data.at(-1)?.[0]===frame.tick?-maxSamples:-maxSamples+1,data.at(-1)?.[0]===frame.tick?-1:undefined),sample]
 }
 export const experimentCapacity=maxTrials
+

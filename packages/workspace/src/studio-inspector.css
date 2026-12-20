@@ -23,9 +23,6 @@
 .studio-notebook dl div{display:flex;justify-content:space-between;gap:.35rem;margin-block:.18rem}
 .studio-notebook dt,.studio-notebook dd{margin:0;min-width:0}
 .sp-studio .studio-notebook,.sp-studio .studio-number{--studio-field-border:var(--sp-line);--studio-error:#ffd28b}
-.sp-studio .studio-notebook svg polyline:first-of-type{stroke:#86c8ec}
-.sp-studio .studio-notebook svg polyline:nth-of-type(2){stroke:#ffbf7b}
-@media(forced-colors:active){.studio-notebook svg polyline{stroke:Highlight!important}}
 
 
 .studio-notebook .studio-export{display:flex;flex-wrap:wrap;gap:.35rem}
@@ -36,3 +33,104 @@
 .studio-notebook .studio-sheet dd{font-variant-numeric:tabular-nums;text-align:end}
 .studio-notebook .studio-sheet p{margin-block:.5rem;line-height:1.45}
 .studio-notebook figure>button{margin-block-start:.45rem}
+
+/* A journal compares evidence, not colors. Axis values are HTML so text
+   enlargement follows the interface instead of shrinking inside a viewBox. */
+.studio-notebook{
+  --studio-plot-paper:var(--bagyt-paper,#fff);
+  --studio-plot-canvas:var(--bagyt-canvas,#f5f7f9);
+  --studio-plot-ink:var(--bagyt-ink,#182739);
+  --studio-plot-muted:var(--bagyt-muted,#465a70);
+  --studio-plot-grid:#77889a;
+  --studio-plot-a:#12669d;
+  --studio-plot-b:#985713;
+}
+.sp-studio .studio-notebook{
+  --studio-plot-paper:var(--sp-panel,#263444);
+  --studio-plot-canvas:#202b36;
+  --studio-plot-ink:#edf4fa;
+  --studio-plot-muted:#bccddd;
+  --studio-plot-grid:#8196a9;
+  --studio-plot-a:#86c8ec;
+  --studio-plot-b:#ffbf7b;
+}
+.studio-notebook .studio-observation-plot{
+  display:grid;gap:.65rem;margin-block:.8rem;
+  padding:clamp(.52rem,2vw,.95rem);
+  color:var(--studio-plot-ink);background:var(--studio-plot-paper);
+  border:1px solid var(--studio-field-border,#9babb9);
+}
+.studio-observation-plot figcaption{display:grid;gap:.15rem;line-height:1.35}
+.studio-observation-plot figcaption strong{font-size:1rem}
+.studio-observation-plot figcaption span{color:var(--studio-plot-muted);font-size:.86rem}
+.studio-notebook .studio-observation-plot>svg{
+  max-block-size:none;width:100%;min-block-size:76px;
+  background:var(--studio-plot-canvas);border-radius:4px;
+}
+.studio-plot-grid{stroke:var(--studio-plot-grid);stroke-width:.85;vector-effect:non-scaling-stroke}
+.studio-plot-axis{stroke:var(--studio-plot-ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.studio-notebook [data-studio-plot-series="1"]{--studio-plot-point:var(--studio-plot-a)}
+.studio-notebook [data-studio-plot-series="2"]{--studio-plot-point:var(--studio-plot-b)}
+.studio-notebook .studio-observation-plot [data-studio-plot-series]>polyline{stroke:var(--studio-plot-point)}
+.studio-notebook .studio-observation-plot [data-studio-plot-series]>:is(circle,rect){
+  fill:var(--studio-plot-point);stroke:var(--studio-plot-canvas);stroke-width:1;vector-effect:non-scaling-stroke
+}
+.studio-notebook .studio-plot-scales{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.45rem;
+  margin:0;font-size:.83rem;
+}
+.studio-notebook .studio-plot-scales div{
+  display:grid;gap:.1rem;margin:0;padding:.32rem .42rem;
+  background:var(--studio-plot-canvas);min-width:0
+}
+.studio-plot-scales dt,.studio-plot-key small{color:var(--studio-plot-muted);overflow-wrap:anywhere}
+.studio-plot-scales dd,.studio-point-values td,.studio-point-pages output{
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+.studio-notebook .studio-observation-plot .studio-plot-key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.45rem 1rem;margin:0}
+.studio-plot-key li{display:flex;gap:.5rem;align-items:start}
+.studio-plot-key li>span:last-child{min-width:0;display:grid;line-height:1.45}
+.studio-plot-key small{font-size:.85em}
+.studio-plot-swatch{color:var(--studio-plot-point);position:relative;display:block;width:1.6rem;flex:none;margin-block-start:.78em;border-block-start:2px solid}
+.studio-plot-swatch::after{content:'';position:absolute;left:calc(50% - 4px);top:-5px;width:8px;height:8px;background:currentColor;border:1px solid var(--studio-plot-paper);border-radius:50%}
+.studio-plot-swatch[data-studio-plot-series="2"]{border-block-start-style:dashed}
+.studio-plot-swatch[data-studio-plot-series="2"]::after{border-radius:0}
+.studio-plot-actions{display:flex;flex-wrap:wrap;align-items:start;gap:.55rem;min-width:0}
+.studio-plot-actions>details[open]{flex:1 0 100%;min-width:0}
+.studio-plot-actions summary{
+  box-sizing:border-box;min-block-size:44px;padding:.45rem .6rem;cursor:pointer;
+  border:1px solid var(--studio-field-border,#9babb9);border-radius:4px;font-weight:650;
+}
+.studio-notebook :is(.studio-plot-actions>button,.studio-point-pages>button,.studio-feedback>button,.studio-notebook-choices>button){min-block-size:44px;max-inline-size:100%}
+.studio-exact-table{container-type:inline-size;min-inline-size:0}
+.studio-point-values{min-width:0;margin-block:.65rem}
+.studio-axis-short,.studio-table-axis-key{display:none}
+@container(max-width:17rem){
+  .studio-axis-long{display:none}
+  .studio-axis-short{display:inline}
+  .studio-table-axis-key{display:grid;gap:.2rem;font-size:.88em;overflow-wrap:break-word}
+}
+.studio-point-values h5{margin:0 0 .35rem;font-size:.9rem;overflow-wrap:anywhere}
+.studio-point-values table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.86rem}
+.studio-point-values :is(td,th){padding:.28rem;text-align:start;border-block-end:1px solid var(--studio-field-border,#9babb9);overflow-wrap:anywhere}
+.studio-point-values th{background:var(--studio-plot-canvas)}
+.studio-point-pages{display:flex;align-items:center;justify-content:start;flex-wrap:wrap;gap:.45rem;margin-block-start:.4rem}
+.studio-feedback{
+  display:grid;gap:.2rem;padding:.65rem .75rem;margin:.5rem 0;min-inline-size:0;
+  border:1px solid var(--studio-field-border,#9babb9);border-inline-start:.24rem solid var(--bagyt-accent,#174e9b);
+  background:var(--studio-plot-paper,var(--bagyt-paper,#fff));color:var(--studio-plot-ink,var(--bagyt-ink,#182739));
+  overflow-wrap:break-word
+}
+.studio-feedback[data-studio-state="error"]{border-inline-start-color:var(--studio-error,#923225)}
+.studio-feedback p{margin:0}
+.studio-feedback button{justify-self:start}
+@media(forced-colors:active){
+  .studio-notebook,.sp-studio .studio-notebook{
+    --studio-plot-paper:Canvas;--studio-plot-canvas:Canvas;--studio-plot-ink:CanvasText;--studio-plot-muted:CanvasText;
+    --studio-plot-grid:CanvasText;--studio-plot-a:CanvasText;--studio-plot-b:CanvasText
+  }
+  .studio-notebook .studio-observation-plot{border-color:CanvasText}
+  .studio-notebook .studio-observation-plot>svg{forced-color-adjust:none}
+  .studio-plot-swatch{forced-color-adjust:none}
+  .studio-feedback,.studio-feedback[data-studio-state="error"]{border-color:CanvasText;color:CanvasText;background:Canvas}
+}

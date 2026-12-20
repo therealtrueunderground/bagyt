@@ -155,3 +155,4 @@ export function studioComponents<T>(kind:string,valid:Validate<T>,legacy?:(o:Rec
  function exportFile(c:StudioComponent<T>){return budget(JSON.stringify(definition(c)))}
  return {read,write,define,append,enable,enableRevision,state,importFile,exportFile}
 }
+

@@ -151,10 +151,12 @@ export function SpatialStudio(props:Props){
  const dock=useStudioDock<Panel>(true,'spatial')
  const inspectorTitle=useRef<HTMLHeadingElement>(null),inspectorTrigger=useRef<HTMLButtonElement>(null)
  function revealProperties(){
-  const opening=dock.maximized||!dock.right
+  const opening=dock.maximized||!dock.right, previous=document.activeElement
   dock.toggleRight()
   if(opening&&window.matchMedia('(max-width: 675px)').matches)requestAnimationFrame(()=>{
-   // On a stacked layout the panel is below the canvas and tree.
+   // Move to the opening panel only if the user has not reached a field.
+   const active=document.activeElement
+   if(active!==previous&&active!==document.body&&active!==inspectorTrigger.current)return
    const target=inspectorTitle.current
    if(target&&!target.closest('[hidden]'))target.focus()
   })
@@ -652,7 +654,7 @@ export function SpatialStudio(props:Props){
     <button type="button" data-sp-new onClick={props.newProject}>{t('Создать','Жасау')}</button>
     <button type="button" data-sp-projects onClick={props.openProjects}>{t('Проекты','Жобалар')}</button>
     <button type="button" data-sp-save disabled={!canSave} className="sp-primary" onClick={save}>{t('Сохранить','Сақтау')}</button>
-    <button type="button" onClick={dump}>{t('Экспорт','Экспорт')}</button>
+    <button type="button" data-sp-export onClick={dump}>{t('Экспорт','Экспорт')}</button>
     <button type="button" data-sp-rename disabled={!canSave} onClick={()=>documentAction('rename')} aria-label={t('Переименовать проект','Жоба атауын өзгерту')}>{t('Название','Атау')}</button>
     {props.lesson&&<button type="button" data-sp-return-lesson onClick={props.lesson}>{t('К уроку','Сабаққа')}</button>}
    </div>
@@ -1050,3 +1052,4 @@ export function SpatialStudio(props:Props){
  </section>
  </>
 }
+

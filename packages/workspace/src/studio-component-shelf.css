@@ -1,4 +1,5 @@
 .studio-component-shelf{min-inline-size:0;padding:6px;overflow-wrap:anywhere}
+.studio-component-shelf>[data-component-shelf-open]{min-block-size:44px;max-inline-size:100%;white-space:normal;overflow-wrap:normal;word-break:normal}
 .studio-component-shelf-body{display:grid;gap:.65rem;border:1px solid #c4d0db;padding:.75rem;margin-block-start:.42rem}
 .studio-component-shelf :is(label,fieldset){display:grid;gap:.32rem;min-inline-size:0}
 .studio-component-shelf :is(input,select){min-inline-size:0;max-inline-size:100%;width:100%;font:inherit}

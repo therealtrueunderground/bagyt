@@ -127,3 +127,4 @@ export function StudioCommandStrip({language,actions,tools,historyAttrs}:StripPr
   </dialog>
  </div>
 }
+
