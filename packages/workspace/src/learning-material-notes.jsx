@@ -53,6 +53,26 @@ export function UnitNote({contract,locale,id}){
   {tr('Допустимые единицы','Рұқсат етілген бірліктер')}: {contract.display.map(u=>textFor(u,locale)).join(' · ')}.{' '}
   {contract.integer?tr('Только целое число от нуля.','Тек нөлден басталатын бүтін сан.'):
    contract.tolerance>0?tr('Допуск','Рұқсат етілген ауытқу')+' ±'+fmt.format(contract.tolerance)+' '+textFor(contract.base,locale)+'.':
-    tr('Нужен точный ответ.','Дәл жауап қажет.')}
+    tr('Нужен точный ответ.','Дәл жауап қажет.')}{' '}
+  {tr('Число без единицы считается в','Бірліксіз сан мына бірлікте есептеледі:')} {textFor(contract.base,locale)}.
+ </p>;
+}
+
+// Shown after a bare-number answer was graded: it still counts, but the unit is recommended.
+export function UnitTip({contract,locale,value,correct}){
+ const tr=(ru,kk)=>locale==='kk'?kk:ru,base=textFor(contract.base,locale),sample=`«${value.trim()} ${base}»`;
+ const units=contract.display.map(u=>textFor(u,locale)).filter((u,i,a)=>a.indexOf(u)===i);
+ const mixup=units.length>1?tr(`, и не перепутаешь ${units.join(' и ')}`,`, ${units.join(' мен ')} шатаспайды`):'';
+ const other=units.find(u=>u!==base);
+ return <p data-learning-unit-tip className="bagyt-learning__unit-tip">
+  {correct?<>
+   {tr(`Засчитано в ${base}.`,`${base} бірлігінде есептелді.`)}{' '}
+   {tr(`Совет: пиши ответ с единицей, например ${sample}. Так сразу видно, что именно ты посчитал${mixup}.`,
+    `Кеңес: жауапты бірлікпен жаз, мысалы ${sample}. Сонда не есептегенің бірден көрінеді${mixup}.`)}
+  </>:<>
+   {tr(`Число без единицы прочитано в ${base}.`,`Бірліксіз сан ${base} ретінде оқылды.`)}{' '}
+   {other?tr(`Если ты считал в другой единице, допиши её, например «${value.trim()} ${other}».`,
+    `Басқа бірлікпен есептесең, оны жаз, мысалы «${value.trim()} ${other}».`):''}
+  </>}
  </p>;
 }

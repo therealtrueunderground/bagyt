@@ -10,14 +10,14 @@ import { runBoundaryRule } from './learning-code-runner.mjs';
 import { LessonExperiment } from './learning-experiment.jsx';
 import { FormulaBlock } from './learning-formula-block.jsx';
 import { LearningEvidencePicker } from './learning-evidence-picker.jsx';
-import {MaterialNotes,UnitNote} from './learning-material-notes.jsx';
+import {MaterialNotes,UnitNote,UnitTip} from './learning-material-notes.jsx';
 import {MaterialBlock} from './learning-material-block.jsx';
 import {InquiryComparison,LearningProjectLink} from './learning-inquiry.jsx';
 import {LearningReferenceHistory} from './learning-reference-history.jsx';
 import {LearningLabTrack} from './learning-lab-panel.jsx';
 import {labTrackForLesson,labTracks} from './learning-lab-tracks.mjs';
 import {lessonProvenance} from './learning-provenance.mjs';
-import {numericLessonContract} from './learning-units.mjs';
+import {numericLessonContract,quantityUnitOmitted} from './learning-units.mjs';
 import { createLearningStore, learningPosition, message as T, textFor } from './learning-model.mjs';
 
 const words = {
@@ -338,6 +338,8 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
               {tr(status)} {status==='incorrect'?textFor(task.hint,locale):
                 ['correct','review','reflected'].includes(status)?textFor(task.explanation,locale):''}
             </p>}
+            {numeric&&['correct','incorrect'].includes(status)&&quantityUnitOmitted(task,value)&&
+              <UnitTip contract={numeric} locale={locale} value={value} correct={status==='correct'}/>}
             {status==='review' && <button type="button" onClick={()=>{if(store.reflect(lesson.id,task.id)){setPoint('task:'+task.id);setSnapshot(store.snapshot());setFeedback(old=>({...old,[id]:'reflected'}));setError(store.persistenceFailed());}}}>{tr('reflect')}</button>}
             </>}
           </fieldset>

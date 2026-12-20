@@ -20,13 +20,23 @@ export function numericLessonContract(task){
  return {base:unit.base,display:[...unit.display],integer:Boolean(unit.integer),tolerance:task.tolerance};
 }
 
+const numberPattern='[+\\-−]?(?:\\d+(?:[.,]\\d+)?|[.,]\\d+)';
+const bareNumber=new RegExp('^'+numberPattern+'$','u');
+// A bare number is read in the task's base unit (e.g. «0,25» → 0,25 А). The answer is
+// still graded; the panel then recommends writing the unit explicitly.
+export function quantityUnitOmitted(task,answer){
+ return Boolean(numericLessonContract(task))&&typeof answer==='string'&&answer.length<=100&&bareNumber.test(answer.trim());
+}
+
 export function evaluateLessonQuantity(task,answer){
  const contract=numericLessonContract(task);
  if(!contract)return 'unavailable';
- const m=/^([+\-−]?(?:\d+(?:[.,]\d+)?|[.,]\d+))\s*(\p{L}[\p{L}\p{N}²³^]*)$/u.exec(answer);
- if(!m||answer.length>100)return 'format';
- const key=unitKey(m[2]),spec=definitions[task.quantity];
- const scale=spec.aliases.find(([row])=>row.split(' ').some(item=>unitKey(item)===key))?.[1];
+ if(typeof answer!=='string'||answer.length>100)return 'format';
+ const text=answer.trim();
+ const m=new RegExp('^('+numberPattern+')(?:\\s*(\\p{L}[\\p{L}\\p{N}²³^]*))?$','u').exec(text);
+ if(!m)return 'format';
+ const spec=definitions[task.quantity];
+ const scale=m[2]===undefined?1:spec.aliases.find(([row])=>row.split(' ').some(item=>unitKey(item)===unitKey(m[2])))?.[1];
  if(scale===undefined)return 'unit';
  const value=Number(m[1].replace(',','.').replace('−','-'))*scale;
  if(!Number.isFinite(value)||value<0||value>maxValue||contract.integer&&!Number.isInteger(value))return 'range';

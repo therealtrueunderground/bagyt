@@ -390,3 +390,4 @@
   .bagyt-learning .bagyt-learning__steps button {padding-inline:.25rem;}
   .bagyt-learning .course-location > div {flex-basis:13rem; padding-block:.15rem}
 }
+.bagyt-learning .bagyt-learning__unit-tip { border-inline-start:3px solid var(--bagyt-edge); padding-inline-start:.85rem; opacity:.9; }
