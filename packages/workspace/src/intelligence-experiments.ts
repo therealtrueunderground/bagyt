@@ -34,9 +34,12 @@ export function sampleStudy(values:number[],settings:Study){
  const sample=order.slice(0,Math.min(s.size,values.length)).map(i=>values[i]!);
  const bootstrap=Array.from({length:300},()=>estimate(sample.map(()=>sample[Math.floor(random()*sample.length)]!),s)).sort((a,b)=>a-b);
  const lo=bootstrap[Math.floor(bootstrap.length*.025)]!,hi=bootstrap[Math.ceil(bootstrap.length*.975)-1]!;
- const min=Math.min(...values),max=Math.max(...values),step=max>min?(max-min)/8:1;
- const bins=Array.from({length:max>min?8:1},(_,i)=>({begin:min+i*step,end:min+(i+1)*step,all:0,sample:0}));
- const bucket=(v:number)=>Math.min(bins.length-1,Math.max(0,Math.floor((v-min)/step)));
+ const min=Math.min(...values),max=Math.max(...values);
+ // Drop duplicated boundaries when the interval is narrower than eight representable spans.
+ const interior=Array.from({length:7},(_,i)=>min+(max-min)*((i+1)/8)).filter(v=>v>min&&v<max);
+ const boundaries=[min,...new Set(interior),max];
+ const bins=boundaries.slice(0,-1).map((begin,i)=>({begin,end:boundaries[i+1]!,all:0,sample:0}));
+ const bucket=(v:number)=>{const i=bins.findIndex(bin=>v<bin.end);return i<0?bins.length-1:i;};
  values.forEach(v=>bins[bucket(v)]!.all++);sample.forEach(v=>bins[bucket(v)]!.sample++);
  return {sample,bins,point:estimate(sample,s),full:estimate(values,s),lo,hi};
 }

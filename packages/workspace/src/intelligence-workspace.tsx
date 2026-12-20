@@ -13,7 +13,7 @@ import {useStudioPlayback} from './studio-playback'
 import {LessonClips} from './lesson-clips'
 import type {StudioWriteIntent} from './studio-document-core'
 import {ProjectTransfer} from './project-transfer'
-import {useEffect,useRef,useState,useMemo} from 'react';
+import {useEffect,useId,useRef,useState,useMemo} from 'react';
 import type {FormEvent,ReactNode} from 'react';
 import {StudioChrome} from './studio-chrome';
 import type {ResearchWorkspaceProps} from './research-workspace-contract';
@@ -26,8 +26,11 @@ import {IntelligenceCircle} from './intelligence-trigonometry';
 import {evaluateCircle,insertionTrace,lowerBound,newCircle,sampleStudy} from './intelligence-experiments';
 import {IntelligenceStudy,IntelligenceAlgorithms} from './intelligence-study';
 type P=ResearchWorkspaceProps<IntelligenceProject>&{entryTab?:string};
-type Dot={x:number;y:number;color?:string;breakBefore?:boolean};
-type Series={points:Dot[];color:string;line:boolean};
+type PlotMarker='circle'|'square'|'triangle';
+type Dot={x:number;y:number;color?:string;breakBefore?:boolean;marker?:PlotMarker};
+type Series={points:Dot[];color:string;line:boolean;label?:string};
+const linePatterns=[[],[8,4],[2,4],[8,3,2,3]];
+const axisNumber=(v:number)=>Number(v.toPrecision(4)).toString();
 type Training=ReturnType<typeof createTraining>;
 type Progress=ReturnType<Training['step']>;
 const locale=(l:P['language'])=>l==='ru'?'ru-RU':'kk-KZ';
@@ -35,56 +38,100 @@ const color={train:'#155ec2',validation:'#8c4700',test:'#722c84',model:'#00775c'
 const fmt=(v:number|null|undefined,l:P['language'])=>v===null||v===undefined||!Number.isFinite(v)?'—':new Intl.NumberFormat(locale(l),{maximumFractionDigits:4}).format(v);
 function Plot({series,desc,axis,select,drag=false,shade,mark,finish}:{series:Series[];desc:string;axis:[string,string];select?:(x:number,y:number)=>void;drag?:boolean;shade?:[number,number];mark?:[number,number];finish?:()=>void}){
  const ref=useRef<HTMLCanvasElement>(null), bounds=useRef({left:-1,right:1,lo:-1,hi:1,width:1,height:1});
- const dragBounds=useRef<typeof bounds.current|null>(null);
+ const dragBounds=useRef<typeof bounds.current|null>(null),id=useId();
+ const domain=useMemo(()=>{
+  const points=series.flatMap(s=>s.points).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
+  const xs=points.map(p=>p.x),ys=points.map(p=>p.y).sort((a,b)=>a-b);
+  const low=ys[Math.floor(ys.length*.025)]??-1, high=ys[Math.floor((ys.length-1)*.975)]??1;
+  const margin=Math.max(.2,(high-low)*.05);
+  return {left:Math.min(...xs,0),right:Math.max(...xs,1),lo:Math.min(0,low)-margin,hi:Math.max(0,high)+margin};
+ },[series]);
+ const lines=series.filter(s=>s.line);
  useEffect(()=>{
   const canvas=ref.current;if(!canvas)return;
+  const forced=matchMedia('(forced-colors: active)');
   function draw(){
    const el=ref.current;if(!el)return;
    const rect=el.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),width=rect.width,height=rect.height;
    if(width<1||height<1)return;el.width=Math.round(width*dpr);el.height=Math.round(height*dpr);
    const g=el.getContext('2d');if(!g)return;
-   g.scale(dpr,dpr);g.fillStyle='#fff';g.fillRect(0,0,width,height);
-   const points=series.flatMap(s=>s.points).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y));
-   const xs=points.map(p=>p.x),ys=points.map(p=>p.y).sort((a,b)=>a-b);
-   const low=ys[Math.floor(ys.length*.025)]??-1, high=ys[Math.floor((ys.length-1)*.975)]??1;
-   const left=Math.min(...xs,0),right=Math.max(...xs,1), lo=Math.min(0,low)-Math.max(.2,(high-low)*.05),hi=Math.max(0,high)+Math.max(.2,(high-low)*.05);
+   const cs=getComputedStyle(el),ink=cs.color,heavyText=parseFloat(getComputedStyle(document.documentElement).fontSize)>=25;
+   g.scale(dpr,dpr);g.fillStyle=cs.backgroundColor;g.fillRect(0,0,width,height);
+   const {left,right,lo,hi}=domain;
    const x=(v:number)=>50+(v-left)/(right-left||1)*(width-68),y=(v:number)=>20+(hi-v)/(hi-lo||1)*(height-58);
    bounds.current={left,right,lo,hi,width,height};
-   const text=(v:number)=>v.toPrecision(3);
-   g.font='11px system-ui';g.lineWidth=1;g.strokeStyle='#e2e9ed';g.fillStyle='#394955';
-   for(let i=0;i<=5;i++){
-    const a=left+(right-left)*i/5,b=lo+(hi-lo)*i/5;
-    g.beginPath();g.moveTo(x(a),20);g.lineTo(x(a),height-38);g.moveTo(50,y(b));g.lineTo(width-18,y(b));g.stroke();
-    g.fillText(text(a),x(a)-11,height-24);g.fillText(text(b),4,y(b)+4);
+   g.font='12px system-ui';g.lineWidth=1;g.strokeStyle=ink;g.fillStyle=ink;
+   const steps=width<=390?3:5;
+   for(let i=0;i<=steps;i++){
+    const a=left+(right-left)*i/steps,b=lo+(hi-lo)*i/steps;
+    g.globalAlpha=.25;g.beginPath();g.moveTo(x(a),20);g.lineTo(x(a),height-38);g.moveTo(50,y(b));g.lineTo(width-18,y(b));g.stroke();g.globalAlpha=1;
+    // At large text, range labels appear as reflowable HTML below instead
+    // of writing pixel-sized labels over the drawing.
+    if(!heavyText){g.fillText(axisNumber(a),x(a)-8,height-24,44);g.fillText(axisNumber(b),4,y(b)+4,43);}
    }
-   g.strokeStyle=color.axis;g.beginPath();g.moveTo(x(0),20);g.lineTo(x(0),height-38);g.moveTo(50,y(0));g.lineTo(width-18,y(0));g.stroke();
-   g.fillText(axis[0],width-84,height-7);g.fillText(axis[1],4,11);
+   g.beginPath();g.moveTo(x(0),20);g.lineTo(x(0),height-38);g.moveTo(50,y(0));g.lineTo(width-18,y(0));g.stroke();
+   if(!heavyText){g.fillText(axis[0],width-84,height-7,66);g.fillText(axis[1],4,11,170);}
    g.save();g.beginPath();g.rect(50,20,width-68,height-58);g.clip();
-   if(shade){g.fillStyle='#e1f3ee';const left=x(shade[0]),right=x(shade[1]);g.fillRect(left,20,Math.max(0,right-left),height-58);}
-   for(const s of series){
-    g.strokeStyle=s.color;g.fillStyle=s.color;g.lineWidth=2;let previous:Dot|undefined;
-    for(const p of s.points){
-     if(!Number.isFinite(p.y)){previous=undefined;continue;}
-     if(s.line){if(previous&&!p.breakBefore&&Math.abs(y(p.y)-y(previous.y))<height*1.4){g.beginPath();g.moveTo(x(previous.x),y(previous.y));g.lineTo(x(p.x),y(p.y));g.stroke();}previous=p;}
-     else{g.fillStyle=p.color??s.color;g.beginPath();g.arc(x(p.x),y(p.y),3.6,0,Math.PI*2);g.fill();}
-    }
+   if(shade){
+    const l=x(shade[0]),r=x(shade[1]),w=Math.max(0,r-l);
+    if(forced.matches){g.setLineDash([3,3]);g.strokeRect(l,20,w,height-58);}
+    else{g.fillStyle='#e1f3ee';g.fillRect(l,20,w,height-58);}
    }
-   if(mark&&mark.every(Number.isFinite)){g.fillStyle='#b13d27';g.beginPath();g.arc(x(mark[0]),y(mark[1]),5,0,Math.PI*2);g.fill();}
+   let line=0;
+   for(const s of series){
+    g.strokeStyle=forced.matches?ink:s.color;g.fillStyle=g.strokeStyle;g.lineWidth=2;
+    g.setLineDash(s.line?linePatterns[line++]??[]:[]);
+    let previous:Dot|undefined;
+    if(s.line)g.beginPath();
+    for(const p of s.points){
+     if(!Number.isFinite(p.x)||!Number.isFinite(p.y)){previous=undefined;continue;}
+     const dx=x(p.x),dy=y(p.y);
+     if(s.line){
+      if(previous&&!p.breakBefore&&Math.abs(dy-y(previous.y))<height*1.4)g.lineTo(dx,dy);
+      else g.moveTo(dx,dy);
+      previous=p;
+     }else{
+      g.fillStyle=forced.matches?ink:p.color??s.color;
+      g.beginPath();
+      if(p.marker==='square')g.rect(dx-4,dy-4,8,8);
+      else if(p.marker==='triangle'){g.moveTo(dx,dy-5);g.lineTo(dx+5,dy+4);g.lineTo(dx-5,dy+4);g.closePath();}
+      else g.arc(dx,dy,3.6,0,Math.PI*2);
+      g.fill();
+     }
+    }
+    if(s.line)g.stroke();
+   }
+   if(mark&&mark.every(Number.isFinite)){
+    g.setLineDash([]);g.strokeStyle=forced.matches?ink:'#b13d27';
+    g.beginPath();g.arc(x(mark[0]),y(mark[1]),5,0,Math.PI*2);g.stroke();
+   }
    g.restore();
   }
-  const ob=new ResizeObserver(draw);ob.observe(canvas);draw();return()=>ob.disconnect();
- },[series,axis,mark,shade]);
+  const ob=new ResizeObserver(draw);ob.observe(canvas);forced.addEventListener('change',draw);draw();
+  return()=>{forced.removeEventListener('change',draw);ob.disconnect();};
+ },[series,axis,mark,shade,domain]);
  function point(event:React.PointerEvent<HTMLCanvasElement>,outside=false){
   if(!select)return;const rect=event.currentTarget.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top;
   const {left,right,lo,hi,width,height}=dragBounds.current??bounds.current;
   if(!outside&&(px<50||px>width-18||py<20||py>height-38))return;
   select(left+(Math.max(50,Math.min(width-18,px))-50)/(width-68)*(right-left),hi-(Math.max(20,Math.min(height-38,py))-20)/(height-58)*(hi-lo));
  }
- return <canvas className="int-chart" data-int-draggable={drag||undefined} ref={ref} role="img" aria-label={desc}
+ return <figure className="int-plot" data-int-plot>
+  <canvas className="int-chart" data-int-draggable={drag||undefined} ref={ref} role="img" aria-label={desc} aria-describedby={id}
    onPointerDown={e=>{if(drag){dragBounds.current=bounds.current;e.currentTarget.setPointerCapture(e.pointerId);}point(e);}}
    onPointerMove={e=>{if(drag&&e.currentTarget.hasPointerCapture(e.pointerId))point(e,true);}}
    onLostPointerCapture={()=>{dragBounds.current=null;finish?.();}}
- />;
+  />
+  <dl className="int-plot-range" id={id}>
+   <div><dt>{axis[0]}</dt><dd>{axisNumber(domain.left)} … {axisNumber(domain.right)}</dd></div>
+   <div><dt>{axis[1]}</dt><dd>{axisNumber(domain.lo)} … {axisNumber(domain.hi)}</dd></div>
+  </dl>
+  {lines.some(s=>s.label)&&<ul className="int-plot-key">{lines.map((s,i)=>s.label&&<li key={i}>
+   <svg viewBox="0 0 32 12" aria-hidden="true" style={{color:s.color}}>
+    <path d="M1 6H31" fill="none" stroke="currentColor" strokeWidth="2.5" strokeDasharray={linePatterns[i]?.join(' ')}/>
+   </svg><span>{s.label}</span>
+  </li>)}</ul>}
+ </figure>;
 }
 const sampleValues=[-6,-5,4,-5,1,3,-2,0,9,-1,2,-3];
 function MathPreview({component,language}:{component:MathComponent;language:P['language']}){
@@ -219,9 +266,10 @@ export function IntelligenceWorkspace(props:P){
  }
  const latest=history.at(-1),report=phase==='complete'&&train?.done?train.evaluation():null;
  const lesson=props.lesson;
- const splitColors=new Map<number,string>();
- train?.sets.forEach((s,i)=>s.forEach(j=>splitColors.set(j,[color.train,color.validation,color.test][i]!)));
- const cells=rows.map((r,i)=>({...r,color:splitColors.get(i)}));
+ const splitStyle=new Map<number,{color:string;marker:PlotMarker}>();
+ const shapes=[{color:color.train,marker:'circle'},{color:color.validation,marker:'square'},{color:color.test,marker:'triangle'}] as const;
+ train?.sets.forEach((s,i)=>s.forEach(j=>splitStyle.set(j,shapes[i]!)));
+ const cells=rows.map((r,i)=>({...r,...splitStyle.get(i)}));
  const x0=rows.length?Math.min(...rows.map(r=>r.x)):-1,x1=rows.length?Math.max(...rows.map(r=>r.x)):1;
  const prediction=train&&history.length?Array.from({length:65},(_,i)=>{const x=x0+(x1-x0)*i/64;return {x,y:train.predict(x)};}):[];
  const sets=train?train.sets.map(s=>s.length):[];
@@ -339,9 +387,13 @@ export function IntelligenceWorkspace(props:P){
   </div>
   {tab==='plot'&&<div className="int-grid" inert={work.pending}>
    <div className="int-stage">
-    <Plot series={[{points:results.samples,color:color.train,line:true}]} axis={['x','f(x)']} desc={t('График выражения с осями x и f(x); значения ниже','x және f(x) осьтері бар өрнек графигі; мәндер төменде')} drag shade={project.plot.integralFrom!==undefined&&project.plot.integralTo!==undefined?[project.plot.integralFrom,project.plot.integralTo]:undefined} mark={results.value===null?undefined:[project.plot.point,results.value]} finish={work.finishGroup} select={x=>plot({point:Math.round(Math.min(project.plot.to,Math.max(project.plot.from,x))*100)/100},'int-handle')}/>
+    {results.error?<div className="studio-feedback" data-studio-state="error" data-int-expression-error role="status">
+     <strong>{t('График не построен','График салынбады')}</strong>
+     <p>{results.error==='RANGE'?t('Правая граница должна быть больше левой.','Оң жақ шек сол жақтан үлкен болуы керек.'):t('Ошибка выражения, символ ','Өрнек қатесі, таңба ')+String((results.offset??0)+1)}</p>
+     <button type="button" data-int-fix-plot onClick={()=>anchor.current?.querySelector<HTMLInputElement>(results.error==='RANGE'?'[data-int-field=to]':'[data-int-expression]')?.focus()}>{results.error==='RANGE'?t('Исправить границу','Шекті түзету'):t('Исправить выражение','Өрнекті түзету')}</button>
+    </div>:
+<Plot series={[{points:results.samples,color:color.train,line:true}]} axis={['x','f(x)']} desc={t('График выражения с осями x и f(x); значения ниже','x және f(x) осьтері бар өрнек графигі; мәндер төменде')} drag shade={project.plot.integralFrom!==undefined&&project.plot.integralTo!==undefined?[project.plot.integralFrom,project.plot.integralTo]:undefined} mark={results.value===null?undefined:[project.plot.point,results.value]} finish={work.finishGroup} select={x=>plot({point:Math.round(Math.min(project.plot.to,Math.max(project.plot.from,x))*100)/100},'int-handle')}/>}
     <dl className="int-metrics"><div><dt>f(x₀)</dt><dd data-int-value>{fmt(results.value,language)}</dd></div><div><dt>f′(x₀) ≈</dt><dd data-int-derivative>{fmt(results.derivative,language)}</dd></div><div><dt>∫ f(x) dx ≈</dt><dd data-int-integral>{fmt(results.integral,language)}</dd></div></dl>
-    {results.error&&<p className="int-error" role="status">{results.error==='RANGE'?t('Правая граница должна быть больше левой.','Оң жақ шек сол жақтан үлкен болуы керек.'):t('Ошибка выражения, символ ','Өрнек қатесі, таңба ')+String((results.offset??0)+1)}</p>}
     {!!results.gaps&&<p className="int-error">{t('На графике обнаружен разрыв или неопределённое значение.','Графикте үзіліс не анықталмаған мән табылды.')}</p>}
     {results.integralValid===false&&<p className="int-error">{t('Пределы интеграла должны возрастать и быть в видимой области.','Интеграл шектері өсуі және көрінетін аралықта болуы керек.')}</p>}
     {!!results.integralGaps&&<p className="int-error">{t('В интервале интеграла есть пропуск: итог не рассчитан.','Интеграл аралығында үзіліс бар: нәтиже есептелмеді.')}</p>}
@@ -362,16 +414,21 @@ export function IntelligenceWorkspace(props:P){
     </fieldset>
     {<details className="int-extra"><summary>{t('Вектор и матрица 2×2','Вектор және 2×2 матрица')}</summary><LessonClips place="intelligence-matrix" locale={language}/><div className="int-fields">
      {transform.map((v,i)=><N key={i} id={'matrix-'+i} label={['m₁₁','m₁₂','m₂₁','m₂₂','vₓ','vᵧ'][i]} v={v} min={-20} max={20} change={next=>{const matrix:MatrixState=[...transform];matrix[i]=next;put({...work.value(),matrix});}}/>)}
-     </div><p data-int-matrix-result>Mv = ({fmt(tx,language)}; {fmt(ty,language)})</p><Plot series={[{points:[{x:0,y:0},{x:vx,y:vy}],color:color.train,line:true},{points:[{x:0,y:0},{x:tx,y:ty}],color:color.model,line:true}]} axis={['x','y']} desc={t('Исходный и преобразованный вектор','Бастапқы және түрленген вектор')} drag select={(x,y)=>{const limit=(v:number)=>Math.max(-20,Math.min(20,Math.round(v*10)/10));put({...work.value(),matrix:[m00,m01,m10,m11,limit(x),limit(y)]});}}/>
+     </div><p data-int-matrix-result>Mv = ({fmt(tx,language)}; {fmt(ty,language)})</p><Plot series={[{points:[{x:0,y:0},{x:vx,y:vy}],color:color.train,line:true,label:t('Исходный вектор','Бастапқы вектор')},{points:[{x:0,y:0},{x:tx,y:ty}],color:color.model,line:true,label:t('Результат матрицы','Матрица нәтижесі')}]} axis={['x','y']} desc={t('Исходный и преобразованный вектор','Бастапқы және түрленген вектор')} drag select={(x,y)=>{const limit=(v:number)=>Math.max(-20,Math.min(20,Math.round(v*10)/10));put({...work.value(),matrix:[m00,m01,m10,m11,limit(x),limit(y)]});}}/>
      <p data-int-matrix-det>det M = {fmt(det,language)} · {Math.abs(det)<1e-9?t('Площадь сжимается до нуля','Аудан нөлге дейін сығылады'):t('Множитель площади','Аудан көбейткіші')+' '+fmt(Math.abs(det),language)}</p>
-     <p className="int-muted">{t('Перетащи конец синего вектора или введи его координаты; зелёный показывает результат матрицы.','Көк вектордың ұшын сүйре немесе координаттарын енгіз; жасыл вектор матрица нәтижесін көрсетеді.')}</p></details>}
+     <p className="int-muted">{t('Перетащи конец сплошного вектора или введи его координаты; пунктир показывает результат матрицы.','Тұтас вектордың ұшын сүйре немесе координаттарын енгіз; үзік сызық матрица нәтижесін көрсетеді.')}</p></details>}
    </aside>
   </div>}
   {tab==='circle'&&!work.pending&&<IntelligenceCircle language={language} value={project.circle??newCircle()} change={circle=>put({...work.value(),circle})}/>}
   {tab==='data'&&<div className="int-grid" inert={work.pending}>
    <div className="int-stage">
     <Plot series={[{points:cells,color:'#35495a',line:false},{points:prediction,color:color.model,line:true}]} axis={['x',project.data.kind==='classification'?'P(y=1)':'y']} desc={t('Точки синтетических данных и прогноз модели','Синтетикалық деректер нүктелері және үлгі болжамы')}/>
-    <p className="int-legend"><span style={{color:color.train}}>● {t('Обучение','Үйрету')} {sets[0]??''}</span><span style={{color:color.validation}}>● {t('Проверка','Валидация')} {sets[1]??''}</span><span style={{color:color.test}}>● {t('Тест','Тест')} {sets[2]??''}</span><span style={{color:color.model}}>━ {t('Модель','Үлгі')}</span></p>
+    {sets.length?<p className="int-legend">
+     <span style={{color:color.train}}>● {t('Обучение','Үйрету')} {sets[0]}</span>
+     <span style={{color:color.validation}}>■ {t('Проверка','Валидация')} {sets[1]}</span>
+     <span style={{color:color.test}}>▲ {t('Тест','Тест')} {sets[2]}</span>
+     {!!prediction.length&&<span style={{color:color.model}}>━ {t('Модель','Үлгі')}</span>}
+    </p>:<p className="int-muted">{t('● Исходные точки до разбиения набора.','● Жинақ бөлінгенге дейінгі бастапқы нүктелер.')}</p>}
     <div className="int-tools" role="group" aria-label={t('Ход обучения','Үйрету барысы')} data-int-training={phase}>
      <button type="button" data-int-run onClick={start} disabled={busy}>{phase==='paused'?t('Продолжить','Жалғастыру'):t('Обучить модель','Үлгіні үйрету')}</button>
      <button type="button" data-int-pause disabled={!busy} onClick={playback.pause}>{t('Пауза','Кідірту')}</button>
@@ -391,7 +448,7 @@ export function IntelligenceWorkspace(props:P){
       {t('Почему опыт не продолжается?','Тәжірибе неліктен жалғаспайды?')}</button></div>}
     {!!latest&&<><dl data-int-results className="int-metrics">
      <div><dt>{t('Обучение','Үйрету')}</dt><dd>{scores(latest.train)}</dd></div><div><dt>{t('Проверка','Валидация')}</dt><dd>{scores(latest.validation)}</dd></div><div><dt>{t('Тест (в конце)','Тест (соңында)')}</dt><dd data-int-test>{scores(report?.test)}</dd></div>
-     </dl><Plot series={[{points:history.map(p=>({x:p.epoch,y:p.train.loss??NaN})),color:color.train,line:true},{points:history.map(p=>({x:p.epoch,y:p.validation.loss??NaN})),color:color.validation,line:true}]} axis={[t('эпоха','дәуір'),'loss']} desc={t('Динамика ошибки обучения и проверки','Үйрету және валидация қателерінің өзгерісі')}/></>}
+     </dl><Plot series={[{points:history.map(p=>({x:p.epoch,y:p.train.loss??NaN})),color:color.train,line:true,label:t('Обучение','Үйрету')},{points:history.map(p=>({x:p.epoch,y:p.validation.loss??NaN})),color:color.validation,line:true,label:t('Проверка','Валидация')}]} axis={[t('эпоха','дәуір'),'loss']} desc={t('Динамика ошибки обучения и проверки','Үйрету және валидация қателерінің өзгерісі')}/></>}
     <p className="int-muted">{project.data.kind==='regression'?t('Ошибка — средний квадрат отклонения (MSE).','Қате — ауытқу квадратының орташа мәні (MSE).'):project.data.architecture?t('Три скрытых tanh-нейрона и сигмоидальный выход; log loss и точность при пороге 0,5. Малый учебный пример, не прогноз для реальных людей.','Үш жасырын tanh нейроны және сигмоидалы шығыс; log loss және дәлдік шегі 0,5. Шағын оқу мысалы, нақты адамдарға болжам емес.'):t('Потери — log loss; точность при пороге 0,5. Логистическая регрессия — один обучаемый нейрон с сигмоидой, не глубокая сеть.','Шығын — log loss; дәлдік шегі 0,5. Логистикалық регрессия — сигмоидалы бір үйретілетін нейрон, терең желі емес.')}</p>
     <p className="int-muted">{t('Фиксированная перестановка по ключу, примерно 65/20/15. Нормировка x только по обучению. Итоговые метрики теста до окончания скрыты. Если ошибка обучения падает, а проверки растёт — обсуди обобщение, это ещё не доказательство переобучения.','Кілт бойынша тұрақты араластыру, шамамен 65/20/15. x тек оқу бөлігімен қалыптанады. Тестің қорытынды метрикалары соңына дейін жасырын. Үйрету қатесі азайып, валидация өссе, жалпылауды талқылаңыз: бұл артық үйретудің дәлелі емес.')}</p>
     {adv&&train&&<p className="int-muted" data-int-weights>{train.network?'1–3–1: '+train.network.map(v=>fmt(v,language)).join(' · '):'w = '+fmt(train.weights[0],language)+' · b = '+fmt(train.weights[1],language)} · μ = {fmt(train.normalize[0],language)} · σ = {fmt(train.normalize[1],language)}</p>}
@@ -424,7 +481,10 @@ export function IntelligenceWorkspace(props:P){
     </fieldset>
    </aside>
   </div>}
-  {tab==='study'&&!work.pending&&<IntelligenceStudy language={language} rows={rows} settings={project.study} snapshots={project.studySnapshots??[]} change={study=>put({...work.value(),study})} archive={item=>put({...work.value(),studySnapshots:[...(work.value().studySnapshots??[]),item]},false)}/>}
+  {tab==='study'&&!work.pending&&<IntelligenceStudy language={language} rows={rows} settings={project.study} snapshots={project.studySnapshots??[]} openData={()=>{
+   // Move focus before removing the button that initiated this transition.
+   anchor.current?.querySelector<HTMLButtonElement>('[data-int-tab=data]')?.focus();setTab('data');
+  }} change={study=>put({...work.value(),study})} archive={item=>put({...work.value(),studySnapshots:[...(work.value().studySnapshots??[]),item]},false)}/>}
   {tab==='algorithms'&&!work.pending&&<IntelligenceAlgorithms language={language} rows={rows} settings={project.algorithm} change={algorithm=>put({...work.value(),algorithm})}/>}
   {tab==='journal'&&<div className="int-journal" inert={work.pending}>
    <h2>{t('Снимки экспериментов','Тәжірибе көшірмелері')}</h2>
@@ -438,8 +498,8 @@ export function IntelligenceWorkspace(props:P){
     {condition.overfitSignal&&<p role="status" data-int-overfit>{t('Сигнал возможного переобучения: там, где ошибка обучения меньше, ошибка проверки больше. Это не доказательство на малой выборке.','Артық үйретілу белгісі болуы мүмкін: үйрету қатесі азайған жерде валидация қатесі жоғары. Шағын іріктемеде бұл дәлел емес.')}</p>}
     {!condition.differentConfig&&<p>{t('Настройки одинаковые: это проверка воспроизводимости, не эффект изменения модели.','Баптаулар бірдей: бұл қайталануды тексеру, үлгінің өзгеріс әсері емес.')}</p>}
     {condition.shared>0&&<p className="int-error" data-int-split-duplicates>{t('Одинаковые x встречаются в обучении и проверочных частях. Если это повторы одной величины, оценки разделения могут быть завышены.','Бірдей x мәндері үйрету және тексеру бөліктерінде кездеседі. Бұл бір өлшемнің қайталануы болса, бағалар негізсіз жоғары болуы мүмкін.')} ({condition.shared})</p>}
-    {compare.every(a=>a.curve?.length)?<><p>{t('Сплошные ряды — общий график: A train (синий), A validation (коричневый), B train (зелёный), B validation (фиолетовый).','Ортақ график: A train (көк), A validation (қоңыр), B train (жасыл), B validation (күлгін).')}</p>
-    <Plot series={compare.flatMap((a,i)=>[{points:a.curve!.map(r=>({x:r.epoch,y:r.train})),color:i?color.model:color.train,line:true},{points:a.curve!.map(r=>({x:r.epoch,y:r.validation})),color:i?color.test:color.validation,line:true}])}
+    {compare.every(a=>a.curve?.length)?<>
+    <Plot series={compare.flatMap((a,i)=>[{points:a.curve!.map(r=>({x:r.epoch,y:r.train})),color:i?color.model:color.train,line:true,label:(i?'B':'A')+' · '+t('обучение','үйрету')},{points:a.curve!.map(r=>({x:r.epoch,y:r.validation})),color:i?color.test:color.validation,line:true,label:(i?'B':'A')+' · '+t('проверка','валидация')}])}
       axis={[t('Эпоха','Дәуір'),'loss']} desc={t('Четыре кривые ошибок на общей шкале','Қателердің төрт қисығы ортақ шкалада')}/>
     </>:<p>{t('В старом снимке может не быть кривой. Итоговые метрики сохранены.','Ескі көшірмеде қисық болмауы мүмкін. Қорытынды метрикалар сақталған.')}</p>}
     </>:<p role="status" data-int-compare-incompatible>{incompatibility} {t('Общий вывод из разницы метрик не рассчитан.','Метрикалар айырмасынан ортақ қорытынды есептелмеді.')}</p>}
