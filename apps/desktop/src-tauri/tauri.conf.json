@@ -36,7 +36,9 @@
             "allow-project-read",
             "allow-project-write",
             "allow-project-list",
-            "allow-project-trash"
+            "allow-project-trash",
+            "allow-ai-status",
+            "allow-ai-ask"
           ]
         }
       ]

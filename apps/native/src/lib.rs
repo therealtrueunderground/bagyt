@@ -1,4 +1,6 @@
 mod store;
+#[cfg_attr(not(feature = "ai"), allow(dead_code))]
+mod ai;
 
 #[cfg(test)]
 #[path = "../tests/process_crash/mod.rs"]

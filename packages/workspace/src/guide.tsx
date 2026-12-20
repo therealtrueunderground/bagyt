@@ -11,6 +11,9 @@ import type { GuideAdapter, GuideContext, GuideIntent, GuideMove, GuideTurn } fr
 import { browserRecognition, dictate, dictationStatus, localVoice, prepareDictation } from './guide-voice'
 import type { DictationSetup, GuideSpeechLanguage, SpeechFailure } from './guide-voice'
 import './contest-guide.css'
+import { GuideAiChat } from './guide-ai'
+import type { GuideAiBridge } from './guide-ai-core'
+import './guide-ai.css'
 
 export interface ContestGuideProps extends GuideContext {
   hasShelf?: boolean
@@ -18,6 +21,8 @@ export interface ContestGuideProps extends GuideContext {
   onFollowLocalLink?: (()=>void) | undefined
   /** The floating shell keeps this component mounted while minimized. */
   active?: boolean | undefined
+  /** Bagyt AI bridge (Desktop host or local Web launcher); absent on Mobile. */
+  ai?: GuideAiBridge | undefined
 }
 
 export interface FloatingGuideProps extends Omit<ContestGuideProps, 'active'> {
@@ -400,7 +405,29 @@ export function ContestGuide(props: ContestGuideProps) {
   // Never carry a draft, selection, previous turn or voice between projects.
   const key = JSON.stringify([context.locale, context.section, context.projectId, context.localSlot, context.taskId,
     context.lesson, context.assessed, context.client, context.hasShelf])
-  return <GuideSession key={key} {...context} />
+  if (!props.ai) return <GuideSession key={key} {...context} />
+  return <GuideTabs key={key} bridge={props.ai} context={context} />
+}
+
+function GuideTabs({ bridge, context }: { bridge: GuideAiBridge; context: ContestGuideProps }) {
+  const [tab, setTab] = useState<'ai' | 'hints'>('ai')
+  const ru = context.locale === 'ru'
+  const ids = useId()
+  // Both panels stay mounted so switching never loses a conversation.
+  return <div className="bg-guide-shell">
+    <div className="bg-guide-tabs" role="tablist" aria-label="Guide">
+      <button type="button" role="tab" id={ids + 'ai'} aria-selected={tab === 'ai'} aria-controls={ids + 'ai-panel'}
+        data-testid="guide-tab-ai" onClick={() => setTab('ai')}>Bagyt AI</button>
+      <button type="button" role="tab" id={ids + 'hints'} aria-selected={tab === 'hints'} aria-controls={ids + 'hints-panel'}
+        data-testid="guide-tab-hints" onClick={() => setTab('hints')}>{ru ? 'Подсказки' : 'Кеңестер'}</button>
+    </div>
+    <div role="tabpanel" id={ids + 'ai-panel'} aria-labelledby={ids + 'ai'} hidden={tab !== 'ai'}>
+      <GuideAiChat bridge={bridge} context={context} />
+    </div>
+    <div role="tabpanel" id={ids + 'hints-panel'} aria-labelledby={ids + 'hints'} hidden={tab !== 'hints'}>
+      <GuideSession {...context} />
+    </div>
+  </div>
 }
 
 function GuideSession(context: ContestGuideProps) {

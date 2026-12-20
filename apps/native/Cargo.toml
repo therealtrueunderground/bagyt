@@ -9,6 +9,7 @@ tauri = { workspace = true, optional = true }
 rusqlite = { version = "=0.44.0", features = ["bundled"] }
 serde_json = "1"
 serde = { version = "1", features = ["derive"] }
+reqwest = { version = "0.13", default-features = false, features = ["native-tls"], optional = true }
 
 [dev-dependencies]
 tempfile = "3"
@@ -16,3 +17,5 @@ tempfile = "3"
 [features]
 default = ["host"]
 host = ["dep:tauri"]
+# Desktop-only OpenAI tutor bridge (mobile builds do not link TLS for it).
+ai = ["host", "dep:reqwest"]

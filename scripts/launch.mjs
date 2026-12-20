@@ -7,8 +7,11 @@ import { access, lstat, mkdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { bagytAiPlugin, loadOpenAiKey } from './bagyt-ai-server.mjs';
 
 const root = resolve(import.meta.dirname, '..');
+// Bagyt AI: OPENAI_API_KEY from the project's .env reaches Desktop and the local Web server only.
+loadOpenAiKey(root);
 const host = '127.0.0.1';
 const usage = `node scripts/launch.mjs [both|web|desktop|demo|unified] [--port 4179] [--site-port 4180] [--no-open]
 По умолчанию: Web и нативный Desktop. Ctrl+C останавливает запуск.
@@ -145,7 +148,7 @@ async function launch({ mode, port, sitePort, open, help }) {
     await new Promise(resolve => reservations[0].close(resolve));
     if (stopping) return;
     web = await preview({
-      root:join(root,'apps/site'), configFile:false, envDir:false, appType:'mpa',
+      root:join(root,'apps/site'), configFile:false, envDir:false, appType:'mpa', plugins:[bagytAiPlugin()],
       build:{outDir}, preview:{host,port,open,strictPort:true,cors:false},
     });
     console.log(`BAĞYT: http://${host}:${port}/ · Web: ${appURL}`);
@@ -162,7 +165,7 @@ async function launch({ mode, port, sitePort, open, help }) {
     await new Promise(resolve => reservations[0].close(resolve));
     if (stopping) return;
     web = await preview({
-      root: join(root, 'apps/web'), configFile: false, envDir: false,
+      root: join(root, 'apps/web'), configFile: false, envDir: false, plugins: [bagytAiPlugin()],
       build: { outDir },
       preview: { host, port, open:open && !siteDir, strictPort: true, cors: false },
     });

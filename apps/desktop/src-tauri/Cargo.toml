@@ -10,7 +10,7 @@ png = "0.18"
 
 [dependencies]
 tauri.workspace = true
-bagyt-native.workspace = true
+bagyt-native = { workspace = true, features = ["ai"] }
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]

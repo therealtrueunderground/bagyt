@@ -93,3 +93,5 @@ export async function nativeShelf(call = invoke) {
   }
   return { shelf, store: open(initialSlot) }
 }
+
+export { nativeGuideAi } from './ai.ts'

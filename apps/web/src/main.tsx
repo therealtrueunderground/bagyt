@@ -5,6 +5,7 @@ import { LEGACY_SLOT, createGuestProject, listGuestProjects, openGuestProject, s
 import charynImage from '../../../ui/media/charyn.jpg';
 import './compact-entry.css';
 import {OfflineStatus} from './offline-status';
+import {webGuideAi} from './guide-ai';
 
 const rememberedKey='bagyt-active-guest-project';
 const AccountPanel = import.meta.env.VITE_BAGYT_SYNTHETIC_ACCOUNTS==='1' &&
@@ -24,7 +25,7 @@ const shelf:GuestShelf={
  remember(slot){try{localStorage.setItem(rememberedKey,slot);}catch{ /* The IndexedDB commit still stands. */ }}
 };
 function render(start:ReturnType<typeof startingProject>){
- root.render(<Workspace platform="web" store={start.store} shelf={{...shelf,initialSlot:start.slot}} sourceImage={charynImage}
+ root.render(<Workspace platform="web" store={start.store} shelf={{...shelf,initialSlot:start.slot}} sourceImage={charynImage} guideAi={webGuideAi}
   settingsExtra={lang=><><OfflineStatus lang={lang}/>{AccountPanel&&<Suspense fallback={null}><AccountPanel lang={lang}/></Suspense>}</>}/>);
 }
 // Workspace handles a missing or trashed last selection without accidentally

@@ -88,6 +88,8 @@ type CoverStop='contrast'|'design'|'path'|'lesson'|'contrast-lesson';
 const SpaceStudio=lazy(()=>import('./space-studio').then(m=>({default:m.SpaceStudio})));
 const ContestRoute=lazy(()=>import('./contest-route').then(m=>({default:m.ContestRoute})));
 const SharedGuide=lazy(()=>import('./guide').then(m=>({default:m.FloatingGuide})));
+import type {GuideAiBridge} from './guide-ai-core';
+export type {GuideAiBridge} from './guide-ai-core';
 const Learning=lazy(()=>import('./learning-panel.jsx').then(m=>({default:m.LearningPanel})));
 const studioTools={
  light:[LightStudio,'light-theatre-v1'],guide:[GuideStudio,'audio-guide-v1'],
@@ -225,7 +227,7 @@ function StandardPlan({children,undo,redo,selection}:PlanLayoutProps){
  }}>{children}</div>;
 }
 export type PlanCommandLabel=(name:'titleApply'|'undo'|'redo'|'import'|'export',label:string)=>ReactNode;
-export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,desktopLabel,desktopLayout:DesktopLayout,desktopDocuments:DesktopDocuments,sourceImage,settingsExtra}:{platform:Platform;store:Store;shelf?:GuestShelf;mobileHome?:ComponentType<MobileHomeProps>;desktopLabel?:PlanCommandLabel;desktopLayout?:ComponentType<PlanLayoutProps>;desktopDocuments?:ComponentType<DesktopDocumentsProps>;sourceImage?:string;settingsExtra?:(lang:Lang)=>ReactNode}) {
+export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,desktopLabel,desktopLayout:DesktopLayout,desktopDocuments:DesktopDocuments,sourceImage,settingsExtra,guideAi}:{platform:Platform;store:Store;shelf?:GuestShelf;mobileHome?:ComponentType<MobileHomeProps>;desktopLabel?:PlanCommandLabel;desktopLayout?:ComponentType<PlanLayoutProps>;desktopDocuments?:ComponentType<DesktopDocumentsProps>;sourceImage?:string;settingsExtra?:(lang:Lang)=>ReactNode;guideAi?:GuideAiBridge}) {
  const lastWebAddress=useRef(window.location.href);
  const [language,setLanguage]=useState<Lang>(()=>{
   const linked=platform==='web'?new URLSearchParams(window.location.search).get('lang'):null;
@@ -1474,7 +1476,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   <Suspense fallback={null}><SharedGuide
    {...(requestedWork&&!differentWork&&p?{project:p.title,projectId:p.id,selected:view==='workshop'?item?.label:undefined}:view==='explore'?{selected:v1Node(atlasNode,language)?.title,taskId:atlasNode}:view==='knowledge'&&study?{selected:study.title[language],taskId:study.theory,goal:study.summary[language]}:{})}
    {...(context?.route===view&&(!isStudioKind(view)||p&&!differentWork&&context.detail.localSlot===(activeSlot??p.id))?context.detail:{})}
-   locale={language} client={platform} hasShelf={!!shelf}
+   locale={language} client={platform} hasShelf={!!shelf} ai={guideAi}
    section={view==='learn'?'lesson':view==='explore'||view==='knowledge'?'atlas':view} surface={studioSurface?'studio':platform==='mobile'?'mobile':'web'} onDockChange={setDockWidth}/></Suspense>
   {preferencesOpen&&<PreferencesDialog lang={language} mode={mode} modeStored={modeStored} setLanguage={changeLanguage} setMode={setMode} onClose={()=>setPreferencesOpen(false)}>{platform==='desktop'?settingsExtra?.(language):null}</PreferencesDialog>}
   <input ref={attach} hidden type="file" accept=".json,application/json" onChange={importFile}/>
