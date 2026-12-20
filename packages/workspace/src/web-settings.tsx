@@ -40,7 +40,8 @@ export function useHelpMode(): readonly [Preferences['mode'], Preferences['setMo
 
 const labels = {
   ru: {
-    title: 'Настройки', language: 'Язык интерфейса', depth: 'Режим работы',
+    title: 'Настройки', local: 'На этом устройстве', controls: 'Интерфейс', storage: 'Работы и файлы',
+    overview: 'Меняй язык и вид инструментов. Настройки не переписывают сохранённые работы.', language: 'Язык интерфейса', depth: 'Режим работы',
     guided: 'Упрощённый', studio: 'Продвинутый',
     help: {guided: 'Сначала основные инструменты и подсказки по шагам.', studio: 'Сразу доступны дополнительные инструменты и параметры.'},
     intro: 'Выбор сохраняется на этом устройстве и не меняет проекты.',
@@ -48,7 +49,8 @@ const labels = {
     data: 'Мои проекты и экспорт', licenses: 'Лицензии компонентов', close: 'Готово',
   },
   kk: {
-    title: 'Баптаулар', language: 'Интерфейс тілі', depth: 'Жұмыс режимі',
+    title: 'Баптаулар', local: 'Осы құрылғыда', controls: 'Интерфейс', storage: 'Жұмыстар мен файлдар',
+    overview: 'Тіл мен құралдардың көрінісін өзгерт. Баптаулар сақталған жұмыстарды өзгертпейді.', language: 'Интерфейс тілі', depth: 'Жұмыс режимі',
     guided: 'Жеңілдетілген', studio: 'Кеңейтілген',
     help: {guided: 'Алдымен негізгі құралдар мен қадамдық кеңестер көрсетіледі.', studio: 'Қосымша құралдар мен параметрлер бірден қолжетімді.'},
     intro: 'Таңдау осы құрылғыда сақталады. Жобалар өзгермейді.',
@@ -78,19 +80,37 @@ function PreferenceFields({lang, mode, setLanguage, setMode, modeStored}: Prefer
   </>;
 }
 
-export function WebSettings({shelf, orientation, ...settings}: Preferences & {shelf: boolean; orientation: ReactNode}) {
+export function WebSettings({shelf, orientation, extras, ...settings}: Preferences & {shelf: boolean; orientation: ReactNode; extras?: ReactNode}) {
   const t = labels[settings.lang];
-  return <section className="web-settings" data-i18n-status={settings.lang === 'kk' ? 'kk_review_pending' : undefined} aria-labelledby="settings-title">
-    <h1 id="settings-title">{t.title}</h1>
-    <PreferenceFields {...settings}/>
-    {orientation}
-    {shelf && <a href="#projects">{t.data} <span aria-hidden="true">→</span></a>}
-    <details className="component-credits">
-      <summary>{t.licenses}</summary>
-      <p>Radix UI Tabs · MIT</p><pre lang="en">{radixLicense}</pre>
-      <p>Three.js 0.162.0 · MIT</p><pre lang="en">{threeLicense}</pre>
-      <p>cannon-es 0.20.0 · MIT</p><pre lang="en">{cannonLicense}</pre>
-    </details>
+  const credits=<details className="component-credits">
+    <summary>{t.licenses}</summary>
+    <p>Radix UI Tabs · MIT</p><pre lang="en">{radixLicense}</pre>
+    <p>Three.js 0.162.0 · MIT</p><pre lang="en">{threeLicense}</pre>
+    <p>cannon-es 0.20.0 · MIT</p><pre lang="en">{cannonLicense}</pre>
+  </details>;
+  const projects=shelf && <a href="#projects" data-settings-projects>{t.data} <span aria-hidden="true">→</span></a>;
+  const i18n=settings.lang === 'kk' ? 'kk_review_pending' : undefined;
+  if(!extras)return <section className="web-settings" data-i18n-status={i18n} aria-labelledby="settings-title">
+    <h1 id="settings-title">{t.title}</h1><PreferenceFields {...settings}/>{orientation}{projects}{credits}
+  </section>;
+  return <section className="web-settings settings-desk" data-i18n-status={i18n} aria-labelledby="settings-title">
+    <header className="settings-mast">
+      <p className="settings-mark">{t.local}</p>
+      <h1 id="settings-title">{t.title}</h1>
+      <p>{t.overview}</p>
+    </header>
+    <div className="settings-columns">
+      <section className="settings-controls" aria-labelledby="settings-controls-title">
+        <h2 id="settings-controls-title">{t.controls}</h2>
+        <PreferenceFields {...settings}/>
+        {orientation}
+      </section>
+      <section className="settings-storage" aria-labelledby="settings-storage-title">
+        <h2 id="settings-storage-title">{t.storage}</h2>
+        {extras}
+        {credits}
+      </section>
+    </div>
   </section>;
 }
 

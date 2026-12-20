@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { courses, nasaSpotlite } from '../src/learning-catalog.mjs';
-import { createLearningStore, locales, videoUrls } from '../src/learning-model.mjs';
+import { createLearningStore, learningKey, locales, videoUrls } from '../src/learning-model.mjs';
 
 const lessons = courses.flatMap(c => c.modules.flatMap(m => m.lessons));
 const assetOrigin = 'https://assets.science.nasa.gov';
@@ -72,4 +72,29 @@ test('All lessons preserve bilingual explanations, exercise feedback and an inde
   }
   const restored = createLearningStore(storage, courses).snapshot();
   for (const lesson of lessons) assert.equal(restored.lessons[lesson.id].tasks[lesson.tasks[0].id].draft, lesson.id);
+});
+
+
+test('idle lesson tab cannot erase another attempt or draft when it navigates', () => {
+  let raw=null;
+  const storage={getItem:()=>raw,setItem:(_,data)=>{raw=data;}};
+  const a=createLearningStore(storage,courses), b=createLearningStore(storage,courses);
+  assert.equal(a.attempt('cover-contrast','transfer','dark'),'correct');
+  b.visit('moon-phases');
+  b.draft('station-scale','area','0,48 м²');
+  a.visit('cover-contrast');
+  const out=JSON.parse(raw);
+  assert.equal(out.lessons['cover-contrast'].tasks.transfer.attempts[0].status,'correct');
+  assert.equal(out.lessons['station-scale'].tasks.area.draft,'0,48 м²');
+});
+
+test('an unknown lesson data version remains unchanged even after a new local answer', () => {
+  const payload='{"version":2,"lessons":{"custom":{}}}';
+  let raw=payload;
+  const storage={getItem:(key)=>key===learningKey?raw:null,setItem:(_,data)=>{raw=data;}};
+  const a=createLearningStore(storage,courses);
+  a.visit('cover-contrast');a.draft('cover-contrast','transfer','dark');
+  assert.equal(a.persistenceFailed(),true);
+  assert.equal(a.snapshot().lessons['cover-contrast'].tasks.transfer.draft,'dark');
+  assert.equal(raw,payload);
 });

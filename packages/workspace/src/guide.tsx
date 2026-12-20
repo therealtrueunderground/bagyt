@@ -41,6 +41,7 @@ const labels = {
     mode: 'Локальные подсказки', model: 'Тип подсказки выбран моделью', selected: 'Выбрано', goal: 'Цель', tools: 'Инструменты',
     start: 'С чего начать?', problem: 'Не получается', purpose: 'Зачем это?', check: 'Как проверить?',
     hint: 'Ещё подсказка', verify: 'Как проверить себя', reset: 'Задать другой вопрос',
+    scope: 'На чём основана подсказка', write: 'Написать вопрос',
     question: 'Твой вопрос', placeholder: 'Что сравнить?', send: 'Спросить',
     step: ['Подсказка', 'Попробуй', 'Проверка'], fallback: 'Модель не ответила. Использую локальную подсказку.',
     about: 'Вопрос остаётся на устройстве. Guide помогает разобраться, но не решает задания за тебя.',
@@ -64,6 +65,7 @@ const labels = {
     mode: 'Жергілікті кеңестер', model: 'Кеңес түрін модель таңдады', selected: 'Таңдалғаны', goal: 'Мақсат', tools: 'Құралдар',
     start: 'Неден бастаймын?', problem: 'Шықпай жатыр', purpose: 'Не үшін керек?', check: 'Қалай тексеремін?',
     hint: 'Тағы бір кеңес', verify: 'Өзіңді тексеру', reset: 'Басқа сұрақ қою',
+    scope: 'Кеңес неге сүйенеді', write: 'Сұрақ жазу',
     question: 'Сұрағың', placeholder: 'Нені салыстырайын?', send: 'Сұрау',
     step: ['Кеңес', 'Байқап көр', 'Тексеру'], fallback: 'Модель жауап бермеді. Жергілікті кеңес берілді.',
     about: 'Сұрағың құрылғыда қалады. Guide тапсырманы түсіндіреді, бірақ сенің орныңа орындамайды.',
@@ -551,8 +553,11 @@ function GuideSession(context: ContestGuideProps) {
         {context.project && <p data-testid="guide-project"><strong>{t.project}:</strong> <bdi>{context.project}</bdi></p>}
         {context.excerpt && <blockquote data-testid="guide-excerpt"><strong>{t.excerpt}:</strong> {context.excerpt}</blockquote>}
         {context.selected && <p data-testid="guide-selection"><strong>{t.selected}:</strong> <bdi>{context.selected}</bdi></p>}
-        {context.goal && <p><strong>{t.goal}:</strong> {context.goal.slice(0, 220)}</p>}
-        {!!context.tools?.length && <p><strong>{t.tools}:</strong> {context.tools.slice(0, 6).map(tool => tool.slice(0, 38)).join(' · ')}</p>}
+        <button type="button" className="bg-guide__write" data-testid="guide-write" onClick={()=>{
+          const field=input.current
+          field?.focus({preventScroll:true})
+          field?.form?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})
+        }}>{t.write}<span aria-hidden="true">↓</span></button>
       </div>
       <div className="bg-guide__actions bg-guide__prompts">
         <button type="button" onClick={() => ask(t.start, 'plan')} data-testid="guide-start">{t.start}</button>
@@ -596,6 +601,11 @@ function GuideSession(context: ContestGuideProps) {
           <button type="submit" className="bg-guide__primary" data-testid="guide-send" disabled={!draft.trim()}>{t.send}</button>
         </div>
       </form>
+      {(context.goal||!!context.tools?.length)&&<details className="bg-guide__history bg-guide__basis">
+        <summary>{t.scope}</summary>
+        {context.goal && <p><strong>{t.goal}:</strong> {context.goal.slice(0, 220)}</p>}
+        {!!context.tools?.length && <p><strong>{t.tools}:</strong> {context.tools.slice(0, 6).map(tool => tool.slice(0, 38)).join(' · ')}</p>}
+      </details>}
       {!!context.registry?.size&&!context.assessed&&<details className="bg-guide__history" data-testid="guide-tools">
         <summary>{context.locale==='ru'?'Инструменты Studio':'Studio құралдары'} ({context.registry.size})</summary>
         <div className="bg-guide__actions">

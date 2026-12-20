@@ -316,12 +316,14 @@
   align-items: stretch;
   gap: 6px;
 }
-.bg-guide__prompts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Grow a prompt with the text, not just with the screen. A 200% text
+   setting can need one column even on a nominally wide enough handset. */
+.bg-guide__prompts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .bg-guide .bg-guide__composer button { padding-inline: 10px; }
 .bg-guide .bg-guide__prompts button { padding-inline: 5px; }
 
 @media (pointer: fine) and (min-width: 760px) {
-  .bg-floating-guide .bg-guide :is(button, input) { min-block-size: 34px; padding-block: 6px; }
+  .bg-floating-guide .bg-guide :is(button, input):where(:not(.bg-guide__write)) { min-block-size: 34px; padding-block: 6px; }
   .bg-floating-guide .bg-guide__composer input { font-size: .875rem; }
 }
 
@@ -396,7 +398,7 @@
     min-block-size: 28px;
     padding: 2px;
   }
-  .bg-floating-guide[data-surface="studio"] .bg-guide :is(button, input) {
+  .bg-floating-guide[data-surface="studio"] .bg-guide :is(button, input):where(:not(.bg-guide__write)) {
     font-size: .8125rem;
     min-block-size: 30px;
     padding-block: 4px;
@@ -405,4 +407,28 @@
 @media (forced-colors: active) {
   #studio-guide-target .bg-guide-toggle { border-color: ButtonText; }
   .bg-floating-guide__resize:focus-visible { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+
+/* The provenance of a local hint is available without crowding the question. */
+.bg-floating-guide .bg-guide__context {
+  gap:.28rem;border-block-start:1px solid #b4c5b8;background:#edf2ee;padding:.55rem .62rem;
+}
+.bg-floating-guide .bg-guide__context h3 {color:#19352d;font-weight:720;}
+.bg-guide .bg-guide__write {
+  display:flex;align-items:center;justify-content:space-between;justify-self:start;gap:.55rem;
+  min-block-size:44px;max-inline-size:100%;padding:.4rem .55rem;
+  text-align:start;font-weight:660;color:var(--guide-accent);border-color:var(--guide-accent);
+}
+.bg-guide .bg-guide__write > span {flex:none;}
+.bg-guide .bg-guide__basis {border-block-start:1px solid var(--guide-line);}
+.bg-guide .bg-guide__basis :is(summary,p) {overflow-wrap:break-word;}
+.bg-guide .bg-guide__basis p {padding:0 .25rem .4rem;font-size:.875rem;color:var(--guide-muted);}
+@media (max-width:360px) {
+  .bg-floating-guide .bg-guide {padding-inline:.45rem;}
+  .bg-floating-guide .bg-guide__context {padding:.42rem;}
+  .bg-floating-guide .bg-guide__composer {grid-template-columns:minmax(0,1fr);}
+  .bg-floating-guide .bg-guide__composer button {justify-self:start;}
+}
+@media (forced-colors:active){
+  .bg-floating-guide .bg-guide__context,.bg-guide .bg-guide__write {border-color:ButtonText;}
 }

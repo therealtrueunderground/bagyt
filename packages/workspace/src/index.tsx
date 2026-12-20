@@ -239,9 +239,11 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   if(platform!=='web')return;
   const address=new URL(window.location.href);
   if(!address.searchParams.has('lang'))return;
+  const routeAlreadyHandled=address.href===lastWebAddress.current;
   address.searchParams.set('lang',next);
   window.history.replaceState(window.history.state,'',address);
-  lastWebAddress.current=address.href;
+  // Updating the language must not acknowledge a still-pending route.
+  if(routeAlreadyHandled)lastWebAddress.current=address.href;
  }
  const t=words[language];
  const nav=discoveryWords[language];
@@ -284,9 +286,12 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const [lightDepth,setLightDepth]=useState(()=>platform==='web'?currentLightLaunch(new URL(window.location.href),window.history.state):undefined);
  const lastWebLight=useRef(lightDepth);
  useEffect(()=>{
-  if(platform!=='web')return;
-  consumeLightLaunch(new URL(window.location.href),window.history);
-  lastWebAddress.current=window.location.href;
+  // The browser may already have followed a different hash before React
+  // installs its listeners. Normalize only the address actually rendered.
+  if(platform!=='web'||window.location.href!==lastWebAddress.current)return;
+  const initial=new URL(lastWebAddress.current);
+  lastWebLight.current=consumeLightLaunch(initial,window.history);
+  lastWebAddress.current=initial.href;
  },[platform]);
  const [pathState,setPathState]=useState<PathState|null>(readPath);
  // Refresh other windows' accepted notes and pins only on entry, never during typing.
@@ -428,7 +433,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   return ()=>query.removeEventListener('change',change);
  },[]);
  useEffect(()=>{
-  function changed(event:HashChangeEvent|PopStateEvent){
+  function changed(event?:HashChangeEvent|PopStateEvent){
    const address=new URL(window.location.href),hash=address.hash;
    const incomingLight=platform==='web'?currentLightLaunch(address,window.history.state):undefined;
    // History traversal can change the query AND hash without hashchange.
@@ -436,7 +441,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    if(platform==='web'&&address.href===lastWebAddress.current&&incomingLight===lastWebLight.current)return;
    const next=viewOf(shelf,platform);
    const leaves=next!==view||((view==='learn'||view==='knowledge')&&hash!==activeHash);
-   const previous=platform==='web'?lastWebAddress.current:(event as HashChangeEvent).oldURL;
+   const previous=platform==='web'?lastWebAddress.current:(event as HashChangeEvent|undefined)?.oldURL;
    const restore=()=>window.history.replaceState(window.history.state,'',previous||activeHash||window.location.pathname+window.location.search);
    if(shelfBusy&&leaves){restore();return;}
    if(leaves&&(evidenceDirty||titleDirty)&&!window.confirm(nav.leave)){restore();return;}
@@ -476,7 +481,12 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    }
   }
   window.addEventListener('hashchange',changed);
-  if(platform==='web')window.addEventListener('popstate',changed);
+  if(platform==='web'){
+   window.addEventListener('popstate',changed);
+   // Reconcile a navigation that took place before subscription (for
+   // example, immediately after a service-worker-served reload).
+   changed();
+  }
   return ()=>{window.removeEventListener('hashchange',changed);window.removeEventListener('popstate',changed);};
  },[view,activeHash,activeSlot,evidenceDirty,nav.leave,shelf,shelfBusy,platform,saveState,readFailed,pending,titleDirty,language]);
  function open(next:View){if(next!==view)window.location.hash=urlHash(next);}
@@ -1354,7 +1364,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    {p?.v===2&&p.extensions&&studioDocumentIssue(p.extensions,language)}
    <p>{language==='ru'?'Эта работа открыта для просмотра. Чтобы не повредить её формат, редактор не меняет данные.':'Бұл жұмыс қарау үшін ашылды. Пішімін бұзбау үшін редактор деректерді өзгертпейді.'}</p>
    <button className="btn solid" type="button" disabled={!p||readFailed} onClick={saveCopy}>{t.export}</button>
-  </section>:view==='settings'?<><WebSettings lang={language} mode={mode} modeStored={modeStored} setLanguage={changeLanguage} setMode={setMode} shelf={!!shelf} orientation={orientation}/>{platform==='desktop'&&settingsExtra?<div className="web-settings">{settingsExtra(language)}</div>:settingsExtra?.(language)}</>:view==='projects'?<V1Projects lang={language} mode={mode} entries={entries} pins={pathState?.pins??[]} activeSlot={activeSlot} busy={shelfBusy} blocked={switchBlocked} failed={shelfFailed}
+  </section>:view==='settings'?<><WebSettings lang={language} mode={mode} modeStored={modeStored} setLanguage={changeLanguage} setMode={setMode} shelf={!!shelf} orientation={orientation} extras={platform==='web'?settingsExtra?.(language):undefined}/>{platform==='desktop'&&settingsExtra?<div className="web-settings">{settingsExtra(language)}</div>:platform==='web'?null:settingsExtra?.(language)}</>:view==='projects'?<V1Projects lang={language} mode={mode} entries={entries} pins={pathState?.pins??[]} activeSlot={activeSlot} busy={shelfBusy} blocked={switchBlocked} failed={shelfFailed}
    orientation={orientation}
    trashed={trashed} onMove={shelf?.localTrash?moveProject:undefined}
    tools={workshopTools.map(id=>({id,label:toolLabel(id)}))} onCreate={startWorkshop} onOpen={slot=>void selectProject(slot)} onDuplicate={(slot,revision)=>void duplicateProject(slot,revision)} onHistory={previousVersions} onImport={()=>attach.current?.click()}

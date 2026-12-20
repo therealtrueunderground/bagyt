@@ -141,3 +141,4 @@ export function validateStudyPaths(inventory:{
  }
  return true
 }
+

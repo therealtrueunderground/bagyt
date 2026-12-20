@@ -15,6 +15,7 @@ const copy={
   local:'Проекты, встроенные инструменты, тексты, заметки и локальные подсказки не требуют интернета после подготовки.',
   external:'Видеоматериалы и внешние ссылки требуют интернета. Доступность 3D зависит от устройства.',
   backup:'Файл проекта хранится отдельно от браузера только после экспорта.',
+  details:'Что будет доступно без интернета',
   projects:'Открыть проекты',
  },
  kk:{
@@ -29,6 +30,7 @@ const copy={
   local:'Дайын болған соң жобаларға, кірістірілген құралдарға, мәтіндерге, жазбалар мен жергілікті нұсқауларға интернет қажет емес.',
   external:'Бейнематериалдар мен сыртқы сілтемелерге интернет керек. 3D мүмкіндігі құрылғыға байланысты.',
   backup:'Жоба файлы экспортталғаннан кейін ғана браузерден бөлек сақталады.',
+  details:'Интернетсіз не қолжетімді',
   projects:'Жобаларды ашу',
  },
 }
@@ -82,9 +84,12 @@ export function OfflineStatus({lang}:{lang:Lang}){
   <p role="status" data-offline-readiness={state}>{t[state]}</p>
   {canRepair&&['not-ready','repairing','repair-failed'].includes(state)&&
     <button className="v1-btn" type="button" data-offline-repair disabled={state==='repairing'} onClick={()=>retry.current()}>{t.repair}</button>}
-  <p>{t.local}</p>
-  <p>{t.external}</p>
-  <p>{t.backup}</p>
-  <a href="#projects">{t.projects} <span aria-hidden="true">→</span></a>
+  <a href="#projects" data-settings-projects>{t.projects} <span aria-hidden="true">→</span></a>
+  <details className="offline-scope">
+   <summary>{t.details}</summary>
+   <p>{t.local}</p>
+   <p>{t.external}</p>
+   <p>{t.backup}</p>
+  </details>
  </section>
 }

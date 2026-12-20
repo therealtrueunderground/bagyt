@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,type RefObject} from 'react'
 import {pathEntryLength,pathEntryLimit,pathKinds,type PathEntry,type PathKind} from './v1-path-model'
 
 type Lang='ru'|'kk'
@@ -21,10 +21,10 @@ const copy={
   kinds:{question:'Менің сұрағым',interest:'Менің қызығушылығым',result:'Менің байқауым не нәтижем',next:'Келесі қадамым'}}
 }
 const blank={kind:'question' as PathKind,text:'',work:''}
-type Props={lang:Lang;rows:readonly PathEntry[];jump?:'question'|'interest';works:readonly {slot:string;label:string}[];open:(slot:string)=>void;
+type Props={lang:Lang;textControl:RefObject<HTMLTextAreaElement|null>;rows:readonly PathEntry[];jump?:'question'|'interest';works:readonly {slot:string;label:string}[];open:(slot:string)=>void;
   update:(before:PathEntry|null,after:PathEntry|null)=>boolean;setDirty:(dirty:boolean)=>void}
-export function PathReflection({lang,rows,jump,works,open,update,setDirty}:Props){
-  const t=copy[lang],textControl=useRef<HTMLTextAreaElement>(null)
+export function PathReflection({lang,textControl,rows,jump,works,open,update,setDirty}:Props){
+  const t=copy[lang]
   const heading=useRef<HTMLHeadingElement>(null),resume=useRef<HTMLLIElement>(null)
   const last=jump?rows.reduce<PathEntry|undefined>((latest,entry)=>entry.kind===jump?entry:latest,undefined):undefined
   useEffect(()=>{

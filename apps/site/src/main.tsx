@@ -25,7 +25,7 @@ const configuredEditor = import.meta.env.VITE_BAGYT_WEB_URL;
 const previewOrigin = import.meta.env.VITE_BAGYT_PREVIEW_WEB_ORIGIN;
 // A deployed shell without both build pins must not open localhost on a child's
 // device. URL credentials or hints are never copied from location.
-const editor = editorBase(location.hostname, configuredEditor, previewOrigin);
+const editor = editorBase(location.hostname, configuredEditor, previewOrigin, location.origin);
 
 function WebAction({ lang, route, label, contextual = false, plain = false, hint, depth, earth }: {
   lang: Language; route: Destination; label: string; contextual?: boolean; plain?: boolean; hint?: string; depth?: LightDistance; earth?: EarthState;

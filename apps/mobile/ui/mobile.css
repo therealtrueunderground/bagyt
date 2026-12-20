@@ -222,3 +222,175 @@ body:has(.app-frame[data-platform=mobile]) { background:#f8f9fc; }
  [data-nature-phone] .nature-compose {grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);}
  [data-nature-phone] .nature-compose canvas {max-height:40dvh;}
 }
+
+/* The native container owns system insets; these rules size the editor
+   within the remaining viewport without changing camera or project state. */
+.v1-shell[data-platform=mobile] .sp-studio :is(.sp-toolbar button,.sp-document button,.sp-status button,.sp-inspector button,.sp-inspector select) {
+  min-block-size:44px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.v1-shell[data-platform=mobile] .sp-outliner :is(button,input[type=search]),
+.v1-shell[data-platform=mobile] .sp-inspector :is(input:not([type=checkbox]),textarea,select) {
+  min-block-size:44px;
+  max-inline-size:100%;
+  scroll-margin-block:1rem;
+}
+.v1-shell[data-platform=mobile] :is(.sp-inspector-scroll,.sp-tree-scroll) {
+  scroll-padding-block:1rem;
+}
+@media (max-width:675px) and (orientation:portrait), (max-width:599px) {
+  /* At large text the title/search/actions may be taller than the old cap.
+     Cap only the object list, not the entire outliner. */
+  .v1-shell[data-platform=mobile] :is(.sp-outliner,.sp-inspector) { max-block-size:none; }
+  .v1-shell[data-platform=mobile] .sp-inspector-scroll {
+    flex:none;
+    overflow:visible;
+  }
+  .v1-shell[data-platform=mobile] .sp-tree-scroll {
+    flex:0 1 auto;
+    min-block-size:44px;
+    max-block-size:clamp(100px,28vh,240px);
+  }
+}
+@media (max-width:460px) {
+  .v1-shell[data-platform=mobile] .sp-length-preference {
+    display:grid;
+    justify-content:stretch;
+    gap:.25rem;
+    overflow-wrap:normal;
+  }
+  .v1-shell[data-platform=mobile] .sp-length-preference select {inline-size:100%;min-inline-size:0;}
+  .v1-shell[data-platform=mobile] .sp-inspector label:has(>input[data-sp-field=name]) {
+    display:grid;
+    gap:.3rem;
+  }
+  .v1-shell[data-platform=mobile] .sp-inspector [data-sp-field=name] {
+    inline-size:100%;
+    min-inline-size:0;
+  }
+}
+@media (max-width:675px) {
+  .v1-shell[data-platform=mobile] .sp-view {
+    min-block-size:clamp(168px,46vh,325px);
+    min-block-size:clamp(168px,46dvh,325px);
+  }
+}
+@media (orientation:landscape) and (max-height:540px) and (min-width:600px) {
+  .v1-shell[data-platform=mobile] .sp-studio {
+    block-size:auto;
+    min-block-size:0;
+  }
+  .v1-shell[data-platform=mobile] .sp-studio :is(.sp-top,.sp-toolbar) {flex:none;}
+  .v1-shell[data-platform=mobile] .sp-toolbar {
+    padding-block:2px;
+  }
+  .v1-shell[data-platform=mobile] .sp-toolbar .sp-more-tools {
+    display:inline-flex;
+    align-items:center;
+  }
+  .v1-shell[data-platform=mobile] .sp-toolbar[data-sp-secondary=false] :is(.sp-transform-options,.sp-view-tools) {
+    display:none;
+  }
+  .v1-shell[data-platform=mobile] .sp-axis-map>button {min-inline-size:44px;min-block-size:44px;}
+  /* Keep save, transport and an editable canvas in the first field of view.
+     Create and Export remain in the existing Commands palette. */
+  .v1-shell[data-platform=mobile] .sp-studio .sp-top {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:3px 8px;
+    padding:3px 6px;
+  }
+  .v1-shell[data-platform=mobile] .sp-studio .sp-name {
+    width:auto;
+    min-inline-size:0;
+    margin:0;
+    display:grid;
+    gap:0;
+  }
+  .v1-shell[data-platform=mobile] .sp-studio .sp-name > span:first-child {display:none;}
+  .v1-shell[data-platform=mobile] .sp-studio .sp-name .sp-compact-document-state {
+    max-inline-size:100%;
+    margin:0;
+    text-align:start;
+    overflow-wrap:break-word;
+  }
+  .v1-shell[data-platform=mobile] .sp-studio .sp-document {justify-content:flex-end;}
+  .v1-shell[data-platform=mobile] .sp-studio .sp-document > :is([data-sp-new],[data-sp-export]) {display:none;}
+  .v1-shell[data-platform=mobile] .sp-studio .sp-transport {
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    width:100%;
+    min-inline-size:0;
+    padding:0;
+    border:0;
+  }
+  .v1-shell[data-platform=mobile] .sp-studio .sp-transport button {
+    display:flex;
+    min-block-size:44px;
+    align-items:center;
+    justify-content:center;
+    gap:.28rem;
+    padding:.22rem .28rem;
+    line-height:1.2;
+    overflow-wrap:break-word;
+  }
+  .v1-shell[data-platform=mobile] .sp-studio[data-sp-full=false] .sp-scene-row {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(12rem,35%);
+    grid-template-areas:"view tree" "view inspector";
+    align-items:stretch;
+  }
+  .v1-shell[data-platform=mobile] .sp-studio[data-sp-full=false] .sp-scene-row:has(.sp-inspector:not([hidden])) {
+    grid-template-areas:"view inspector" "view tree";
+  }
+  .v1-shell[data-platform=mobile] .sp-view {
+    grid-area:view;
+    align-self:start;
+    block-size:clamp(180px,52vh,270px);
+    block-size:clamp(180px,52dvh,270px);
+    min-block-size:clamp(180px,52vh,270px);
+    min-block-size:clamp(180px,52dvh,270px);
+  }
+  .v1-shell[data-platform=mobile] .sp-outliner {
+    grid-area:tree;
+    inline-size:auto;
+    max-block-size:none;
+  }
+  .v1-shell[data-platform=mobile] .sp-tree-scroll {
+    flex:0 1 auto;
+    min-block-size:44px;
+    max-block-size:clamp(64px,22vh,130px);
+    max-block-size:clamp(64px,22dvh,130px);
+  }
+  .v1-shell[data-platform=mobile] .sp-inspector {
+    grid-area:inspector;
+    inline-size:auto!important;
+    max-block-size:none;
+  }
+  .v1-shell[data-platform=mobile] .sp-inspector-scroll {
+    flex:0 1 auto;
+    min-block-size:120px;
+    max-block-size:clamp(120px,55vh,265px);
+    max-block-size:clamp(120px,55dvh,265px);
+  }
+  .v1-shell[data-platform=mobile] .sp-inspector-close {
+    display:inline-grid;
+    place-items:center;
+    min-inline-size:44px;
+  }
+  .v1-shell[data-platform=mobile] :is(.sp-outliner,.sp-inspector) > [role=separator] { display:none; }
+}
+
+/* The fullscreen editor is portaled outside the mobile shell. */
+.sl-dialog .spatial-logic{font-size:.875rem}
+@media(forced-colors:active){
+  .sl-dialog,.sl-dialog :is(button,summary,select){-webkit-tap-highlight-color:transparent}
+  .sl-dialog .spatial-logic button:not(.sl-pin,.sl-wire,.sl-node-title){
+    /* Paint with the user's system colors without a second forced tap overlay. */
+    forced-color-adjust:none;background:ButtonFace;color:ButtonText;border-color:ButtonText;
+  }
+  .sl-dialog .spatial-logic button:not(.sl-pin,.sl-wire,.sl-node-title):disabled{color:GrayText;border-color:GrayText}
+  .sl-dialog :is(button,summary):is(:active,:focus-visible){outline:2px solid Highlight;outline-offset:1px}
+}

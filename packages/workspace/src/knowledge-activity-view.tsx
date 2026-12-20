@@ -184,3 +184,4 @@ export function KnowledgeActivity({id,lang,page,changePage,invalidFields,onValid
   </details>
  </section>
 }
+

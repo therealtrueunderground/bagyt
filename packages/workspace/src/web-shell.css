@@ -113,3 +113,43 @@ body:has(.preferences-dialog[open]) { overflow: hidden; }
 @media(max-width:360px){
  .app-frame[data-platform=web][data-field-work=charyn] .wayfinding{grid-template-columns:repeat(2,minmax(0,1fr));gap:0;}
 }
+
+/* Settings are an actual device control surface, not a long mixed checklist. */
+.v1-main > .settings-desk {
+  max-inline-size:69rem;padding-inline-end:0;
+  container:settings / inline-size;
+}
+.settings-desk .settings-mast {
+  padding:clamp(.75rem,2.8vw,1.65rem);border-block:1px solid #b4c5b8;background:#edf2ee;
+}
+.settings-desk .settings-mark {margin:0 0 .3rem;color:#1f5548;font-size:var(--bagyt-label);font-weight:750;}
+.settings-desk .settings-mast h1 {margin:0;color:#19352d;font-size:clamp(1.55rem,1.4rem + 2vw,2.7rem);line-height:1.12;}
+.settings-desk .settings-mast p:last-child {max-width:48ch;color:var(--muted);margin:.55rem 0 0;text-wrap:pretty;}
+.settings-columns {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:1.25rem;
+  margin-block-start:clamp(1rem,2.8vw,1.8rem);
+}
+.settings-columns > section {min-inline-size:0;border-block-start:1px solid var(--line);padding-block-start:.65rem;}
+.settings-columns > section > h2 {font:700 1.15rem/1.3 var(--bagyt-type);margin:0 0 .5rem;}
+.settings-storage [data-settings-projects] {
+  display:flex;gap:.55rem;align-items:center;min-height:44px;color:var(--accent);font-weight:630;
+  text-underline-offset:.22em;
+}
+.settings-desk :is(select,.component-credits summary) {min-height:44px;}
+.settings-desk :focus-visible {outline:2px solid var(--accent);outline-offset:3px;}
+.settings-desk .preference-language {border-block-start:0;padding-block-start:.4rem;}
+.settings-desk .component-credits {border-block-start:1px solid var(--line);}
+.settings-desk .component-credits summary {display:list-item;align-content:center;}
+@container settings (min-width:45rem) {
+  .settings-columns {grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(1.25rem,3cqi,2.9rem);}
+  .settings-storage {padding-inline:1rem;background:var(--panel);border-block-end:1px solid var(--line);}
+}
+@media(max-width:360px){
+  .settings-desk .settings-mast h1 {font-size:1.45rem;}
+  .settings-desk .settings-mark {display:none;}
+  .settings-desk .settings-mast {padding:.65rem;}
+}
+@media(forced-colors:active){
+  .settings-desk .settings-mast {border-color:CanvasText;}
+  .settings-desk :focus-visible {outline-color:Highlight;}
+}

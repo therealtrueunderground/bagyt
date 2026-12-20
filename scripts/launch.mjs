@@ -139,8 +139,9 @@ async function launch({ mode, port, sitePort, open, help }) {
     const appDir = join(outDir,'app');
     const appURL = `http://${host}:${port}/app/`;
     // Site must build first: emptying its dedicated dir must not erase Web.
+    // The unified bundle resolves its current loopback port, unlike split demo.
     await assets('site',['--outDir',outDir,'--emptyOutDir'],{
-      VITE_BAGYT_WEB_URL: appURL,
+      VITE_BAGYT_WEB_URL: '/app/',
       VITE_BAGYT_PREVIEW_WEB_ORIGIN: '',
     });
     await assets('web',['--outDir',appDir,'--emptyOutDir','--base','/app/']);

@@ -98,3 +98,4 @@ export function measure(g:GeometrySetup){
  const dx=g.b.x-g.a.x,dy=g.b.y-g.a.y,d=Math.hypot(dx,dy)
  return {dx,dy,d,angle:d?Math.atan2(dy,dx)*180/Math.PI:null,projection:g.axis==='x'?dx:dy}
 }
+

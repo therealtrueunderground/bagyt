@@ -209,3 +209,29 @@
  .vp-desk[data-empty] .vp-files {grid-column:2;}
  .vp-desk[data-empty] .vp-tools > .vp-launch {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:.8rem;}
 }
+
+/* Personal notebook: a real writing affordance before the list of older work. */
+.vp-path .vp-path-mast {
+  padding:clamp(.7rem,2.8cqi,1.65rem);background:#edf2ee;border-block:1px solid #b4c5b8;
+}
+.vp-path-mast .vp-path-mark {
+  margin:0 0 .3rem;color:#1f5548;font-size:var(--bagyt-label);font-weight:750;
+}
+.vp-path-mast h1 {color:#19352d;}
+.vp-path-mast p:last-child {max-width:52ch;margin:.55rem 0 0;text-wrap:pretty;}
+.vp-path-shortcuts {display:flex;flex-wrap:wrap;gap:.4rem .6rem;margin-block:.65rem 0;}
+.vp-path-shortcuts button {min-height:44px;}
+.vp-path .vp-reflection textarea,.vp-path #v1-path-note {scroll-margin:5.25rem 0;}
+.vp-path textarea:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+.vp-path .vp-local-backup,.vp-path .vp-local-family {padding-block-start:.65rem;border-block-start:1px solid var(--line);}
+.vp-local-backup p:first-child {margin-block-start:0;}
+.vp-path .vp-journal > section {min-inline-size:0;}
+@media(max-width:360px){
+  .vp-path-mast h1 {font-size:1.48rem;}
+  .vp-path .vp-path-mark {display:none;}
+  .vp-path-shortcuts {gap:.3rem;}
+}
+@media(forced-colors:active){
+  .vp-path .vp-path-mast {border-color:CanvasText;}
+  .vp-path textarea:focus-visible {outline-color:Highlight;}
+}

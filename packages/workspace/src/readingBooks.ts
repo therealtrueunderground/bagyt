@@ -49,3 +49,4 @@ export const classics: Book[] = [
   ...letters.map(book => makeBook(book, 'letter-' + book.language)),
 ]
 export const featured = { id: 'tolstoy', title: sample.title, author: sample.author || '', language: sample.language, track: 'parasat' } as const
+

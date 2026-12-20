@@ -101,13 +101,21 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
   const openingRef = useRef(false);
   const opener = useRef<HTMLButtonElement | null>(null);
   const [reading, setReading] = useState(false);
-  const file = useRef<HTMLInputElement>(null);
+  const file = useRef<HTMLInputElement>(null), searchControl=useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const notice = useRef<HTMLDivElement>(null);
   const guide = useRef(onGuideContext);
   const blocked = db.phase !== "ready" || reading || opening;
   const [checked,setChecked]=useState<'idle'|'reading'|'empty'|'unreadable'|{project:number;parts:Pick<Part,'id'|'kind'|'kit'>[]}>('idle');
   const checkTarget=useRef<HTMLElement>(null),restoredKey=useRef<string|null>(null);
+  const checkControl=useRef<HTMLButtonElement>(null),checkHeading=useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(()=>{
+    // Follow an explicit check only if focus is still on its control.
+    // The async read must not steal focus from a different action.
+    if(checked==='idle'||checked==='reading'||!checkControl.current||document.activeElement!==checkControl.current)return;
+    checkHeading.current?.focus({preventScroll:true});
+    checkHeading.current?.scrollIntoView({block:'start',behavior:'instant'});
+  },[checked]);
   const checkedDependencies=useMemo(()=>typeof checked==='object'?communityDependencies(checked.parts,db.installed):[],[checked,db.installed]);
   useLayoutEffect(()=>{
     if(db.phase!=="ready"||!restoredKey.current)return;
@@ -299,19 +307,36 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
       </div>}
     </div>;
   }
+  const emptyScheme=t("Нет сохранённой учебной схемы.","Сақталған оқу сызбасы жоқ.");
+  const unreadableScheme=t("Не удалось прочитать текущую схему. Она не изменена.","Ағымдағы сызба оқылмады. Ол өзгерген жоқ.");
+  const checkState=checked==='empty'?emptyScheme:checked==='unreadable'?unreadableScheme:
+    checked==='reading'?t("Проверяем сохранённую схему…","Сақталған сызба тексеріліп жатыр…"):
+    typeof checked==='object'?t("Схема найдена. Отчёт ниже.","Сызба табылды. Есеп төменде."):'';
   const officialLegacy = details?.api===2 ? LEGACY_KITS.find(p=>p.id===details.id) : undefined;
   const lesson = details?.id==="bagyt.conveyor"?"sorter-observation":details?.id==="bagyt.logic-data"?"logic-condition":details?.id==="bagyt.electronics"?"virtual-circuit":null;
   return (
     <section className="bg-community" data-testid="community" aria-label="BAĞYT Community" lang={locale}>
       {mode === "catalog" && <header className="bc-header">
-        <input type="search" value={search} maxLength={100} aria-label={t("Поиск по компонентам", "Компоненттерді іздеу")}
-          placeholder={t("Найти набор или компонент", "Жинақ не компонент іздеу")} onChange={e => setSearch(e.currentTarget.value)}/>
-        <div className="bc-actions">
+        <label className="bc-search" htmlFor="bc-catalog-search">
+          {t("Поиск по компонентам", "Компоненттерді іздеу")}
+          <input id="bc-catalog-search" ref={searchControl} type="search" value={search} maxLength={100}
+            placeholder="Conveyor Kit" onChange={e => setSearch(e.currentTarget.value)}/>
+        </label>
+        <div className="bc-actions bc-catalog-actions">
           <button type="button" data-testid="community-create" disabled={blocked}
             aria-label={t("Создать компонент", "Компонент жасау")}
             onClick={() => edit(createPreset())}>{t("Создать", "Жасау")}</button>
           <button type="button" disabled={blocked} aria-label={t("Импорт JSON", "JSON импорты")} onClick={() => file.current?.click()}>
             {t("Импорт", "Импорт")}</button>
+          <button type="button" className="bc-check" aria-disabled={checked==='reading'} ref={checkControl}
+            aria-controls="bc-project-dependencies" aria-describedby="bc-check-hint"
+            data-community-check-project onClick={event=>{
+              if(checked!=='reading'){
+                event.currentTarget.focus({preventScroll:true});
+                void checkProject();
+              }
+            }}>
+            {checked==='reading'?t("Читаем…","Оқылып жатыр…"):t("Сверить версии","Нұсқаларды тексеру")}</button>
           <input hidden type="file" data-testid="community-import" ref={file} accept=".json,application/json"
             onChange={event => {
               const chosen = event.currentTarget.files?.[0];
@@ -319,6 +344,11 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
               void examine(chosen);
             }}/>
         </div>
+        <p className="bc-check-hint" id="bc-check-hint">
+          {t("Проверка показывает точные версии в сохранённой учебной схеме. Ничего не меняет.",
+              "Тексеру сақталған оқу сызбасындағы дәл нұсқаларды көрсетеді. Деректерді өзгертпейді.")}
+        </p>
+        <p className="bc-check-state" role="status" data-community-check-status>{checkState}</p>
       </header>}
       {problem && <div role="alert" tabIndex={-1} ref={notice} className="bc-error" data-testid="community-error" data-error-code={problem}>
         {errors[problem][locale]}
@@ -416,19 +446,13 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
           </details>
         </article>}
         {mode === "catalog" && <>
-          <section ref={checkTarget} className="bc-project-dependencies" aria-labelledby="bc-project-versions"
+          <section ref={checkTarget} id="bc-project-dependencies" className="bc-project-dependencies"
+           hidden={checked==='idle'||checked==='reading'} aria-labelledby="bc-project-versions"
            data-community-project-dependencies={typeof checked==='object'?'checked':checked}>
-            <div>
-             <h2 id="bc-project-versions">{t("Зависимости сохранённой схемы","Сақталған сызбаның тәуелділіктері")}</h2>
-             <p>{t("Сверь точные версии компонентов текущей учебной работы. Проверка ничего не записывает.",
-              "Ағымдағы оқу жұмысындағы компоненттердің дәл нұсқаларын тексер. Тексеру ештеңе жазбайды.")}</p>
-            </div>
-            <button type="button" disabled={checked==='reading'} data-community-check-project onClick={()=>void checkProject()}>
-             {checked==='reading'?t("Читаем…","Оқылып жатыр…"):t("Проверить схему","Сызбаны тексеру")}</button>
-            {checked==='empty'&&<p role="status" data-community-project-empty>
-             {t("Нет сохранённой учебной схемы.","Сақталған оқу сызбасы жоқ.")}</p>}
-            {checked==='unreadable'&&<p role="alert">
-             {t("Не удалось прочитать текущую схему. Она не изменена.","Ағымдағы сызба оқылмады. Ол өзгерген жоқ.")}</p>}
+            <h2 id="bc-project-versions" ref={checkHeading} tabIndex={-1}>
+              {t("Зависимости сохранённой схемы","Сақталған сызбаның тәуелділіктері")}</h2>
+            {checked==='empty'&&<p data-community-project-empty>{emptyScheme}</p>}
+            {checked==='unreadable'&&<p>{unreadableScheme}</p>}
             {typeof checked==='object'&&<div className="bc-dependency-report">
              <p data-community-inspected-project={checked.project}>{t("Сохранённая схема","Сақталған сызба")} #{checked.project}</p>
              {db.phase==='ready'||db.phase==='saving'?
@@ -447,10 +471,12 @@ export function CommunityLab({locale, storage, onGuideContext, onOpenLab, onOpen
             <span className="bc-meta">{t("Хранится на этом устройстве", "Осы құрылғыда сақталады")}</span>
           </div>
           {shown.length === 0 && <div className="bc-empty">
-            <p>{term ? t("Ничего не найдено. Попробуйте другое название.", "Ештеңе табылмады. Басқа атауды қолданып көріңіз.")
+            <p role="status">{term ? t("Ничего не найдено. Попробуйте другое название.", "Ештеңе табылмады. Басқа атауды қолданып көріңіз.")
               : filter === "local" ? t("Создайте компонент или импортируйте файл JSON.", "Компонент жасаңыз немесе JSON файлын импорттаңыз.")
               : t("Выберите набор в каталоге, чтобы добавить его в лабораторию.", "Зертханаға қосу үшін каталогтан жинақ таңдаңыз.")}</p>
-            <button type="button" onClick={() => {setFilter("all"); setSearch("");}}>
+            <button type="button" data-community-reset onClick={() => {
+              setFilter("all");setSearch("");searchControl.current?.focus();
+            }}>
               {t("Показать все", "Барлығын көрсету")}</button>
           </div>}
           <div className="bc-grid">

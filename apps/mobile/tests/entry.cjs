@@ -99,7 +99,219 @@ async function check(browser, lang, mode, width, height) {
     await openHomeTools(page);
   };
   await page.goto(base);
-  if (mode !== 'vertical') await chooseSettings(page,lang,mode === 'flagship' ? 'guided' : mode);
+  if (mode !== 'vertical') await chooseSettings(page,lang,mode === 'engineering' || mode === 'logic-access' ? 'studio' : mode === 'flagship' ? 'guided' : mode);
+  if (mode === 'logic-access') {
+    const tap=async selector=>{await q(selector).evaluate(e=>e.scrollIntoView({block:'center'}));await q(selector).tap();};
+    const ld=(key,value)=>'[data-logic-'+key+(value===undefined?'':'="'+value+'"')+']';
+    const pane='[data-sp-panel=program]', dialog=q('dialog.sl-dialog[open]');
+    const openEditor=async ()=>{
+      // Every new document loses test-only inline zoom, even when color emulation persists.
+      await page.evaluate(()=>document.documentElement.style.setProperty('font-size','200%','important'));
+      const colorScheme=process.env.BAGYT_MOBILE_CONTRAST_SCHEME==='dark'?'dark':'light';
+      await page.emulateMedia({forcedColors:'active',colorScheme,reducedMotion:'reduce'});
+      assert(await page.evaluate(()=>innerWidth===320&&getComputedStyle(document.documentElement).fontSize==='32px'&&visualViewport.scale===1));
+      if(await q(pane).getAttribute('aria-expanded')!=='true')await tap(pane);
+      await tap(ld('expand'));await dialog.waitFor();
+    };
+    const save=async ()=>{
+      await tap(ld('expand'));await dialog.waitFor({state:'hidden'});
+      await tap('[data-sp-save]');
+      await q('[data-sp-save-status]').getByText(lang==='kk'?'Сақталды':'Сохранено',{exact:true}).waitFor();
+    };
+    const noOverflow=async ()=>{
+      assert(await dialog.evaluate(e=>e.scrollWidth<=e.clientWidth+2));
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    };
+    try {
+      await page.goto(base+'/#studio');
+      await tap('[data-hub-action=engineering-empty]');
+      await q('[data-sp-studio]').waitFor();
+      await openEditor();
+      if(await q(ld('language')).inputValue()!=='ST'){await q(ld('language')).selectOption('ST');await tap(ld('blank'));}
+      const code=q(ld('text')), head='(* neutral example *)\n'.repeat(22);
+      await code.fill(head+'LAMP := ;');
+      await tap('[data-logic-diagnostics] li button:not([data-sp-study-open])');
+      assert.equal(await code.evaluate(e=>e.selectionStart),head.length+8);
+      assert(await code.evaluate(e=>{
+        const css=getComputedStyle(e),r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return document.activeElement===e&&hit===e&&parseFloat(css.fontSize)===28;
+      }));
+      await noOverflow();await shot('diagnostic');
+      await code.fill(head+'LAMP := NOT SENSOR;');
+      assert.equal(await q('[data-logic-diagnostics] li').count(),0);
+      await save();
+      assert([...rows.values()].some(([,doc])=>doc.includes('LAMP := NOT SENSOR;')));
+      await page.reload();await q('[data-sp-studio]').waitFor();await openEditor();
+      assert.equal(await code.inputValue(),head+'LAMP := NOT SENSOR;');
+      await q(ld('language')).selectOption('GATES');await tap(ld('blank'));
+      for (const [kind,name] of [['INPUT','SENSOR'],['OUTPUT','LAMP']]) {
+        await q(ld('add-kind')).selectOption(kind);await tap(ld('add'));await q(ld('signal')).fill(name);
+      }
+      await tap('.sl-connections>summary');
+      await q(ld('link-from')).selectOption('n1');await q(ld('link-to')).selectOption('n2');
+      const link=q(ld('link-commit'));
+      const metrics=()=>link.evaluate(el=>{
+        const cs=getComputedStyle(el), box=el.getBoundingClientRect(), reference=document.createElement('span');
+        reference.style.cssText='position:absolute;visibility:hidden;color:ButtonText;background:ButtonFace;forced-color-adjust:none';
+        el.closest('dialog').append(reference);
+        const expected=[getComputedStyle(reference).color,getComputedStyle(reference).backgroundColor];reference.remove();
+        return {text:el.innerText,color:cs.color,background:cs.backgroundColor,expected,tap:cs.webkitTapHighlightColor,
+          font:cs.fontSize,root:getComputedStyle(document.documentElement).fontSize,rect:[box.x,box.y,box.width,box.height],
+          width:innerWidth,device:screen.width,scale:visualViewport.scale,active:el.matches(':active')};
+      });
+      await link.evaluate(e=>e.scrollIntoView({block:'center'}));
+      const prior=await metrics();
+      assert.equal(prior.font,'28px');
+      assert.equal(prior.root,'32px');
+      assert.equal(prior.tap,'rgba(0, 0, 0, 0)');
+      assert.notEqual(prior.color,prior.background);
+      assert.deepEqual([prior.color,prior.background],prior.expected);
+      await tap(ld('link-commit'));
+      for(const key of ['link-from','link-to','link-commit'])assert((await q(ld(key)).boundingBox()).height>=44);
+      assert.equal(await q(ld('edge')).count(),1);
+      await noOverflow();await shot('connection');
+      if(process.env.BAGYT_MOBILE_VISUAL_PROBE==='1') {
+        const afterTap=await metrics();
+        await page.waitForTimeout(360);
+        console.log('Mobile link visual probe',lang,JSON.stringify({prior,afterTap,settled:await metrics()}));
+        await shot('connection-settled');
+      }
+      await q(ld('test-mode')).check();
+      for(const signal of [false,true]) {
+        await q(ld('input','SENSOR')).setChecked(signal);await tap(ld('step'));
+        assert.equal(await q(ld('output','LAMP')).innerText(),String(Number(signal)));
+      }
+      await save();
+      await page.reload();await q('[data-sp-studio]').waitFor();await openEditor();
+      assert.equal(await q(ld('language')).inputValue(),'GATES');assert.equal(await q(ld('edge')).count(),1);
+      assert.deepEqual(errors,[]);
+      console.log('Mobile Web entry, synthetic IPC',lang,JSON.stringify({width,height,font:28,focusAndHit:true,
+        noOuterHorizontalScroll:true,stSavedAndReloaded:true,gatesTouchLink:true,lamp:[0,1],gatesSavedAndReloaded:true}));
+    } catch(error) {
+      if(process.env.BAGYT_MOBILE_SHOTS)await page.screenshot({
+        path:path.join(process.env.BAGYT_MOBILE_SHOTS,'mobile-logic-access-'+lang+'-failure.png')
+      }).catch(()=>{});
+      throw error;
+    } finally {await page.close();}
+    return;
+  }
+  if (mode === 'engineering') {
+    try {
+      const tap = async selector => {
+        await q(selector).evaluate(n=>n.scrollIntoView({block:'center'}));
+        await q(selector).tap();
+      };
+      await page.goto(base+'/#studio');
+      await tap('[data-hub-action=engineering-empty]');
+      await q('[data-sp-studio]').waitFor();
+      await tap('[data-sp-panel=library]');
+      await tap('[data-sp-insert=box]');
+      const object=q('[data-sp-object=box]');
+      await object.waitFor();
+      await object.tap();
+      const field=q('[data-sp-field=name]');
+      if (!await field.isVisible()) await tap('[data-sp-inspector]');
+      const name=lang==='kk'?'Бұрылыс сынағы':'Проверка поворота';
+      await field.fill(name);await field.press('Tab');
+      const layout=()=>page.evaluate(()=>{
+        const scene=document.querySelector('.sp-view').getBoundingClientRect();
+        const panel=document.querySelector('.sp-inspector').getBoundingClientRect();
+        const control=document.querySelector('[data-sp-field=name]').getBoundingClientRect();
+        const dock=document.querySelector('.v1-nav')?.getBoundingClientRect();
+        const dockTop=dock?.height>0?dock.top:innerHeight;
+        const visibleScene=Math.max(0,Math.min(scene.bottom,dockTop,innerHeight)-Math.max(0,scene.top));
+        const transport=document.querySelector('.sp-transport').getBoundingClientRect();
+        const toolbar=document.querySelector('.sp-toolbar').getBoundingClientRect();
+        const distinctBars=transport.bottom<=toolbar.top+1;
+        const controls44=Array.from(document.querySelectorAll('.sp-transport button,.sp-axis-map button,.sp-toolbar button'))
+          .filter(n=>n.getClientRects().length).every(n=>n.getBoundingClientRect().height>=44);
+        const title=document.querySelector('.sp-inspector-title h2');
+        const titleRect=title?.getBoundingClientRect();
+        const hit=titleRect&&document.elementFromPoint(titleRect.left+titleRect.width/2,titleRect.top+titleRect.height/2);
+        return {sceneRight:scene.right,sceneHeight:scene.height,sceneTop:scene.top,visibleScene,distinctBars,controls44,panelLeft:panel.left,panelTop:panel.top,
+          inspectorInView:!!hit&&title.contains(hit),sceneBottom:scene.bottom,controlHeight:control.height,objectHeight:document.querySelector('[data-sp-object=box]').getBoundingClientRect().height,
+          scrollWidth:document.documentElement.scrollWidth,width:innerWidth};
+      });
+      const portrait=await layout();
+      assert(portrait.panelTop>=portrait.sceneBottom-1&&portrait.controlHeight>=44&&portrait.scrollWidth<=portrait.width, JSON.stringify(portrait));
+      await shot('portrait');
+      await page.setViewportSize({width:844,height:390});
+      await page.waitForFunction(()=>document.querySelector('.sp-scene-row')?.getBoundingClientRect().width>650);
+      // The shared dock uses a separate visual preference on small viewports.
+      // Reopen it if the new layout defaults to closed; the authored object must stay selected.
+      if (!await field.isVisible()) await tap('[data-sp-inspector]');
+      await field.waitFor();
+      const landscape=await layout();
+      assert(landscape.panelLeft>=landscape.sceneRight-1&&landscape.sceneHeight>=180&&landscape.controlHeight>=44&&landscape.objectHeight>=44&&landscape.scrollWidth<=landscape.width, JSON.stringify(landscape));
+      assert(landscape.visibleScene>=120&&landscape.inspectorInView&&landscape.distinctBars&&landscape.controls44&&Math.abs(landscape.panelTop-landscape.sceneTop)<=2,JSON.stringify(landscape));
+      assert.equal(await field.inputValue(),name);
+      await tap('[data-sp-inspector-close]');
+      await q('.sp-inspector').waitFor({state:'hidden'});
+      assert(await q('[data-sp-inspector]').evaluate(n=>n===document.activeElement));
+      await tap('[data-sp-inspector]');
+      await field.waitFor();
+      assert.equal(await field.inputValue(),name);
+      await shot('landscape');
+      await page.setViewportSize({width:672,height:360});
+      await field.waitFor();
+      const compactLandscape=await layout();
+      assert(compactLandscape.panelLeft>=compactLandscape.sceneRight-1&&compactLandscape.sceneHeight>=180&&
+        compactLandscape.scrollWidth<=compactLandscape.width&&compactLandscape.controlHeight>=44&&compactLandscape.objectHeight>=44, JSON.stringify(compactLandscape));
+      assert.equal(await field.inputValue(),name);
+      assert(compactLandscape.visibleScene>=110&&compactLandscape.inspectorInView&&compactLandscape.distinctBars&&compactLandscape.controls44&&Math.abs(compactLandscape.panelTop-compactLandscape.sceneTop)<=2,JSON.stringify(compactLandscape));
+      await shot('landscape-with-system-space');
+      await tap('[data-sp-more-tools]');
+      await q('[data-sp-tool=translate]').waitFor();
+      await tap('[data-sp-more-tools]');
+      await q('[data-sp-tool=translate]').waitFor({state:'hidden'});
+      await tap('[data-studio-command-strip] [data-studio-palette-open]');
+      await tap('[data-studio-command-pick=export]');
+      await q('dialog[open] [data-transfer-json]').waitFor();
+      assert((await q('dialog[open] [data-transfer-json]').inputValue()).includes(name));
+      await page.keyboard.press('Escape');
+      await tap('[data-sp-save]');
+      await q('[data-sp-save-status]').getByText(lang==='kk'?'Сақталды':'Сохранено',{exact:true}).waitFor();
+      assert([...rows.values()].some(([,doc])=>doc.includes(name)));
+      await page.reload();
+      await q('[data-sp-studio]').waitFor();
+      const restored=q('[data-sp-object=box]');
+      await restored.waitFor();assert.match(await restored.getAttribute('title'),new RegExp(name));
+      await page.setViewportSize({width:320,height:640});
+      await page.evaluate(()=>{document.documentElement.style.fontSize='200%';});
+      await page.emulateMedia({forcedColors:'active',reducedMotion:'reduce'});
+      await restored.tap();
+      if (!await field.isVisible()) await tap('[data-sp-inspector]');
+      await field.waitFor();assert.equal(await field.inputValue(),name);
+      await field.evaluate(n=>n.scrollIntoView({block:'center'}));
+      await field.tap();
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const units=await q('.sp-length-preference').evaluate(el=>{
+        const raw=Array.from(el.childNodes).find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
+        const range=document.createRange();range.selectNodeContents(raw);
+        return {text:raw.textContent.trim(), lines:range.getClientRects().length,
+          stacked:getComputedStyle(el).display==='grid'};
+      });
+      assert(units.stacked&&units.lines<=2,JSON.stringify(units));
+      const enlarged=await field.evaluate(n=>{
+        const r=n.getBoundingClientRect();
+        return {height:r.height,fits:r.left>=0&&r.right<=innerWidth,
+          widthRatio:r.width/n.closest('.sp-inspector').getBoundingClientRect().width,
+          focus:n===document.activeElement,visibleFocus:getComputedStyle(n).outlineStyle!=='none',
+          hits:[r.top+8,(r.top+r.bottom)/2,r.bottom-8].every(y=>document.elementFromPoint((r.left+r.right)/2,y)===n),
+          scrollWidth:document.documentElement.scrollWidth,width:innerWidth};
+      });
+      assert(enlarged.height>=44&&enlarged.fits&&enlarged.widthRatio>=.82&&enlarged.focus&&enlarged.visibleFocus&&enlarged.hits&&enlarged.scrollWidth<=enlarged.width, JSON.stringify(enlarged));
+      await shot('320-large-text-forced-colors');
+      assert.deepEqual(errors,[]);
+      console.log('Mobile Web entry, synthetic IPC',lang,JSON.stringify({portrait,landscape,compactLandscape,enlarged,units,savedAndReloaded:true}));
+    } catch (error) {
+      if (process.env.BAGYT_MOBILE_SHOTS) await page.screenshot({
+        path:path.join(process.env.BAGYT_MOBILE_SHOTS,'mobile-engineering-'+lang+'-failure.png')
+      }).catch(()=>{});
+      throw error;
+    } finally { await page.close(); }
+    return;
+  }
   if (mode === 'flagship') {
     try {
       const tap = async s => {
@@ -553,6 +765,14 @@ async function vertical(page, lang, rows, shot) {
 (async () => {
   const browser = await chromium.launch();
   try {
+    if (process.argv.includes('--logic-access')) {
+      for (const lang of ['ru','kk']) await check(browser,lang,'logic-access',320,640);
+      return;
+    }
+    if (process.argv.includes('--engineering')) {
+      for (const lang of ['ru','kk']) await check(browser, lang, 'engineering', 390, 800);
+      return;
+    }
     if (process.argv.includes('--flagship')) {
       for (const lang of ['ru','kk']) await check(browser, lang, 'flagship', 320, 640);
       return;

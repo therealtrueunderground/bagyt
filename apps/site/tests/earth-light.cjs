@@ -81,3 +81,4 @@ const sample=page=>page.evaluate(()=>{
  await fs.writeFile(path.join(dir,'result.json'),JSON.stringify({site:after.href,before:before?.href,results},null,2))
  console.log(results)
 })().catch(e=>{console.error(e);process.exitCode=1})
+

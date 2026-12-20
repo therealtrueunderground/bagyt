@@ -1,4 +1,4 @@
-import {useState,type ReactNode} from 'react';
+import {useRef,useState,type ReactNode} from 'react';
 import type {ShelfEntry} from '@bagyt/project-store';
 import {V1Thumb} from './v1-thumb';
 import {projectRows} from './v1-projects-model';
@@ -13,7 +13,7 @@ type Lang='ru'|'kk';
 // kk_review_pending
 const words = {
   ru:{
-    title:'Мой путь', body:'Только то, что ты выбрал. Здесь нет оценок или истории действий.',
+    title:'Мой путь', mark:'Личная тетрадь', write:'Сделать запись', body:'Только то, что ты выбрал. Здесь нет оценок или истории действий.',
     work:'Мои открытия', none:'Открой любимую работу и добавь её в «Мой путь». Потом сможешь вернуться к ней отсюда.',
     held:'На снимке видно, как выглядела работа, когда ты её добавил. Откроется сам проект.',
     note:'Моя заметка', apply:'Сохранить заметку', saved:'Заметка сохранена.',
@@ -31,7 +31,7 @@ const words = {
     studio:'Какая идея изменилась по ходу работы? Как проверишь её за пределами мастерской?'
   },
   kk:{
-    title:'Менің жолым', body:'Мұнда өзің таңдаған дүниелер ғана бар. Баға да, әрекеттер тарихы да жоқ.',
+    title:'Менің жолым', mark:'Жеке дәптер', write:'Ойды жазу', body:'Мұнда өзің таңдаған дүниелер ғана бар. Баға да, әрекеттер тарихы да жоқ.',
     work:'Менің жаңалықтарым', none:'Ұнаған жұмысыңды ашып, «Менің жолыма» қос. Кейін оны осы жерден жалғастыра аласың.',
     held:'Суретте жұмысты қосқан кездегі нұсқасы көрінеді. Бассаң, жобаның өзі ашылады.',
     note:'Менің жазбам', apply:'Жазбаны сақтау', saved:'Жазба сақталды.',
@@ -67,6 +67,7 @@ type Props = {
 
 export function V1Path({lang,mode='compare',state,entries,failed,jump,saveNote,saveEntry,setDirty,open,projects,family,orientation}:Props) {
   const t = words[lang]
+  const noteField=useRef<HTMLTextAreaElement>(null), reflectionField=useRef<HTMLTextAreaElement>(null)
   const [entryDirty,setEntryDirty] = useState(false)
   const [newer,setNewer] = useState<PathNote|null>(null)
   const clean = state ? newer??pathNote(state) : null
@@ -88,8 +89,22 @@ export function V1Path({lang,mode='compare',state,entries,failed,jump,saveNote,s
     const link=document.createElement('a');link.href=url;link.download='bagyt-my-path.json'
     document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)
   }
+  function focusField(field:HTMLTextAreaElement|null){
+    field?.focus({preventScroll:true})
+    field?.scrollIntoView({block:'center',behavior:'instant'})
+  }
   return <section className="vp-space vp-path" data-v1-path="" aria-labelledby="v1-path-title">
-    <header className="vp-mast"><h1 id="v1-path-title">{t.title}</h1><p>{t.body}</p></header>
+    <header className="vp-mast vp-path-mast">
+      <p className="vp-path-mark">{t.mark}</p>
+      <h1 id="v1-path-title">{t.title}</h1>
+      <div className="vp-path-shortcuts">
+        <button type="button" className="v1-btn v1-primary" data-path-jump="reflection"
+          onClick={()=>focusField(reflectionField.current)}>{t.write}</button>
+        <button type="button" className="v1-btn" data-path-jump="note"
+          onClick={()=>focusField(noteField.current)}>{t.note}</button>
+      </div>
+      <p>{t.body}</p>
+    </header>
     <div className="vp-journal">
       <section aria-labelledby="v1-path-portfolio">
         <div className="vp-heading">
@@ -109,7 +124,7 @@ export function V1Path({lang,mode='compare',state,entries,failed,jump,saveNote,s
         {state.pins.length===0 ? <><p className="vp-empty">{t.none}</p>{!failed&&orientation}</>
           :failed || (entries && shown.length<state.pins.length) ? <p role="alert">{t.missing}</p>
           :!entries && <p role="status">{t.loading}</p>}
-        <PathReflection lang={lang} rows={reflections} jump={jump} works={shown} open={open} update={saveEntry}
+        <PathReflection textControl={reflectionField} lang={lang} rows={reflections} jump={jump} works={shown} open={open} update={saveEntry}
           setDirty={value=>{setEntryDirty(value);setDirty(value||!!journal.draft)}}/>
       </section>
       <div className="vp-paper">
@@ -135,7 +150,7 @@ export function V1Path({lang,mode='compare',state,entries,failed,jump,saveNote,s
             <label htmlFor="v1-path-note">{t.note}</label>
           </div>
           <p id="vp-prompt">{t[mode]}</p>
-          <textarea id="v1-path-note" value={note} readOnly={journal.pending} maxLength={800} rows={5}
+          <textarea id="v1-path-note" ref={noteField} value={note} readOnly={journal.pending} maxLength={800} rows={5}
             aria-describedby="vp-prompt" autoComplete="off" spellCheck={false}
             onChange={event=>{
               setDirty(journal.edit({text:event.currentTarget.value,revision:journal.draft?.base.revision??clean.revision})||entryDirty)
@@ -156,11 +171,11 @@ export function V1Path({lang,mode='compare',state,entries,failed,jump,saveNote,s
             if(journal.discard()){setStatus('');setDirty(entryDirty)}
           }}>{t.discard}</button>
         </div>}
-        <section><p id="vp-path-export">{t.exportHint}</p>
+        <section className="vp-local-backup"><p id="vp-path-export">{t.exportHint}</p>
           <button type="button" className="v1-btn" data-path-export aria-describedby="vp-path-export"
             disabled={!state.note&&!reflections.length&&!shown.length} onClick={exportPath}>{t.export}</button>
         </section>
-        <section aria-labelledby="vp-family">
+        <section className="vp-local-family" aria-labelledby="vp-family">
           <h2 id="vp-family">{t.familyTitle}</h2>
           <p>{t.privacy}</p><button className="v1-btn" type="button" onClick={family}>{t.family}</button>
         </section>

@@ -53,8 +53,17 @@ function allowedEditor(url: URL, previewOrigin?: string): boolean {
   return previewOrigin === url.origin;
 }
 
-export function editorBase(hostname: string, configured?: string, previewOrigin?: string): string | undefined {
-  if (isLoopback(hostname)) return configured;
+export function editorBase(hostname: string, configured?: string, previewOrigin?: string, pageOrigin?: string): string | undefined {
+  if (isLoopback(hostname)) {
+    // Unified files can move to another port. Only this exact build option
+    // selects the current loopback origin, never a request query or pathname.
+    if (configured !== '/app/') return configured;
+    try {
+      const url = new URL(pageOrigin ?? '');
+      if (pageOrigin !== url.origin || url.hostname !== hostname || !allowedEditor(url)) return '';
+      return url.origin + '/app/';
+    } catch { return ''; }
+  }
   try {
     if (!configured) return '';
     const url = new URL(configured);
