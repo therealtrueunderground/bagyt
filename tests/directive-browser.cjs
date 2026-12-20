@@ -63,11 +63,20 @@ async function main(){
   }
   const check=async(code,run)=>{if(scenarios.size&&!scenarios.has(code))return;try{const fact=await run();results.push({locale,code,status:'PASS',fact})}catch(e){results.push({locale,code,status:'FAIL',detail:e.message.split('\n').slice(0,5).join('\n')});await shot(code.replaceAll('/','-')+'-failed').catch(()=>{})}}
   await check('A',async()=>{
-   await go('');await shown(page.locator('.bagyt-home h1').filter({hasText:t('Почему меняется вид Луны?','Айдың көрінісі неге өзгереді?')}));
-   await shot('home'); await page.getByRole('button',{name:t('Начать обучение','Оқуды бастау')}).click();
+   await go('');await shown(page.locator('[data-create-entry=cover]'));
+   await shot('home');
+   await page.locator('details.entry-library > summary').click();
+   await shown(page.locator('.entry-feature h2').filter({hasText:t('Почему меняется вид Луны?','Айдың көрінісі неге өзгереді?')}));
+   await page.locator('.entry-start button').click();
    await shown(page.getByRole('heading',{name:t('Почему меняется вид Луны?','Айдың көрінісі неге өзгереді?')}));
    assert.equal(await page.locator('main').count(),1);
    assert.deepEqual(extreq,[]);
+   const disc=page.locator('[data-lesson-moon-disc]');
+   assert.equal(await disc.getAttribute('data-lesson-moon-disc'),'1');
+   await page.locator('[data-lesson-moon-select="2"]').press('Enter');
+   assert.equal(await disc.getAttribute('data-lesson-moon-disc'),'2');
+   await page.locator('[data-lesson-moon-select="0"]').click();
+   assert.equal(await disc.getAttribute('data-lesson-moon-disc'),'0');
    await page.locator('form').first().getByRole('radio').first().check();
    await page.locator('form').first().getByRole('button',{name:t('Проверить','Тексеру'),exact:true}).click();
    await shown(page.locator('[data-status="incorrect"]'));
@@ -114,7 +123,7 @@ async function main(){
   })
   await check('D',async()=>{
    await go('#studio');await shown(page.getByRole('heading',{name:'BAĞYT Studio'}));
-   await page.getByRole('button',{name:t('Собрать линию сортировки или цепь','Сұрыптау желісін немесе тізбек құру')}).click();
+   await page.locator('[data-hub-action=engineering-legacy]').click();
    await shown(id('lab-viewport'));await shown(id('lab-stage'));
    await shot('engineering');
    return 'production Web compact Engineering Lab reachable via Studio hub';

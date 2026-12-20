@@ -1,0 +1,88 @@
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
+const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
+const url=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46371/')
+assert.equal(url.hostname,'127.0.0.1')
+url.hash='studio/space/observations'
+const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a5/space'
+fs.mkdirSync(out,{recursive:true})
+;(async()=>{
+ const browser=await chromium.launch({args:['--no-sandbox']})
+ const results=[]
+ try{
+ for(const profile of [{lang:'ru',mode:'guided',width:1440,height:900,example:false},{lang:'kk',mode:'studio',width:390,height:844,example:true}]){
+  const context=await browser.newContext({viewport:{width:profile.width,height:profile.height},hasTouch:profile.width<600})
+  await context.addInitScript(({lang,mode})=>{
+   if(!localStorage.getItem('bagyt-language'))localStorage.setItem('bagyt-language',lang)
+   if(!localStorage.getItem('bagyt-help-mode'))localStorage.setItem('bagyt-help-mode',mode)
+  },profile)
+  const page=await context.newPage(),errors=[]
+  page.on('pageerror',e=>errors.push(String(e)))
+  const q=id=>page.getByTestId('station-'+id)
+  const astro=id=>page.getByTestId('astronomy-'+id)
+  const capture=async name=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await page.screenshot({path:path.join(out,profile.lang+'-'+name+'.png'),animations:'disabled'})}
+  const edit=async(field,value)=>{await q(field).fill(String(value));await q(field).press('Enter')}
+  const measure=async expected=>{await q('measure').click();assert.equal(await q('result').getAttribute('data-result'),expected)}
+  const take=async value=>{await q('conclusion').fill(value);await q('record').click()}
+  await page.goto(url.href)
+  await astro('station-tab').click()
+  await q('workspace').waitFor()
+  assert.equal(await astro('workspace').getAttribute('lang'),profile.lang)
+  assert.equal(await q('select-optics').count(),0)
+  if(profile.example)await q('example').click()
+  else{
+   await q('add-optics').click()
+   await q('add-sample').click()
+   await measure('unpowered')
+   await q('add-panel').click()
+   await q('add-screen').click()
+  }
+  await q('prediction').fill(profile.lang==='ru'?'Экран создаст тень, без экрана сигнал вырастет.':'Қалқан көлеңке түсіреді, жылжыса сигнал артады.')
+  await measure('shade')
+  await capture('01-shade')
+  await take(profile.lang==='ru'?'Экран перекрыл свет.':'Қалқан жарықты жапты.')
+  await q('select-screen').click()
+  const before=await q('canvas').evaluate(c=>c.toDataURL())
+  await edit('z',2.25);await edit('y',1.2);await edit('x',1.17);await edit('angle',23.5);await edit('tilt',11);await edit('roll',17)
+  assert.notEqual(await q('canvas').evaluate(c=>c.toDataURL()),before)
+  await q('undo').click();await page.waitForFunction(()=>document.querySelector('[data-testid=station-roll]')?.value==='0')
+  await q('redo').click();await page.waitForFunction(()=>document.querySelector('[data-testid=station-roll]')?.value==='17')
+  await q('top').click()
+  await measure('clear')
+  const clearText=await q('result').innerText()
+  await take(profile.lang==='ru'?'После переноса экрана свет достиг образца.':'Қалқан ауысқаннан кейін жарық үлгіге түсті.')
+  assert.equal(await q('opened').count(),2)
+  await capture('02-corrected')
+  await q('filter').selectOption('blue')
+  await q('exposure').fill('1')
+  await measure('weak')
+  const weakText=await q('result').innerText()
+  assert.notEqual(clearText,weakText)
+  await astro('save').click()
+  await astro('status').getByText(profile.lang==='ru'?'Проект сохранён.':'Жоба сақталды.',{exact:true}).waitFor()
+  await page.reload()
+  await astro('station-tab').click()
+  assert.equal(await q('snapshot').count(),2)
+  await q('snapshot').first().click()
+  await q('repeat').first().click()
+  await measure('clear')
+  await q('snapshot').last().click()
+  await q('opened').filter({hasText:profile.lang==='ru'?'Экран перекрыл свет.':'Қалқан жарықты жапты.'}).waitFor()
+  await capture('03-reopened')
+  await q('workspace').locator('.station-journal details summary').click()
+  const [csv]=await Promise.all([page.waitForEvent('download'),q('workspace').locator('[data-studio-notebook-export]').click()])
+  assert.equal(csv.suggestedFilename(),'bagyt-station.csv')
+  const data=fs.readFileSync(await csv.path(),'utf8')
+  assert.ok(data.includes('"record","date","title"'))
+  assert.ok(data.includes('49.69')||data.includes('62.19'))
+  fs.writeFileSync(path.join(out,profile.lang+'-journal.csv'),data)
+  await astro('moon-tab').click();await astro('fraction-a').waitFor()
+  assert.deepEqual(errors,[])
+  results.push({...profile,clearText,weakText,records:2,reopened:true,errors})
+  await context.close()
+ }
+ fs.writeFileSync(path.join(out,'station-web.json'),JSON.stringify(results,null,2)+'\n')
+ console.log(results)
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

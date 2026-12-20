@@ -17,7 +17,7 @@ async function test(browser,{lang,width,height}){
   const u=new URL(r.url()); if(/^https?:$/.test(u.protocol)&& ![web.origin,site.origin].includes(u.origin))external.push(u.hostname);
  });
  page.setDefaultTimeout(13000);
- const at=(hash)=>new URL('/?lang='+lang+hash,web).href;
+ const at=(hash)=>new URL('?lang='+lang+hash,web).href;
  const q=x=>page.locator(x);
  const click=async s=>touch?q(s).tap():q(s).click();
  const shot=async id=>{
@@ -36,8 +36,9 @@ async function test(browser,{lang,width,height}){
    return el.contains(hit);
  });
  try{
-  await page.goto(new URL('/?lang='+lang,site).href);
-  await q('.introduction .entry a.action').first().click();
+  await page.goto(new URL('?lang='+lang,site).href);
+  if(await q('.menu-toggle').isVisible())await q('.menu-toggle').click();
+  await q('.header a[href$="#home"]:visible').click();
   await atHome();assert.equal(new URL(page.url()).hash,'#home');
   assert.equal(await page.evaluate(()=>localStorage.getItem('bagyt-private-path-v1')),null);
   await shot('01-home-from-site');

@@ -17,7 +17,7 @@ fs.mkdirSync(out,{recursive:true});
       const page=await context.newPage(), errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       const q=s=>page.locator(s);
-      const langURL=(base,hash='')=>new URL('/?lang='+lang+hash,base).href;
+      const langURL=(base,hash='')=>new URL('?lang='+lang+hash,base).href;
       const png=sel=>q(sel).evaluate(c=>c.toDataURL());
       const shot=async name=>{
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -25,10 +25,13 @@ fs.mkdirSync(out,{recursive:true});
       };
       try {
         await page.goto(langURL(site));await shot('01-site');
-        await q('.introduction .entry a.action').first().click();
+        if(await q('.menu-toggle').isVisible())await q('.menu-toggle').click();
+        await q('.header a[href$="#home"]:visible').click();
         await q('[data-entry-art]').waitFor();
         const colors=await page.evaluate(()=>[getComputedStyle(document.querySelector('.entry-exhibit h1')).color,getComputedStyle(document.querySelector('.entry-exhibit')).backgroundColor]);
-        assert.deepEqual(colors,['rgb(255, 244, 217)','rgb(20, 43, 60)']);
+        const expectedColors=process.env.BAGYT_EXPECT_EDITORIAL==='a9'
+          ? ['rgb(24, 46, 42)','rgb(246, 245, 237)'] : ['rgb(255, 244, 217)','rgb(20, 43, 60)'];
+        assert.deepEqual(colors,expectedColors);
         await shot('02-home-before-gesture');
         const before=await png('[data-entry-art]');
         await q('[data-entry-swap]').click();

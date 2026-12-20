@@ -1,0 +1,65 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');const path=require('node:path');
+const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+test('Intelligence workspace: author expression, import, split, train twice, immutable saved comparison',{timeout:65000},async()=>{
+ const {createServer}=await import('vite'), dir=process.env.BAGYT_INT_EVIDENCE||'.cache/qa-1612-int';
+ await fs.mkdir(dir,{recursive:true});
+ const server=await createServer({configFile:false,root:path.resolve(__dirname,'..'),cacheDir:path.resolve(dir,'vite-cache'),esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{
+ name:'int-workspace-test',configureServer(vite){vite.middlewares.use('/__int-qa',(_,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><div id=root></div><script type=module src="/tests/intelligence-fixture.tsx"></script>');});}
+ }]});
+ let browser;
+ try{
+  await server.listen();browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
+  const page=await browser.newPage({viewport:{width:1250,height:850}}), errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  const url='http://127.0.0.1:'+server.httpServer.address().port+'/__int-qa';
+  await page.goto(url);const q=s=>page.locator(s);const click=s=>q(s).click();const fill=(s,v)=>q(s).fill(v);
+  await fill('[data-int-expression]','x^2');
+  await fill('[data-int-field="from"]','0');await fill('[data-int-field="to"]','2');
+  assert.equal((await q('[data-int-derivative]').textContent()).trim(),'2');
+  assert.match(await q('[data-int-integral]').textContent(),/2.6667/);
+  await fill('[data-int-expression]','sqrt(window)');
+  await q('[data-int-expression-error]').waitFor();
+  assert.equal(await q('.int-stage>.int-plot').count(),0);
+  await q('[data-int-fix-plot]').press('Enter');
+  assert(await q('[data-int-expression]').evaluate(input=>document.activeElement===input));
+  await fill('[data-int-expression]','a*x^2');await fill('[data-int-field="a"]','3');
+  assert.equal(await q('[data-int-derivative]').textContent(),'6');
+  await click('[data-int-fixture-mode]');await q('[data-mode="advanced"]').waitFor();
+  await click('.int-extra summary');await fill('[data-int-field="matrix-0"]','2');
+  assert.match(await q('[data-int-matrix-result]').textContent(),/4; 1/);
+  assert.equal(await q('[data-int-expression]').inputValue(),'a*x^2');await click('[data-int-fixture-lang]');
+  await q('[data-int-workspace][lang=kk]').waitFor();assert.equal(await q('[data-int-field="a"]').inputValue(),'3');
+  await page.screenshot({path:path.join(dir,'01-function-kk.png')});
+  await click('[data-int-tab="data"]');await click('[data-int-import]');await fill('[data-int-csv]','name,id\nhello,11');
+  await click('[data-int-parse]');await q('[data-int-error]').waitFor();
+  const importRows=(kind)=>'x,y\n'+Array.from({length:20},(_,i)=>{const x=i-9;return x+','+(kind==='regression'?2*x+3:Number(x>=0));}).join('\n');
+  await fill('[data-int-csv]',importRows('regression'));await click('[data-int-parse]');assert.equal(await q('tbody tr').count(),20);
+  await fill('[data-int-prediction]','Two points per x');await click('[data-int-run]');
+  await click('[data-int-cancel]');await q('[data-int-error]').waitFor();assert.equal(await q('[data-int-snapshot]').isEnabled(),false);
+  await click('[data-int-run]');await q('[data-int-snapshot]:enabled').waitFor();
+  await fill('[data-int-conclusion]','First synthetic regression');await page.screenshot({path:path.join(dir,'02-regression.png'),fullPage:true});await click('[data-int-snapshot]');
+  await q('[data-int-model]').selectOption('classification');await click('[data-int-import]');const ownClass=importRows('classification');
+  await q('[data-int-csv-file]').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from(ownClass)});
+  await page.waitForFunction(csv=>document.querySelector('[data-int-csv]')?.value===csv,ownClass);await click('[data-int-parse]');
+  await fill('[data-int-prediction]','Two sides of 0');await click('[data-int-run]');await q('[data-int-snapshot]:enabled').waitFor();
+  await fill('[data-int-conclusion]','Second synthetic set');await page.screenshot({path:path.join(dir,'03-classification.png'),fullPage:true});await click('[data-int-snapshot]');
+  await click('[data-int-tab="journal"]');assert.equal(await q('[data-int-attempt]').count(),2);
+  await q('[data-int-attempt] input').nth(0).check();await q('[data-int-attempt] input').nth(1).check();
+  const content=await q('.int-compare').textContent();assert.match(content,/First synthetic regression/);assert.match(content,/Second synthetic set/);
+  await click('[data-int-save]');await q('[data-int-save-status]').getByText('saved').waitFor();
+  await page.reload();await click('[data-int-tab="journal"]');assert.equal(await q('[data-int-attempt]').count(),2);
+  await page.setViewportSize({width:390,height:844});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click('[data-int-tab="plot"]');await click('[data-int-fixture-mode]');await click('.int-extra summary');
+  assert.match(await q('[data-int-matrix-result]').textContent(),/4; 1/);
+  await click('[data-int-save]');
+  await fill('[data-int-field="a"]','5');
+  await page.waitForTimeout(450);
+  assert.equal(await q('[data-int-save-status]').textContent(),'dirty');
+  assert.equal(await q('[data-int-field="a"]').inputValue(),'5');
+  await click('[data-int-save]');await q('[data-int-save-status]').getByText('saved').waitFor();
+  await click('[data-int-tab="data"]');assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await click('[data-int-tab="journal"]');
+  await page.screenshot({path:path.join(dir,'04-journal-390.png'),fullPage:true});assert.deepEqual(errors,[]);
+ }finally{await browser?.close();await server.close();}
+});

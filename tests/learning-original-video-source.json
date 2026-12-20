@@ -1,0 +1,328 @@
+{
+  "photometry": {
+    "lesson": "stellar-distance",
+    "task": "twice-distance",
+    "duration": 40,
+    "size": [
+      960,
+      540
+    ],
+    "fps": 25,
+    "audio": "none",
+    "title": {
+      "ru": "Два расстояния и один фон",
+      "kk": "Екі қашықтық және бір фон"
+    },
+    "intervals": [
+      {
+        "start": 0,
+        "end": 20,
+        "purpose": {
+          "ru": "Сравнить A и B при равной светимости",
+          "kk": "Жарық қуаты тең A мен B-ні салыстыру"
+        }
+      },
+      {
+        "start": 20,
+        "end": 40,
+        "purpose": {
+          "ru": "Отделить фоновый сигнал",
+          "kk": "Фон сигналын ажырату"
+        }
+      }
+    ],
+    "source": "original diagrams and synthetic arithmetic for BAĞYT; no copied frames, recordings or reference assets",
+    "caveat": {
+      "ru": "Учебная схема без звука. Расстояния не в масштабе. Клетки показывают отношение площадей, а не устройство телескопа.",
+      "kk": "Дыбыссыз оқу сызбасы. Қашықтықтар масштабпен көрсетілмеген. Ұяшықтар телескоп құрылысын емес, аудандар қатынасын көрсетеді."
+    },
+    "scenes": [
+      {
+        "from": 0,
+        "to": 5,
+        "visual": "A and B: equal source symbol and equal detector outline; disambiguate with A/B and 1×/2× numeric labels.",
+        "ru": [
+          "Два одинаковых источника.",
+          "B вдвое дальше A."
+        ],
+        "kk": [
+          "Екі бірдей жарық көзі.",
+          "B қашықтығы A-дан екі есе үлкен."
+        ]
+      },
+      {
+        "from": 5,
+        "to": 10,
+        "visual": "A panel 4×4, B panel 8×8 on the same cell scale; detector covers a centrally placed 2×2 block in each grid. Label relative areas 16 and 64.",
+        "ru": [
+          "Клеток в квадрате B в четыре раза",
+          "больше. Детектор не стал крупнее."
+        ],
+        "kk": [
+          "B шаршысында ұяшық төрт есе көп.",
+          "Детектордың өлшемі өзгермеді."
+        ]
+      },
+      {
+        "from": 10,
+        "to": 15,
+        "visual": "Highlight the four cells on each panel using identical hatching. Show fractions 4/16 = 0.25 and 4/64 = 0.0625, no more than two lines.",
+        "ru": [
+          "Та же площадь принимает 4 из 16",
+          "или 4 из 64 условных долей."
+        ],
+        "kk": [
+          "Бірдей аудан 16 шартты үлестің 4-ін",
+          "немесе 64 үлестің 4-ін қабылдайды."
+        ]
+      },
+      {
+        "from": 15,
+        "to": 20,
+        "visual": "Remove the grids, compare equal-axis bars; annotate A/B = 4 and keep both original panel IDs.",
+        "ru": [
+          "При одинаковой светимости",
+          "сигнал B в четыре раза меньше."
+        ],
+        "kk": [
+          "Көздердің жарық қуаты тең болса,",
+          "B сигналы төрт есе аз."
+        ]
+      },
+      {
+        "from": 20,
+        "to": 25,
+        "visual": "Reintroduce bars, each with a separately hatched fixed upper background segment labeled +0.1. Use no change of scale or 3D lighting.",
+        "ru": [
+          "Теперь добавим к обоим сигналам",
+          "одинаковый фон: 0,1."
+        ],
+        "kk": [
+          "Екі сигналға да бірдей фон қосайық:",
+          "0,1."
+        ]
+      },
+      {
+        "from": 25,
+        "to": 30,
+        "visual": "Show totals 0.35 and 0.1625 on the same axis, then ratio ≈2.15. Keep background hatch visible.",
+        "ru": [
+          "Полные показания: 0,35 и 0,1625.",
+          "Их отношение уже не равно 4."
+        ],
+        "kk": [
+          "Толық көрсеткіштер: 0,35 және 0,1625.",
+          "Олардың қатынасы енді 4-ке тең емес."
+        ]
+      },
+      {
+        "from": 30,
+        "to": 35,
+        "visual": "Subtract the hatched section from both bars; show A = 0.25, B = 0.0625 and A/B = 4. Static hold long enough to read.",
+        "ru": [
+          "Вычтем известный фон из каждого",
+          "показания. Отношение снова 4."
+        ],
+        "kk": [
+          "Әр көрсеткіштен белгілі фонды ал.",
+          "Қатынас қайтадан 4-ке тең."
+        ]
+      },
+      {
+        "from": 35,
+        "to": 40,
+        "visual": "Two unchanged detector symbols and bar comparison; dim nothing readable. Use caption for question rather than burned-in text.",
+        "ru": [
+          "В опыте оставь светимость прежней.",
+          "Что изменится при другом фоне?"
+        ],
+        "kk": [
+          "Тәжірибеде жарық қуатын өзгертпе.",
+          "Фон өзгерсе, не өзгереді?"
+        ]
+      }
+    ],
+    "worksheet": {
+      "values": {
+        "A": 0.25,
+        "B": 0.0625,
+        "background": 0.1
+      },
+      "squareCells": [
+        16,
+        64
+      ],
+      "detectorCells": 4,
+      "claim": "Comparing squared distance requires an ideal point source and fixed measured area; finite source/geometry not represented."
+    }
+  },
+  "sampling": {
+    "lesson": "sample-variation",
+    "task": "sample-result",
+    "duration": 40,
+    "size": [
+      960,
+      540
+    ],
+    "fps": 25,
+    "audio": "none",
+    "title": {
+      "ru": "Выборка меняется, набор остаётся",
+      "kk": "Іріктеме өзгереді, жинақ сол күйде"
+    },
+    "intervals": [
+      {
+        "start": 0,
+        "end": 20,
+        "purpose": {
+          "ru": "Отличить измерение по четырём строкам",
+          "kk": "Төрт жол бойынша өлшемді ажырату"
+        }
+      },
+      {
+        "start": 20,
+        "end": 40,
+        "purpose": {
+          "ru": "Сравнить с другим отбором",
+          "kk": "Басқа іріктеумен салыстыру"
+        }
+      }
+    ],
+    "source": "original diagrams and synthetic arithmetic for BAĞYT; no copied frames, recordings or reference assets",
+    "caveat": {
+      "ru": "Учебная схема без звука. Строки вымышлены. Они не описывают реальных людей или результаты обследования.",
+      "kk": "Дыбыссыз оқу сызбасы. Жолдар ойдан алынған, нақты адамдарды не тексеру нәтижесін сипаттамайды."
+    },
+    "scenes": [
+      {
+        "from": 0,
+        "to": 5,
+        "visual": "Fixed row IDs 1–8 and values 2, 4, 4, 5, 7, 8, 9, 12 in order. Repeated 4 appears as two rows, never coalesced.",
+        "ru": [
+          "В наборе восемь условных строк.",
+          "Две строки могут иметь одно число."
+        ],
+        "kk": [
+          "Жинақта сегіз шартты жол бар.",
+          "Екі жолда бірдей сан болуы мүмкін."
+        ]
+      },
+      {
+        "from": 5,
+        "to": 10,
+        "visual": "Keep all rows visible, display 51 ÷ 8 = 6.375 as the full-data value anchored above the grid.",
+        "ru": [
+          "Сложим все восемь значений.",
+          "Среднее всего набора: 6,375."
+        ],
+        "kk": [
+          "Сегіз мәннің бәрін қосайық.",
+          "Толық жинақтың орташа мәні: 6,375."
+        ]
+      },
+      {
+        "from": 10,
+        "to": 15,
+        "visual": "Outline rows 1,4,5,7 with solid marks and label A (n=4). Do not reorder or alter values.",
+        "ru": [
+          "В выборку A попали строки 1, 4, 5 и 7.",
+          "Это четыре строки из восьми."
+        ],
+        "kk": [
+          "A іріктемесінде 1, 4, 5 және 7-жол бар.",
+          "Бұл сегіздің төртеуі."
+        ]
+      },
+      {
+        "from": 15,
+        "to": 20,
+        "visual": "Show (2 + 5 + 7 + 9) ÷ 4 = 5.75 beneath rows. Preserve the full data in place.",
+        "ru": [
+          "Среднее выборки A равно 5,75.",
+          "Все восемь значений остались прежними."
+        ],
+        "kk": [
+          "A іріктемесінің орташа мәні 5,75.",
+          "Сегіз мәннің ешқайсысы өзгерген жоқ."
+        ]
+      },
+      {
+        "from": 20,
+        "to": 25,
+        "visual": "Reoutline rows 1,5,6,8 with dashed marks and label B (n=4). Keep A and B labels distinct in a textual legend.",
+        "ru": [
+          "Теперь отберём строки 1, 5, 6 и 8.",
+          "В выборке B тоже четыре строки."
+        ],
+        "kk": [
+          "Енді 1, 5, 6 және 8-жолды таңдайық.",
+          "B іріктемесінде де төрт жол бар."
+        ]
+      },
+      {
+        "from": 25,
+        "to": 30,
+        "visual": "Show (2 + 7 + 8 + 12) ÷ 4 = 7.25 under B; place A = 5.75 next to it, same units and axes.",
+        "ru": [
+          "Среднее выборки B равно 7,25.",
+          "Размер тот же, состав другой."
+        ],
+        "kk": [
+          "B іріктемесінің орташа мәні 7,25.",
+          "Көлемі бірдей, құрамы басқа."
+        ]
+      },
+      {
+        "from": 30,
+        "to": 35,
+        "visual": "Compare markers A/B on one scale and keep full mean 6.375 labeled between; avoid confidence intervals or true population claims.",
+        "ru": [
+          "У всего набора по-прежнему 6,375.",
+          "Другой отбор не переписал строки."
+        ],
+        "kk": [
+          "Толық жинақтың орташа мәні әлі 6,375.",
+          "Басқа іріктеу жолдарды өзгертпеді."
+        ]
+      },
+      {
+        "from": 35,
+        "to": 40,
+        "visual": "Return to eight visible rows, read both n=4 indicators, hold as user considers choosing a different sample.",
+        "ru": [
+          "В своей пробе измени только ключ.",
+          "Какие строки теперь войдут в выборку?"
+        ],
+        "kk": [
+          "Өз тәжірибеңде тек кілтті өзгерт.",
+          "Енді іріктемеге қай жолдар кіреді?"
+        ]
+      }
+    ],
+    "worksheet": {
+      "data": [
+        2,
+        4,
+        4,
+        5,
+        7,
+        8,
+        9,
+        12
+      ],
+      "rowsA": [
+        1,
+        4,
+        5,
+        7
+      ],
+      "rowsB": [
+        1,
+        5,
+        6,
+        8
+      ],
+      "claim": "Only a synthetic set and two samples. No claim about survey accuracy or inference over people."
+    }
+  }
+}

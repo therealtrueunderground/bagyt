@@ -1,0 +1,60 @@
+const assert=require('node:assert/strict'), fs=require('node:fs');
+const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a4/learning';
+const base=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46345/');
+assert.equal(base.hostname,'127.0.0.1');
+(async()=>{fs.mkdirSync(out,{recursive:true});const b=await chromium.launch(),report=[];
+try{for(const [lang,width] of [['ru',1440],['kk',390],['kk',320]]){
+const p=await b.newPage({viewport:{width,height:900}}), external=[], errors=[];
+p.on('pageerror',e=>errors.push(e.message));
+p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==base.origin)external.push(r.url())});
+const q=s=>p.locator(s),prefix=lang+'-'+width;
+try{
+await p.goto(new URL('?lang='+lang+'#learn/moon-phases',base).href);
+await q('[data-lesson=moon-phases]').waitFor();
+const outline=q('.bagyt-learning__contents');
+if(!await outline.evaluate(e=>e.open)) await outline.locator(':scope>summary').click();
+const search=q('.lesson-catalog-search input');
+await search.fill(lang==='kk'?'мұрағат':'черновику');
+await q('.lesson-catalog-results a[href="#learn/history-draft"]').click();
+const first=q('[data-lesson=history-draft]');await first.waitFor();
+await first.locator('[data-learning-step=observe]').click();
+const before=await q('[data-learning-source-result]').innerText();
+await q('[data-learning-source-select]').selectOption({index:1});
+assert.notEqual(await q('[data-learning-source-result]').innerText(),before);
+assert.match(await q('.learning-source-compare a').getAttribute('href'),/^https:\/\/www\.loc\.gov\//);
+await p.screenshot({path:out+'/'+prefix+'-compare.png'});
+const firstForm=first.locator('form');
+await firstForm.locator('input[value=exact-words]').check();
+await firstForm.locator('button[type=submit]').click();await firstForm.locator('[data-status=incorrect]').waitFor();
+await firstForm.locator('input[value=exact-words]').uncheck();
+await firstForm.locator('input[value=two-copies]').check();
+await firstForm.locator('input[value=earliest-known]').check();
+await firstForm.locator('button[type=submit]').click();await firstForm.locator('[data-status=correct]').waitFor();
+await p.reload();await firstForm.locator('[data-status=correct]').waitFor();
+await first.locator('.lesson-followup a[href="#learn/history-label"]').click();
+const second=q('[data-lesson=history-label]');await second.waitFor();
+const matching=second.locator('form').first();
+await matching.locator('select').nth(0).selectOption('manuscript');
+await matching.locator('select').nth(1).selectOption('overview');
+await matching.locator('button[type=submit]').click();await matching.locator('[data-status=incorrect]').waitFor();
+await matching.locator('select').nth(0).selectOption('overview');
+await matching.locator('select').nth(1).selectOption('manuscript');
+await matching.locator('button[type=submit]').click();await matching.locator('[data-status=correct]').waitFor();
+await p.screenshot({path:out+'/'+prefix+'-match.png'});
+const reflection=second.locator('form').last();
+await reflection.locator('textarea').fill(lang==='kk'?'Хэй данасы ауызша сөздің дәлме-дәл жазбасы емес.':'Рукопись Хэя не является дословной записью выступления.');
+await reflection.locator('button[type=submit]').click();await reflection.locator('[data-status=review]').waitFor();
+await reflection.getByRole('button',{name:lang==='ru'?'Я сверил ответ':'Жауабымды тексердім'}).click();
+await reflection.locator('[data-status=reflected]').waitFor();
+await p.reload();
+await matching.locator('[data-status=correct]').waitFor();
+await reflection.locator('[data-status=reflected]').waitFor();
+assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
+assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+report.push({lang,width,status:'PASS',external});
+}catch(e){report.push({lang,width,status:'FAIL',error:e.message,errors,external});}
+finally{await p.close()}
+}}finally{fs.writeFileSync(out+'/result.json',JSON.stringify(report,null,2));await b.close();}
+console.log(report);assert(report.every(r=>r.status==='PASS'));
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -21,10 +21,11 @@ function launch(args, override = {}) {
 test('launcher describes the shared entry without compiling; no public host or ambiguous modes', () => {
   const help = launch(['--help']);
   assert.equal(help.status, 0);
-  assert.match(help.stdout, /both\|web\|desktop/);
+  assert.match(help.stdout, /both\|web\|desktop\|demo\|unified/);
   for (const args of [['other'], ['web', 'desktop'], ['--host', '0.0.0.0'], ['desktop', '--port', '4181'],
     ['--port', '443'], ['--port', '65536'], ['--port', '4179.1'], ['demo','--site-port','4179'],
-    ['web','--site-port','4180'], ['demo','--site-port','http://localhost']]) {
+    ['web','--site-port','4180'], ['unified','--port','4179'],
+    ['unified','--port','4180'], ['unified','--site-port','4182'], ['demo','--site-port','http://localhost']]) {
     assert.notEqual(launch(args).status, 0, args.join(' '));
   }
 });
@@ -69,4 +70,20 @@ test('an occupied demo Site port leaves its owner and releases the reserved Web 
   t.after(() => bound.close());
   bound.listen(Number(other),'127.0.0.1');
   await once(bound,'listening');
+});
+
+
+test('occupied unified origin refuses fallback and preserves the exact owner address', async t => {
+  const owner = createServer();
+  t.after(() => owner.close());
+  owner.listen(0, '127.0.0.1');
+  await once(owner, 'listening');
+  const port = String(owner.address().port);
+  const run = launch(['unified','--no-open','--port',port]);
+  assert.notEqual(run.status, 0);
+  assert.match(run.stderr, /EADDRINUSE/);
+  assert(run.stderr.includes('http://127.0.0.1:'+port+'/app/'));
+  assert.match(run.stderr, /Адрес не заменён, хранилище не изменено/);
+  assert.match(run.stderr, /Для изолированной QA-проверки задайте другой порт явно/);
+  assert.equal(owner.listening, true);
 });

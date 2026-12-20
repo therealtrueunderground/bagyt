@@ -1,0 +1,84 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs/promises');
+const path=require('node:path');
+const os=require('node:os');
+const {test}=require('node:test');
+const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const base=new URL(process.env.BAGYT_INT_URL||'http://127.0.0.1:46344/app/');
+assert.equal(base.hostname,'127.0.0.1');
+test('integrated Intelligence Studio saves two authored experiments and reopens exact data',{timeout:60000},async()=>{
+ const profile=await fs.mkdtemp(path.join(os.tmpdir(),'bagyt-int-restart-'));
+ const options={executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage'],viewport:{width:1440,height:900}};
+ let b=await chromium.launchPersistentContext(profile,options);
+ const out=process.env.BAGYT_INT_STUDIO_EVIDENCE||'.cache/qa-1612-int/integrated';
+ await fs.mkdir(out,{recursive:true});
+ let page=b.pages()[0]??await b.newPage();
+ const errors=[],external=[],scores={};
+ const watch=()=>{
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{const addr=new URL(r.url());if(addr.protocol.startsWith('http')&&addr.origin!==base.origin)external.push(r.url());});
+ };
+ watch();
+ try{
+  await page.goto(new URL('?lang=ru#studio/intelligence/data',base).href);
+  const q=s=>page.locator(s),click=s=>q(s).click(),fill=(s,v)=>q(s).fill(v);
+  await q('[data-int-workspace]').waitFor({timeout:10000});
+  const previous=await q('[data-int-workspace]').elementHandle();
+  await click('[data-studio-menu="file"]');await click('[data-studio-command="new"]');
+  await page.waitForFunction(el=>!el.isConnected,previous,{timeout:8000});
+  await q('[data-int-workspace]').waitFor({timeout:10000});
+  await fill('[data-int-expression]','a*x^2+b');
+  await fill('[data-int-field="a"]','4');await fill('[data-int-field="b"]','-2');await fill('[data-int-field="point"]','1');
+  assert.equal(await q('[data-int-derivative]').textContent(),'8');
+  await page.screenshot({path:path.join(out,'01-created-plot.png')});
+  await click('[data-int-tab="data"]');
+  for(const kind of ['regression','classification']){
+   await q('[data-int-model]').selectOption(kind);
+   await click('[data-int-import]');
+   const content='x,y\n'+Array.from({length:24},(_,i)=>{const x=i-11;return x+','+(kind==='regression'?3*x-4:Number(x>=1));}).join('\n');
+   await q('[data-int-csv-file]').setInputFiles({name:'synthetic.csv',mimeType:'text/csv',buffer:Buffer.from(content)});
+   await page.waitForFunction(csv=>document.querySelector('[data-int-csv]')?.value===csv,content);
+   await click('[data-int-parse]');
+   await fill('[data-int-prediction]',kind==='regression'?'Expected slope 3':'Expected threshold 1');
+   await click('[data-int-run]');await q('[data-int-snapshot]:enabled').waitFor();
+   const score=(await q('[data-int-test]').textContent()).trim();
+   assert.notEqual(score,'—');scores[kind]=score;
+   await fill('[data-int-conclusion]',kind+' tested: '+score);
+   await page.screenshot({path:path.join(out,'02-'+kind+'.png'),fullPage:true});
+   await click('[data-int-snapshot]');
+  }
+  await click('[data-int-save]');
+  await q('[data-int-save-status]').getByText(/Сохранено|Сақталды/).waitFor({timeout:6000});
+  const saved=page.url();
+  await b.close();b=await chromium.launchPersistentContext(profile,options);
+  page=b.pages()[0]??await b.newPage();watch();
+  await page.goto(saved);await q('[data-int-workspace]').waitFor({timeout:10000});
+  assert.equal(await q('[data-int-expression]').inputValue(),'a*x^2+b');
+  assert.equal(await q('[data-int-field="a"]').inputValue(),'4');
+  assert.equal(await q('[data-int-derivative]').textContent(),'8');
+  await click('[data-int-tab="journal"]');
+  assert.equal(await q('[data-int-attempt]').count(),2);
+  await q('[data-int-attempt] input').nth(0).check();await q('[data-int-attempt] input').nth(1).check();
+  assert.match(await q('.int-compare').textContent(),/regression tested/);
+  assert.match(await q('.int-compare').textContent(),/classification tested/);
+  await page.screenshot({path:path.join(out,'03-reopened.png'),fullPage:true});
+  await click('[data-studio-menu="edit"]');await click('[data-studio-command="preferences"]');
+  const dialog=q('dialog.preferences-dialog');
+  await dialog.locator('[name=web-depth][value=studio]').check();await dialog.locator('select').selectOption('kk');
+  await dialog.getByRole('button',{name:'Дайын'}).click();
+  await q('[data-int-workspace][lang="kk"][data-mode="advanced"]').waitFor();
+  assert.equal(await q('[data-int-attempt]').count(),2);
+  await click('[data-int-tab="plot"]');
+  assert.equal(await q('[data-int-field="a"]').inputValue(),'4');
+  assert.equal(await q('[data-int-derivative]').textContent(),'8');
+  await page.screenshot({path:path.join(out,'04-restored-settings-kk.png'),fullPage:true});
+  await click('[data-int-tab="journal"]');
+  await q('[data-int-attempt]').first().locator('button').click();
+  assert.equal(await q('[data-int-model]').inputValue(),'regression');
+  const row1=q('tbody tr').first();assert.equal(await row1.locator('input').nth(0).inputValue(),'-11');assert.equal(await row1.locator('input').nth(1).inputValue(),'-37');
+  await click('[data-int-tab="journal"]');assert.equal(await q('[data-int-attempt]').count(),2);
+  await fs.writeFile(path.join(out,'result.json'),JSON.stringify({result:'PASS',saved,errors,external,attempts:2,scores,recoveredRegressionFirstRow:[-11,-37]},null,2)+'\n');
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }catch(e){await page.screenshot({path:path.join(out,'failure.png'),fullPage:true}).catch(()=>{});throw e;}
+ finally{await b.close();}
+});

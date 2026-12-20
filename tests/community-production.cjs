@@ -23,10 +23,14 @@ for(const file of fs.readdirSync(root,{recursive:true}).sort()){
 }
 const expected=process.env.BAGYT_EXPECTED_MANIFEST;
 if(expected)assert.deepEqual(manifest,JSON.parse(fs.readFileSync(expected,'utf8')),'Production asset mismatch.');
-const entry=content.get('index.html').toString().match(/assets\/index-[^"']+\.js/)[0];
+const document=content.get('index.html').toString();
+const entry=document.match(/assets\/index-[^"']+\.js/)[0];
+const mount=document.includes('src="/app/assets/')?'/app/':'/';
 assert.ok(content.has(entry));
 const server=http.createServer((req,res)=>{
-  const key=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
+  const requestPath=new URL(req.url,'http://127.0.0.1').pathname;
+  if(!requestPath.startsWith(mount)){res.writeHead(404).end();return;}
+  const key=requestPath.slice(mount.length)||'index.html';
   if(!content.has(key)){res.writeHead(404).end();return;}
   res.writeHead(200,{'Content-Type':mime[path.extname(key)]||'application/octet-stream'});
   res.end(content.get(key));
@@ -48,7 +52,7 @@ async function run(browser,locale){
   };
   const saved=async()=>id('lab-save-state').filter({hasText:/^(Сохранено|Сақталды)$/}).waitFor();
   const fit=async()=>assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'horizontal overflow: '+locale);
-  const go=async hash=>{await tab.goto(url+'/?lang='+locale+'#'+hash,{waitUntil:'domcontentloaded'});};
+  const go=async hash=>{await tab.goto(url+mount+'?lang='+locale+'#'+hash,{waitUntil:'domcontentloaded'});};
   const catalog=async()=>{
     const link=tab.locator('nav.v1-nav [data-section="community"]:visible').first();
     if(await link.isVisible()){

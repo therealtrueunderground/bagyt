@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
 import {
   assess, emptyShelf, explain, makeBook, maxBookBytes, parseBook, position,
-  readShelf, taskPrompt, tasks, toc, unpack, findPassages, readingLines,
+  readShelf, readingProgressBackup, taskPrompt, tasks, toc, unpack, findPassages, readingLines,
 } from '../packages/workspace/src/readingCore.ts'
 
 const bytes = source => new TextEncoder().encode(source)
@@ -193,4 +193,26 @@ test('invalid text surrogates are refused, valid Kazakh letters and emoji round-
   assert.throws(() => parseBook('broken.json', bytes(JSON.stringify(bad)), 'ru'), /encoding/)
   const input = 'Ә Ғ Қ Ң Ө Ұ Ү Һ І 🌗'
   assert.equal(parseBook('Өлең.txt', bytes(input), 'kk').chapters[0].text, input)
+})
+
+test('reading backup distinguishes source and working notes without aliases or book content', () => {
+  const saved=emptyShelf()
+  saved.progress['letter-ru']={index:1,bookmarks:[1],notes:{1:'Первый текст'}}
+  saved.imports.push({id:'local-format',title:'Личная копия',author:'Не нужен в выгрузке',language:'kk-KZ',track:'personal',localFormat:'epub'})
+  const working=structuredClone(saved)
+  working.progress['letter-ru'].notes[1]='Другой текст'
+  const portable=readingProgressBackup(saved,working,{bookId:'letter-ru',title:'Сюжет',index:1,heading:'Вторая страница',text:'Не записано'})
+  working.progress['letter-ru'].notes[1]='Поздняя правка'
+  saved.progress['letter-ru'].bookmarks.push(2)
+  assert.deepEqual(portable.saved.progress['letter-ru'],{index:1,bookmarks:[1],notes:{1:'Первый текст'}})
+  assert.equal(portable.working.progress['letter-ru'].notes[1],'Другой текст')
+  assert.equal(portable.draft.text,'Не записано')
+  assert.deepEqual(portable.saved.books,[{id:'local-format',title:'Личная копия',language:'kk-KZ',localFormat:'epub'}])
+})
+test('corrupt note and bookmark records are not silently filtered before a future save', () => {
+  const shelf=emptyShelf()
+  shelf.progress['letter-ru']={index:0,bookmarks:[0],notes:{0:'Допустимая заметка',1:123}}
+  assert.throws(()=>readShelf(JSON.stringify(shelf)),/shelf-note/)
+  shelf.progress['letter-ru']={index:0,bookmarks:[0,-2],notes:{0:'Допустимая заметка'}}
+  assert.throws(()=>readShelf(JSON.stringify(shelf)),/shelf-bookmark/)
 })

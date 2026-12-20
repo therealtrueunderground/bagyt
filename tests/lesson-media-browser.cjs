@@ -10,6 +10,8 @@ const platform = process.env.BAGYT_CLIENT || 'web';
 assert(['desktop','mobile','web'].includes(platform));
 const web = platform === 'web';
 const root = resolve(__dirname, '../apps', platform);
+const loopback=process.env.BAGYT_URL?new URL(process.env.BAGYT_URL):null;
+if(loopback)assert(web&&loopback.protocol==='http:'&&loopback.hostname==='127.0.0.1'&&loopback.pathname==='/app/');
 const dist = resolve(process.env.BAGYT_PROD_DIR || join(root, 'dist'));
 const proof = resolve(process.env.BAGYT_EVIDENCE || '.cache/lesson-media-' + platform);
 const live = process.env.BAGYT_LIVE_MEDIA === '1';
@@ -44,7 +46,7 @@ async function run(browser, base, lang, width, height, dpr) {
   page.setDefaultTimeout(8500);
   page.on('pageerror', error=>row.errors.push(error.message));
   let allowNasa = false, allowYoutube = false;
-  await ctx.route(u=>/^https?:$/.test(u.protocol) && u.origin !== base, route=>{
+  await ctx.route(u=>/^https?:$/.test(u.protocol) && u.origin !== new URL(base).origin, route=>{
     const { hostname } = new URL(route.request().url());
     if (!row.external.includes(hostname)) row.external.push(hostname);
     if (hostname === 'assets.science.nasa.gov' && allowNasa) return route.continue();
@@ -60,7 +62,7 @@ async function run(browser, base, lang, width, height, dpr) {
     await page.addInitScript(()=>{ window.__TAURI_INTERNALS__ = {invoke:(command, args)=>window.lessonTestIpc(command, args)}; });
   }
   try {
-    await page.goto(base+'/?lang='+lang+'#learn/moon-phases',{waitUntil:'domcontentloaded'});
+    await page.goto(new URL('?lang='+lang+'#learn/moon-phases',base).href,{waitUntil:'domcontentloaded'});
     const cover = page.locator('.lesson-film-cover');
     await cover.waitFor(); await page.evaluate(()=>document.fonts.ready);
     await shot('lesson');
@@ -165,15 +167,22 @@ async function run(browser, base, lang, width, height, dpr) {
     const links=outline.locator('a[href^="#learn/"]');
     row.models=[];
     for (let i=2;i<await links.count();i++) {
-      if (!await outline.evaluate(el=>el.open)) await outline.locator('summary').click();
+      if (!await outline.evaluate(el=>el.open)) await outline.locator(':scope > summary').click();
       const id=(await links.nth(i).getAttribute('href')).split('/')[1];
+      const course=links.nth(i).locator('xpath=ancestor::details[parent::section][1]');
+      if (!await course.evaluate(el=>el.open)) await course.locator(':scope > summary').click();
       await links.nth(i).click();
       await page.locator('[data-lesson="'+id+'"]').waitFor();
       const exercise=page.locator('.lesson-experiment');
       const slider=exercise.locator('input[type=range]');
-      const value=exercise.locator('output,p[aria-live=polite]');
+      const sample=exercise.locator('[data-learning-sample-result]'),comparison=exercise.locator('[data-learning-source-result]');
+      const value=await sample.count()?sample:await comparison.count()?comparison:exercise.locator('output,p[aria-live=polite],[data-contrast-value]');
       const before=await value.innerText();
-      if (await slider.count()) await slider.press('ArrowRight'); else await exercise.locator('select').selectOption({index:1});
+      if (await slider.count()) await slider.press('ArrowRight');
+      else if (await sample.count()) await exercise.locator('[data-learning-sample-repeat]').press('Enter');
+      else if (await comparison.count()) await exercise.locator('[data-learning-source-select]').selectOption({index:1});
+      else if (id==='cover-contrast') await exercise.locator('[data-contrast-toggle]').press('Enter');
+      else await exercise.locator('select').selectOption({index:1});
       assert.notEqual(await value.innerText(),before,id);
       assert.equal(await page.locator('[data-status]').count(),0);
       assert.equal(await page.locator('.bagyt-learning__player').count(),0);
@@ -181,7 +190,9 @@ async function run(browser, base, lang, width, height, dpr) {
       row.models.push(id);
       if (id==='station-scale' || id==='reading-evidence') await shot(id);
     }
-    assert.equal(row.models.length,9);
+    assert.deepEqual(row.models.toSorted(),['station-scale','station-volume','station-resources','signal-delay','observation-data',
+      'sorter-observation','virtual-circuit','conveyor-motion','logic-condition','reading-evidence','cover-contrast',
+      'history-draft','history-label','sample-variation','stellar-distance','stellar-background'].toSorted());
     assert.deepEqual(row.errors,[]);
     row.status='PASS';
   } catch (error) {
@@ -197,11 +208,11 @@ async function main() {
   const {preview}=await import('vite');
   mkdirSync(proof,{recursive:true});
   const headers=web ? {} : {'Content-Security-Policy':require(join(root,'src-tauri/tauri.conf.json')).app.security.csp};
-  const server=await preview({configFile:false,root,build:{outDir:dist},preview:{host:'127.0.0.1',port:0,headers}});
+  const server=loopback?null:await preview({configFile:false,root,build:{outDir:dist},preview:{host:'127.0.0.1',port:0,headers}});
   try {
     const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--disable-dev-shm-usage','--disable-background-networking']});
     report.browser=browser.version();
-    const base='http://127.0.0.1:'+server.httpServer.address().port;
+    const base=loopback?.href??'http://127.0.0.1:'+server.httpServer.address().port+'/';
     try {
       const profiles=[['ru',1366,768,1],['kk',1920,1080,1],['kk',360,740,2],['ru',1093,614,1.25]];
       for (const args of profiles) {
@@ -211,7 +222,7 @@ async function main() {
       assert(report.results.length,'No matching profiles');
     } finally { await browser.close(); }
   } finally {
-    await server.close();
+    await server?.close();
     writeFileSync(join(proof,'result.json'), JSON.stringify(report,null,2)+'\n');
   }
 }

@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const original = [
+  'moon-phases', 'earth-layers', 'station-scale', 'station-volume', 'station-resources', 'signal-delay',
+  'observation-data', 'sorter-observation', 'virtual-circuit', 'logic-condition', 'reading-evidence', 'cover-contrast',
+  'conveyor-motion', 'history-draft', 'history-label', 'sample-variation', 'stellar-distance', 'stellar-background',
+];
+const subjects = {
+  'water-changes': ['water-phases', 'salt-in-water', 'water-ledger'],
+  'season-signals': ['calendar-gap', 'season-overlap', 'green-map'],
+  'clear-writing': ['notice-facts', 'clear-actor', 'two-language-poster'],
+  'city-geography': ['plan-scale', 'route-length', 'map-limits'],
+  'time-economics': ['time-limit', 'opportunity-cost', 'last-half-hour'],
+};
+function expectCatalog(ids) {
+  const expected = [...original, ...Object.values(subjects).flat()];
+  assert.deepEqual([...ids].sort(), expected.sort(), 'Published lessons must be unique and accounted for');
+}
+module.exports = {expectCatalog, subjects};

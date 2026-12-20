@@ -79,7 +79,8 @@ async function run(browser, test) {
     await page.goto(url(section), { waitUntil: 'domcontentloaded' });
     await see(page.locator('.v1-shell[data-platform="web"]'));
     const bundle = await page.locator('script[type=module][src]').first().getAttribute('src');
-    assert.match(bundle, /^\/assets\/.*-[\w-]+\.js$/, 'Run against the production Web build');
+    const assetPrefix=new URL('assets/',base).pathname;
+    assert.ok(bundle?.startsWith(assetPrefix)&&/^[^/]+-[\w-]+\.js$/.test(bundle.slice(assetPrefix.length)), 'Run against the production Web build');
   };
   const shell = section => page.locator('[data-contest-section="' + section + '"]');
   const link = section => page.locator('nav.contest-shell__nav a[href="#' + section + '"]');

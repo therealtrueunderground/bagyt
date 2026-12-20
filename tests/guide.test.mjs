@@ -36,16 +36,27 @@ test('Guide: each actual lesson has three distinct prompts in RU/KK without read
     'moon-phases': 'sky', 'earth-layers': 'sky', 'station-scale': 'workshop',
     'station-volume': 'workshop', 'station-resources': 'workshop', 'signal-delay': 'sky',
     'observation-data': 'data', 'sorter-observation': 'engineering', 'virtual-circuit': 'circuit',
-    'logic-condition': 'intelligence', 'reading-evidence': 'reading',
+    'logic-condition': 'intelligence', 'reading-evidence': 'reading', 'cover-contrast': 'cover',
+    'conveyor-motion':'engineering', 'history-draft':'reading', 'history-label':'reading', 'sample-variation':'data',
+    'stellar-distance':'sky', 'stellar-background':'sky',
+    'water-phases':'workshop', 'salt-in-water':'workshop', 'water-ledger':'workshop',
+    'calendar-gap':'atlas', 'season-overlap':'atlas', 'green-map':'atlas',
+    'notice-facts':'language', 'clear-actor':'language', 'two-language-poster':'language',
+    'plan-scale':'atlas', 'route-length':'atlas', 'map-limits':'atlas',
+    'time-limit':'data', 'opportunity-cost':'data', 'last-half-hour':'data',
   }
   const lessons = courses.flatMap(c => c.modules.flatMap(m => m.lessons))
+  assert.deepEqual(lessons.map(l => l.id).sort(), Object.keys(routes).sort())
   for (const locale of ['ru', 'kk']) {
     const starts = new Set()
     for (const lesson of lessons) {
       const host = { section: 'lesson', locale, taskId: lesson.id, assessed: true, diagnostic: 'SECRET' }
       const turn = initialTurn(host, locale === 'ru' ? 'Дай решение целиком' : 'Дұрыс жауапты айт')
       assert.equal(turn.intent, 'author')
-      assert.equal(turn.topic, routes[lesson.id], lesson.id)
+      const expected = routes[lesson.id]
+      assert.equal(topicFor(host), expected, lesson.id)
+      // Authorship questions in language lessons use the independent writing guard.
+      assert.equal(turn.topic, expected === 'language' ? 'reading' : expected, lesson.id)
       const replies = [turn, nextTurn(turn), nextTurn(nextTurn(turn))].map(stage => answerFor(host, stage))
       assert.equal(new Set(replies).size, 3)
       assert.match(replies[0], /\?/)
@@ -289,4 +300,30 @@ test('Guide: fake speech API covers transcript, permission denial, cancellation,
   stale({ results: [[{ transcript: 'не показывать' }]] })
   assert.equal(results.length, 1)
   assert.equal(aborted, 3)
+})
+
+test('Guide: outside questions and unverified features disclose the local boundary without guessing or calling a model', async () => {
+  for (const [locale, prompts, scope] of [
+    ['ru',['Какая температура на улице завтра?','Есть ли в BAĞYT редактор голограмм?'],/помогаю с BAĞYT.*не нашёл/i],
+    ['kk',['Ертең далада неше градус болады?','BAĞYT ішінде голограмма редакторы бар ма?'],/BAĞYT бойынша.*таппадым/i],
+  ]) {
+    const context={ locale, section:'astro-research' }
+    for(const question of prompts){
+      const turn=initialTurn(context,question)
+      assert.equal(turn.unverified,true)
+      assert.match(answerFor(context,turn),scope)
+      assert.deepEqual(movesFor(turn),['question'])
+      assert.equal(await recommend(context,turn,createGuideAdapter(async()=>{assert.fail('No provider call for unverified facts')}),new AbortController().signal),undefined)
+    }
+    assert.equal(initialTurn(context,'','plan').unverified,undefined)
+  }
+})
+
+test('Guide: optional provider failure produces no external recommendation and retains the grounded answer', async () => {
+  const host={locale:'ru',section:'spatial',selectionKind:'sensor'}
+  const turn=initialTurn(host,'','plan')
+  const original=answerFor(host,turn)
+  const failed=await recommend(host,turn,createGuideAdapter(async()=>{throw new Error('OFFLINE_TEST')}),new AbortController().signal)
+  assert.equal(failed,undefined)
+  assert.equal(answerFor(host,turn,failed),original)
 })
