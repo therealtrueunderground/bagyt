@@ -32,15 +32,22 @@ test('reject malformed mutations without consuming history; bound large historie
  for(let i=2;i<=13;i++)h.write(v(i))
  assert.deepEqual(h.snapshot().old.map(x=>x.value),[11,12])
 })
-const mod=(id,dependencies=[])=>({manifest:{schema:1,id,version:1,kernel:1,documentKey:'bagyt-'+id+'-v1',route:'studio/'+id,
- workspace:'engineering',title:{ru:id,kk:id},platforms:['web'],dependencies,source:'synthetic',license:'local',permissions:['local-project']}})
+// A complete bundled manifest in the current schema; dependencies are pinned {id, version} pairs.
+const mod=(id,dependencies=[])=>({manifest:{schema:1,id,version:1,kernel:1,documentKey:'bagyt-'+id+'-v1',formats:[1],route:'studio/'+id,
+ workspace:'engineering',title:{ru:id,kk:id},platforms:['web'],dependencies:dependencies.map(d=>({id:d,version:1})),
+ capabilities:['data'],properties:{},source:'synthetic',license:'local',permissions:['local-project'],verification:'bundled'}})
 test('independent manifest registers; unknown capability, dependency, duplicate route and cycle are rejected',()=>{
  const defs=acceptModuleDefinitions([mod('motion'),mod('measure',['motion']),mod('independent')])
  assert.equal(defs.get('independent').manifest.route,'studio/independent')
+ assert.equal(defs.get('measure').manifest.dependencies[0].id,'motion')
  assert.throws(()=>acceptModuleDefinitions([mod('missing',['else'])]),/dependency/)
  assert.throws(()=>acceptModuleDefinitions([mod('first',['second']),mod('second',['first'])]),/Circular/)
  const a=mod('good');a.manifest.permissions.push('network')
  assert.throws(()=>acceptModuleDefinitions([a]),/Unsupported/)
+ const b=mod('sensor');b.manifest.capabilities.push('teleport')
+ assert.throws(()=>acceptModuleDefinitions([b]),/Unsupported/)
+ const c=mod('copy');c.manifest.route='studio/motion'
+ assert.throws(()=>acceptModuleDefinitions([mod('motion'),c]),/Unsupported/)
 })
 const make=studioComponents('sample-fixture',v=>Array.isArray(v)&&v.length>0&&v.every(Number.isFinite),o=>Array.isArray(o.nodes)?o.nodes:null)
 test('migrate old local assembly, keep version snapshot, import/export, disable and restore dependencies',()=>{
