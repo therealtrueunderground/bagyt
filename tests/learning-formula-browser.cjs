@@ -2,6 +2,7 @@
 // asset or source link is fetched. The shortage case affects only this test.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const web=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/learning-formula-browser');
 assert(web.protocol==='http:'&&web.hostname==='127.0.0.1'&&web.pathname==='/app/');assert(out.startsWith(path.resolve('.cache')+path.sep));
 const progress='bagyt.learning.progress.v1',slot=p=>p.evaluate(()=>localStorage.getItem('bagyt-active-guest-project'));
@@ -35,7 +36,7 @@ const dbCount=p=>p.evaluate(()=>new Promise((resolve,reject)=>{
  const a=await profile('ru',1440),b=await profile('kk',390),neg=await profile('ru',1090);
  let result;
  try{
-  const p=await a.newPage();
+  const p=openLessonSteps(await a.newPage());
   await goto(p,'ru','learn/stellar-distance');await formula(p).waitFor();
   await formula(p).locator('[data-formula-unit]').filter({hasText:'Вт/м²'}).first().waitFor();
   assert.equal(await formula(p).locator('[data-formula-result]').getAttribute('data-formula-result'),'4');

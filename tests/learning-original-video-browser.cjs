@@ -1,6 +1,7 @@
 // Production Web: local authored files, real HTMLVideo playback, fake guest identity only.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const web=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/edu-original-video');
 assert(web.protocol==='http:'&&web.hostname==='127.0.0.1'&&web.pathname==='/app/');
 assert(out.startsWith(path.resolve('.cache')+path.sep));
@@ -41,7 +42,7 @@ async function pageFor(browser,lang,width){
   if(u.origin===web.origin||u.protocol==='data:'||u.protocol==='blob:')return r.continue();
   report.external.push(u.origin);return r.abort();
  });
- const p=await ctx.newPage();p.on('pageerror',error=>report.errors.push(error.message));
+ const p=openLessonSteps(await ctx.newPage());p.on('pageerror',error=>report.errors.push(error.message));
  return {ctx,p};
 }
 async function waitMedia(p,time,delta=.02){
@@ -77,7 +78,7 @@ async function scenario(browser,lang,width,spec){
  const marker=lang+'-'+width+'-'+spec.source;
  try{
   stage=marker+' origin and manual open';
-  await goto(p,lang,spec.lesson);await check(local(p),spec.id,'data-original-video');
+  await goto(p,lang,spec.lesson);await local(p).waitFor();await check(local(p),spec.id,'data-original-video');
   assert.equal(await active(p).count(),0);assert.deepEqual(requests,[]);
   const chapters=await local(p).locator('[data-original-clip]').evaluateAll(nodes=>nodes.map(b=>{
    const box=r=>({left:r.left,top:r.top,right:r.right,bottom:r.bottom,width:r.width});
@@ -169,6 +170,7 @@ async function oldMedia(browser,lang,width){
   assert.equal(await p.locator('video,iframe[src*="youtube"]').count(),0);
   await revealOutline(p,width);
   await outline(p).locator('[data-learning-material=official-stream]').waitFor();
+  await p.locator('[data-learning-step=video]').click();
   await ctx.setOffline(true);
   const chapters=p.getByRole('list',{name:lang==='ru'?'Фрагменты NASA eClips':'NASA eClips үзінділері'});
   await chapters.locator('button:disabled').first().waitFor();

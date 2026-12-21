@@ -1,11 +1,12 @@
 const assert=require('node:assert/strict'), fs=require('node:fs');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a4/learning';
 const base=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46345/');
 assert.equal(base.hostname,'127.0.0.1');
 (async()=>{fs.mkdirSync(out,{recursive:true});const b=await chromium.launch(),report=[];
 try{for(const [lang,width] of [['ru',1440],['kk',390],['kk',320]]){
-const p=await b.newPage({viewport:{width,height:900}}), external=[], errors=[];
+const p=openLessonSteps(await b.newPage({viewport:{width,height:900}})), external=[], errors=[];
 p.on('pageerror',e=>errors.push(e.message));
 p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==base.origin)external.push(r.url())});
 const q=s=>p.locator(s),prefix=lang+'-'+width;
@@ -32,7 +33,8 @@ await firstForm.locator('input[value=two-copies]').check();
 await firstForm.locator('input[value=earliest-known]').check();
 await firstForm.locator('button[type=submit]').click();await firstForm.locator('[data-status=correct]').waitFor();
 await p.reload();await firstForm.locator('[data-status=correct]').waitFor();
-await first.locator('.lesson-followup a[href="#learn/history-label"]').click();
+await first.locator('[data-learning-step]').last().click();
+await first.locator('.lesson-foot a[href="#learn/history-label"]').click();
 const second=q('[data-lesson=history-label]');await second.waitFor();
 const matching=second.locator('form').first();
 await matching.locator('select').nth(0).selectOption('manuscript');

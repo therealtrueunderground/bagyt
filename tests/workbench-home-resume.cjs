@@ -40,10 +40,10 @@ const resume='[data-home-path-resume]',target='[data-path-resume-target]',row='[
  const a=await own.newPage(),q=s=>a.locator(s),b=await foreign.newPage();
  let results;
  try{
-  await visit(a,'ru','home');await q('.entry').waitFor();
+  await visit(a,'ru','home');await q('.hl').waitFor();
   assert.equal(await existing(a),null);assert.equal(await q(resume+',.entry-resume').count(),0);
   await a.evaluate(([key,old])=>localStorage.setItem(key,old),[local,legacy]);
-  await a.reload();await q('.entry').waitFor();assert.equal(await existing(a),legacy);assert.equal(await q(resume).count(),0);
+  await a.reload();await q('.hl').waitFor();assert.equal(await existing(a),legacy);assert.equal(await q(resume).count(),0);
   await noPrivate(a);
   await visit(a,'ru','atlas','phenomenon:light');
   await q('[data-probe-distance]').fill('48');await q('[data-probe-continue]').press('Enter');
@@ -58,10 +58,10 @@ const resume='[data-home-path-resume]',target='[data-path-resume-target]',row='[
   }
   await visit(a,'ru','home');await q(resume).first().waitFor();assert.equal(await q(resume).count(),2);await noPrivate(a);
   assert.deepEqual(await q(resume).evaluateAll(all=>all.map(e=>e.getAttribute('href'))),['#path/question','#path/interest']);
-  await snap(a,'01-home-return-without-private-text','.entry');
+  await snap(a,'01-home-return-without-private-text','.hl');
   await open(a,'question');await focused(a,privateTexts[1],'#path/question');
   assert(!decodeURI(a.url()).includes(privateTexts[1]));
-  await a.goBack();await q('.entry').waitFor();await noPrivate(a);
+  await a.goBack();await q('.hl').waitFor();await noPrivate(a);
   await a.goForward();await focused(a,privateTexts[1],'#path/question');
   const kk=await own.newPage();await kk.setViewportSize({width:360,height:740});await visit(kk,'kk','home');
   await kk.getByRole('link',{name:/Соңғы қызыққан тақырыбыма оралу/}).waitFor();await noPrivate(kk);
@@ -90,7 +90,7 @@ const resume='[data-home-path-resume]',target='[data-path-resume-target]',row='[
   await visit(a,'ru','home');await q(resume+'[data-home-path-resume=interest]').waitFor();
   assert.equal(await q('.entry-resume').count(),0);
   await visit(a,'ru','family');await q('[data-family-viewer]').waitFor();await noPrivate(a);assert.equal(await q(row+','+resume).count(),0);
-  await visit(b,'kk','home');await b.locator('.entry').waitFor();await noPrivate(b);assert.equal(await b.locator(resume+',.entry-resume').count(),0);
+  await visit(b,'kk','home');await b.locator('.hl').waitFor();await noPrivate(b);assert.equal(await b.locator(resume+',.entry-resume').count(),0);
   await visit(b,'kk','path/interest');await b.locator('[data-path-resume-empty]').waitFor();await noPrivate(b);
   assert.equal(await existing(b),null);assert.equal(await active(b),null);
   assert.deepEqual(external,[]);assert.deepEqual(errors,[]);

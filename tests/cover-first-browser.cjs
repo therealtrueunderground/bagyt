@@ -42,8 +42,12 @@ async function check(browser,s) {
   const entry=q('[data-create-entry=cover]');
   await entry.waitFor();
   const homeReadyMs=Math.round(performance.now()-start);
+  // The first screen belongs to the sorting puzzle; the cover is one of the ways on.
+  const first=await q('[data-home-run]').boundingBox();
+  assert(first.y>=0&&first.y+first.height<=s.height,'the first action is above fold');
+  await entry.scrollIntoViewIfNeeded();
   const edge=await entry.boundingBox();
-  assert(edge.y>=0&&edge.y+edge.height<=s.height,'creative call to action is above fold');
+  assert(edge.y>=0&&edge.y+edge.height<=s.height,'creative call to action is reachable');
   assert.equal(await q('input[type=password]').count(),0);
   assert.equal(await q('[data-entry-trial]').count(),2);
   await photo('01-home');

@@ -3,6 +3,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {createServer}=require('node:http'),{once}=require('node:events'),{createHash}=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const web=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/learning-position-browser');
 const cache=path.resolve('.cache')+path.sep;
 assert(web.protocol==='http:'&&web.hostname==='127.0.0.1'&&web.pathname==='/app/');assert(out.startsWith(cache));
@@ -31,7 +32,7 @@ async function configure(ctx,base){
  });return ctx;
 }
 async function searchLesson(p,c){
- await p.locator('.entry').waitFor();await p.locator('.v1-find').click();
+ await p.locator('.hl').waitFor();await p.locator('.v1-find').click();
  const d=p.locator('dialog.v1-search[open]');
  await d.locator('[data-search-scope=materials]').press('Enter');
  await d.getByRole('searchbox').fill(c.term);
@@ -41,9 +42,8 @@ async function searchLesson(p,c){
 }
 async function resume(p,base,c){
  await p.goto(address(base,c.lang,'home'));
- await p.locator('.entry-library summary').press('Enter');
- await p.locator('.entry-start button').press('Enter');
- await p.waitForURL(u=>u.hash==='#learn');
+ await p.locator('[data-course-continue]').press('Enter');
+ await p.waitForURL(u=>u.hash==='#learn/'+c.id);
  await p.locator('[data-lesson="'+c.id+'"]').waitFor();
 }
 async function focus(p,id){
@@ -69,8 +69,8 @@ async function realRoute(c){
  let ctx;
  try{
   ctx=await configure(await chromium.launchPersistentContext(temp,opts(c)),web);
-  const p=await ctx.newPage();await p.goto(address(web,c.lang,'home'));
-  await p.locator('.entry').waitFor();assert.equal(await raw(p),null);
+  const p=openLessonSteps(await ctx.newPage());await p.goto(address(web,c.lang,'home'));
+  await p.locator('.hl').waitFor();assert.equal(await raw(p),null);
   await searchLesson(p,c);await readAttempt(p,c);
   if(c.lang==='kk'){
    await p.locator('[data-learning-mark-step='+JSON.stringify(c.position)+']').press('Enter');
@@ -120,7 +120,7 @@ async function revisions(){
  const temp=await fs.mkdtemp(path.join(os.tmpdir(),'bagyt-owned-learning-rev-'));let ctx;
  async function boot(){
   if(ctx){await ctx.close();ctx=null;}
-  ctx=await configure(await chromium.launchPersistentContext(temp,opts(c)),base);return ctx.newPage();
+  ctx=await configure(await chromium.launchPersistentContext(temp,opts(c)),base);return openLessonSteps(await ctx.newPage());
  }
  try{
   let p=await boot();await p.goto(address(base,'ru','home'));

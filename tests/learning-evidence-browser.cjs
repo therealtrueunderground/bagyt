@@ -1,6 +1,7 @@
 // Actual Chromium UI against the exact loopback build; only test-owned projects and profiles.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const web=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/learning-evidence-browser');
 assert(web.protocol==='http:'&&web.hostname==='127.0.0.1'&&web.pathname==='/app/');
 assert(out.startsWith(path.resolve('.cache')+path.sep));
@@ -58,7 +59,7 @@ const head=(page,key)=>page.evaluate(key=>new Promise((resolve,reject)=>{
  let ctx,beforeCold,projectSlot,firstRev,secondRev,result;
  try{
   ctx=await profile(own,'ru',1440);
-  const author=await ctx.newPage();await goto(author,'ru');
+  const author=openLessonSteps(await ctx.newPage());await goto(author,'ru');
   const version=await author.evaluate(()=>navigator.userAgent.match(/(?:Chrome|Chromium)\/([^ ]+)/)?.[1]);
   await author.locator('[data-formula-open-project]').press('Enter');
   await author.getByTestId('photometry-workspace').waitFor();

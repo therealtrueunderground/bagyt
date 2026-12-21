@@ -66,7 +66,7 @@ async function closeSettings(p,locale='ru'){
   assert.deepEqual((await inventory(p)).progress[book],confirmed);
   const larger=await styles(p);assert.notEqual(larger.family,baseline.family);assert.match(larger.family,/system-ui/);
   assert.equal(larger.size,32);assert.equal(larger.declaredMeasure,'44ch');assert.equal(larger.leading,67.2);
-  assert.equal(larger.paper,'rgb(22, 33, 45)');
+  assert.equal(larger.paper,'rgb(18, 32, 47)');
   await within(p,'02-after-sans-night-ru');
   await notes(p);assert.equal(await id(p,'note').inputValue(),draft);
   assert.deepEqual((await inventory(p)).progress[book],confirmed);

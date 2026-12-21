@@ -2,6 +2,7 @@
 // no network targets, user data, executable user input, or production debug switch.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {performance}=require('node:perf_hooks'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const web=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/learning-rule');
 assert(web.protocol==='http:'&&web.hostname==='127.0.0.1'&&web.pathname==='/app/');
 assert(out.startsWith(path.resolve('.cache')+path.sep));
@@ -39,7 +40,7 @@ async function launch(dir,lang,width){
   if(fault==='missing')return r.fulfill({status:404,contentType:'text/plain',body:'Test-only worker not available'});
   return r.continue();
  });
- return ctx.newPage();
+ return openLessonSteps(await ctx.newPage());
 }
 (async()=>{
  await fs.mkdir(out,{recursive:true});

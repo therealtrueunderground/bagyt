@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'), path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const {expectCatalog,subjects}=require('./learning-catalog-expectations.cjs');
 const cases=require('./learning-breadth-cases.cjs');
 const base=new URL(process.env.BAGYT_URL), out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/learning-breadth');
@@ -164,7 +165,7 @@ async function run(browser,lang,width,item){
   if(u.origin===base.origin||['blob:','data:'].includes(u.protocol))return r.continue();
   report.outside.push(u.origin);return r.abort();
  });
- const p=await ctx.newPage();
+ const p=openLessonSteps(await ctx.newPage());
  p.on('pageerror',e=>report.pageErrors.push(e.message));
  const q=s=>p.locator(s),open=id=>p.goto(new URL('?lang='+lang+'#learn/'+id,base).href);
  const file=s=>path.join(out,prefix+'-'+s+'.png');
@@ -209,7 +210,7 @@ async function run(browser,lang,width,item){
    assert.equal(await q('.lesson-progress strong').textContent(),count+'/'+count);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,id+' reflow');
    result.lessons.push({id,links:sources.length,repaired:item.tasks[index].map(s=>[s[0],s[3]||'incorrect','correct']),selfChecked:index===2});
-   if(index<2)await press(p,'.lesson-followup a[href="#learn/'+ids[index+1]+'"]');
+   if(index<2){await p.locator('[data-learning-step]').last().click();await press(p,'.lesson-foot a[href="#learn/'+ids[index+1]+'"]');}
   }
   stage='linked-work';
   result.project=await createProject(p,item,k,shot);

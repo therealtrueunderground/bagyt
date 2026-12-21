@@ -1,10 +1,11 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const base=process.env.BAGYT_URL||'http://127.0.0.1:46571/';
 const evidence=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a3/learning';
 (async()=>{fs.mkdirSync(evidence,{recursive:true});const browser=await chromium.launch();
 try{for(const [lang,width,height] of [['ru',1440,900],['kk',390,844],['kk',320,800]]){
-const p=await browser.newPage({viewport:{width,height},deviceScaleFactor:1});
+const p=openLessonSteps(await browser.newPage({viewport:{width,height},deviceScaleFactor:1}));
 const errors=[];p.on('pageerror',e=>errors.push(e.message));
 const path=id=>new URL('?lang='+lang+'#learn/'+id,base).href;
 const shot=async name=>{assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);await p.screenshot({path:evidence+'/after-'+lang+'-'+width+'-'+name+'.png'});};

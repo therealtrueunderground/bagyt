@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
+const openLessonSteps=require('./lesson-steps.cjs');
 const u=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/lab-track-proof');
 assert(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/'&&out.startsWith(path.resolve('.cache')+path.sep));
 const progress='bagyt.learning.progress.v1',active='bagyt-active-guest-project';
@@ -106,7 +107,7 @@ const tools={engineering,space,intelligence};
  let context,p,result,preCold;
  const completed=[];
  try{
-  context=await profile(owned,'ru',1440);p=await context.newPage();
+  context=await profile(owned,'ru',1440);p=openLessonSteps(await context.newPage());
   const browser=await p.evaluate(()=>navigator.userAgent.match(/(?:Chrome|Chromium)\/([^ ]+)/)?.[1]);
   for(const t of specs){
    await goto(p,'ru','studio');

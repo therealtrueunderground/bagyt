@@ -42,7 +42,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
    if(await p.locator('.menu-toggle').isVisible())await p.locator('.menu-toggle').click();
    await p.locator('.header a[href$="#home"]:visible').first().click();
    await p.waitForURL(v=>v.pathname==='/app/'&&v.hash==='#home');
-   await p.locator('.entry').waitFor();assert.equal(await p.locator('html').getAttribute('lang'),c.lang);return p;
+   await p.locator('.hl').waitFor();assert.equal(await p.locator('html').getAttribute('lang'),c.lang);return p;
   }
   try{
    const p=await again(),q=s=>p.locator(s),slot=a=>a.evaluate(()=>localStorage.getItem('bagyt-active-guest-project'));
