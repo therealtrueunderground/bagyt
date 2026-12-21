@@ -16,8 +16,8 @@
   block-size:100%;
   min-block-size:0;
   color-scheme:light;
-  font-size:13px;
-  background:var(--paper,#f3f4f6);
+  font-size:0.8125rem;
+  background:var(--paper,var(--b-n-50));
 }
 .app-frame.v1-active[data-studio-frame="true"] .v1-shell[data-studio-workbench] > .v1-main {
   flex:1 1 auto;
@@ -60,7 +60,7 @@
   min-block-size:32px;
 }
 .app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub li strong {
-  font-size:.94rem;
+  font-size:0.9375rem;
 }
 @media (pointer:coarse) {
   .app-frame.v1-active[data-studio-frame="true"][data-view="studio"] .studio-hub :where(button) {min-block-size:44px}

@@ -7,24 +7,24 @@
 .vo-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
 .vo-presets button {
   background: var(--bg); color: var(--ink); cursor: pointer;
-  padding: .36rem .1rem; border: 1px solid var(--line); border-radius: 8px;
-  min-height: var(--hit); font-size: .94rem; overflow-wrap: anywhere;
+  padding: .36rem .1rem; border: 1px solid var(--line); border-radius: var(--b-r-sm);
+  min-height: var(--hit); font-size: 0.9375rem; overflow-wrap: anywhere;
 }
 .vo-presets strong { display: block; }
 .vo-presets button:hover { background: var(--tint); border-color: var(--accent); }
-.vo-presets button[aria-pressed=true] { color: #fff; background: var(--accent); border-color: var(--accent); }
+.vo-presets button[aria-pressed=true] { color: var(--b-n-0); background: var(--accent); border-color: var(--accent); }
 .vo-view {
   margin-block: .7rem; padding: 1rem .75rem .8rem; border-radius: var(--radius);
-  background: #0b1528; color: #fff;
+  background: var(--b-n-950); color: var(--b-n-0);
 }
 .vo-track {
   position: relative; width: min(100% - 12px, 15rem); aspect-ratio: 1;
   margin: 0 auto; forced-color-adjust: none; border-radius: 50%;
-  background: #0b1528;
+  background: var(--b-n-950);
 }
 .vo-earth {
   position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: #3771a2;
+  aspect-ratio: 1; overflow: hidden; border-radius: 50%; background: var(--b-blue-600);
 }
 /* Match the visible limb (roughly 510 of the source JPEG's 540 px) to R/r. */
 .vo-earth img {
@@ -33,43 +33,43 @@
 }
 .vo-arc, .vo-position { position: absolute; inset: 0; border-radius: 50%; }
 .vo-arc {
-  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
-  mask-image: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+  -webkit-mask-image: radial-gradient(closest-side, transparent calc(100% - 5px), var(--b-n-950) calc(100% - 4px));
+  mask-image: radial-gradient(closest-side, transparent calc(100% - 5px), var(--b-n-950) calc(100% - 4px));
 }
 .vo-track::before, .vo-track::after, .vo-position::before {
   content: ''; position: absolute; top: 2px; left: 50%; transform: translate(-50%, -50%);
 }
-.vo-track::after { height: 11px; width: 2px; background: #fff; }
-.vo-track::before { top: calc(100% - 2px); width: 3px; height: 13px; background: #ffdb82; z-index: 1; }
+.vo-track::after { height: 11px; width: 2px; background: var(--b-n-0); }
+.vo-track::before { top: calc(100% - 2px); width: 3px; height: 13px; background: var(--b-orange-200); z-index: 1; }
 .vo-position { z-index: 2; }
 .vo-position::before {
-  height: 12px; width: 12px; border-radius: 50%; background: #fff;
-  box-shadow: 0 0 0 3px #2d9dc9, 0 0 14px 3px #8ad7ff9c;
+  height: 12px; width: 12px; border-radius: 50%; background: var(--b-n-0);
+  box-shadow: 0 0 0 3px var(--b-blue-400), 0 0 14px 3px #bcd3fb9c;
 }
 .vo-readings {
   display: flex; align-items: end; justify-content: space-around; gap: .5rem;
-  margin-top: 1rem; text-align: center; color: #c0d6f2; font-size: .86rem; line-height: 1.25;
+  margin-top: 1rem; text-align: center; color: var(--b-n-150); font-size: 0.875rem; line-height: 1.25;
 }
-.vo-readings strong { display: block; color: #fff; margin-top: .25rem; font-size: 1.04rem; white-space: nowrap; }
-.vo-readings span:first-child strong { color: #8ce8ff; }
+.vo-readings strong { display: block; color: var(--b-n-0); margin-top: .25rem; font-size: 1.0625rem; white-space: nowrap; }
+.vo-readings span:first-child strong { color: var(--b-blue-200); }
 .va-orbit label > span { display: flex; gap: .3rem; justify-content: space-between; flex-wrap: wrap; }
 .va-orbit input[type=range] {
   display: block; margin: 0; padding: 0; width: 100%; min-height: var(--hit);
   accent-color: var(--accent); cursor: pointer;
 }
-.va-orbit p { margin-block: .45rem; font-size: .96rem; }
+.va-orbit p { margin-block: .45rem; font-size: 0.9375rem; }
 .va-orbit a {
-  display: block; align-content: center; font-size: .9rem; color: var(--accent);
+  display: block; align-content: center; font-size: 0.875rem; color: var(--accent);
   padding-block: .5rem; min-height: var(--hit); text-underline-offset: .15rem;
 }
-.va-orbit .vo-credit { border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+.va-orbit .vo-credit { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; }
 @container (max-width: 25rem) {
   .vo-readings { display: grid; text-align: start; justify-content: stretch; }
   .vo-readings span { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
   .vo-readings strong { margin: 0; }
 }
 @container (max-width: 20rem) {
-  .vo-presets button { font-size: .86rem; }
+  .vo-presets button { font-size: 0.875rem; }
 }
 @media (forced-colors:active) {
   .vo-presets button[aria-pressed=true] { border: 3px solid Highlight; }

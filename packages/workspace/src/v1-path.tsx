@@ -95,7 +95,6 @@ export function V1Path({lang,mode='compare',state,entries,failed,jump,saveNote,s
   }
   return <section className="vp-space vp-path" data-v1-path="" aria-labelledby="v1-path-title">
     <header className="vp-mast vp-path-mast">
-      <p className="vp-path-mark">{t.mark}</p>
       <h1 id="v1-path-title">{t.title}</h1>
       <div className="vp-path-shortcuts">
         <button type="button" className="v1-btn v1-primary" data-path-jump="reflection"

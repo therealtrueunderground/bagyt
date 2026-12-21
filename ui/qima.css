@@ -1,9 +1,9 @@
 /* Срез / Қима — unpublished candidate. Scoped to the review surfaces. */
 [data-qima]{
- --qima-night:#101a30;--qima-panel:#18263e;--qima-raised:#202e49;
- --qima-ink:#f6f8fc;--qima-muted:#aab8d4;--qima-line:#627896;
- --qima-cobalt:#204edc;--qima-mint:#66e4c2;--qima-warm:#ffaf70;
- --qima-light:#f6f8fc;--qima-light-ink:#101a30;--qima-light-muted:#4d5d77;
+ --qima-night:var(--b-n-950);--qima-panel:var(--b-n-900);--qima-raised:var(--b-n-800);
+ --qima-ink:var(--b-n-25);--qima-muted:var(--b-n-300);--qima-line:var(--b-n-500);
+ --qima-cobalt:var(--b-blue-600);--qima-mint:var(--b-green-200);--qima-warm:var(--b-orange-300);
+ --qima-light:var(--b-n-25);--qima-light-ink:var(--b-n-950);--qima-light-muted:var(--b-n-600);
  --qima-ui:Inter,"Noto Sans","DejaVu Sans",system-ui,sans-serif;
  color-scheme:dark;
 }

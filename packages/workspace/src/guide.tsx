@@ -220,7 +220,7 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
   const [target, setTarget] = useState<HTMLElement | null>(null)
   const [dockTop, setDockTop] = useState(0)
   const [customWidth, setCustomWidth] = useState<number>()
-  const inline = surface !== 'studio' && (surface === 'mobile' || isResearchGuide(context.section) || view.width<832)
+  const inline = surface !== 'studio' && (surface === 'mobile' || isResearchGuide(context.section))
   const slot = surface === 'studio' || inline ? target : null
   const studioMode = surface === 'studio' || slot?.id === 'studio-guide-target'
   const docked = open && studioMode && view.width >= 1080 && view.height >= 540 && !!onDockChange
@@ -338,7 +338,7 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
         <path d="M5 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4Z" />
         <path d="M7 9h10M7 13h6" />
       </svg>
-      <span>Guide</span>
+      <span>Bagyt AI</span>
     </button>
   return <div className="bg-floating-guide" data-guide-docked={docked} data-surface={surface}
     data-testid="floating-guide" lang={context.locale} style={style}>

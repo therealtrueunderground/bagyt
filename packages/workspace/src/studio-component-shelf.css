@@ -1,13 +1,13 @@
 .studio-component-shelf{min-inline-size:0;padding:6px;overflow-wrap:anywhere}
 .studio-component-shelf>[data-component-shelf-open]{min-block-size:44px;max-inline-size:100%;white-space:normal;overflow-wrap:normal;word-break:normal}
-.studio-component-shelf-body{display:grid;gap:.65rem;border:1px solid #c4d0db;padding:.75rem;margin-block-start:.42rem}
+.studio-component-shelf-body{display:grid;gap:.65rem;border:1px solid var(--b-n-150);padding:.75rem;margin-block-start:.42rem}
 .studio-component-shelf :is(label,fieldset){display:grid;gap:.32rem;min-inline-size:0}
 .studio-component-shelf :is(input,select){min-inline-size:0;max-inline-size:100%;width:100%;font:inherit}
-.studio-component-shelf fieldset{padding:.6rem;border:1px solid #b7c4d3}
+.studio-component-shelf fieldset{padding:.6rem;border:1px solid var(--b-n-300)}
 .studio-component-shelf fieldset>button{justify-self:start}
 .studio-component-shelf ul{display:grid;gap:.4rem;list-style:none;margin:0;padding:0}
 .studio-component-shelf li>button{width:100%;text-align:start}
-.studio-component-shelf li>div{border-inline-start:2px solid #285a81;padding:.55rem .65rem}
+.studio-component-shelf li>div{padding:.55rem .65rem}
 .studio-component-shelf dl{display:grid;grid-template-columns:minmax(7rem,max-content) minmax(0,1fr);gap:.3rem .8rem;margin-block:.6rem}
 .studio-component-shelf dt{font-weight:650}
 .studio-component-shelf dd{margin:0}

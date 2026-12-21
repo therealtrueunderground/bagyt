@@ -1,5 +1,5 @@
 .nature-studio{
-  --folio:#fcfaf1;--lichen:#e5edda;
+  --folio:var(--b-n-25);--lichen:var(--b-green-50);
   display:grid;grid-template-columns:minmax(0,1fr);gap:16px;
   margin:25px 0 46px;overflow-wrap:anywhere;
 }
@@ -17,44 +17,44 @@
 }
 .nature-sheet,.nature-pair{
   display:grid;align-content:start;gap:14px;min-width:0;
-  padding:clamp(14px,2vw,26px);border-radius:14px;border:1px solid var(--line);
+  padding:clamp(14px,2vw,26px);border-radius:var(--b-r);border:1px solid var(--line);
   background:var(--folio);container-type:inline-size;
 }
-.nature-identity{justify-content:space-between;font-weight:750;font-size:.9rem;color:var(--green)}
-.nature-studio :is(label,.nature-traits){display:grid;gap:5px;min-width:0;font-size:.92rem;font-weight:730}
+.nature-identity{justify-content:space-between;font-weight:750;font-size:0.875rem;color:var(--green)}
+.nature-studio :is(label,.nature-traits){display:grid;gap:5px;min-width:0;font-size:0.9375rem;font-weight:730}
 .nature-studio :is(input,select,textarea){
   width:100%;min-width:0;max-width:100%;min-height:46px;
   font-family:inherit;font-size:1rem;font-weight:450;line-height:1.45;
-  padding:9px 12px;border-radius:8px;color:var(--ink);background:white;border:1px solid var(--field-line);
+  padding:9px 12px;border-radius:var(--b-r-sm);color:var(--ink);background:white;border:1px solid var(--field-line);
 }
 .nature-studio textarea{resize:vertical}
 .nature-studio textarea:focus-visible{outline:3px solid var(--green);outline-offset:4px}
 .nature-compose{display:grid;gap:16px;align-items:center}
 .nature-studio canvas{width:100%;max-width:320px;height:auto;display:block;margin:auto}
-.nature-compose figure{background:#f3f2dd;border-radius:9px;padding:10px}
-.nature-studio :is(figcaption,small){font-size:.84rem;line-height:1.45;color:#44554e}
+.nature-compose figure{background:var(--b-green-50);border-radius:var(--b-r-sm);padding:10px}
+.nature-studio :is(figcaption,small){font-size:0.8125rem;line-height:1.45;color:var(--b-green-600)}
 .nature-studio .nature-traits{gap:14px}
-.nature-pair{background:var(--lichen);border-color:#c5d4b8}
+.nature-pair{background:var(--lichen);border-color:var(--b-green-200)}
 .nature-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.nature-duo figure{background:var(--folio);border-radius:8px;text-align:center;padding:8px}
+.nature-duo figure{background:var(--folio);border-radius:var(--b-r-sm);text-align:center;padding:8px}
 .nature-duo figcaption{font-weight:750}
 .nature-result{
-  border-top:1px solid #c0cdb3;display:flex;flex-wrap:wrap;align-items:baseline;
+  border-top:1px solid var(--b-green-200);display:flex;flex-wrap:wrap;align-items:baseline;
   justify-content:space-between;gap:2px 8px;padding:10px 0;
 }
-.nature-result span{flex-basis:100%;font-size:.93rem}
-.nature-result strong{font-size:.88rem;color:var(--green)}
-.nature-result[data-result=different] strong{color:#92432a}
-.nature-result[data-result=missing] strong{color:#545461}
-.nature-pair blockquote{border-left:3px solid var(--green);padding-left:10px;white-space:pre-wrap}
-.nature-hint{font-size:.92rem;line-height:1.55}
+.nature-result span{flex-basis:100%;font-size:0.9375rem}
+.nature-result strong{font-size:0.875rem;color:var(--green)}
+.nature-result[data-result=different] strong{color:var(--b-red-600)}
+.nature-result[data-result=missing] strong{color:var(--b-n-600)}
+.nature-pair blockquote{padding-left:10px;white-space:pre-wrap}
+.nature-hint{font-size:0.9375rem;line-height:1.55}
 .nature-field{color:var(--green);max-width:72ch}
 .nature-save,.nature-check{padding:12px 0;border-top:1px solid var(--line)}
 .nature-check{flex-basis:100%;color:var(--rust)}
-.nature-save span{font-size:.88rem}
+.nature-save span{font-size:0.875rem}
 .nature-save [role=alert]{color:var(--rust);font-weight:750}
 .nature-studio[data-mode=guided] .nature-sheet{gap:19px}
-.nature-studio[data-mode=guided] :is(label,button,select){font-size:1.05rem;min-height:50px}
+.nature-studio[data-mode=guided] :is(label,button,select){font-size:1.0625rem;min-height:50px}
 .nature-studio[data-mode=guided]{width:min(100%,860px);margin-inline:auto}
 .nature-pair h2:focus-visible{outline:3px solid var(--green);outline-offset:4px}
 @container (min-width:480px){

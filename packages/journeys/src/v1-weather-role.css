@@ -7,13 +7,13 @@
 .va-weather .vw-shift button {
   display:grid;gap:.25rem;text-align:start;width:100%;cursor:pointer;
   color:var(--ink);background:var(--panel);font:inherit;
-  padding:.6rem;margin-top:.45rem;border:1px solid var(--line);border-radius:.6rem;
+  padding:.6rem;margin-top:.45rem;border:1px solid var(--line);border-radius:var(--b-r);
 }
 .va-weather .vw-shift button[aria-pressed=true] {
   color:var(--accent);background:var(--tint);border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor;
 }
-.va-weather .vw-shift span {font-size:.86rem;line-height:1.32}
-.va-weather .vw-note {border-inline-start:3px solid var(--accent);padding-inline-start:.75rem}
+.va-weather .vw-shift span {font-size:0.875rem;line-height:1.32}
+.va-weather .vw-note {padding-inline-start:.75rem}
 .va-weather .va-topic {margin-top:.6rem}
 .va-weather details a {display:block;padding-block:.5rem}
 @media (forced-colors:active) {

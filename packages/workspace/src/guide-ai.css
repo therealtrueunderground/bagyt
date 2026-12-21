@@ -7,40 +7,40 @@
   gap: 4px;
   padding: 4px;
   margin: 0 0 12px;
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--line, #d8dfe6) 55%, transparent);
+  border-radius: var(--b-r);
+  background: color-mix(in srgb, var(--line, var(--b-n-150)) 55%, transparent);
 }
 .bg-guide-tabs button {
   font: inherit;
-  font-size: .875rem;
+  font-size: 0.875rem;
   font-weight: 600;
   min-block-size: 36px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--b-r-sm);
   background: transparent;
-  color: var(--muted, #505f70);
+  color: var(--muted, var(--b-n-600));
   cursor: pointer;
 }
 .bg-guide-tabs button[aria-selected="true"] {
-  background: var(--panel, #fff);
-  color: var(--ink, #172331);
+  background: var(--panel, var(--b-n-0));
+  color: var(--ink, var(--b-n-900));
   box-shadow: 0 1px 3px rgb(0 0 0 / .12);
 }
-.bg-guide-tabs button:focus-visible { outline: 2px solid var(--accent, #214dcc); outline-offset: 1px; }
+.bg-guide-tabs button:focus-visible { outline: 2px solid var(--accent, var(--b-blue-600)); outline-offset: 1px; }
 
 .bg-ai {
-  --ai-ink: var(--ink, #172331);
-  --ai-muted: var(--muted, #505f70);
-  --ai-line: var(--line, #d8dfe6);
-  --ai-accent: var(--accent, #214dcc);
-  --ai-surface: var(--panel, #fff);
+  --ai-ink: var(--ink, var(--b-n-900));
+  --ai-muted: var(--muted, var(--b-n-600));
+  --ai-line: var(--line, var(--b-n-150));
+  --ai-accent: var(--accent, var(--b-blue-600));
+  --ai-surface: var(--panel, var(--b-n-0));
   --ai-bot: color-mix(in srgb, var(--ai-line) 38%, var(--ai-surface));
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-inline-size: 0;
   color: var(--ai-ink);
-  font-size: .9375rem;
+  font-size: 0.9375rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
   /* Fill the Guide panel so the composer always stays visible. */
@@ -53,7 +53,7 @@
 .bg-ai__head { display: flex; align-items: center; gap: 10px; }
 .bg-ai__head > div:nth-child(2) { display: grid; min-inline-size: 0; flex: 1; }
 .bg-ai__head strong { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bg-ai__head small { display: flex; align-items: center; gap: 6px; color: var(--ai-muted); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bg-ai__head small { display: flex; align-items: center; gap: 6px; color: var(--ai-muted); font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bg-ai__head-actions { display: flex; gap: 6px; }
 .bg-ai__head-actions button {
   display: grid;
@@ -76,10 +76,10 @@
   inline-size: 30px;
   block-size: 30px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--ai-accent), color-mix(in srgb, var(--ai-accent) 55%, #0ea5a4));
-  color: #fff;
+  background: linear-gradient(135deg, var(--ai-accent), color-mix(in srgb, var(--ai-accent) 55%, var(--b-green-300)));
+  color: var(--b-n-0);
   font-weight: 750;
-  font-size: .85rem;
+  font-size: 0.875rem;
 }
 
 .bg-ai button:disabled { opacity: .5; cursor: default; }
@@ -108,9 +108,9 @@
 .bg-ai__msg--me .bg-ai__bubble {
   border-radius: 16px 16px 5px 16px;
   background: var(--ai-accent);
-  color: #fff;
+  color: var(--b-n-0);
 }
-.bg-ai__who { font-size: .72rem; font-weight: 650; opacity: .7; }
+.bg-ai__who { font-size: 0.8125rem; font-weight: 650; opacity: .7; }
 
 .bg-ai__typing { display: flex; gap: 4px; align-items: center; min-block-size: 36px; }
 .bg-ai__typing i {
@@ -127,15 +127,15 @@
 
 .bg-ai__chips { display: grid; gap: 5px; flex: none; }
 .bg-ai__chips:not(:has(button)) { display: none; }
-.bg-ai__chips small { color: var(--ai-muted); font-size: .78rem; }
+.bg-ai__chips small { color: var(--ai-muted); font-size: 0.8125rem; }
 .bg-ai__chips button {
   min-block-size: 34px;
   padding: 6px 11px;
   border: 1px solid color-mix(in srgb, var(--ai-accent) 35%, var(--ai-line));
-  border-radius: 12px;
+  border-radius: var(--b-r);
   background: var(--ai-surface);
   color: var(--ai-accent);
-  font-size: .82rem;
+  font-size: 0.8125rem;
   line-height: 1.3;
   text-align: start;
   cursor: pointer;
@@ -174,7 +174,7 @@
   border: 0;
   border-radius: 50%;
   background: var(--ai-accent);
-  color: #fff !important;
+  color: var(--b-n-0) !important;
   cursor: pointer;
 }
 .bg-ai__sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

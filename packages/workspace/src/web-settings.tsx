@@ -95,7 +95,6 @@ export function WebSettings({shelf, orientation, extras, ...settings}: Preferenc
   </section>;
   return <section className="web-settings settings-desk" data-i18n-status={i18n} aria-labelledby="settings-title">
     <header className="settings-mast">
-      <p className="settings-mark">{t.local}</p>
       <h1 id="settings-title">{t.title}</h1>
       <p>{t.overview}</p>
     </header>

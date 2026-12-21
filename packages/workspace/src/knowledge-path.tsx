@@ -155,7 +155,7 @@ function Motif({id}:{id:string}){
 export function KnowledgeHome({lang}:{lang:StudyLang}){
  const t=labels[lang]
  return <section className="knowledge-home" aria-labelledby="knowledge-home-title">
-  <div><p className="knowledge-eyebrow">{t.overline}</p><h2 id="knowledge-home-title">{t.homeTitle}</h2><p>{t.homeBody}</p></div>
+  <div><h2 id="knowledge-home-title">{t.homeTitle}</h2><p>{t.homeBody}</p></div>
   <div className="knowledge-home-picks">
    {['lunar-light','reading-cover','data-samples'].map(id=>{
     const p=getStudyPath(id)!
@@ -217,7 +217,7 @@ export function KnowledgeView({lang,path,onOpen,onNotebook}:{lang:StudyLang;path
   <header className="knowledge-hero">
    <div>
     <nav aria-label={t.index}><a href="#knowledge">{t.index}</a>{p&&<> <span aria-hidden="true">/</span> <span>{p.label[lang]}</span></>}</nav>
-    <p className="knowledge-eyebrow">{p?t.group[p.group]:t.overline}</p>
+    {p&&<p className="knowledge-eyebrow">{t.group[p.group]}</p>}
     <h1 id="knowledge-title">{p?p.title[lang]:path?as(lang,['Этот материал не найден','Бұл материал табылмады']):t.indexTitle}</h1>
     <p className="knowledge-lede">{p?p.summary[lang]:path?as(lang,['Ссылка могла устареть. Вернись к знакомым направлениям или найди тему в поиске ниже.','Сілтеме ескірген болуы мүмкін. Таныс бағытқа орал не төмендегі іздеуді қолдан.']):t.intro}</p>
    </div>

@@ -1,49 +1,49 @@
 .bg-clip { margin: 0 0 1.25rem; max-width: 760px; container-type: inline-size; }
-.bg-clip__frame { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0b0d12;
+.bg-clip__frame { position: relative; aspect-ratio: 16 / 9; border-radius: var(--b-r); overflow: hidden; background: var(--b-n-950);
   box-shadow: 0 1px 0 rgb(255 255 255 / .04) inset, 0 10px 30px rgb(0 0 0 / .25); }
 .bg-clip__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .bg-clip button.bg-clip__cover, .bg-clip button.bg-clip__cover:not(:disabled):hover { position: absolute; inset: 0; display: block;
   width: 100%; height: 100%; min-inline-size: 0; max-inline-size: none; padding: 0; border: 0; border-radius: 0;
-  background-color: #0b0d12; background-position: center; background-size: cover; background-repeat: no-repeat;
-  color: #fff; text-align: start; box-shadow: none; transform: none; cursor: pointer; }
+  background-color: var(--b-n-950); background-position: center; background-size: cover; background-repeat: no-repeat;
+  color: var(--b-n-0); text-align: start; box-shadow: none; transform: none; cursor: pointer; }
 .bg-clip__cover::after { content: ''; position: absolute; inset: 0;
   background: linear-gradient(180deg, rgb(0 0 0 / .05) 40%, rgb(0 0 0 / .72)); transition: background .2s; }
 .bg-clip__cover:hover::after { background: linear-gradient(180deg, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / .6)); }
 .bg-clip__play { position: absolute; z-index: 1; left: 50%; top: 50%; width: 68px; height: 48px; margin: -24px 0 0 -34px;
-  border-radius: 14px; background: #e33; transition: transform .15s; }
+  border-radius: var(--b-r); background: var(--b-red-400); transition: transform .15s; }
 .bg-clip__play::before { content: ''; position: absolute; left: 27px; top: 14px;
-  border-style: solid; border-width: 10px 0 10px 17px; border-color: transparent transparent transparent #fff; }
+  border-style: solid; border-width: 10px 0 10px 17px; border-color: transparent transparent transparent var(--b-n-0); }
 .bg-clip__cover:hover .bg-clip__play, .bg-clip__cover:focus-visible .bg-clip__play { transform: scale(1.08); }
 .bg-clip__label { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 14px; display: grid; gap: 2px; }
-.bg-clip__label strong { font-size: 1.05rem; line-height: 1.3; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+.bg-clip__label strong { font-size: 1.0625rem; line-height: 1.3; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
 .bg-clip__label small { opacity: .85; font-variant-numeric: tabular-nums; }
-.bg-clip__cover:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.bg-clip__cover:focus-visible { outline: 3px solid var(--b-n-0); outline-offset: -3px; }
 .bg-clip__chapters { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: 4px; }
 .bg-clip .bg-clip__chapters button, .bg-clip .bg-clip__chapters button:not(:disabled):hover { width: 100%; min-inline-size: 0; font-weight: 400; color: inherit; justify-content: start; display: grid; grid-template-columns: 3.2rem 1fr auto; align-items: baseline; gap: .6rem;
-  padding: .5rem .75rem; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; font: inherit;
+  padding: .5rem .75rem; border: 1px solid transparent; border-radius: var(--b-r-sm); background: none; color: inherit; font: inherit;
   text-align: start; cursor: pointer; }
 .bg-clip .bg-clip__chapters button:not(:disabled):hover { background: rgb(127 127 127 / .1); }
 .bg-clip .bg-clip__chapters button[aria-current] { border-color: rgb(127 127 127 / .35); background: rgb(127 127 127 / .12); font-weight: 600; }
 .bg-clip__chapters time, .bg-clip__chapters small { font-variant-numeric: tabular-nums; opacity: .7; }
-.bg-clip__source { margin: .45rem 0 0; font-size: .8rem; opacity: .65; }
+.bg-clip__source { margin: .45rem 0 0; font-size: 0.8125rem; opacity: .65; }
 @media (prefers-reduced-motion: reduce) { .bg-clip__play, .bg-clip__cover::after { transition: none; } }
 .bg-clip__caption { display: none; margin: .45rem 0 0; font-weight: 600; line-height: 1.3; }
 /* Narrow side panels: keep the cover clean, put the title under the video. */
 @container (max-width: 420px) {
   .bg-clip__label { display: none; }
   .bg-clip__caption { display: block; }
-  .bg-clip__play { width: 56px; height: 40px; margin: -20px 0 0 -28px; border-radius: 12px; }
+  .bg-clip__play { width: 56px; height: 40px; margin: -20px 0 0 -28px; border-radius: var(--b-r); }
   .bg-clip__play::before { left: 22px; top: 11px; border-width: 9px 0 9px 15px; }
 }
-.bg-key { margin: 0 0 1rem; padding: .9rem 1.1rem; max-width: 760px; border-inline-start: 4px solid var(--bagyt-accent, #1f4fa0);
+.bg-key { margin: 0 0 1rem; padding: .9rem 1.1rem; max-width: 760px;
   border-radius: 0 10px 10px 0; background: rgb(127 127 127 / .08); }
-.bg-key strong { display: block; font-size: 1.35rem; line-height: 1.3; letter-spacing: .01em; }
+.bg-key strong { display: block; font-size: 1.375rem; line-height: 1.3; letter-spacing: .01em; }
 .bg-key p { margin: .3rem 0 0; }
 .lesson-theory-more { margin: 0 0 1rem; }
 .lesson-theory-more > summary { cursor: pointer; font-weight: 600; opacity: .8; }
 .lesson-course-more { margin-block: .5rem; }
-.lesson-course-more > summary { cursor: pointer; font-size: .9rem; opacity: .75; }
+.lesson-course-more > summary { cursor: pointer; font-size: 0.875rem; opacity: .75; }
 .bagyt-learning button.lesson-next-step--primary, .bagyt-learning button.lesson-next-step--primary:not(:disabled):hover {
-  margin-top: .75rem; padding: .7rem 1.3rem; font-size: 1rem; color: #fff;
-  background: var(--bagyt-accent, #1f4fa0); border-color: var(--bagyt-accent, #1f4fa0); }
-.bagyt-learning button.lesson-next-step--primary:not(:disabled):hover { background: var(--bagyt-deep, #163a78); }
+  margin-top: .75rem; padding: .7rem 1.3rem; font-size: 1rem; color: var(--b-n-0);
+  background: var(--bagyt-accent, var(--b-blue-700)); border-color: var(--bagyt-accent, var(--b-blue-700)); }
+.bagyt-learning button.lesson-next-step--primary:not(:disabled):hover { background: var(--bagyt-deep, var(--b-blue-900)); }

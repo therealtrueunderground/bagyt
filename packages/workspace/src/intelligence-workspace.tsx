@@ -357,7 +357,7 @@ export function IntelligenceWorkspace(props:P){
  return <section ref={anchor} className="int-workspace" data-int-workspace data-mode={props.complexity} lang={language}>
   {study.overlay}
   {props.chrome&&<StudioChrome {...props.chrome} workspace="intelligence" title={props.title} status={props.saveStatus} actions={actions}/>}
-  <header className="int-top"><div><small>INTELLIGENCE LAB</small><h1>{props.title}</h1></div><div className="int-tools">
+  <header className="int-top"><div><h1>{props.title}</h1></div><div className="int-tools">
    <StudioCommandStrip language={language} actions={actions} tools={tools}/>
    <button data-int-save type="button" disabled={props.saveBusy||work.pending} onClick={save}>{t('Сохранить','Сақтау')}</button><button type="button" onClick={props.openLegacy}>{t('Учебные алгоритмы','Оқу алгоритмдері')}</button>{lesson&&<button data-int-open-lesson type="button" onClick={lesson}>{t('Урок','Сабақ')}</button>}</div></header>
   <StudioRecovery language={language} source={work.recovery} copy={value=>{const raw=props.onExport(value);if(raw)setTransfer(raw);else setWriteRejected(true);}}/>

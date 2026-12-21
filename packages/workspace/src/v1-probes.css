@@ -8,29 +8,29 @@
   border:1px solid var(--line);
   border-radius:var(--radius,12px);
   color:var(--ink);
-  background:var(--panel,#fff);
+  background:var(--panel,var(--b-n-0));
   line-height:1.45;
   overflow-wrap:anywhere;
   font-variant-numeric:tabular-nums;
 }
 .v1-probe > header {display:grid;gap:5px}
-.v1-probe > header > span {font-weight:700;font-size:.84rem;color:var(--accent)}
-.v1-probe h2 {font-size:1.28rem;line-height:1.2;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.v1-probe > header > span {font-weight:700;font-size:0.8125rem;color:var(--accent)}
+.v1-probe h2 {font-size:1.25rem;line-height:1.2;letter-spacing:-.02em;margin:0;text-wrap:balance}
 .v1-probe p {margin:0}
-.v1-probe .probe-aside {font-size:.9rem;color:var(--muted)}
-.v1-probe canvas {display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:10px}
+.v1-probe .probe-aside {font-size:0.875rem;color:var(--muted)}
+.v1-probe canvas {display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:var(--b-r)}
 .v1-probe .probe-measure,
 .v1-probe .probe-script > span {display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
-.v1-probe .probe-measure output {color:var(--accent);font-size:1.32rem;font-weight:720}
+.v1-probe .probe-measure output {color:var(--accent);font-size:1.375rem;font-weight:720}
 .v1-probe .probe-script,
-.v1-probe .probe-axis {display:grid;gap:6px;min-width:0;font-size:.96rem;font-weight:600}
+.v1-probe .probe-axis {display:grid;gap:6px;min-width:0;font-size:0.9375rem;font-weight:600}
 .v1-probe .probe-axis {gap:0}
 .v1-probe .probe-script > span > span {color:var(--muted);font-weight:550}
 .v1-probe input[type=range] {margin:0;width:100%;min-width:0;height:var(--hit,44px);cursor:pointer;accent-color:var(--accent)}
 .v1-probe textarea {
   width:100%;min-width:0;padding:10px 12px;resize:vertical;
   font:inherit;font-size:1rem;font-weight:450;line-height:1.5;
-  color:var(--ink);background:var(--panel,#fff);border:1px solid var(--muted);border-radius:8px;
+  color:var(--ink);background:var(--panel,var(--b-n-0));border:1px solid var(--muted);border-radius:var(--b-r-sm);
 }
 .v1-probe .probe-ends {display:flex;flex-wrap:wrap;gap:6px;margin-top:-12px}
 .v1-probe .probe-ends button {
@@ -38,14 +38,14 @@
   min-height:var(--hit,44px);
   border:1px solid transparent;
   padding:9px 6px;
-  border-radius:9px;
-  font:inherit;font-size:.94rem;font-weight:650;line-height:1.3;
+  border-radius:var(--b-r-sm);
+  font:inherit;font-size:0.9375rem;font-weight:650;line-height:1.3;
   color:var(--accent);
-  background:var(--tint,#eaf0ff);
+  background:var(--tint,var(--b-blue-50));
 }
 .v1-probe .probe-ends button:enabled:hover {border-color:currentColor}
 .v1-probe[data-depth=guided] button {font-size:1rem}
-.v1-probe[data-depth=guided] textarea {font-size:1.1rem}
+.v1-probe[data-depth=guided] textarea {font-size:1.125rem}
 .v1-probe[data-depth=studio] {gap:10px}
 @media (forced-colors:active) {
   .v1-probe .probe-ends button {border-color:ButtonText}

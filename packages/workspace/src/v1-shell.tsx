@@ -5,7 +5,6 @@ import type { V1Tool } from '@bagyt/journeys';
 import { HomeApproach } from './v1-approach';
 import type { PublicMatch, SearchPart } from './workbench-search';
 import './v1-shell.css';
-export { LearningEntry } from './learning-entry';
 
 const sections = ['home', 'atlas', 'workshop', 'projects', 'path'] as const;
 export type V1Section = typeof sections[number];
@@ -330,15 +329,22 @@ function Destinations(props: ShellProps & {packed:boolean; changePacking:(packed
     };
   }, [compact, changePacking]);
   const collapsed = compact && packed;
-  const secondary = compact ? ['learn','studio','path','community'] as const : ['path','community'] as const;
-  const ids = full ? (compact ? ['home','atlas','workshop','projects'] as const :
-    ['home','atlas','learn','workshop','studio','projects'] as const) : sections;
-  const current = section;
+  // Web leads with what a learner opens most; the brand returns to the home page.
+  const secondary = compact ? ['books','atlas','workshop','path','community'] as const
+    : platform === 'web' ? ['workshop','path','community'] as const : ['path','community'] as const;
+  const ids = full ? (compact ? ['home','learn','studio','projects'] as const
+    : platform === 'web' ? ['learn','studio','books','atlas','projects'] as const
+    : ['home','atlas','learn','workshop','studio','projects'] as const) : sections;
+  const reading = section === 'learn' && globalThis.location?.hash === '#learn/reading';
+  const current = reading ? 'books' : section;
   const secondaryActive = secondary.some(id => id === current);
   const ru = lang === 'ru';
   const menuHints: Partial<Record<typeof ids[number] | typeof secondary[number], string>> = {
-    learn: ru ? 'Курсы, чтение и практика' : 'Курстар, кітап оқу және практика',
+    learn: ru ? 'Короткие уроки с заданиями' : 'Тапсырмалары бар қысқа сабақтар',
     studio: ru ? 'Модели, измерения и свои эксперименты' : 'Модельдер, өлшеулер және өз тәжірибелерің',
+    books: ru ? 'Читай и отмечай важное' : 'Оқы және маңыздысын белгіле',
+    atlas: ru ? 'Темы, явления и профессии' : 'Тақырыптар, құбылыстар және мамандықтар',
+    workshop: ru ? 'Обложка, сцена, аудиогид или план' : 'Мұқаба, сахна, аудиогид немесе жоспар',
     path: ru ? 'Личный журнал наблюдений' : 'Жеке бақылау күнделігі',
     community: ru ? 'Каталог и свои компоненты' : 'Каталог пен өз компоненттерің',
   };
@@ -348,15 +354,16 @@ function Destinations(props: ShellProps & {packed:boolean; changePacking:(packed
     if (restoreFocus) more.current?.focus();
   }
   function destination(id: typeof ids[number] | typeof secondary[number], inMenu = false) {
-    const label = id === 'learn' ? (ru ? 'Уроки и книги' : 'Сабақтар мен кітаптар')
+    const label = id === 'learn' ? (ru ? 'Курсы' : 'Курстар')
+      : id === 'books' ? (ru ? 'Книги' : 'Кітаптар')
       : id === 'studio' ? (ru ? 'Лаборатории' : 'Зертханалар')
       : id === 'community' ? (ru ? 'Компоненты' : 'Компоненттер')
-      : id === 'workshop' && compact ? (ru ? 'Сделать' : 'Жасау')
-      : id === 'projects' && full && !compact ? (ru ? 'Мои работы' : 'Жобаларым') : t[id];
+      : id === 'projects' && compact ? (ru ? 'Работы' : 'Жобалар')
+      : id === 'projects' && full ? (ru ? 'Мои работы' : 'Жобаларым') : t[id];
     const hint = inMenu ? menuHints[id] : undefined;
     const hintId = 'v1-more-hint-' + id;
     const action = id === 'learn' ? props.onLearning : id === 'studio' ? props.onStudio
-      : id === 'community' ? props.onCommunity : () => navigate(id);
+      : id === 'community' ? props.onCommunity : id === 'books' ? () => { window.location.hash = '#learn/reading'; } : () => navigate(id);
     return <button key={id} type="button" data-section={id} aria-current={id === current ? 'page' : undefined}
       aria-label={hint ? label : undefined} aria-describedby={hint ? hintId : undefined}
       onClick={() => { if (inMenu) closeMore(); action?.(); }}>
@@ -398,7 +405,7 @@ export function V1Shell(props: ShellProps) {
     <button className="v1-skip" type="button" onClick={() => document.getElementById('main')?.focus()}>{t.skip}</button>
     {!props.workbench && <>
       <header className="v1-top">
-        <strong className="v1-brand">BAĞYT</strong>
+        <button type="button" className="v1-brand" aria-label={'BAĞYT, '+t.home.toLowerCase()} onClick={()=>navigate('home')}>BAĞYT</button>
         <Search platform={props.platform} lang={lang} projects={props.projects} loadSearchProjects={props.loadSearchProjects} navigate={navigate} onSelectNode={props.onSelectNode} onStudio={props.onStudio} />
         {!packed && <ShellUtilities lang={lang} section={section} onFamily={onFamily} onSettings={onSettings}/>}
         <span id="compact-guide-target"/>

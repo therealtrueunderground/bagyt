@@ -2,10 +2,10 @@
 header.bsc[data-studio-chrome] {
   --bsc-menu: 28px;
   --bsc-workspace: 32px;
-  --bsc-line: #c4cbd2;
-  --bsc-selected: var(--bagyt-accent, #174e9b);
-  --bsc-tint: var(--bagyt-wash, #e9f1fc);
-  --bsc-panel: #f7f8fa;
+  --bsc-line: var(--b-n-300);
+  --bsc-selected: var(--bagyt-accent, var(--b-blue-700));
+  --bsc-tint: var(--bagyt-wash, var(--b-blue-50));
+  --bsc-panel: var(--b-n-25);
   display: grid;
   grid-template-rows: var(--bsc-menu) var(--bsc-workspace);
   grid-template-columns: minmax(0, 1fr);
@@ -20,9 +20,9 @@ header.bsc[data-studio-chrome] {
   border: 0;
   border-radius: 0;
   background: var(--bsc-panel);
-  color: #202833;
+  color: var(--b-n-900);
   font-family: var(--bagyt-type, system-ui, sans-serif);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 400;
   line-height: 18px;
   text-align: start;
@@ -57,8 +57,8 @@ header.bsc[data-studio-chrome] {
   margin-inline: 6px 4px;
   padding-inline-end: 11px;
   border-right: 1px solid var(--bsc-line);
-  color: #293745;
-  font-size: 12px;
+  color: var(--b-n-800);
+  font-size: 0.8125rem;
   font-weight: 600;
   line-height: 16px;
 }
@@ -72,14 +72,14 @@ header.bsc[data-studio-chrome] {
   overflow: hidden;
   text-overflow: ellipsis;
   unicode-bidi: isolate;
-  color: #455262;
-  font-size: 12px;
+  color: var(--b-n-600);
+  font-size: 0.8125rem;
   line-height: 16px;
 }
 .bsc[data-studio-chrome] .bsc-menus { flex-shrink: 0; max-width: calc(100% - 135px) }
 .bsc[data-studio-chrome] .bsc-workspaces {
   padding-inline: 5px;
-  background: #e4e8ec;
+  background: var(--b-n-100);
   border-bottom: 1px solid var(--bsc-line);
 }
 .bsc[data-studio-chrome] .bsc-tabs { flex: 1; padding-top: 2px }
@@ -123,11 +123,11 @@ header.bsc[data-studio-chrome] {
   border-inline: 1px solid transparent;
   border-top: 2px solid transparent;
   font-weight: 500;
-  color: #3d4956;
+  color: var(--b-n-700);
 }
 .bsc[data-studio-chrome] :is(.bsc-tabs, .bsc-menus, .bsc-help) button:hover {
-  background: #d7dfe7;
-  color: #162533;
+  background: var(--b-n-150);
+  color: var(--b-n-900);
 }
 .bsc[data-studio-chrome] .bsc-menus button[aria-expanded="true"] {
   background: var(--bsc-selected);
@@ -136,8 +136,8 @@ header.bsc[data-studio-chrome] {
 .bsc[data-studio-chrome] .bsc-tabs button[aria-selected="true"] {
   border-inline-color: var(--bsc-line);
   border-top-color: var(--bsc-selected);
-  background: #fff;
-  color: #152f4b;
+  background: var(--b-n-0);
+  color: var(--b-n-800);
 }
 .bsc[data-studio-chrome] :is(.bsc-menus, .bsc-tabs, .bsc-popup, .bsc-help) button:focus-visible {
   outline: 2px solid var(--bsc-selected);
@@ -157,11 +157,11 @@ header.bsc[data-studio-chrome] {
   padding: 3px;
   overflow: auto;
   overscroll-behavior: contain;
-  background: #fff;
-  color: #202833;
-  border: 1px solid #a7b1bc;
-  border-radius: 3px;
-  box-shadow: 0 4px 12px #18283824;
+  background: var(--b-n-0);
+  color: var(--b-n-900);
+  border: 1px solid var(--b-n-300);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px #12202f24;
   font: inherit;
 }
 .bsc[data-studio-chrome] .bsc-popup button {
@@ -177,17 +177,17 @@ header.bsc[data-studio-chrome] {
 }
 .bsc[data-studio-chrome] .bsc-popup button:is(:hover, :focus) {
   background: var(--bsc-tint);
-  color: #142e4c;
+  color: var(--b-n-800);
 }
 .bsc[data-studio-chrome] .bsc-popup button[aria-disabled="true"] {
-  color: #697582;
+  color: var(--b-n-500);
   cursor: not-allowed;
 }
-.bsc[data-studio-chrome] .bsc-popup button[aria-disabled="true"]:is(:hover, :focus) { background: #f0f2f4 }
+.bsc[data-studio-chrome] .bsc-popup button[aria-disabled="true"]:is(:hover, :focus) { background: var(--b-n-50) }
 .bsc[data-studio-chrome] .bsc-popup button[aria-checked="true"] > span:first-child { color: var(--bsc-selected) }
 .bsc[data-studio-chrome] .bsc-popup kbd {
   font: inherit;
-  font-size: 12px;
+  font-size: 0.8125rem;
   line-height: 16px;
   color: inherit;
   white-space: nowrap;
@@ -196,14 +196,14 @@ header.bsc[data-studio-chrome] {
 .bsc[data-studio-chrome] .bsc-popup [role="separator"] {
   height: 1px;
   margin: 3px 6px;
-  background: #d6dce3;
+  background: var(--b-n-150);
 }
 .bsc[data-studio-chrome] .bsc-group {
   display: block;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: 0.8125rem;
   line-height: 16px;
-  color: #465a70;
+  color: var(--b-n-600);
   font-weight: 600;
 }
 .bsc[data-studio-chrome] .bsc-help {
@@ -213,27 +213,27 @@ header.bsc[data-studio-chrome] {
   max-height: calc(100dvh - 24px);
   margin: auto;
   padding: 18px 20px;
-  border: 1px solid #a7b1bc;
-  border-radius: 4px;
+  border: 1px solid var(--b-n-300);
+  border-radius: var(--b-r-sm);
   background: white;
   color: inherit;
   font: inherit;
   overflow: auto;
   overflow-wrap: anywhere;
 }
-.bsc[data-studio-chrome] .bsc-help::backdrop { background: #18253555 }
-.bsc[data-studio-chrome] .bsc-help h2 { font: inherit; font-size: 16px; line-height: 22px; font-weight: 600; margin: 0 0 12px; color: inherit }
+.bsc[data-studio-chrome] .bsc-help::backdrop { background: #12202f55 }
+.bsc[data-studio-chrome] .bsc-help h2 { font: inherit; font-size: 1rem; line-height: 22px; font-weight: 600; margin: 0 0 12px; color: inherit }
 .bsc[data-studio-chrome] .bsc-help p { font: inherit; line-height: 1.5; margin: 10px 0; color: inherit }
 .bsc[data-studio-chrome] .bsc-help dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 10px; font: inherit }
 .bsc[data-studio-chrome] .bsc-help dl > div { display: contents }
-.bsc[data-studio-chrome] .bsc-help dd { margin: 0; color: #405368; text-align: end }
+.bsc[data-studio-chrome] .bsc-help dd { margin: 0; color: var(--b-n-600); text-align: end }
 .bsc[data-studio-chrome] .bsc-help button {
   display: flex;
   margin-inline-start: auto;
   min-height: var(--bsc-workspace);
   padding-inline: 16px;
-  border: 1px solid #8795a3;
-  border-radius: 2px;
+  border: 1px solid var(--b-n-400);
+  border-radius: 4px;
   background: var(--bsc-panel);
 }
 .bsc[data-studio-chrome] .bsc-help ul {

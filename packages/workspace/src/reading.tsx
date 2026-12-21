@@ -762,7 +762,6 @@ export function ReadingLab({ locale, storage = browserReadingStorage, onGuideCon
     {!book || !page ? <div className="bgr-library" aria-busy={busy}>
       <header className="bgr-library-hero">
         <div className="bgr-library-intro">
-          <p className="bgr-library-kicker">{t('Читальный зал BAĞYT','BAĞYT оқу залы')}</p>
           <h1 ref={libraryTitle} tabIndex={-1}>{t('Библиотека', 'Кітапхана')}</h1>
           <p>{t('Вернись к знакомой главе, выбери другую книгу или открой свой текст.',
              'Таныс тарауға орал, басқа кітап таңда немесе өз мәтініңді аш.')}</p>

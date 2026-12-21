@@ -1,5 +1,5 @@
 .web-offline{border-block-start:1px solid var(--line);padding-block:1.2rem;margin-block-start:1.4rem}
-.web-offline h2{margin:0 0 .65rem;font-size:1.15rem}
+.web-offline h2{margin:0 0 .65rem;font-size:1.125rem}
 .web-offline p{margin:.5rem 0;color:var(--muted)}
 .web-offline [role=status]{font-weight:600;color:var(--ink)}
 .settings-desk .web-offline{margin:.45rem 0 .25rem;padding-block:.75rem;}

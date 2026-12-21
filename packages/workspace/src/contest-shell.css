@@ -1,11 +1,11 @@
 /* The host owns the page, type scale and theme. Keep all selectors local. */
 .v1-local.contest-shell {
   max-width: 80rem;
-  --contest-rule: var(--line, #d8dfe6);
-  --contest-hover: color-mix(in srgb, var(--ink, #172331) 5%, transparent);
-  --contest-accent: var(--accent, #214dcc);
+  --contest-rule: var(--line, var(--b-n-150));
+  --contest-hover: color-mix(in srgb, var(--ink, var(--b-n-900)) 5%, transparent);
+  --contest-accent: var(--accent, var(--b-blue-600));
   --contest-gap: clamp(.8rem, 2vw, 1.5rem);
-  color: var(--ink, #172331);
+  color: var(--ink, var(--b-n-900));
   container: contest / inline-size;
   box-sizing: border-box;
   display: flex;
@@ -55,7 +55,7 @@
   color: inherit;
   cursor: pointer;
   font: inherit;
-  font-size: .9rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.28;
   text-align: center;
@@ -64,11 +64,11 @@
 }
 .contest-shell__guide > button[aria-expanded] {
   border-color: var(--contest-rule);
-  background: var(--panel, #fff);
+  background: var(--panel, var(--b-n-0));
 }
 .contest-shell__nav a[aria-current="page"],
 .contest-shell__guide > button[aria-expanded="true"] {
-  background: var(--tint, #e9efff);
+  background: var(--tint, var(--b-blue-50));
   color: var(--contest-accent);
   border-color: color-mix(in srgb, var(--contest-accent) 38%, transparent);
   font-weight: 700;
@@ -142,7 +142,7 @@
   display: inline-flex;
   align-items: center;
   min-block-size: 44px;
-  color: var(--accent, #214dcc);
+  color: var(--accent, var(--b-blue-600));
 }
 .contest-shell__related summary {
   min-block-size: 44px;

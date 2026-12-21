@@ -4,8 +4,8 @@
 .project-transfer :is(textarea,[type=file]){box-sizing:border-box;width:100%;min-inline-size:0;font:inherit}
 .project-transfer textarea{min-height:min(14rem,34dvh);resize:vertical}
 .project-transfer [type=file]::file-selector-button{min-block-size:44px;max-inline-size:100%;font:inherit;white-space:normal}
-.project-transfer [aria-invalid=true]{border-color:var(--bagyt-error,#923225)}
-.project-transfer .transfer-problem{padding:.55rem .7rem;border:1px solid var(--bagyt-line,currentColor);border-inline-start:.23rem solid var(--bagyt-error,#923225);color:inherit}
+.project-transfer [aria-invalid=true]{border-color:var(--bagyt-error,var(--b-red-600))}
+.project-transfer .transfer-problem{padding:.55rem .7rem;border:1px solid var(--bagyt-line,currentColor);color:inherit}
 .project-transfer .transfer-problem p{margin:0}
 .project-transfer .transfer-problem p+p{margin-block-start:.25rem}
 .project-transfer .transfer-actions{display:flex;flex-wrap:wrap;gap:.5rem}

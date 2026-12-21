@@ -265,7 +265,6 @@ function Catalog({lang, mode, mobile, lens, grade, onGrade, onSelect, enter, que
   return <>
     <header className="va-heading">
       <div>
-        <p className="bagyt-index-label">{lang==='ru'?'Карта знаний':'Білім картасы'}</p>
         <h1>Атлас</h1>
         <p className="va-prompt">{lang==='ru'?'Найди вопрос, открой явление и попробуй его исследовать.':
           'Сұрақ таңда, құбылыспен таныс та, оны зерттеп көр.'}</p>

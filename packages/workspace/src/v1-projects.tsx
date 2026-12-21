@@ -122,7 +122,7 @@ export function V1Projects<K extends string>({
 
   return <section className="vp-space vp-shelf" aria-labelledby="my-projects" aria-busy={busy}>
     <header className="vp-mast vp-file-mast">
-      <div><p className="vp-kicker">{t.desk}</p><h1 id="my-projects">{t.title}</h1><p>{t.deck}</p></div>
+      <div><h1 id="my-projects">{t.title}</h1><p>{t.deck}</p></div>
       {rows.length>0 && <button type="button" className="v1-btn" data-projects-to-create
         onClick={()=>createHeading.current?.focus()}>{t.create}</button>}
     </header>

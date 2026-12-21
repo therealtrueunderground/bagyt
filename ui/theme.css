@@ -1,0 +1,55 @@
+/* Shared BAĞYT theme: one palette, one type pair, one set of radii.
+   Imported first by every surface; component styles only refer to these names. */
+@font-face {
+  font-family: "BAGYT Text"; src: url("./fonts/inter.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "BAGYT Head"; src: url("./fonts/montserrat.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap;
+}
+:root {
+  --b-n-0: #ffffff;
+  --b-n-25: #f6f9fa;
+  --b-n-50: #eef3f5;
+  --b-n-100: #e3eaee;
+  --b-n-150: #d8e1e7;
+  --b-n-300: #a9b8c4;
+  --b-n-400: #8296a6;
+  --b-n-500: #667889;
+  --b-n-600: #4b5c6d;
+  --b-n-700: #33475a;
+  --b-n-800: #22364a;
+  --b-n-900: #12202f;
+  --b-n-950: #0c1a30;
+  --b-blue-50: #e7effc;
+  --b-blue-200: #bcd3fb;
+  --b-blue-300: #7fa8ee;
+  --b-blue-400: #3d7be0;
+  --b-blue-600: #0b57d0;
+  --b-blue-700: #0845a8;
+  --b-blue-900: #06306f;
+  --b-green-50: #e3f3ec;
+  --b-green-200: #b3dccb;
+  --b-green-300: #5fae90;
+  --b-green-500: #1b9069;
+  --b-green-600: #0b6e4f;
+  --b-green-800: #07472f;
+  --b-orange-50: #fdf0e2;
+  --b-orange-200: #f7cf9f;
+  --b-orange-300: #f0a04b;
+  --b-orange-500: #d97b16;
+  --b-orange-600: #b4560a;
+  --b-orange-800: #7c3a06;
+  --b-red-50: #fbeae8;
+  --b-red-200: #f0b9b3;
+  --b-red-400: #d0574a;
+  --b-red-600: #a3271c;
+  --b-red-800: #74190f;
+  --b-r-sm: 8px;
+  --b-r: 12px;
+  --b-r-lg: 16px;
+  --bagyt-type: "BAGYT Text", "Noto Sans", "Noto Sans Math", "Segoe UI", system-ui, sans-serif;
+  --bagyt-head: "BAGYT Head", "BAGYT Text", "Noto Sans", system-ui, sans-serif;
+  accent-color: var(--b-blue-600);
+}

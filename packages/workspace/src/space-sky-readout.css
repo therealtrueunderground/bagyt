@@ -1,8 +1,8 @@
 .space-studio .space-sky {
-  min-width:0;overflow-wrap:anywhere;font-size:.875rem;line-height:1.45;color:var(--space-text)
+  min-width:0;overflow-wrap:anywhere;font-size:0.875rem;line-height:1.45;color:var(--space-text)
 }
 .space-studio .space-sky summary {padding-block:10px;cursor:pointer}
-.space-studio .space-sky summary:focus-visible,.space-studio .space-sky a:focus-visible {outline:2px solid var(--space-focus,#ffc275);outline-offset:2px}
+.space-studio .space-sky summary:focus-visible,.space-studio .space-sky a:focus-visible {outline:2px solid var(--space-focus,var(--b-orange-200));outline-offset:2px}
 .space-studio .space-sky summary strong,.space-studio .space-sky a {color:var(--space-accent)}
 .space-studio details.space-sky p {margin:0 0 .5rem;max-width:70ch;color:var(--space-muted)}
 .space-studio .space-sky p:first-of-type {margin-top:.5rem;color:var(--space-text)}

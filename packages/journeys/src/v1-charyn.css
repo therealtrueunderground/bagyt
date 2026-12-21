@@ -1,9 +1,9 @@
 .va-reading.vc-history { display: block; }
 
-.vc-starter { background: var(--tint); border-inline-start: 3px solid var(--accent); padding: .75rem .9rem; margin-block-end: 1rem; }
+.vc-starter { background: var(--tint); padding: .75rem .9rem; margin-block-end: 1rem; }
 .vc-starter > h2 { font-size: clamp(1.05rem, 2.3cqi, 1.4rem); margin: 0; line-height: 1.25; }
 .vc-starter > p { margin-block: .45rem .6rem; }
-.vc-starter button.vc-primer { color: var(--on-accent,#fff); background: var(--accent); min-block-size: 44px; padding: .5rem .75rem; }
+.vc-starter button.vc-primer { color: var(--on-accent,var(--b-n-0)); background: var(--accent); min-block-size: 44px; padding: .5rem .75rem; }
 .vc-starter details { margin-block-start: .6rem; }
 .vc-starter summary, .vc-transfer summary { cursor: pointer; min-block-size: 44px; display: list-item; align-content: center; }
 .vc-history [data-charyn-verdict] { scroll-margin-block-start: 4rem; }
@@ -22,7 +22,7 @@
   width: 100%; height: auto;
   max-height: 25rem;
   object-fit: contain;
-  border-radius: .55rem;
+  border-radius: var(--b-r-sm);
   background: var(--tint);
 }
 .vc-prompt {
@@ -30,14 +30,14 @@
   font-weight: 630;
   line-height: 1.38;
 }
-.vc-desk :is(h2,h3) { margin: 1rem 0 .5rem; line-height: 1.24; font-size: 1.05rem; }
+.vc-desk :is(h2,h3) { margin: 1rem 0 .5rem; line-height: 1.24; font-size: 1.0625rem; }
 .vc-questions, .vc-records { display: grid; gap: .4rem; }
 .vc-questions button, .vc-records button {
   color: var(--ink);
   background: var(--panel);
   border: 1px solid var(--line);
   text-align: start;
-  font-size: .96rem;
+  font-size: 0.9375rem;
   line-height: 1.3;
   font-weight: 570;
   padding: .58rem .65rem;
@@ -60,7 +60,7 @@
 }
 .vc-reframe button strong { margin-inline-end:.45rem; font-variant-numeric:tabular-nums; }
 .vc-history button.vc-start {
-  width: 100%; background: var(--accent); color: var(--on-accent,#fff); padding: .78rem;
+  width: 100%; background: var(--accent); color: var(--on-accent,var(--b-n-0)); padding: .78rem;
 }
 .vc-history button.vc-start:disabled { cursor: not-allowed; opacity: .72; }
 .vc-desk > small { display: block; margin-top: .5rem; }

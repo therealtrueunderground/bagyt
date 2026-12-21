@@ -1,7 +1,7 @@
 /* Native document mode: one light work surface, not an editor embedded in
    a scrolling web page. The rest of the product keeps the discovery rail. */
 .app-frame[data-desktop-document] .v1-shell {
-  --desk:#eef2f7; --current:var(--tint); --bar:52px; --hit:36px;
+  --desk:var(--b-n-50); --current:var(--tint); --bar:52px; --hit:36px;
   display:grid; grid-template-columns:auto minmax(0,1fr) auto auto auto;
   grid-template-rows:minmax(var(--bar),auto) 1fr; align-items:center;
   background:var(--panel); line-height:1.4;
@@ -10,7 +10,7 @@
 .app-frame[data-desktop-document] :is(.v1-top,.v1-rail) {display:contents;}
 .app-frame[data-desktop-document] .v1-rail-group {display:none;}
 .app-frame[data-desktop-document] .v1-brand {
-  grid-column:1; grid-row:1; width:auto; margin:0; padding:0 1rem; font-size:1.22rem;
+  grid-column:1; grid-row:1; width:auto; margin:0; padding:0 1rem; font-size:1.25rem;
 }
 .app-frame[data-desktop-document] .v1-nav {
   grid-column:2; grid-row:1; position:static; display:flex;
@@ -24,7 +24,7 @@
 .app-frame[data-desktop-document] .v1-shell .v1-nav > button,
 .app-frame[data-desktop-document] .v1-shell .v1-top > button {
   flex-direction:row; gap:.4rem; padding:.4rem .6rem; min-height:var(--hit);
-  font-size:.875rem; white-space:nowrap; box-shadow:none; border-radius:6px;
+  font-size:0.875rem; white-space:nowrap; box-shadow:none; border-radius:var(--b-r-sm);
 }
 .app-frame[data-desktop-document] .v1-nav > button[aria-current=page] {box-shadow:none;}
 .app-frame[data-desktop-document] .v1-main {
@@ -42,7 +42,7 @@
   background:var(--panel); color:var(--ink); box-shadow:inset 0 3px var(--accent);
 }
 .desk-docs button {
-  color:inherit; font-weight:580; font-size:.85rem; padding:.48rem .9rem;
+  color:inherit; font-weight:580; font-size:0.875rem; padding:.48rem .9rem;
   min-height:calc(var(--hit) + 4px); min-width:0; border:0; background:none;
 }
 .desk-docs button:focus-visible, .plan-dock :is(.object,.bagyt-plan-camera button):focus-visible {outline-offset:-3px;}
@@ -50,13 +50,13 @@
 .desk-docs [data-doc-projects] {border-right:1px solid var(--line);}
 .desk-docs [data-doc-open] {text-overflow:ellipsis; white-space:nowrap; overflow:hidden; padding-inline-end:.3rem;}
 .desk-docs [data-doc-new] {color:var(--accent); border-left:1px solid var(--line);}
-.desk-docs .desk-close {min-width:34px; font-size:1.15rem; font-weight:450; padding:.15rem .45rem;}
+.desk-docs .desk-close {min-width:34px; font-size:1.125rem; font-weight:450; padding:.15rem .45rem;}
 .desk-error {color:var(--danger); padding:.4rem 1rem; margin:0;}
-.desk-pending {font-size:.86rem; padding:.35rem 1rem; color:var(--muted); margin:0;}
+.desk-pending {font-size:0.875rem; padding:.35rem 1rem; color:var(--muted); margin:0;}
 .desk-pending:has(~ [data-save=saving]) {display:none;}
 [data-desktop-document] .guide-studio {margin-top:1rem;}
-[data-desktop-document] :is(.guide-studio .guide-head,.ls-head) h1 {font-family:inherit; font-size:1.6rem;}
-[data-desktop-document] .save-note {font-size:.8rem; margin:0; padding:.2rem 0 .45rem;}
+[data-desktop-document] :is(.guide-studio .guide-head,.ls-head) h1 {font-size:1.5rem;}
+[data-desktop-document] .save-note {font-size:0.8125rem; margin:0; padding:.2rem 0 .45rem;}
 [data-desktop-document] .foot {margin:.4rem 0; padding:0; border:0;}
 @media (max-width:1179px) {
   .app-frame[data-desktop-document] .v1-symbol,
@@ -65,7 +65,7 @@
 @media (max-width:960px) {
   .app-frame[data-desktop-document] .v1-brand {padding:0 .65rem; font-size:1rem;}
   .app-frame[data-desktop-document] .v1-shell :is(.v1-top,.v1-nav)>button {
-    font-size:.8rem; padding:.3rem .36rem; margin:0;
+    font-size:0.8125rem; padding:.3rem .36rem; margin:0;
   }
   .app-frame[data-desktop-document] .v1-find kbd {display:none;}
 }
@@ -81,23 +81,23 @@
 [data-workbench] .project-bar {padding:.4rem .85rem; align-items:center; gap:.5rem; border-top:0;}
 [data-workbench] .project-bar form {min-width:0;}
 [data-workbench] .project-bar input {
-  width:clamp(9rem,20vw,21rem); font-weight:650; background:#fff; border-color:#acb7c6;
+  width:clamp(9rem,20vw,21rem); font-weight:650; background:var(--b-n-0); border-color:var(--b-n-300);
 }
 [data-workbench] :is(.plan-dock .btn,.project-bar .btn,.project-bar input,.coordinate input,.route-controls select) {
-  height:auto; min-height:var(--hit); padding:.36rem .58rem; font-size:.82rem; border-radius:5px;
+  height:auto; min-height:var(--hit); padding:.36rem .58rem; font-size:0.8125rem; border-radius:var(--b-r-sm);
 }
-[data-workbench] :is(.coordinate input,.route-controls select) {background:#fff; color:var(--ink);}
-[data-workbench] .btn.solid {color:#fff; background:var(--accent);}
-[data-workbench] .btn.solid:hover:enabled {background:#1a3d9b;}
+[data-workbench] :is(.coordinate input,.route-controls select) {background:var(--b-n-0); color:var(--ink);}
+[data-workbench] .btn.solid {color:var(--b-n-0); background:var(--accent);}
+[data-workbench] .btn.solid:hover:enabled {background:var(--b-blue-700);}
 [data-workbench] .rail-block :is(.editor-question,.editor-steps) {
-  padding:.55rem .65rem; font-size:.86rem; border-left:0; border-radius:5px;
+  padding:.55rem .65rem; font-size:0.875rem; border-left:0; border-radius:var(--b-r-sm);
   color:var(--ink); background:var(--bg);
 }
 [data-workbench] .save-note {padding:.2rem .85rem .45rem; color:var(--muted);}
 [data-workbench] .v1-plan-results, [data-workbench] .foot {padding-inline:1rem;}
 [data-workbench] .collision-note {padding-inline:.85rem; margin:.1rem 0;}
 [data-workbench] .plan-dock :is(h2,.rail-title h2) {
-  font-family:inherit; font-size:1rem; font-weight:720; letter-spacing:-.015em;
+  font-size:1rem; font-weight:720; letter-spacing:-.015em;
 }
 .plan-dock {margin:0; min-width:0; background:var(--desk); border-block:1px solid var(--line);}
 .dock-actions,.dock-selection {
@@ -105,24 +105,24 @@
 }
 .dock-actions {padding:.25rem .7rem; background:var(--desk); border-bottom:1px solid var(--line);}
 .dock-selection {margin-inline-start:auto;}
-.dock-selection strong {font-size:.84rem; min-width:0; max-width:12rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.dock-selection strong {font-size:0.8125rem; min-width:0; max-width:12rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 .dock-selection output {
-  color:var(--muted); font-size:.8rem; padding:0 .7rem 0 .25rem; border-right:1px solid #b6c4d4;
+  color:var(--muted); font-size:0.8125rem; padding:0 .7rem 0 .25rem; border-right:1px solid var(--b-n-300);
   font-variant-numeric:tabular-nums; white-space:nowrap;
 }
 [data-workbench] :is(.project-bar button.btn:has(.desk-icon),.dock-actions button) {
   flex:none; display:inline-flex; align-items:center; justify-content:center; gap:.3rem; position:relative;
   min-width:var(--hit); min-height:var(--hit); padding:0 .4rem; background:transparent; color:var(--ink);
-  font-size:.8rem; font-weight:620; border:1px solid transparent; border-radius:7px;
+  font-size:0.8125rem; font-weight:620; border:1px solid transparent; border-radius:var(--b-r-sm);
 }
 [data-workbench] .project-actions {gap:.15rem;}
 [data-workbench] .project-bar button[hidden] {display:none!important;}
 [data-workbench] :is(.dock-actions button[aria-pressed=true],.project-bar button.btn:has(.desk-icon):hover:enabled,.dock-actions button:hover:enabled) {
-  background:var(--panel); color:var(--accent); border-color:#b2c3dc;
+  background:var(--panel); color:var(--accent); border-color:var(--b-n-300);
 }
 [data-workbench] .project-bar button.btn:has(.desk-icon):hover:enabled {background:var(--tint);}
 [data-workbench] :is(.project-bar button.solid:has(.desk-icon):enabled,.dock-actions [data-selection-aisle]) {
-  background:var(--accent); color:#fff;
+  background:var(--accent); color:var(--b-n-0);
 }
 .desk-icon {
   display:inline-block; flex:none; width:20px; height:20px; background:currentColor;
@@ -131,22 +131,22 @@
 .desk-tooltip {
   visibility:hidden; pointer-events:none; position:absolute; z-index:30;
   inset-block-start:calc(100% + .35rem); inset-inline-end:0;
-  background:#162942; color:white; border-radius:.45rem; padding:.48rem .65rem;
-  text-align:start; font-size:.79rem; line-height:1.35; font-weight:550;
-  width:max-content; max-width:15rem; box-shadow:0 4px 12px #15294322;
+  background:var(--b-n-900); color:white; border-radius:var(--b-r-sm); padding:.48rem .65rem;
+  text-align:start; font-size:0.8125rem; line-height:1.35; font-weight:550;
+  width:max-content; max-width:15rem; box-shadow:0 4px 12px #12202f22;
 }
 .project-bar form .desk-tooltip,.dock-actions>button .desk-tooltip {inset-inline:0 auto;}
 :is(.project-bar,.dock-actions) button:is(:hover,:focus-visible) .desk-tooltip {
   visibility:visible; transition:visibility 0s .36s;
 }
-.desk-keys {margin:auto; color:var(--ink); border:1px solid var(--line); border-radius:16px; background:var(--panel); padding:1.4rem; min-width:min(31rem,90vw); max-height:90dvh;}
-.desk-keys::backdrop {background:#10294861;}
-.desk-keys dl>div {display:flex; align-items:center; justify-content:space-between; gap:1.25rem; border-top:1px solid var(--line); font-size:.89rem; padding:.5rem 0;}
+.desk-keys {margin:auto; color:var(--ink); border:1px solid var(--line); border-radius:var(--b-r); background:var(--panel); padding:1.4rem; min-width:min(31rem,90vw); max-height:90dvh;}
+.desk-keys::backdrop {background:#12202f61;}
+.desk-keys dl>div {display:flex; align-items:center; justify-content:space-between; gap:1.25rem; border-top:1px solid var(--line); font-size:0.875rem; padding:.5rem 0;}
 .desk-keys dd {margin:0;}
-.desk-keys kbd {display:block; background:var(--desk); padding:.28rem .45rem; border-radius:5px;}
+.desk-keys kbd {display:block; background:var(--desk); padding:.28rem .45rem; border-radius:var(--b-r-sm);}
 .dock-space {height:max(265px,calc(100dvh - 226px));}
 .dock-grip {width:7px; background:var(--desk); cursor:col-resize; position:relative;}
-.dock-grip::after {content:''; position:absolute; width:2px; height:42px; left:2px; top:calc(50% - 21px); background:#899bb1;}
+.dock-grip::after {content:''; position:absolute; width:2px; height:42px; left:2px; top:calc(50% - 21px); background:var(--b-n-400);}
 .dock-grip:is(:focus-visible,:hover,:active)::after {background:var(--accent); width:3px; inset-block:0; height:auto;}
 .dock-grip:focus-visible {outline:3px solid var(--accent); outline-offset:-3px;}
 .plan-dock [data-panel] {background:var(--panel); overflow-wrap:anywhere;}
@@ -156,22 +156,22 @@
 .plan-dock .board-head {padding:.45rem .75rem; border-bottom:1px solid var(--line);}
 .plan-dock .board-head .kicker {display:none;}
 .plan-dock #scene {container-type:inline-size;}
-.plan-dock .measurement {font-size:.79rem;}
-.plan-dock .bagyt-plan-camera {padding:.3rem .75rem; font-size:.78rem;}
+.plan-dock .measurement {font-size:0.8125rem;}
+.plan-dock .bagyt-plan-camera {padding:.3rem .75rem; font-size:0.8125rem;}
 .plan-dock .bagyt-plan-camera :is(button,output) {color:var(--ink);}
 .plan-dock .bagyt-plan {--bagyt-plan-height:clamp(225px,calc(100dvh - 337px),1440px);}
 .plan-dock[data-selection=false] .rail-block:has(#inspect-heading) {display:none;}
 .plan-dock .v1-plan-room:not([open]) {padding-block:.28rem;}
-.plan-dock .rail :is(.guide,.precision,.v1-plan-room) summary {font-size:.87rem; min-height:var(--hit); align-content:center;}
-.plan-dock .selected-name {margin:.35rem 0; color:var(--accent); font-size:.89rem;}
+.plan-dock .rail :is(.guide,.precision,.v1-plan-room) summary {font-size:0.875rem; min-height:var(--hit); align-content:center;}
+.plan-dock .selected-name {margin:.35rem 0; color:var(--accent); font-size:0.875rem;}
 .plan-dock .rail .guide {padding-block:.3rem;}
-.plan-dock .readouts {padding:.42rem .8rem; min-height:46px; font-size:.87rem;}
+.plan-dock .readouts {padding:.42rem .8rem; min-height:46px; font-size:0.875rem;}
 .plan-dock .route-lab {padding:.12rem .8rem .65rem;}
 .plan-dock .rail {gap:0;}
 .plan-dock .rail-block,.plan-dock .guide,.plan-dock .v1-plan-room {padding:.75rem; border-bottom:1px solid var(--line);}
 .plan-dock .objects {container-type:inline-size; gap:3px; max-height:46vh; padding:2px;}
-.plan-dock .object {font-size:.86rem; min-height:var(--hit); gap:.35rem; background:var(--bg); border-radius:4px;}
-.plan-dock .object[aria-pressed=true] {color:#163785; border-color:var(--accent); background:var(--current);}
+.plan-dock .object {font-size:0.875rem; min-height:var(--hit); gap:.35rem; background:var(--bg); border-radius:var(--b-r-sm);}
+.plan-dock .object[aria-pressed=true] {color:var(--b-blue-900); border-color:var(--accent); background:var(--current);}
 .plan-dock .object:hover:enabled,.v1-active .v1-shell .plan-dock .btn.secondary:hover:enabled {background:var(--tint); color:var(--accent);}
 .plan-dock .add > div {grid-template-columns:repeat(auto-fit,minmax(min(92px,100%),1fr));}
 .plan-dock .add button {overflow-wrap:normal; padding-inline:3px;}
@@ -194,7 +194,7 @@
 }
 @container (max-width:679px) {
   .plan-dock .bagyt-plan-placement {padding:.24rem; gap:0;}
-  .plan-dock .bagyt-plan-placement label span {padding:.22rem .32rem; font-size:.8rem;}
+  .plan-dock .bagyt-plan-placement label span {padding:.22rem .32rem; font-size:0.8125rem;}
 }
 @media (min-width:700px) {
   [data-workbench] .v1-main {display:grid; grid-template-columns:minmax(0,1fr) fit-content(35%); align-content:start;}
@@ -204,7 +204,7 @@
 }
 @media (max-width:1000px) {
   [data-workbench] .project-bar {padding:.35rem .5rem; gap:.45rem;}
-  [data-workbench] :is(.project-bar .btn,.project-bar input,.dock-actions button) {font-size:.775rem; padding:.25rem .38rem;}
+  [data-workbench] :is(.project-bar .btn,.project-bar input,.dock-actions button) {font-size:0.8125rem; padding:.25rem .38rem;}
   [data-workbench] .project-bar input {width:8rem;}
   .dock-selection strong {max-width:7rem;}
   [data-help-mode=guided] .dock-selection strong {display:none;}
