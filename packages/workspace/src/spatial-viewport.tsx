@@ -39,23 +39,23 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
   let renderer:T.WebGLRenderer
   try{renderer=new T.WebGLRenderer({alpha:false,antialias:true,powerPreference:'low-power'})}
   catch{setNoGL(true);return}
-  const colliderMaterial=new T.LineBasicMaterial({color:'#ffcc73',transparent:true,opacity:.78,depthTest:false})
-  const triggerMaterial=new T.LineBasicMaterial({color:'#76dbbc',transparent:true,opacity:.70,depthTest:false})
+  const colliderMaterial=new T.LineBasicMaterial({color:'#b4560a',transparent:true,opacity:.78,depthTest:false})
+  const triggerMaterial=new T.LineBasicMaterial({color:'#0b6e4f',transparent:true,opacity:.70,depthTest:false})
   const boxSource=new T.BoxGeometry(1,1,1),sphereSource=new T.SphereGeometry(.5,14,8),cylinderSource=new T.CylinderGeometry(.5,.5,1,14)
   const edgeBox=new T.EdgesGeometry(boxSource),edgeSphere=new T.WireframeGeometry(sphereSource),edgeCylinder=new T.EdgesGeometry(cylinderSource)
   for(const source of [boxSource,sphereSource,cylinderSource])source.dispose()
-  renderer.setClearColor('#202b36')
+  renderer.setClearColor('#eef3f5')
   renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8))
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   renderer.toneMapping=T.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.22
+  renderer.toneMappingExposure=1.05
   const canvas=renderer.domElement
   canvas.tabIndex=0
   canvas.setAttribute('role','img')
   node.append(canvas)
   const scene=new T.Scene()
-  scene.fog=new T.Fog('#202b36',55,145)
+  scene.fog=new T.Fog('#eef3f5',45,130)
   scene.add(new T.HemisphereLight('#e0efff','#54606d',2.32))
   const key=new T.DirectionalLight('#fff0dc',2.7)
   key.position.set(5,12,8);key.castShadow=true
@@ -63,11 +63,11 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
   key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.023;key.shadow.bias=-.0002
   scene.add(key)
   const fill=new T.DirectionalLight('#c5e1ff',1.55);fill.position.set(-7,3,-6);scene.add(fill)
-  const floor=new T.Mesh(new T.PlaneGeometry(1200,1200),new T.MeshStandardMaterial({color:'#283541',roughness:1}))
+  const floor=new T.Mesh(new T.PlaneGeometry(1200,1200),new T.MeshStandardMaterial({color:'#e6edf0',roughness:1}))
   floor.rotation.x=-Math.PI/2;floor.position.y=-.004;floor.receiveShadow=true;scene.add(floor)
-  const major=new T.GridHelper(140,140,'#506374','#425364')
+  const major=new T.GridHelper(140,140,'#a9b8c4','#cfdae1')
   major.position.y=.002
-  const minor=new T.GridHelper(20,80,'#526d82','#334555')
+  const minor=new T.GridHelper(20,80,'#b7c5cf','#dbe4e9')
   minor.position.y=.004
   scene.add(major,minor)
   const axis=(color:number,from:Vec,to:Vec)=>{
@@ -187,7 +187,7 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    for(const id of selectedTree){
     const n=p.project.nodes.find(n=>n.id===id), m=worlds.get(id)
     if(!m||!n||n.kind==='group'||features.get(id)?.feature.root.visible===false)continue
-    const border=new T.Box3Helper(geometryBounds(n,m),new T.Color('#ffcc76'))
+    const border=new T.Box3Helper(geometryBounds(n,m),new T.Color('#0b57d0'))
     border.renderOrder=3
     helpers.add(border)
    }

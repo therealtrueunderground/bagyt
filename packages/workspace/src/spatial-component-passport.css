@@ -1,16 +1,16 @@
 .sp-component-passport{min-width:0;display:grid;grid-template-columns:clamp(132px,29%,242px) minmax(0,1fr);gap:10px;
- margin-block:4px 8px;padding:10px;background:#19242d;border:1px solid var(--sp-line,var(--line,#d7dfe3))}
+ margin-block:4px 8px;padding:10px;background:var(--b-n-0);border:1px solid var(--sp-line,var(--line,var(--b-n-700)))}
 .sp-component-preview{min-width:0;margin:0;align-self:start}
-.sp-component-preview canvas{width:100%;height:auto;display:block;background:#14222d}
+.sp-component-preview canvas{width:100%;height:auto;display:block;background:var(--b-n-0)}
 .sp-component-preview canvas[hidden]{display:none}
-.sp-component-preview figcaption{color:var(--sp-muted,var(--muted,#566b76));font-size:.75rem;margin-top:5px}
+.sp-component-preview figcaption{color:var(--sp-muted,var(--muted,var(--b-n-300)));font-size:0.8125rem;margin-top:5px}
 .sp-component-facts{min-width:0;overflow-wrap:anywhere}
 .sp-component-facts dl{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:3px 7px;margin:7px 0}
 .sp-component-facts :is(dd,ul){margin:0}
 .sp-component-facts ul{padding-inline-start:.95rem}
-.sp-component-facts dt{color:var(--sp-muted,var(--muted,#566b76))}
-.sp-component-facts :is([data-state=missing],[data-state=disabled],[data-state=absent]){color:var(--sp-amber,var(--accent,#187767))}
+.sp-component-facts dt{color:var(--sp-muted,var(--muted,var(--b-n-300)))}
+.sp-component-facts :is([data-state=missing],[data-state=disabled],[data-state=absent]){color:var(--sp-amber,var(--accent,var(--b-green-600)))}
 @media(forced-colors:active){.sp-component-facts :is([data-state=missing],[data-state=disabled],[data-state=absent]){color:CanvasText}}
 @media(max-width:550px){.sp-component-passport{grid-template-columns:minmax(0,1fr)} .sp-component-preview{max-width:242px}}
 .sp-asset-digest code,.sp-component-asset{overflow-wrap:anywhere}
-.sp-component-asset{border-block-start:1px solid var(--sp-line,#d7dfe3);padding-block-start:.35rem}
+.sp-component-asset{border-block-start:1px solid var(--sp-line,var(--b-n-700));padding-block-start:.35rem}
