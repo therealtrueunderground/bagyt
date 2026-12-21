@@ -14,7 +14,12 @@ import {earthLaunchQuery,earthLaunchTopic,readEarthLaunch} from '@bagyt/journeys
 import {isEarthEvidenceSnapshot,type EarthEvidenceSnapshot} from '@bagyt/journeys/earth-evidence-state';
 import {RouteLab,useRouteLab} from './route-lab';
 import {WebSettings,PreferencesDialog,useHelpMode} from './web-settings';
-import {V1Shell,V1Home,LearningEntry} from './v1-shell';
+import {V1Shell,V1Home} from './v1-shell';
+import {LiveHome} from './home-live';
+import {CourseCatalog} from './course-catalog';
+import spaceCover from './media/home/launch-cover.webp';
+import engineeringCover from './media/home/line.webp';
+import dataCover from './media/home/stats.webp';
 import {isContestSection,type ContestSection} from './contest-shell';
 import type {GuideContext} from './guide-core';
 import {StudioChrome,type StudioChromeProps} from './studio-chrome';
@@ -50,6 +55,7 @@ import {SPACE_JOURNAL_KEY,SPACE_LAB_KEY,emptySpaceProject,isSpaceJournal,isSpace
 import {SPATIAL_KEY,emptySpatial,sampleSpatial} from './spatial-envelope';
 import {isStudioKind,studioRoute,studioModules,studioDocumentIssue,type StudioKind,type ResearchKind} from './workspace-modules';
 import {StudioHubFacts,StudioManifestDiscovery} from './studio-hub-facts';
+import '../../../ui/theme.css';
 import './workspace.css';
 import '../../../ui/qima.css';
 import './design-candidate.css';
@@ -892,6 +898,13 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  }
  const section:V1Section|'settings'|'family'|'learn'|'studio'|'community'=view==='home'||view==='cover'?'home':view==='explore'||view==='knowledge'?'atlas':view==='projects'?'projects':view==='path'?'path':view==='settings'?'settings':view==='family'?'family':view==='learn'||view==='reading'?'learn':view==='community'?'community':view==='studio'||view==='engineering'||view==='intelligence'||view==='lunar'||isStudioKind(view)?'studio':'workshop';
  const english=language==='ru';
+ // "Continue" returns to the exact step; an ordinary lesson link starts at its first screen.
+ const [continued,setContinued]=useState<{lesson:string;point:string}>();
+ const continueLesson=(lesson:string,point?:string)=>setContinued(point?{lesson,point}:undefined);
+ useEffect(()=>{
+  const next=/^#learn\/([a-z][a-z-]{0,45})$/.exec(activeHash)?.[1];
+  if(next)setContinued(old=>old&&old.lesson!==next?undefined:old);
+ },[activeHash]);
  const chooseLesson=(id:string)=>{if(/^[a-z][a-z-]{0,45}$/.test(id))goHash('#learn/'+id);};
  const startSpatial=(sample=false,fromLesson=false)=>{
   if(!shelf||switchBlocked||shelfBusy||shelfOp.current)return;
@@ -1160,19 +1173,21 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
     {!studioFrame&&canReturnStudy&&<KnowledgeReturns lang={language} paths={directKnowledge}/>}
   </>}
   {view==='home'?<>
-   <LearningEntry lang={language} onLearn={()=>goHash('#learn')} onExplore={openNode} resume={switchBlocked||shelfBusy?null:savedResume}
+   <LiveHome lang={language} platform={platform} onExplore={openNode} onContinue={continueLesson} resume={switchBlocked||shelfBusy?null:savedResume}
     pathResume={pathState?.journal?.length?{
       question:pathState.journal.some(entry=>entry.kind==='question'),interest:pathState.journal.some(entry=>entry.kind==='interest')
-    }:null}/>
+    }:null}>
    <KnowledgeHome lang={language}/>
-   <details className="v1-local"><summary>{english?'Другие способы начать и недавние проекты':'Басқа бастау жолдары және соңғы жобалар'}</summary>
+   <details className="v1-local hl-projects"><summary>{english?'Другие способы начать и недавние проекты':'Басқа бастау жолдары және соңғы жобалар'}</summary>
     <Home lang={language} mode={mode} navigate={navigate} recent={projectLinks?.filter(item=>item.slot!==activeSlot)} onSelectNode={openNode} onStart={startV1} resume={savedResume} disabled={switchBlocked||shelfBusy}/></details>
-   </>:view==='knowledge'?<KnowledgeView lang={language} path={knowledgeRoute} onOpen={openStudyAction} {...(shelf?{onNotebook:openKnowledgeNotebook}:{})}/>:view==='learn'?<ToolScreen lang={language}><Suspense fallback={<p role="status">{t.loading}</p>}><Learning platform={platform} locale={language} lessonId={lessonFromHash} onLesson={chooseLesson} onPractice={practice}
+   </LiveHome>
+   </>:view==='knowledge'?<KnowledgeView lang={language} path={knowledgeRoute} onOpen={openStudyAction} {...(shelf?{onNotebook:openKnowledgeNotebook}:{})}/>:view==='learn'&&activeHash==='#learn'?<CourseCatalog lang={language} page onContinue={continueLesson}/>
+   :view==='learn'?<ToolScreen lang={language}><Suspense fallback={<p role="status">{t.loading}</p>}><Learning platform={platform} locale={language} lessonId={lessonFromHash} onLesson={chooseLesson} onPractice={practice}
     contextTrail={lessonTrail?inlineStudyTrail:undefined}
     formulaAvailable={canOpenFormula} onFormula={openFormula} openLabTrack={openLearningLab} readLabReport={learningLabReport}
     loadLearningExperiments={async lesson=>{const access=learningEvidenceSource(lesson);return access?listLearningExperiments(access):[];}}
     verifyLearningExperiment={async (lesson:string,choice:EvidenceChoice)=>{const access=learningEvidenceSource(lesson);return access?verifyLearningExperiment(access,choice):null;}}
-    resumeAt={formulaVisit?.returning&&formulaVisit.lesson===lessonFromHash?formulaVisit.point:undefined}
+    resumeAt={formulaVisit?.returning&&formulaVisit.lesson===lessonFromHash?formulaVisit.point:continued&&continued.lesson===lessonFromHash?continued.point:undefined}
     onStudio={({lab,context:lesson,tool})=>{
     setFormulaVisit(undefined);setReturnLesson(lesson);setLessonInstrument(tool?{lesson,tool}:undefined);
     if(lab==='engineering'&&lesson==='conveyor-motion'){
@@ -1183,7 +1198,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    :view==='studio'?<section className="bagyt-studio studio-hub" aria-labelledby="studio-title">
     <header className="studio-hub-head">
      <div>
-      <h1 id="studio-title">BAĞYT Studio</h1>
+      <h1 id="studio-title">{platform==='desktop'?'BAĞYT Studio':english?'Лаборатории':'Зертханалар'}</h1>
       <p className="studio-hub-intro">{english?'Выбери лабораторию, проверь свою идею на модели и сохрани результат.':
        'Зертхана таңда, ойыңды модельде тексер де, нәтижесін сақта.'}</p>
      </div>
@@ -1202,34 +1217,37 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
      <ul className="studio-hub-labs" aria-label={english?'Лаборатории':'Зертханалар'}>
       <li data-hub-lab="space">
        <button type="button" data-hub-action="space" disabled={labBlocked} onClick={()=>startLab('space')}>
-        <strong>Space Lab</strong>
+        <img src={spaceCover} alt="" width={600} height={400}/>
+        <strong>{english?'Космос':'Ғарыш'}</strong>
         <span>{english?'Наблюдения Луны, сравнение и журнал':'Айды бақылау, салыстыру және журнал'}</span>
         <span className="studio-hub-open">{english?'Открыть':'Ашу'} <span aria-hidden="true">→</span></span>
        </button>
        <StudioHubFacts kind="astro-research" language={language} platform={platform}/>
-       <a data-hub-learning="space" href={'#learn/'+labTracks.space.first}>{english?'Маршрут обучения':'Оқу бағыты'}</a>
+       <a data-hub-learning="space" href={'#learn/'+labTracks.space.first}>{english?'Начать с урока':'Сабақтан бастау'}</a>
        {platform==='desktop'&&<div className="studio-hub-new">
         <button type="button" data-hub-action="new" disabled={!shelf||switchBlocked||shelfBusy} onClick={()=>startResearch('astro-research',true)}>{english?'Новый проект':'Жаңа жоба'}</button>
         <button type="button" data-hub-action="template" disabled={!canCreateDemo||demoLoading} aria-busy={demoLoading} onClick={()=>void startLibraryDemo()}>{english?'Учебный шаблон':'Оқу үлгісі'}</button>
        </div>}
       </li>
       <li data-hub-lab="engineering"><button type="button" data-hub-action="engineering" disabled={labBlocked} onClick={()=>startLab('engineering')}>
-       <strong>Engineering Lab</strong>
+       <img src={engineeringCover} alt="" width={600} height={400}/>
+        <strong>{english?'Инженерия':'Инженерия'}</strong>
        <span>{english?'Свободная 3D-сцена, физика и управляющая логика':'Еркін 3D көрініс, физика және басқару логикасы'}</span>
         <span className="studio-hub-open">{english?'Открыть':'Ашу'} <span aria-hidden="true">→</span></span>
       </button><StudioHubFacts kind="spatial" language={language} platform={platform}/>
-       <a data-hub-learning="engineering" href={'#learn/'+labTracks.engineering.first}>{english?'Маршрут обучения':'Оқу бағыты'}</a>
+       <a data-hub-learning="engineering" href={'#learn/'+labTracks.engineering.first}>{english?'Начать с урока':'Сабақтан бастау'}</a>
        <div className="studio-hub-new">
         <button type="button" data-hub-action="engineering-empty" disabled={!shelf||labBlocked} onClick={()=>startSpatial()}>{english?'Пустой проект':'Бос жоба'}</button>
         <button type="button" data-hub-action="engineering-sample" disabled={!shelf||labBlocked} onClick={()=>startSpatial(true)}>{english?'Редактируемый пример':'Өңделетін үлгі'}</button>
         <button type="button" data-hub-action="engineering-legacy" onClick={()=>goHash('#studio/engineering')}>{english?'Учебные схемы':'Оқу сызбалары'}</button>
        </div></li>
       <li data-hub-lab="intelligence"><button type="button" data-hub-action="intelligence" disabled={labBlocked} onClick={()=>startLab('intelligence')}>
-       <strong>Intelligence Lab</strong>
+       <img src={dataCover} alt="" width={600} height={400}/>
+        <strong>{english?'Математика и данные':'Математика және деректер'}</strong>
        <span>{english?'Графики функций, эксперименты с данными':'Функция графиктері, деректермен тәжірибелер'}</span>
         <span className="studio-hub-open">{english?'Открыть':'Ашу'} <span aria-hidden="true">→</span></span>
       </button><StudioHubFacts kind="int-research" language={language} platform={platform}/>
-       <a data-hub-learning="intelligence" href={'#learn/'+labTracks.intelligence.first}>{english?'Маршрут обучения':'Оқу бағыты'}</a>
+       <a data-hub-learning="intelligence" href={'#learn/'+labTracks.intelligence.first}>{english?'Начать с урока':'Сабақтан бастау'}</a>
        <div className="studio-hub-new"><button type="button" data-hub-action="intelligence-legacy" onClick={()=>goHash('#studio/intelligence')}>{english?'Учебные алгоритмы':'Оқу алгоритмдері'}</button></div></li>
      </ul>
      <aside aria-label={english?'Также в BAĞYT':'BAĞYT мүмкіндіктері'}>
@@ -1275,7 +1293,6 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   :view==='library'?<section className="v1-local v1-workshop" aria-labelledby="workshop-title">
     <header className="workshop-opener">
      <div>
-      <p className="workshop-kicker">{english?'Своя работа':'Өз жұмысың'}</p>
       <h1 id="workshop-title">{english?'Мастерская':'Шеберхана'}</h1>
       <div className="workshop-actions">
        <a href="#create/cover" className="v1-btn v1-primary" data-workshop-cover>{english?'Сделать обложку':'Мұқаба жасау'}</a>
