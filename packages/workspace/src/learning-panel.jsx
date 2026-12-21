@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './learning-panel.css';
 import { courses } from './learning-catalog.mjs';
 import { createLearningMap } from './learning-navigation.mjs';
-import { CourseTree, CoursePosition, StepList, CourseJumps } from './learning-navigation.jsx';
+import { CourseOutline, CourseTree, CoursePosition, StepList, CourseJumps } from './learning-navigation.jsx';
 import { LessonVideo } from './learning-video.jsx';
 import { LessonClips, LessonKey, hasLessonKey } from './lesson-clips.tsx';
 import { SourceComparison, SampleStudy, CompoundAnswer } from './learning-course-blocks.jsx';
@@ -37,19 +37,20 @@ const words = {
   incomplete:T('Сначала ответь или заверши опыт.','Алдымен жауап бер немесе тәжірибені аяқта.'),
   reflect:T('Я сверил ответ','Жауабымды тексердім'), passed:T('Выполнено','Орындалды'),
   readonly:T('Не удалось сохранить прогресс на этом устройстве.','Осы құрылғыда ілгерілеуді сақтау мүмкін болмады.'),
-  next:T('Следующий урок','Келесі сабақ'), studio:T('Открыть связанный проект в Studio','Studio-да байланысты жобаны ашу'),
+  next:T('Следующий урок','Келесі сабақ'), studio:T('Открыть лабораторию','Зертхананы ашу'),
   jump:T('К заданию','Тапсырмаға'), clips:T('Видео','Бейне'), lessonActions:T('В этом уроке','Осы сабақта'),
   model:T('Попробуй на модели','Модельде байқап көр'), modelLink:T('К модели','Модельге'),
   codeStep:T('Код','Код'), exampleStep:T('Пример','Мысал'), example:T('Разбери пример','Мысалды талда'),
   verify:T('Сверь вывод','Қорытындыңды тексер'),
-  theoryStep:T('Теория','Теория'), modelStep:T('Модель','Модель'),
-  project:T('Проект','Жоба'), useProject:T('Проверить знание в своей работе','Білімді өз жұмысыңда тексеру'),
+  theoryStep:T('Объяснение','Түсіндірме'), modelStep:T('Модель','Модель'),
+  project:T('Проект','Жоба'), useProject:T('Примени в лаборатории','Зертханада қолданып көр'),
   practice:T('Практика','Тәжірибе'), modules:T('Темы и уроки','Тақырыптар мен сабақтар'),
   nextStep:T('Следующий шаг','Келесі қадам'), attemptRule:T('Запустить примеры','Мысалдарды іске қосу'),
   progress:T('Задания','Тапсырмалар'),
   another:T('Другие курсы','Басқа курстар'),
   noFilm:T('Текст и практика без видео','Бейнесіз мәтін мен тәжірибе'),
-  attempt:T('Попытки','Талпыныстар'),
+  back:T('Назад','Артқа'), forward:T('Дальше','Әрі қарай'), skip:T('Пропустить','Өткізіп жіберу'), courses:T('Все курсы','Барлық курстар'),
+  about:T('О курсе и материалах','Курс және материалдар туралы'), allLessons:T('Поиск и другие курсы','Іздеу және басқа курстар'),
   bookmark:T('Запомнить шаг и источники','Қадам мен дереккөздерді сақтау'),
   continueAt:T('К сохранённому шагу','Сақталған қадамға оралу'),
   removed:T('Сохранённый шаг больше не входит в урок. Ответы сохранены. Можно выбрать другой шаг.','Сақталған қадам енді бұл сабақта жоқ. Жауаптарың сақталған. Басқа қадамды таңдай аласың.'),
@@ -74,7 +75,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
   const [hint,setHint] = useState(null);
   const [feedback,setFeedback] = useState({});
   const [localId,setLocalId] = useState(() => store.snapshot().lastLesson ?? flat[0].lesson.id);
-  const [contents,setContents] = useState(() => globalThis.matchMedia?.('(min-width: 760px)').matches ?? true);
+  const [contents,setContents] = useState(() => globalThis.matchMedia?.('(min-width: 864px)').matches ?? true);
   const index = flat.findIndex(({ lesson }) => lesson.id === (lessonId ?? localId));
   const missing = !!lessonId&&index<0;
   const idx = Math.max(index,0);
@@ -105,10 +106,11 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
     const saved=store.snapshot(),resume=learningPosition(lesson,saved);
     const restored=resume?.available&&(!lessonId||resumeAt===resume.point)?resume.point:'theory';
     setSnapshot(saved);setPoint(restored);setError(store.persistenceFailed());
-    if(restored!=='theory'){
-      const frame=requestAnimationFrame(()=>focusPoint(restored));
-      return ()=>cancelAnimationFrame(frame);
-    }
+    if(restored==='theory')return;
+    // A restored step is focused by the commit that puts it on screen.
+    if(restored!==point){pendingFocus.current=()=>findPoint(restored);return;}
+    const frame=requestAnimationFrame(()=>focusPoint(restored));
+    return ()=>cancelAnimationFrame(frame);
   },[lesson,lessonId,store,missing,resumeAt]);
   const totalAttempts=lesson.tasks.reduce((count, task)=>count+(snapshot.lessons[lesson.id]?.tasks[task.id]?.attempts.length ?? 0),0);
   useEffect(() => { if(!missing)onContext?.({ lesson: textFor(lesson.title,locale), taskId:lesson.id, assessed:true, attempts:totalAttempts }); }, [lesson,locale,onContext,totalAttempts,missing]);
@@ -120,12 +122,16 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
     {id:'theory',point:'theory',label:tr('theoryStep')},
     ...(lesson.video?[{id:'video',point:'video',label:tr('clips')}]:[]),
     {id:'observe',point:'observe',label:tr(studyExample?'exampleStep':'modelStep')},
-    ...(firstPractice?[{id:'practice',point:'task:'+firstPractice.id,label:tr('practice')}]:[]),
-    ...(firstCode?[{id:'code',point:'task:'+firstCode.id,label:tr('codeStep')}]:[]),
+    ...lesson.tasks.map((task,i)=>({id:task===firstPractice?'practice':task===firstCode?'code':'task:'+task.id,point:'task:'+task.id,task,
+      label:tr('task')+(lesson.tasks.length>1?' '+(i+1):'')})),
     ...((lesson.studio&&onStudio)||lesson.projectLink?[{id:'project',point:'project',label:tr('project')}]:[]),
   ];
-  const taskAt=point.startsWith('task:')?lesson.tasks.find(task=>task.id===point.slice(5)):null;
-  const activeStep=point.startsWith('step:')?'observe':taskAt?(taskAt.kind==='rule'?'code':'practice'):point;
+  // One screen at a time: every point of the lesson belongs to exactly one step.
+  const at=Math.max(0,steps.findIndex(step=>step.point===(point.startsWith('step:')?'observe':point)));
+  const activeStep=steps[at].id;
+  const solved=task=>snapshot.lessons[lesson.id]?.tasks[task.id]?.attempts.some(a=>a.status==='correct'||a.status==='reflected');
+  const isLast=at===steps.length-1;
+  const onScreen=id=>activeStep===id;
   const bookmark=learningPosition(lesson,snapshot);
   const remember=id=>{
     setPoint(id);store.rememberStep(lesson.id,id);
@@ -138,24 +144,11 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
     if(status==='pinned')setPoint(at);
     setSnapshot(store.snapshot());setError(store.persistenceFailed());
   };
-  const toStep=step=>{remember(step.point);focusPoint(step.point);};
-  // After a solved task: the next task, then the project step, then the next lesson.
-  function continueAfter(i) {
-    const label=text=>(locale==='kk'?'Әрі қарай':'Дальше')+': '+text+' →';
-    const nextTask=lesson.tasks[i+1];
-    if(nextTask)return <button type="button" className="lesson-next-step lesson-next-step--primary" data-learning-continue
-      onClick={()=>toStep({point:'task:'+nextTask.id})}>{label(tr('task')+' '+(i+2))}</button>;
-    const project=steps.find(step=>step.id==='project');
-    if(project)return <button type="button" className="lesson-next-step lesson-next-step--primary" data-learning-continue
-      onClick={()=>toStep(project)}>{label(project.label)}</button>;
-    const after=flat[idx+1];
-    return after?<button type="button" className="lesson-next-step lesson-next-step--primary" data-learning-continue
-      onClick={event=>route(event,after.lesson.id)}>{label(textFor(after.lesson.title,locale))}</button>:null;
-  }
-  function nextStep(id) {
-    const next=steps[steps.findIndex(step=>step.id===id)+1];
-    return next ? <button className="lesson-next-step" type="button" onClick={()=>toStep(next)}>{tr('nextStep')}: {next.label} →</button> : null;
-  }
+  // The next screen is not in the layout until React commits the new point.
+  const pendingFocus=useRef(null);
+  const toStep=(step,target)=>{pendingFocus.current=target??(()=>findPoint(step.point));remember(step.point);if(step.point===point)settleFocus();};
+  function settleFocus(){const find=pendingFocus.current;pendingFocus.current=null;if(find)focusSection(find());}
+  useLayoutEffect(settleFocus,[point]);
   useLayoutEffect(()=>{
     if(!missing&&focusLesson.current===lesson.id){
       focusLesson.current=null;focusSection(heading.current);
@@ -208,6 +201,9 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
         {locale==='kk' ? 'Сабаққа өту' : 'Перейти к уроку'}
       </button>
       <details className="bagyt-learning__contents" open={contents} onToggle={event=>setContents(event.currentTarget.open)}><summary>{tr('modules')}</summary>
+      <CourseOutline here={here} locale={locale} summary={store.summary} route={route}/>
+      <a className="lesson-all-courses" href="#learn">← {tr('courses')}</a>
+      <details className="lesson-everything"><summary>{tr('allLessons')}</summary>
       <label className="lesson-catalog-search">{tr('findLesson')}
         <input type="search" value={query} maxLength={100} onChange={e=>{setQuery(e.target.value);setOffset(0);}}/>
       </label>
@@ -227,62 +223,42 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
         {offset>0&&<button type="button" onClick={()=>setOffset(offset-8)}>{tr('previousPage')}</button>}
         {offset+8<results.total&&<button type="button" onClick={()=>setOffset(offset+8)}>{tr('nextPage')}</button>}
       </div> : <CourseTree sections={navigation.sections} here={here} locale={locale} summary={store.summary} route={route}/>}
-    </details></aside>
+    </details></details></aside>
     <article ref={article} className="bagyt-learning__lesson">
       <header className="bagyt-learning__intro">
-        <p data-course-breadcrumb={direction.id}>{direction.label[locale]} / {course.subject[locale]} / {course.title[locale]}</p>
+        <nav aria-label={tr('lessonActions')}>
+          <ol className="lesson-bar">
+            {steps.map((step,i)=><li key={step.id}><button type="button" aria-current={i===at?'step':undefined} data-learning-step={step.id}
+              data-done={(step.task?solved(step.task):i<at||summary.completed)||undefined} onClick={()=>toStep(step)}>{step.label}</button></li>)}
+          </ol>
+        </nav>
+        <p className="lesson-crumb" data-course-breadcrumb={direction.id}>{course.subject[locale]} · {course.title[locale]}</p>
         <h1 ref={heading} tabIndex={-1}>{textFor(lesson.title,locale)}</h1>
-        <p className="lesson-opening">{textFor(lesson.why,locale)}</p>
-        {lesson.question&&<p className="lesson-course-question">{textFor(lesson.question,locale)}</p>}
-        {lesson.goal&&<p><strong>{tr('learningGoal')}: </strong>{textFor(lesson.goal,locale)}</p>}
-        {course.audience&&<details className="lesson-course-meta"><summary>{tr('courseDetails')}</summary>
-          <p>{textFor(course.audience,locale)}. {textFor(course.preparation,locale)}</p>
-          {lesson.editorialVersion&&<p data-learning-editorial={provenance.missingSource||provenance.missingMedia?'resource-withheld':'reviewed'}>
-           {locale==='kk'?'Нұсқа':'Редакция'} {lesson.editorialVersion}. {provenance.missingSource||provenance.missingMedia?
-            (locale==='kk'?'Кейбір материалдардың дереккөзі расталмаған.':'Часть материалов недоступна без подтверждённого источника.'):
-            (locale==='kk'?'Сабақ каталогқа енгізілген.':'Урок включён в каталог.')}
-          </p>}
-          <p>{textFor(course.rights.notice,locale)}</p>
-        </details>}
-        <div className="lesson-progress-tools">
-          <p className="lesson-progress">{tr('progress')}: <strong>{summary.done}/{summary.total}</strong></p>
-          {labTrack&&<button type="button" data-learning-jump-lab
-            onClick={()=>focusSection(article.current?.querySelector('#lab-track-title'))}>
-            {locale==='kk'?'Зертхана бағыты':'Лабораторный маршрут'}
-          </button>}
-        </div>
+        {at===0&&<><p className="lesson-opening">{textFor(lesson.why,locale)}</p>
+          {lesson.question&&<p className="lesson-course-question">{textFor(lesson.question,locale)}</p>}
+          {lesson.goal&&<p><strong>{tr('learningGoal')}: </strong>{textFor(lesson.goal,locale)}</p>}</>}
         {bookmark&&!bookmark.available&&<p role="status" data-learning-step-unavailable>{tr('removed')}</p>}
         {bookmark?.available&&bookmark.point!==point&&<button type="button" className="lesson-next-step" data-learning-resume-step
           onClick={()=>toStep({point:bookmark.point})}>{tr('continueAt')}</button>}
-        <nav aria-label={tr('lessonActions')}>
-          <ol className="bagyt-learning__steps">
-            {steps.map((step,i)=><li key={step.id}><button type="button" aria-current={activeStep===step.id?'step':undefined}
-              data-learning-step={step.id} onClick={()=>toStep(step)}><span aria-hidden="true">{i+1}</span>{step.label}</button></li>)}
-          </ol>
-        </nav>
-        {/* Course position, step list and links stay available but off the first screen. */}
-        <details className="lesson-course-more" data-lesson-more>
-          <summary>{locale==='kk'?'Курс, қадамдар және байланыстар':'Курс, шаги и связи'}</summary>
-          {contextTrail}
-          <CoursePosition here={here} summary={store.summary} openContents={openContents} locale={locale}/>
-          <StepList lesson={lesson} point={point} snapshot={snapshot} comparison={store.savedInquiry(lesson.id)}
-            canLaunch={!!onStudio} locale={locale} toStep={toStep}/>
-        </details>
+        {labTrack&&at===0&&<button type="button" className="lesson-next-step" data-learning-jump-lab
+          onClick={()=>toStep(steps.at(-1),()=>article.current?.querySelector('#lab-track-title'))}>
+          {locale==='kk'?'Зертхана бағыты':'Лабораторный маршрут'}
+        </button>}
       </header>
       {error && <p role="status">{tr('readonly')}</p>}
       <LearningReferenceHistory lesson={lesson} references={references} locale={locale}/>
       {referenceStatus?.lesson===lesson.id&&referenceStatus.status==='full'&&<p role="status" data-learning-reference-full>
        {locale==='kk'?'Сақталған нұсқалар шегіне жетті. Бұрынғы сілтемелер өзгерген жоқ.':'Достигнут предел сохранённых версий. Прежние ссылки не изменены.'}</p>}
-      <section aria-labelledby="learning-theory"><h2 id="learning-theory" data-learning-point="theory" tabIndex={-1}>{tr('theory')}</h2><LessonClips place={lesson.id} locale={locale} platform={platform}/>
+      <section aria-labelledby="learning-theory" hidden={!onScreen('theory')}><h2 id="learning-theory" data-learning-point="theory" tabIndex={-1}>{tr('theory')}</h2><LessonClips place={lesson.id} locale={locale} platform={platform}/>
         {hasLessonKey(lesson.id)?<><LessonKey place={lesson.id} locale={locale}/>
           <details className="lesson-theory-more"><summary>{locale==='kk'?'Толығырақ':'Подробнее'}</summary>{lesson.theory.map((p,i) => <p key={i}>{textFor(p,locale)}</p>)}</details></>
-        :lesson.theory.map((p,i) => <p key={i}>{textFor(p,locale)}</p>)}{nextStep('theory')}</section>
-      {lesson.video&&(provenance.media?<LessonVideo key={'film:'+lesson.id} video={lesson.video} locale={locale} platform={platform} onContinue={task=>toStep({point:'task:'+task})}/>:
+        :lesson.theory.map((p,i) => <p key={i}>{textFor(p,locale)}</p>)}</section>
+      {lesson.video&&<div className="lesson-screen" hidden={!onScreen('video')}>{provenance.media?<LessonVideo key={'film:'+lesson.id} video={lesson.video} locale={locale} platform={platform} onContinue={task=>toStep({point:'task:'+task})}/>:
        <section aria-labelledby="learning-video"><h2 data-learning-point="video" id="learning-video" tabIndex={-1}>{tr('clips')}</h2>
         <p role="status" data-learning-media-unavailable>{locale==='kk'?'Бейненің дереккөзі расталмады. Мәтін мен тапсырма қолжетімді.':
           'Источник видео не подтверждён. Текст и задания доступны без ролика.'}</p>
-       </section>)}
-      <section aria-labelledby="learning-model" className="lesson-experiment" key={lesson.id}>
+       </section>}</div>}
+      <section aria-labelledby="learning-model" className="lesson-experiment" key={lesson.id} hidden={!onScreen('observe')}>
         <h2 data-learning-point="observe" id="learning-model" tabIndex={-1}>{tr(studyExample?'example':'model')}</h2>
         <LessonExperiment id={lesson.id} locale={locale}/>
         {lesson.steps?.map(s=>{
@@ -303,7 +279,6 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
         })}
         {lesson.practice && onPractice && <button className="bagyt-learning__model" type="button"
           onClick={() => {remember('observe');onPractice(lesson.practice.route,lesson.id);}}>{textFor(lesson.practice.label,locale)}</button>}
-        {nextStep('observe')}
       </section>
       {lesson.tasks.map((task,i) => {
         const id=`${lesson.id}/${task.id}`;
@@ -323,12 +298,12 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
           setFeedback(old=>({...old,[id]:null}));
           setSnapshot(store.snapshot()); setError(store.persistenceFailed());
         };
-        return <form key={id} data-learning-point={'task:'+task.id} tabIndex={-1}
+        return <form key={id} data-learning-point={'task:'+task.id} tabIndex={-1} hidden={steps[at].task!==task}
           aria-labelledby={'lesson-question-' + i} onSubmit={event => {
             event.preventDefault();if(savedExperiment||numericBlocked)return;
             if(task.kind==='rule')void runRule(task,value,id);else attempt(task,value);
           }}>
-          <fieldset><legend id={'lesson-question-' + i}><span>{tr('task')} {i+1}</span>{textFor(task.prompt,locale)}</legend>
+          <fieldset><legend id={'lesson-question-' + i}>{textFor(task.prompt,locale)}</legend>
             {task.kind==='choice' && task.options.map(o => <label key={o.id}><input type="radio" name={id} value={o.id} checked={value===o.id} onChange={e=>change(e.target.value)}/>{textFor(o.label,locale)}</label>)}
             {task.kind==='numeric'&&<>
               <input type="text" inputMode="text" aria-label={textFor(task.prompt,locale)} aria-describedby={numeric?'learning-unit-'+task.id:undefined}
@@ -353,7 +328,6 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
                 return Boolean(submitted);
               }:undefined}/>:<>
             <div><button type="submit" disabled={runtimeStatus==='running'||numericBlocked}>{tr(task.kind==='rule'?'attemptRule':'check')}</button>{' '}<button type="button" aria-expanded={hint===id||status==='incorrect'} disabled={status==='incorrect'} onClick={()=>setHint(hint===id?null:id)}>{tr('guide')}</button></div>
-            {(data?.attempts?.length ?? 0)>0 && <p>{tr('attempt')}: {data.attempts.filter(a=>a.status!=='reflected').length}</p>}
             {hint===id && status!=='incorrect' && <p className="bagyt-learning__hint">{textFor(task.hint,locale)}</p>}
             {status && <p role="status" data-status={status}>
               {tr(status)} {status==='incorrect'?textFor(task.hint,locale):
@@ -361,33 +335,52 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
             </p>}
             {numeric&&['correct','incorrect'].includes(status)&&quantityUnitOmitted(task,value)&&
               <UnitTip contract={numeric} locale={locale} value={value} correct={status==='correct'}/>}
-            {['correct','reflected'].includes(status)&&continueAfter(i)}
             {status==='review' && <button type="button" onClick={()=>{if(store.reflect(lesson.id,task.id)){setPoint('task:'+task.id);setSnapshot(store.snapshot());setFeedback(old=>({...old,[id]:'reflected'}));setError(store.persistenceFailed());}}}>{tr('reflect')}</button>}
             </>}
           </fieldset>
         </form>;
       })}
-      {lesson.check&&<p className="bagyt-learning__hint"><strong>{tr('verify')}: </strong>{textFor(lesson.check,locale)}</p>}
-      {lesson.projectLink&&<LearningProjectLink link={lesson.projectLink} locale={locale}/>}
-      {lesson.studio && onStudio && <section className="lesson-project" aria-labelledby="lesson-project">
+      {isLast&&lesson.check&&<p className="bagyt-learning__hint"><strong>{tr('verify')}: </strong>{textFor(lesson.check,locale)}</p>}
+      {onScreen('project')&&lesson.projectLink&&<div data-learning-point="project" tabIndex={-1}><LearningProjectLink link={lesson.projectLink} locale={locale}/></div>}
+      {lesson.studio && onStudio && <section className="lesson-project" aria-labelledby="lesson-project" hidden={!onScreen('project')}>
         <h2 data-learning-point="project" id="lesson-project" tabIndex={-1}>{tr('useProject')}</h2>
-        <p>{locale==='kk'?'Сабақтағы ережені жұмыс кеңістігінде сына. Сабақтағы жауаптарың осы құрылғыда қалады.':'Проверь правило из урока в рабочем пространстве. Ответы урока остаются на этом устройстве.'}</p>
-        <button data-learning-open-studio type="button" onClick={()=>{remember('project');onStudio(lesson.studio);}}>{tr('studio')}</button>
+        <p>{locale==='kk'?'Сабақтағы ережені өз жұмысыңда сынап көр. Жауаптарың сақталған.':'Проверь правило на своей работе. Ответы урока сохранены.'}</p>
+        <button data-learning-open-studio type="button" onClick={()=>{remember('project');onStudio(lesson.studio);}}>{tr('studio')} →</button>
       </section>}
-      {labTrack&&<LearningLabTrack key={"lab-track:"+lesson.id} id={labTrack} locale={locale} lesson={lesson.id} catalog={courses}
+      {labTrack&&<div className="lesson-screen" hidden={!isLast}><LearningLabTrack key={"lab-track:"+lesson.id} id={labTrack} locale={locale} lesson={lesson.id} catalog={courses}
        progress={snapshot} store={store} select={go} openWork={openLabTrack} readReport={readLabReport}
-       onUpdate={()=>{setSnapshot(store.snapshot());setError(store.persistenceFailed());}}/>}
-      {!!lesson.related?.length&&<details><summary>{tr('connects')}</summary>
-        <ul>{lesson.related.map(item=><li key={item.id}>{tr(item.kind)}: {textFor(item.label,locale)}</li>)}</ul>
-      </details>}
-      <MaterialNotes origin={provenance} locale={locale}
-       activity={studyExample?'example':lesson.steps?.every(s=>s.kind==='compare-sources')?'source-comparison':lesson.id==='reading-evidence'?'reading':'model'}/>
-      <CourseJumps here={here} locale={locale} route={route} toStep={toStep} canLaunch={!!onStudio} canPractice={!!onPractice}/>
-      <footer className="lesson-followup">
-        {flat[idx+1]?.course===course
-          ? <a href={`#learn/${flat[idx+1].lesson.id}`} onClick={event=>route(event,flat[idx+1].lesson.id)}>{tr('next')}: {textFor(flat[idx+1].lesson.title,locale)} →</a>
-          : <button type="button" onClick={openContents}>{tr('another')} →</button>}
+       onUpdate={()=>{setSnapshot(store.snapshot());setError(store.persistenceFailed());}}/></div>}
+      <footer className="lesson-foot">
+        {at>0?<button type="button" data-learning-back onClick={()=>toStep(steps[at-1])}>{tr('back')}</button>:<span/>}
+        {!isLast?<button type="button" className={!steps[at].task||solved(steps[at].task)?'lesson-foot__next':undefined}
+            data-learning-continue={!steps[at].task||solved(steps[at].task)?'':undefined} data-learning-forward onClick={()=>toStep(steps[at+1])}>
+            {tr(!steps[at].task||solved(steps[at].task)?'forward':'skip')} <span aria-hidden="true">→</span></button>
+          :here.next?<a className="lesson-foot__next" href={'#learn/'+here.next.id} data-learning-next-lesson onClick={event=>route(event,here.next.id)}>{tr('next')} <span aria-hidden="true">→</span></a>
+          :<a className="lesson-foot__next" href="#learn" data-learning-next-lesson>{tr('courses')} <span aria-hidden="true">→</span></a>}
       </footer>
+      {/* Sources, rights, course position and step list stay available below the lesson. */}
+      <details className="lesson-course-more" data-lesson-more>
+        <summary>{tr('about')}</summary>
+        {contextTrail}
+        <p className="lesson-progress">{tr('progress')}: <strong>{summary.done}/{summary.total}</strong></p>
+        <CoursePosition here={here} summary={store.summary} openContents={openContents} locale={locale}/>
+        <StepList lesson={lesson} point={point} snapshot={snapshot} comparison={store.savedInquiry(lesson.id)}
+          canLaunch={!!onStudio} locale={locale} toStep={toStep}/>
+        {course.audience&&<div className="lesson-course-meta">
+          <p>{textFor(course.audience,locale)}. {textFor(course.preparation,locale)}</p>
+          {lesson.editorialVersion&&<p data-learning-editorial={provenance.missingSource||provenance.missingMedia?'resource-withheld':'reviewed'}>
+           {locale==='kk'?'Нұсқа':'Редакция'} {lesson.editorialVersion}. {provenance.missingSource||provenance.missingMedia?
+            (locale==='kk'?'Кейбір материалдардың дереккөзі расталмаған.':'Часть материалов недоступна без подтверждённого источника.'):
+            (locale==='kk'?'Сабақ каталогқа енгізілген.':'Урок включён в каталог.')}
+          </p>}
+          <p>{textFor(course.rights.notice,locale)}</p>
+        </div>}
+        {!!lesson.related?.length&&<><h3>{tr('connects')}</h3>
+          <ul>{lesson.related.map(item=><li key={item.id}>{tr(item.kind)}: {textFor(item.label,locale)}</li>)}</ul></>}
+        <MaterialNotes origin={provenance} locale={locale}
+         activity={studyExample?'example':lesson.steps?.every(s=>s.kind==='compare-sources')?'source-comparison':lesson.id==='reading-evidence'?'reading':'model'}/>
+        <CourseJumps here={here} locale={locale} route={route} toStep={toStep} canLaunch={!!onStudio} canPractice={!!onPractice}/>
+      </details>
     </article>
   </div>;
 }

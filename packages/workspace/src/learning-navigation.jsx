@@ -13,6 +13,23 @@ const copy={
 };
 const checked=(lessons,summary)=>lessons.filter(l=>summary(l.id).completed).length;
 
+/** The current course only: progress, modules and lessons. The full tree is one step further. */
+export function CourseOutline({here,locale,summary,route}){
+ const {course,lesson,lessons}=here,done=checked(lessons,summary),ru=locale==='ru';
+ return <section className="lesson-outline" data-course-outline={course.id}>
+  <h2>{course.title[locale]}</h2>
+  <div className="lesson-outline__bar" aria-hidden="true"><i style={{inlineSize:done/lessons.length*100+'%'}}/></div>
+  <p>{ru?`Пройдено уроков: ${done} из ${lessons.length}`:`Өтілген сабақ: ${lessons.length} ішінен ${done}`}</p>
+  {course.modules.map(module=><div key={module.id}>
+   {course.modules.length>1&&<h3>{module.name[locale]}</h3>}
+   <ul>{module.lessons.map(l=><li key={l.id}>
+    <a href={'#learn/'+l.id} aria-current={l===lesson?'page':undefined} data-done={summary(l.id).completed||undefined} onClick={event=>route(event,l.id)}>
+     <i aria-hidden="true"/><span>{l.title[locale]}{summary(l.id).completed&&<span className="lesson-outline__done">{ru?', пройден':', өтілген'}</span>}</span>
+    </a></li>)}</ul>
+  </div>)}
+ </section>;
+}
+
 export function CourseTree({sections,here,locale,summary,route}){
  const t=(ru,kk)=>locale==='kk'?kk:ru;
  return <nav className="learning-tree" aria-label={t('Направления и курсы','Бағыттар мен курстар')}>
