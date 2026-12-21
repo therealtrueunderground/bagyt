@@ -15,6 +15,10 @@ import { focusSiteSection } from './site-section-focus';
 import { SiteSectionMast } from './site-section-mast';
 import canyon from '../../../ui/media/charyn.jpg';
 import { apollo17 } from '../../../ui/media/apollo17';
+import lessonsCover from '../../../packages/workspace/src/media/home/book-cover.webp';
+import atlasCover from '../../../packages/workspace/src/media/home/launch-cover.webp';
+import workshopCover from '../../../packages/workspace/src/media/home/design.webp';
+import '../../../ui/theme.css';
 import './site.css';
 import './site-a9.css';
 import './site-interior.css';
@@ -280,19 +284,17 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
       </section>
       <section className="frame site-product-path editorial-path" data-visual-anchor="WEB-HERO-001 MOTION-001" aria-labelledby="site-paths">
         <div>
-          <p className="site-kicker">{lang==='ru'?'ОТ ПОНЯТИЯ К ПРОЕКТУ':'ҰҒЫМНАН ЖОБАҒА'}</p>
           <h2 id="site-paths">{lang==='ru'?'Выбери, откуда начать':'Қайдан бастайтыныңды таңда'}</h2>
           <p>{lang==='ru'?'Можно перейти к своей работе сразу. Урок и модель остаются под рукой.':'Бірден өз жұмысыңа кірісе аласың. Сабақ пен модель әрдайым қолжетімді.'}</p>
         </div>
         <ol>
-          <li><span aria-hidden="true">01</span><b>{lang==='ru'?'Разберись в принципе':'Қағиданы түсін'}</b><WebAction lang={lang} route="learn" label={lang==='ru'?'Уроки':'Сабақтар'} plain/></li>
-          <li><span aria-hidden="true">02</span><b>{lang==='ru'?'Проверь идею на модели':'Идеяны модельде тексер'}</b><WebAction lang={lang} route="atlas" label={lang==='ru'?'Атлас':'Атлас'} plain/></li>
-          <li><span aria-hidden="true">03</span><b>{lang==='ru'?'Собери и сохрани проект':'Жоба құрастыр және сақта'}</b><WebAction lang={lang} route="workshop" label={lang==='ru'?'Мастерская':'Шеберхана'} plain/></li>
+          <li><img src={lessonsCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Разберись в принципе':'Қағиданы түсін'}</b><WebAction lang={lang} route="learn" label={lang==='ru'?'Уроки':'Сабақтар'} plain/></li>
+          <li><img src={atlasCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Проверь идею на модели':'Идеяны модельде тексер'}</b><WebAction lang={lang} route="atlas" label={lang==='ru'?'Атлас':'Атлас'} plain/></li>
+          <li><img src={workshopCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Собери и сохрани проект':'Жоба құрастыр және сақта'}</b><WebAction lang={lang} route="workshop" label={lang==='ru'?'Мастерская':'Шеберхана'} plain/></li>
         </ol>
       </section>
       <section id="studio-preview" className="frame site-studio-section" aria-labelledby="site-studio-title">
         <div>
-          <p className="site-kicker">BAĞYT Studio</p>
           <h2 id="site-studio-title">{lang==='ru'?'Собери и проверь инженерную сцену':'Инженерлік көріністі жинап, тексер'}</h2>
           <p>{lang==='ru'?'Расставь детали, настрой параметры и проверь, как движется груз. Дерево объектов и свойства помогают понять, что происходит в сцене.':'Бөлшектерді орналастыр, параметрлерін бапта және жүктің қалай қозғалатынын тексер. Нысандар ағашы мен қасиеттері көріністегі өзгерістерді түсінуге көмектеседі.'}</p>
           <div className="entry">

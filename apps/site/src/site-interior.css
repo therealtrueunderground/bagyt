@@ -3,35 +3,35 @@ main > :is(.detail,.availability) {padding-block:clamp(1.1rem,2.5vw,2.5rem) clam
 .detail-mast {
  display:grid;grid-template-columns:minmax(0,1fr) minmax(10rem,.27fr);
  grid-template-areas:"heading index" "deck index";gap:.4rem clamp(.9rem,3vw,3rem);
- align-items:end;border-block:1px solid #aabbb0;background:#eaf0e8;
+ align-items:end;border-block:1px solid var(--b-n-300);background:var(--b-n-50);
  padding:clamp(1rem,3.05vw,2.65rem);margin-block-end:clamp(1.25rem,3vw,2.7rem);
 }
 .detail-mast > * {min-width:0;}
 .detail-mast .page-heading {grid-area:heading;padding:0;}
 .detail-mast:not([data-has-jumps]) {grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "deck";}
-.detail-mast .page-heading .field-name {color:#1e5547;margin:0 0 .5rem;font-weight:720;}
+.detail-mast .page-heading .field-name {color:var(--b-blue-600);margin:0 0 .5rem;font-weight:720;}
 .detail-mast .page-heading h1 {
- margin:0 0 .65rem;max-inline-size:20ch;color:#19302b;
+ margin:0 0 .65rem;max-inline-size:20ch;color:var(--b-n-800);
  font-size:clamp(1.95rem,1.5rem + 3.2vw,4.25rem);line-height:1.04;letter-spacing:-.04em;text-wrap:balance;
 }
 .detail-mast .detail-deck {
  grid-area:deck;
- margin:0;max-inline-size:56ch;color:#3c5350;letter-spacing:0;
+ margin:0;max-inline-size:56ch;color:var(--b-n-600);letter-spacing:0;
  font-size:clamp(.99rem,.92rem + .5vw,1.17rem);line-height:1.47;text-wrap:pretty;
 }
 .detail-index {grid-area:index;display:grid;gap:0;}
 .detail-index a {
  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.6rem;
- min-height:44px;padding:.3rem .1rem;border-block-start:1px solid #aabbb0;color:#164c3f;
- text-underline-offset:.18em;font-size:.93rem;line-height:1.3;font-weight:690;overflow-wrap:break-word;
+ min-height:44px;padding:.3rem .1rem;border-block-start:1px solid var(--b-n-300);color:var(--b-blue-600);
+ text-underline-offset:.18em;font-size:0.9375rem;line-height:1.3;font-weight:690;overflow-wrap:break-word;
 }
 [data-section-focus] {scroll-margin-block-start:1rem;}
 [data-section-focus]:focus-visible {outline:3px solid var(--active);outline-offset:3px;}
 .detail[data-page=features] :is(.filters .choices,.tally) {margin-block:.4rem;}
-.detail[data-page=how-it-works] .steps li::before {background:#eaf0e8;color:#164c3f;border-radius:.22rem;}
-.detail[data-page=how-it-works] .steps li:not(:last-child)::after {border-color:#aabbb0;}
-.detail .conversation {padding:clamp(1rem,2.6vw,2.35rem);border-radius:.22rem;background:#edf1e9;border-inline-start:3px solid #8ca89a;}
-.detail .conversation h2 {color:#17372e;margin-bottom:.7rem;}
+.detail[data-page=how-it-works] .steps li::before {background:var(--b-n-50);color:var(--b-blue-600);border-radius:var(--b-r-sm);}
+.detail[data-page=how-it-works] .steps li:not(:last-child)::after {border-color:var(--b-n-300);}
+.detail .conversation {padding:clamp(1rem,2.6vw,2.35rem);border-radius:var(--b-r-sm);background:var(--b-n-50);}
+.detail .conversation h2 {color:var(--b-blue-600);margin-bottom:.7rem;}
 .detail .conversation .action {margin-top:.95rem;}
 @media (max-width:760px) {
  .detail-mast {grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "index" "deck";gap:.45rem;}
@@ -46,13 +46,13 @@ main > :is(.detail,.availability) {padding-block:clamp(1.1rem,2.5vw,2.5rem) clam
    clipping long Kazakh words or stealing a column from the lesson text. */
 @media (max-width:360px) {
  .detail-mast {padding-inline:.55rem;}
- .detail-mast .page-heading h1 {font-size:1.3rem;overflow-wrap:break-word;}
- .detail :is(.notes,.subject,.steps) h2 {font-size:1.14rem;overflow-wrap:break-word;}
+ .detail-mast .page-heading h1 {font-size:1.25rem;overflow-wrap:break-word;}
+ .detail :is(.notes,.subject,.steps) h2 {font-size:1.125rem;overflow-wrap:break-word;}
  .detail .conversation {padding-inline:.62rem;}
- .detail .conversation h2 {font-size:1.05rem;overflow-wrap:break-word;}
+ .detail .conversation h2 {font-size:1.0625rem;overflow-wrap:break-word;}
  .detail .steps li {padding-inline-start:0;}
  .detail .steps li::before {position:static;margin-block-end:.35rem;}
  .detail .steps li:not(:last-child)::after {display:none;}
  .detail :is(.notes,.subject,.steps,.conversation) p {overflow-wrap:break-word;}
- .detail .next-page a {display:flex;flex-wrap:wrap;max-inline-size:100%;gap:.36rem;font-size:1.05rem;}
+ .detail .next-page a {display:flex;flex-wrap:wrap;max-inline-size:100%;gap:.36rem;font-size:1.0625rem;}
 }

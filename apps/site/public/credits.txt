@@ -81,3 +81,10 @@ https://science.nasa.gov/eyes/ — link an observation to a particular model.
 https://krita.org/en/features/ — show the tool in context with its actual use.
 https://github.com/w3c/aria-practices/blob/main/content/patterns/accordion/examples/js/accordion.js
 — keyboard-operable questions with expanded state linked to the hidden answer.
+
+Typefaces: Montserrat and Inter, SIL Open Font License 1.1, subset to Latin,
+Cyrillic with Kazakh letters and common math signs. License texts: ui/fonts/.
+
+Course covers and the rocket on the home page are generated illustrations, not
+photographs or evidence. The conveyor cover is rendered from the BAĞYT lab model.
+The Moon, the star trails and the Charyn canyon remain the credited photographs.

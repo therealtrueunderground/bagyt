@@ -18,7 +18,12 @@ async function capture(browser, lang) {
     ? route.continue() : route.abort());
   const q = s => page.locator(s);
   const go = (id,source='') => page.goto(web.origin + '/?lang=' + lang + '&topic=' + encodeURIComponent(id) + source + '#atlas');
-  const nav = id => q('.v1-nav [data-section=' + id + ']').click();
+  // The workshop and the personal path live under "More"; every section keeps its address.
+  const nav = id => page.evaluate(hash => { location.hash = hash; }, '#' + id);
+  // Secondary fields sit in closed disclosures; open every one around the field.
+  const unfold = s => q(s).first().evaluate(el => {
+    for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  });
   const saved = () => q('[data-save=saved]').waitFor();
   async function pin(n) {
     await q('[data-v1-pin-project]').click();
@@ -54,7 +59,8 @@ async function capture(browser, lang) {
     await pin(1);
     await go('profession:guide','&source=charyn');
     await q('[data-probe-continue]').click();
-    await q('[data-guide-text=kk]').waitFor();
+    await q('[data-guide-text='+lang+']').waitFor();
+    await unfold('[data-guide-strategy]');
     await q('[data-guide-strategy]').selectOption('keep');
     await q('[data-guide-save]').click();
     await saved();
@@ -71,6 +77,7 @@ async function capture(browser, lang) {
       await saved();
       for(const [axis, val] of [['x',x],['y',y]]){
         const input=q('[data-coordinate='+axis+']');
+        await unfold('[data-coordinate='+axis+']');
         await input.fill(String(val));
         await input.press('Enter');
         await saved();
