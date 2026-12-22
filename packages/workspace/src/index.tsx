@@ -85,8 +85,9 @@ function readRecentStudio(){
 const creativeKinds = ['light','guide','nature','print'] as const;
 type CreativeKind = typeof creativeKinds[number];
 type WorkKind = 'workshop' | 'lunar' | CreativeKind | StudioKind;
-type View = 'explore' | 'evidence' | 'library' | WorkKind | ContestSection | 'projects' | 'preserved' | 'settings' | 'home' | 'path' | 'family' | 'learn' | 'studio' | 'cover' | 'knowledge' | 'account';
+type View = 'explore' | 'evidence' | 'library' | WorkKind | ContestSection | 'projects' | 'preserved' | 'settings' | 'home' | 'path' | 'family' | 'learn' | 'studio' | 'cover' | 'knowledge' | 'account' | 'together';
 type Mode = 'guided' | 'compare' | 'studio';
+const TogetherScreen=lazy(()=>import('./together').then(m=>({default:m.TogetherScreen})));
 const LightStudio=lazy(()=>import('./light-studio').then(m=>({default:m.LightStudio})));
 const V1Atlas=lazy(()=>import('@bagyt/journeys/atlas').then(m=>({default:m.V1Atlas})));
 const V1Probe=lazy(()=>import('./v1-probes').then(m=>({default:m.V1Probe})));
@@ -173,6 +174,7 @@ const viewOf=(shelf:GuestShelf|undefined,platform:Platform):View=>{
  const key=window.location.hash.slice(1);
  if(key==='create/cover'||key==='create/cover/swapped')return 'cover';
  if(key==='account'&&platform==='web')return 'account';
+ if(key==='together'&&platform==='web')return 'together';
  if(key==='learn/reading')return 'reading';
  if(key==='path/question'||key==='path/interest')return 'path';
  if(key==='knowledge'||/^knowledge\/[a-z-]{1,50}$/.test(key))return 'knowledge';
@@ -1174,6 +1176,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   {count>0&&mode==='guided'&&<ol className="editor-steps">{guideMode.steps.map(step=><li key={step}>{step}</li>)}</ol>}
  </section>;
 
+ if(view==='together')return <Suspense fallback={null}><TogetherScreen lang={language}/></Suspense>;
  if(view==='family')return <div className="v1-family-entry"><main ref={main} id="main" tabIndex={-1} className="v1-local">
    <V1FamilyViewer lang={language}/>
    <button className="btn secondary" type="button" onClick={()=>open('home')}>{language==='ru'?'Выйти из режима семьи':'Отбасы режимінен шығу'}</button>

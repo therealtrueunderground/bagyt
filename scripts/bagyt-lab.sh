@@ -4,6 +4,7 @@
 #   bagyt-lab            check/install what is missing, rebuild only if sources changed, open Desktop
 #   bagyt-lab --check    do everything except opening the window
 #   bagyt-lab web|demo   same preparation, then the Web launcher (scripts/launch.mjs)
+#   bagyt-lab together   one task for the whole room: phones on the same Wi-Fi, result on this screen
 #   bagyt-lab --rebuild  force a fresh assets + binary build
 #
 # System packages are installed only with your confirmation (sudo pacman --needed).
@@ -21,8 +22,8 @@ for arg in "$@"; do
   case $arg in
     --check) check=1 ;;
     --rebuild) force=1 ;;
-    desktop|web|demo|unified) mode=$arg ;;
-    -h|--help) sed -n '2,10p' "$self" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    desktop|web|demo|unified|together) mode=$arg ;;
+    -h|--help) sed -n '2,11p' "$self" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "bagyt-lab: неизвестный параметр «$arg». См. bagyt-lab --help" >&2; exit 64 ;;
   esac
 done
@@ -80,6 +81,7 @@ if grep -qE '^OPENAI_API_KEY=["'"'"']?sk-' .env; then say "Bagyt AI: ключ н
 else say "Bagyt AI: ключа нет — впиши OPENAI_API_KEY=sk-… в $root/.env (без ключа чат отвечает встроенными подсказками)."; fi
 
 [[ $mode == desktop ]] || { ((check)) && { say "Готово (проверка без запуска)."; exit 0; }
+  [[ $mode != together ]] || exec node scripts/together.mjs
   exec node scripts/launch.mjs "$mode"; }
 
 # 4. Desktop build only when something changed since the last good build ----------

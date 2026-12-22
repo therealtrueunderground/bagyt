@@ -1,0 +1,40 @@
+.tg { display: grid; grid-template: "join line" minmax(0, 1fr) "join tries" auto "foot foot" auto / clamp(17rem, 25vw, 30rem) minmax(0, 1fr); gap: 1.25rem 3rem; block-size: 100dvh; min-block-size: 38rem; padding: clamp(1.25rem, 2.6vw, 3rem); box-sizing: border-box; background: var(--b-n-50); color: var(--b-n-900); font: 400 clamp(1.0625rem, 1.25vw, 1.5rem)/1.45 var(--bagyt-type); }
+.tg :is(h1, h2, p, dl, dd, ol) { margin: 0; padding: 0; }
+.tg h1 { font: 750 clamp(1.75rem, 2.7vw, 3.25rem)/1.1 var(--bagyt-head); letter-spacing: -.03em; text-wrap: balance; }
+.tg button { min-block-size: 44px; padding: .4rem 1rem; border: 1.5px solid var(--b-n-400); border-radius: 10px; background: var(--b-n-0); color: inherit; font: 600 1rem/1.3 var(--bagyt-type); cursor: pointer; }
+.tg button:hover { background: var(--b-blue-50); }
+.tg :focus-visible { outline: 3px solid var(--b-blue-600); outline-offset: 3px; }
+.tg-join { grid-area: join; display: flex; flex-direction: column; gap: 1rem; min-block-size: 0; }
+.tg-code { display: block; inline-size: min(100%, 46dvh); block-size: auto; border-radius: var(--b-r-lg); }
+.tg-address { font: 700 clamp(1.125rem, 1.5vw, 1.875rem)/1.2 var(--bagyt-head); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tg-join p:not(.tg-address) { color: var(--b-n-700); font-size: .9em; }
+.tg-join button { min-block-size: 0; padding: 0; border: 0; background: none; color: var(--b-blue-600); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.tg dl { display: flex; gap: 2.5rem; margin-block-start: auto; }
+.tg dl div { display: flex; flex-direction: column-reverse; }
+.tg dt { color: var(--b-n-700); font-size: .9em; }
+.tg dd { font: 750 clamp(2.25rem, 3.6vw, 4.5rem)/1 var(--bagyt-head); font-variant-numeric: tabular-nums; }
+.tg-line { grid-area: line; position: relative; min-block-size: 0; }
+.tg-line canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; touch-action: pan-y; }
+.tg-plain { position: absolute; inset: 20% 0 auto; text-align: center; }
+.tg-say { position: absolute; inset: auto 0 0; display: flex; align-items: end; gap: 1.25rem; pointer-events: none; }
+.tg-say .bars { inline-size: clamp(6.5rem, 11vw, 13rem); block-size: auto; }
+.tg-say p { max-inline-size: 26ch; padding-block-end: .75rem; font: 500 clamp(1.25rem, 1.8vw, 2.25rem)/1.25 var(--bagyt-type); }
+.tg-say p b { font-weight: 750; }
+.tg-say p[data-tone="ok"] b { color: var(--b-green-600); }
+.tg-say p[data-tone="no"] b { color: var(--b-red-600); }
+.tg-tries { grid-area: tries; }
+.tg-tries h2 { font: 650 1em/1.3 var(--bagyt-type); }
+.tg-tries ol { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: .5rem; block-size: clamp(6.5rem, 15dvh, 11rem); margin-block-start: .5rem; list-style: none; }
+.tg-tries li { display: grid; grid-template-rows: 1.4em minmax(0, 1fr) 1.6em; justify-items: center; font-variant-numeric: tabular-nums; }
+.tg-tries i { align-self: end; inline-size: 100%; border-radius: 5px 5px 0 0; background: var(--b-n-300); transition: block-size .4s ease-out; }
+.tg-tries [data-right] i { background: var(--b-green-500); }
+.tg-tries li > span { font-weight: 650; }
+.tg-tries li > b { inline-size: 100%; border-block-start: 2px solid var(--b-n-400); text-align: center; font-weight: 500; }
+.tg footer { grid-area: foot; display: flex; align-items: center; gap: .75rem; }
+.tg footer p { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tg-lost { position: fixed; inset: auto 1rem 1rem; padding: 1rem 1.25rem; border-radius: var(--b-r); background: var(--b-red-600); color: var(--b-n-0); font-weight: 600; }
+.tg-none { display: grid; grid-template: none; align-content: center; justify-items: center; gap: 1rem; text-align: center; }
+.tg-none p { max-inline-size: 46ch; }
+.tg-none a { color: var(--b-blue-600); font-weight: 600; }
+@media (max-width: 60rem) { .tg { grid-template: "join" auto "line" 24rem "tries" auto "foot" auto / minmax(0, 1fr); block-size: auto; } .tg-code { inline-size: min(100%, 20rem); } .tg footer { flex-wrap: wrap; } .tg footer p { flex-basis: 100%; } }
+@media (prefers-reduced-motion: reduce) { .tg-tries i { transition: none; } }
