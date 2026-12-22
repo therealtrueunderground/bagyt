@@ -1,18 +1,17 @@
 // A real existing BAĞYT tool at two exact Web builds, with isolated synthetic saves.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const u of [before,after])assert(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/')
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/circle-clarity')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const result={before:before.href,after:after.href,checks:[],outside:[],errors:[]}
+const result={base:base.href,checks:[],outside:[],errors:[]}
 async function snapshot(p,tag,selector){
  await p.locator(selector).evaluate(e=>e.scrollIntoView({block:'center'}))
  await p.screenshot({path:path.join(out,tag+'.png'),animations:'disabled'})
 }
 async function run(b,u,lang,width){
- const changed=u.href===after.href,tag=(changed?'after':'before')+'-'+lang+'-'+width,large=width===320
+ const tag=lang+'-'+width,large=width===320
  const ctx=await b.newContext({viewport:{width,height:900},locale:lang,serviceWorkers:'block',
   reducedMotion:'reduce',forcedColors:large?'active':'none',colorScheme:large?'dark':'light'})
  await ctx.route('**/*',r=>{
@@ -33,10 +32,10 @@ async function run(b,u,lang,width){
  assert.equal(await angle.inputValue(),'450')
  assert.equal(await sine.textContent(),'1')
  assert.equal(await cosine.textContent(),'0')
- assert.equal(await slider.inputValue(),changed?'90':'360')
+ assert.equal(await slider.inputValue(),'90')
  await photo('-01-turn')
  const checks={tag,entered:450,direction:Number(await slider.inputValue()),sine:1}
- if(changed){
+ {
   const note=q('[data-int-circle-equivalent]')
   assert((await note.innerText()).includes('90°'))
   const graph=q('[data-int-circle-graph]')
@@ -101,7 +100,7 @@ async function run(b,u,lang,width){
  const b=await chromium.launch({args:['--disable-dev-shm-usage']})
  result.browser=b.version()
  try{
-  for(const u of [before,after])for(const [lang,width] of [['ru',1440],['kk',320]]){
+  for(const u of [base])for(const [lang,width] of [['ru',1440],['kk',320]]){
    console.log(u.href,lang,width);await run(b,u,lang,width)
   }
   assert.deepEqual(result.outside,[]);assert.deepEqual(result.errors,[]);result.passed=true

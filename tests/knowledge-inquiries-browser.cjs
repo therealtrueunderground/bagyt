@@ -123,6 +123,7 @@ async function exportWork(){
 async function author(c){
  stage='working copy '+c.id+' '+lang;
  await choose('[data-knowledge-jump]');await q('[data-practice='+c.work+']').waitFor();
+ await q('#kp-title:focus').waitFor();
  const work=await slot();assert(work);if(project)assert.equal(work,project);else project=work;
  const old=await exportWork();
  if(notebook){

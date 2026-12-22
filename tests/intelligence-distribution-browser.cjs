@@ -1,12 +1,11 @@
 // Two exact local builds; ordinary synthetic data, keyboard recovery and reopen.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const u of [before,after])assert(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/')
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/intelligence-distribution')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const result={before:before.href,after:after.href,checks:[],outside:[],errors:[]}
+const result={base:base.href,checks:[],outside:[],errors:[]}
 const initial=[0,0,1,2,2,4,6,8]
 const indicator=q=>q.evaluate(el=>{
  const language=el.closest('[lang]').lang==='kk'?'kk-KZ':'ru-RU'
@@ -22,7 +21,7 @@ const centerHit=locator=>locator.evaluate(el=>{
  return document.activeElement===el&&(hit===el||el.contains(hit))
 })
 async function run(browser,u,lang,width){
- const candidate=u.href===after.href,narrow=width===320,tag=(candidate?'after':'before')+'-'+lang+'-'+width;
+ const narrow=width===320,tag=lang+'-'+width;
  const ctx=await browser.newContext({viewport:{width,height:900},locale:lang,serviceWorkers:'block',
   forcedColors:narrow?'active':'none',colorScheme:narrow?'dark':'light',reducedMotion:'reduce'})
  await ctx.route('**/*',r=>{
@@ -36,7 +35,7 @@ async function run(browser,u,lang,width){
   if(narrow)await p.evaluate(()=>document.documentElement.style.setProperty('font-size','200%','important'))
  }
  const q=s=>p.locator(s),tab=id=>q('[data-int-tab='+id+']').click(),field=id=>q('[data-int-study-field='+id+']')
- const chart=()=>q(candidate?'[data-int-distribution]':'.int-hist')
+ const chart=()=>q('[data-int-distribution]')
  const pick=async entries=>{
   if(await q('[data-int-tab=data]').getAttribute('aria-pressed')!=='true')await tab('data')
   const toggle=q('[data-int-import]')
@@ -61,10 +60,10 @@ async function run(browser,u,lang,width){
  await pick(initial)
  await field('size').fill('4');await field('hypothesis').fill('2')
  assert.deepEqual(await state(),[2.5,2.875])
- const first=()=>chart().locator(candidate?'[data-int-bin]':'tbody tr').first()
+ const first=()=>chart().locator('[data-int-bin]').first()
  await shot('01-distribution',first())
  const check={tag,mean:await state()}
- if(candidate){
+ {
   assert.equal(await chart().locator('[data-int-bin]').count(),8)
   const portions=await chart().locator('[data-int-bin-group]').evaluateAll(cells=>cells.map(el=>{
    const track=el.querySelector('.int-bin-track'),bar=track.firstElementChild
@@ -86,7 +85,7 @@ async function run(browser,u,lang,width){
  await record.click();assert.equal((await archive()).length,1)
  const original=await archive()
  await field('size').fill('181');await field('size').press('Tab')
- if(candidate){
+ {
   const message=q('[data-int-study-invalid=size]'),revert=message.getByRole('button')
   assert.equal(await field('size').inputValue(),'181')
   assert.equal(await field('size').getAttribute('aria-invalid'),'true')
@@ -99,11 +98,11 @@ async function run(browser,u,lang,width){
   assert.equal(await field('size').inputValue(),'4');assert.equal(await message.count(),0)
   assert(await record.isEnabled())
   check.invalidUnchangedAndRecovered=true
- }else{assert.equal(await field('size').inputValue(),'4');assert(await record.isEnabled())}
+ }
  await field('seed').fill('48');await field('seed').press('Tab')
  assert.deepEqual(await state(),[1.5,2.875]);await record.click()
  const history=await archive();assert.equal(history.length,2);assert.equal(history[0],original[0])
- if(candidate){
+ {
   const tail=history.map(numbers)
   await pick([1])
   const noRows=q('[data-int-study-empty]')
@@ -147,7 +146,7 @@ async function run(browser,u,lang,width){
  await fs.mkdir(out,{recursive:true})
  const b=await chromium.launch({args:['--disable-dev-shm-usage']});result.browser=b.version()
  try{
-  for(const u of [before,after])for(const [lang,width] of [['ru',1440],['kk',320]]){
+  for(const u of [base])for(const [lang,width] of [['ru',1440],['kk',320]]){
    console.log(u.href,lang,width);await run(b,u,lang,width)
   }
   assert.deepEqual(result.outside,[]);assert.deepEqual(result.errors,[]);result.passed=true

@@ -58,11 +58,18 @@ module.exports = function openLessonSteps(page) {
   }
   for (const name of actions) proto[name] = async function (...args) {
     const wanted = name === 'waitFor' ? args[0]?.state ?? 'visible' : 'visible';
-    if (wanted === 'visible') {
-      if (name === 'waitFor') await plain.waitFor.call(this, { ...args[0], state: 'attached' });
-      await reveal(this);
+    try {
+      if (wanted === 'visible') {
+        if (name === 'waitFor') await plain.waitFor.call(this, { ...args[0], state: 'attached' });
+        await reveal(this);
+      }
+      return await plain[name].apply(this, args);
+    } catch (error) {
+      // What the page looked like is usually the whole explanation.
+      const shot = process.env.BAGYT_EVIDENCE && require('node:path').join(process.env.BAGYT_EVIDENCE, 'failure.png');
+      if (shot && name !== 'screenshot') await this.page().screenshot({ path: shot, timeout: 4000 }).catch(() => {});
+      throw error;
     }
-    return plain[name].apply(this, args);
   };
   return page;
 };

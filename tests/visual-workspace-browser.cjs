@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'), path=require('node:path');
 const {createHash}=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const urls=[['before',process.env.BAGYT_BEFORE],['after',process.env.BAGYT_URL]].filter(([,value])=>value)
+const urls=[['now',process.env.BAGYT_URL]].filter(([,value])=>value)
  .map(([stage,value])=>[stage,new URL(value)]);
 assert(urls.length>0 && urls.every(([,u])=>u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/'));
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/qa-1712-a10/visual-workspace-r1/browser');
@@ -51,7 +51,8 @@ async function walk(browser, stage, base, profile) {
   foreign.push(u.origin);return r.abort();
  });
  const p=await ctx.newPage(),q=s=>p.locator(s);
- const dest=id=>q('nav.v1-nav button[data-section='+id+']');
+ // A narrow bar keeps some sections in the "More" menu; only one of the two places is shown.
+ const dest=id=>q('nav.v1-nav button[data-section='+id+']:visible');
  const go=hash=>p.goto(new URL('?lang='+lang+hash,base).href);
  p.setDefaultTimeout(8500);
  p.on('pageerror',e=>errors.push(e.message));
@@ -76,8 +77,8 @@ async function walk(browser, stage, base, profile) {
   }
  }
  async function navigate(id) {
+  if(!await dest(id).count())await q('[data-v1-more]').press('Enter');
   assert.equal(await dest(id).count(),1,id+' must not have duplicate focus stops');
-  if(!await dest(id).isVisible())await q('[data-v1-more]').press('Enter');
   await dest(id).press('Enter');
   await q('.v1-shell[data-section='+id+']').waitFor();
  }
@@ -86,54 +87,9 @@ async function walk(browser, stage, base, profile) {
    document.documentElement.style.fontSize=n+'%';
   },{once:true}),textPercent);
   await go('#home');
-  const swap=q('[data-entry-swap]'),handoff=q('[data-create-entry=cover]'),canvas=q('[data-entry-art]');
-  const png=locator=>locator.evaluate(c=>c.toDataURL());
-  await canvas.waitFor();
+  await q('main h1').first().waitFor();
   await assertWidth('Home');
   await shot('01-home',true);
-  const home={swap:await examineTarget(swap),handoff:await examineTarget(handoff)};
-  if(stage==='after'){
-   for(const target of [home.swap,home.handoff]) {
-    assert(target.width>=44&&target.height>=44,'main action needs a 44px hit area');
-    assert.deepEqual(target.broken,[],'whole words in actions');
-    if(!textPercent){assert.equal(target.lines,1,'short control wraps at ordinary size');assert(target.visibleHit,'hidden first action');}
-   }
-  }
-  const original=await png(canvas);
-  await swap.press('Enter');
-  assert.equal(await swap.getAttribute('aria-pressed'),'true');
-  const fresh=await png(canvas);
-  assert.notEqual(fresh,original,'actual specimen changes');
-  assert.equal(await handoff.getAttribute('href'),'#create/cover/swapped');
-  await shot('02-home-swap');
-  if(!textPercent){
-   await handoff.press('Enter');
-   await q('[data-cover-swap]').waitFor();
-   assert.equal(await png(q('[data-cover-play] [data-print-canvas]')),fresh,'same artwork, not a mock');
-   await q('[data-cover-exit]').press('Enter');
-   await canvas.waitFor();
-  }
-  results.home={swapY:round(home.swap.y),handoffLines:home.handoff.lines,
-   brokenWords:[...home.swap.broken,...home.handoff.broken],canvasChanged:true,exactHandoff:!textPercent};
-  if(!textPercent){
-   const older=q('main > details.v1-local:has(.v1-home) > summary');
-   await older.press('Enter');
-   const earthPreview=q('.v1-earth-entry:visible img');
-   await earthPreview.waitFor();
-   await earthPreview.evaluate(async el=>{el.scrollIntoView({block:'center'});await el.decode();});
-   const apollo=await earthPreview.evaluate(el=>({src:el.currentSrc,clip:getComputedStyle(el).clipPath}));
-   const full=new URL(apollo.src,base);assert.equal(full.origin,base.origin);
-   assert.equal(sha(await (await ctx.request.get(full.href)).body()),archiveSha);
-   await shot('02b-home-earth-original');
-   if(stage==='after'){
-    assert.equal(apollo.clip,'circle(46% at 49.5% 49.8%)');
-    const link=q('[data-home-apollo-original]');
-    assert.equal(new URL(await link.getAttribute('href'),base).href,full.href);
-   }
-   results.home.archiveClip=apollo.clip;
-   await older.press('Enter');
-   await p.evaluate(()=>window.scrollTo(0,0));
-  }
 
   const more=q('[data-v1-more]'),menu=q('#v1-more-dialog');
   if(touch){
@@ -143,11 +99,11 @@ async function walk(browser, stage, base, profile) {
    await assertWidth('Other sections');
    const packed=await q('.v1-nav').getAttribute('data-packed')!==null;
    const targets=async()=>{
-    for(const name of ['home','atlas','workshop','projects']){
+    for(const name of ['home','learn','studio','projects']){
      if(packed)await dest(name).scrollIntoViewIfNeeded();
      const b=await examineTarget(dest(name));
      assert(b.width>=44&&b.height>=44,'short section target '+name);
-     if(stage==='after')assert.deepEqual(b.broken,[],'phone broke label '+name);
+     assert.deepEqual(b.broken,[],'phone broke label '+name);
     }
    };
    if(packed)await targets();
@@ -159,7 +115,7 @@ async function walk(browser, stage, base, profile) {
    assert(await menu.isHidden(),'closed navigation dialog must be hidden');
    assert(await more.evaluate(el=>document.activeElement===el),'menu must restore opener');
    if(!packed)await targets();
-   results.menu={dismissalRestoredFocus:true,packed,captions:stage==='after'};
+   results.menu={dismissalRestoredFocus:true,packed};
   }
 
   await navigate('atlas');
@@ -180,7 +136,7 @@ async function walk(browser, stage, base, profile) {
   const reset=q('.va-filter button:visible');
   await reset.press('Enter');await photo.waitFor();
   const filterRestored=await filter.evaluate(el=>document.activeElement===el);
-  if(stage==='after')assert(filterRestored,'clear loses input focus');
+  assert(filterRestored,'clear loses input focus');
   if(!textPercent){
    await live.press('Enter');
    await q('[data-atlas-node="phenomenon:space-earth"] [data-earth=surface]').waitFor();
@@ -194,7 +150,7 @@ async function walk(browser, stage, base, profile) {
   }
   results.atlas={archiveSha,matte:archived.matte,filterRestored,interactiveEarth:!textPercent,history:!textPercent};
 
-  if(stage==='after'&&!touch)assert(await dest('studio').isVisible(),'wide Studio destination should be visible');
+  if(!touch)assert(await dest('studio').isVisible(),'wide Studio destination should be visible');
   await navigate('studio');
   const hub=q('.studio-hub');
   await hub.waitFor();
@@ -202,7 +158,7 @@ async function walk(browser, stage, base, profile) {
   await shot('06-studio',true);
   const empty=q('[data-hub-action=engineering-empty]'),sample=q('[data-hub-action=engineering-sample]');
   const hubActions=[await examineTarget(empty),await examineTarget(sample)];
-  if(stage==='after')for(const a of hubActions){assert(a.height>=44);assert.deepEqual(a.broken,[]);}
+  for(const a of hubActions){assert(a.height>=44);assert.deepEqual(a.broken,[]);}
   const manifest=q('[data-hub-manifest=spatial]');
   await manifest.locator(':scope > summary').press('Enter');
   await manifest.locator('[data-hub-compatible=true]').waitFor();

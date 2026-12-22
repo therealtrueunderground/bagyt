@@ -1,12 +1,11 @@
 // Neutral astronomy only. Compare identical Moon-phase measurements on two static Web builds.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const url of [before,after])assert(url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.pathname==='/app/')
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/astronomy-readable')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const result={before:before.href,after:after.href,checks:[],external:[],errors:[]}
+const result={base:base.href,checks:[],external:[],errors:[]}
 const focusedAndReachable=field=>field.evaluate(input=>{
  const box=input.getBoundingClientRect()
  return document.activeElement===input&&document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)===input
@@ -33,7 +32,7 @@ async function style(page,viewport,large){
  if(large)await page.evaluate(()=>document.documentElement.style.setProperty('font-size','200%','important'))
 }
 async function draw(b,url,c,other){
- const changed=url.href===after.href,tag=(changed?'after':'before')+'-'+c.lang+'-'+c.width
+ const tag=c.lang+'-'+c.width
  const context=await b.newContext({viewport:{width:1440,height:900},locale:c.lang,serviceWorkers:'block'})
  await context.route('**/*',r=>{
   const u=new URL(r.request().url())
@@ -55,13 +54,12 @@ async function draw(b,url,c,other){
  await at(p,'latitude-a').waitFor()
  await at(p,'angle-a-0').click();await at(p,'angle-b-0').click()
  const series=at(p,'series'),err=at(p,'series-error'),fix=series.locator('[data-astro-fix-series]')
- if(changed)await series.locator('[data-studio-state=empty]').waitFor()
+ await series.locator('[data-studio-state=empty]').waitFor()
  await at(p,'series-step').press('Enter')
  await err.waitFor()
  await snap(p,tag+'-01-bad-angle',err)
  assert.equal(await at(p,'series-position').count(),0)
- if(changed){
-  await fix.press('Enter')
+ await fix.press('Enter')
   assert(await focusedAndReachable(at(p,'angle-b')))
   await at(p,'angle-b-180').click()
   await at(p,'latitude-b').press('ArrowRight')
@@ -71,7 +69,6 @@ async function draw(b,url,c,other){
   assert(await focusedAndReachable(at(p,'latitude-b')))
   await at(p,'latitude-b').press('ArrowLeft')
   await err.waitFor({state:'hidden'})
- }else await at(p,'angle-b-180').click()
  const scene=at(p,'chart')
  await scene.waitFor()
  await snap(p,tag+'-02-curve',scene)
@@ -82,7 +79,7 @@ async function draw(b,url,c,other){
   return {width:innerWidth,doc:el.scrollWidth,section:r.clientWidth,scroll:r.scrollWidth,font:getComputedStyle(el).fontSize,
    forced:matchMedia('(forced-colors: active)').matches}
  })
- if(changed){
+ {
   assert.equal(await scene.locator('[data-astro-curve=b]').getAttribute('stroke-dasharray'),'5 4')
   assert.equal(await scene.locator('circle.astro-plot-marker').count(),1)
   assert.equal(await scene.locator('rect.astro-plot-marker').count(),1)
@@ -100,7 +97,7 @@ async function draw(b,url,c,other){
  const values=await numbers(series)
  assert.equal(values.length,13)
  assert.deepEqual([values[0],values[6],values[12]],[[0,0,0],[6,90,50],[12,180,100]])
- if(changed&&c.width===320){
+ if(c.width===320){
   const heads=series.locator('thead .astro-table-short')
   assert.deepEqual(await heads.allTextContents(),['№','°','%'])
   for(const head of await heads.all())assert(await head.isVisible())
@@ -122,9 +119,9 @@ async function draw(b,url,c,other){
  await series.locator('details summary').press('Enter')
  assert.deepEqual(await numbers(series),values)
  assert.deepEqual(await exportedRecord(p),originalRecord)
- if(changed)await at(p,'steps-chart').waitFor()
+ await at(p,'steps-chart').waitFor()
  assert.equal(await at(p,'workspace').getAttribute('lang'),other)
- result.checks.push({tag,viewport,frame,values:values.length,returnedLanguage:other,reopenedExact:true,correctionFocus:changed})
+ result.checks.push({tag,viewport,frame,values:values.length,returnedLanguage:other,reopenedExact:true})
  await context.close()
 }
 ;(async()=>{
@@ -133,7 +130,7 @@ async function draw(b,url,c,other){
  result.browser=b.version()
  try{
   for(const c of [{lang:'ru',width:1440,height:900},{lang:'kk',width:320,height:844}]){
-   for(const url of [before,after]){
+   for(const url of [base]){
     console.log(url.href,c.lang,c.width)
     await draw(b,url,c,c.lang==='ru'?'kk':'ru')
    }

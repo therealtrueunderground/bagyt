@@ -1,9 +1,9 @@
 // Paired route outline and catalogue, on immutable Web bundles and synthetic guests.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const after=new URL(process.env.BAGYT_URL),before=process.env.BAGYT_BEFORE&&new URL(process.env.BAGYT_BEFORE);
+const base=new URL(process.env.BAGYT_URL);
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/knowledge-editorial');
-assert([after,before].filter(Boolean).every(b=>b.protocol==='http:'&&b.hostname==='127.0.0.1'&&b.pathname==='/app/'));
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/');
 assert(out.startsWith(path.resolve('.cache')+path.sep));
 const cases=[['ru',1440,900,'Сбросить поиск'],['kk',390,844,'Іздеуді тазалау'],['ru',320,768,'Сбросить поиск']];
 const rows=[],outside=[],errors=[];
@@ -11,7 +11,7 @@ const questions=['data-samples','lunar-light','motion-workshop','poster-focus','
 let stage='opening';
 const report=()=>fs.writeFile(path.join(out,'result.json'),JSON.stringify({rows,outside,errors,stage},null,2)+'\n');
 async function run(b,base,[lang,width,height,reset],variant){
- const isAfter=variant==='after',prefix=variant+'-'+lang+'-'+width;
+ const prefix=variant+'-'+lang+'-'+width;
  const ctx=await b.newContext({locale:lang,viewport:{width,height},hasTouch:width<500,
   isMobile:width<500,deviceScaleFactor:1,reducedMotion:'reduce',serviceWorkers:'block'});
  const p=await ctx.newPage();p.setDefaultTimeout(9500);
@@ -32,14 +32,14 @@ async function run(b,base,[lang,width,height,reset],variant){
   await open('#knowledge');await q('[data-study-page=index]').waitFor();
   const visibleQuestions=()=>q('[data-study-section]').evaluateAll(items=>items.map(x=>x.getAttribute('data-study-section')).sort());
   assert.deepEqual(await visibleQuestions(),questions);
-  if(isAfter&&process.env.BAGYT_CHECK_COMPACT==='1'){
+  if(process.env.BAGYT_CHECK_COMPACT==='1'){
    const first=width>=1000?q('[data-study-section]').first():q('[data-knowledge-search]');
    const b=await first.boundingBox();
    assert(b&&b.y>=0&&b.y+12<height,'An actionable first result or search must be on the initial screen: '+JSON.stringify(b));
    row.firstActionAboveFold=true;
   }
   await shot('01-index');
-  if(isAfter){
+  {
    await act('[data-knowledge-area=society]');
    const search=q('[data-knowledge-search]');
    await search.fill('qqqq fake unmatched');
@@ -64,7 +64,7 @@ async function run(b,base,[lang,width,height,reset],variant){
   const route=q('[data-study-page=reading-cover]');await route.waitFor();
   assert.deepEqual(await q('[data-study-stage]').evaluateAll(a=>a.map(n=>n.dataset.studyStage)),['observe','theory','work','review']);
   await shot('02-route');
-  if(isAfter){
+  {
    const trace=s=>q('[data-study-trace='+s+']'),theory=q('#study-stage-theory h2');
    assert.equal(await q('[data-study-trace]').count(),4);
    assert.equal(await trace('theory').getAttribute('aria-controls'),'study-stage-theory');
@@ -107,8 +107,7 @@ async function run(b,base,[lang,width,height,reset],variant){
  const b=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--disable-background-networking']});
  try{
   for(const c of cases){
-   if(before&&c[1]!==320)await run(b,before,c,'before');
-   await run(b,after,c,'after');
+   await run(b,base,c,'now');
   }
   assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);stage='complete';
  }finally{await b.close();await report();}

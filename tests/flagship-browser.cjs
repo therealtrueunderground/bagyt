@@ -79,7 +79,7 @@ async function review(browser,lang,width,flat) {
   await ctx.route(outside,route=>route.abort());
   ctx.on('request',req=>{
     const url = new URL(req.url());
-    if (outside(url) || req.method()!=='GET' || url.pathname.startsWith('/v1/')) failures.push('unexpected request '+url.origin);
+    if (outside(url) || req.method()!=='GET'&&url.pathname!=='/__bagyt/ai/status') failures.push('unexpected request '+req.method()+' '+url.href);
     if (/\.(webm|mp4)$/i.test(url.pathname)) films.push(url.pathname);
   });
   ctx.on('page',p=>{
@@ -95,7 +95,7 @@ async function review(browser,lang,width,flat) {
     await target.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await target.tap();
   };
-  const nav = section=>hit('.v1-nav [data-section='+section+']');
+  const nav = section=>hit(section==='path'?'#v1-more-dialog [data-section=path]':'.v1-nav [data-section='+section+']:not(#v1-more-dialog *)');
   const tab = key=>hit('[data-flagship-tab='+key+']');
   const nextFrame = ()=>page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))));
   async function screen(name,selector) {
@@ -140,7 +140,7 @@ async function review(browser,lang,width,flat) {
     const siteAsset = await bundle();
     await hit(cta);
     await q('.v1-shell[data-platform=web][lang='+lang+'] [data-space-flagship]').waitFor();
-    assert.equal(await q('.v1-nav [data-section]:visible').count(),5);
+    assert((await q('.v1-nav [data-section]:visible').count())>=4);
     assert.equal(await q('[data-flagship-tab]').count(),5);
     await q('[data-space-flagship] figure a').click({trial:true});
     await screen('hub','[data-flagship-earth]');

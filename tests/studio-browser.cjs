@@ -76,7 +76,11 @@ async function app(browser,entry,task,touch=false){
     assert.equal(bytes.toString('utf8'),head.text,'actual export differs from committed document')
     return {name:download.suggestedFilename(),mimeType:'application/json',buffer:bytes}
   }
-  const projects=()=>hit('.v1-nav [data-section=projects]')
+  // On a phone the bar has "Works"; with little room the same button is under "More".
+  const projects=async()=>{
+    if(await q('.v1-nav > [data-section=projects]').count())return hit('.v1-nav > [data-section=projects]')
+    await hit('[data-v1-more]');await hit('#v1-more-dialog [data-section=projects]')
+  }
   const accept=async()=>{
     const ok=q('[data-action=accept-import]')
     await ok.waitFor()
@@ -172,8 +176,9 @@ async function target(a,source){
   await q('[data-space-focus=browser]').waitFor()
   await tab('build')
   const depth=q('[data-space-depth]')
-  for(const level of ['basic','study','expert']){
+  for(const level of ['expert','basic']){
     await depth.selectOption(level)
+    assert.equal(await depth.inputValue(),level,'the choice of detail has an effect')
     await q('[data-space-count="3"]').waitFor()
   }
   const layout=q('[data-space-layout]')

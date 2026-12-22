@@ -5,13 +5,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright'),{createHa
 const url=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/reader-room');
 assert(url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.pathname==='/app/');
 assert(out.startsWith(path.resolve('.cache')+path.sep));
-const previous=process.env.BAGYT_BEFORE?new URL(process.env.BAGYT_BEFORE):null;
-assert(!previous||previous.protocol==='http:'&&previous.hostname==='127.0.0.1'&&previous.pathname==='/app/');
 const rcases=[
  {lang:'ru',width:1440,height:900,book:'letter-ru',fragment:/зачеркнул строчку/u,chapter:/Ключ/,note:'Заметка для третьей главы.'},
  {lang:'kk',width:390,height:844,book:'letter-kk',fragment:/бірінші сыныптың/u,chapter:/Кілт/,note:'Үшінші тарауға арналған сынақ жазбасы.'},
 ];
-const report={current:[],baseline:[],external:[],errors:[]};
+const report={current:[],external:[],errors:[]};
 const stage={label:''};
 const shot=async(p,prefix,n)=>{
  const png=await p.screenshot({animations:'disabled',caret:'hide',scale:'css'});
@@ -30,7 +28,7 @@ async function storage(p){
  }));
 }
 async function scenario(base,c,temp,phase){
- const token=phase+'-'+c.lang+'-'+c.width,isAfter=phase==='after';
+ const token=phase+'-'+c.lang+'-'+c.width;
  const result={lang:c.lang,width:c.width,height:c.height,phase,shots:{}};
  const labels=c.lang==='kk'?{night:'Түн',count:'Көрсетілді'}:{night:'Ночь',count:'Показано'};
  let ctx,p;
@@ -87,7 +85,7 @@ async function scenario(base,c,temp,phase){
   });
   assert.equal(result.shelfAssets.fullBookRequests,0,'Opening the shelf should not download the full novel');
   assert(result.openGeometry.readerWidth<=result.openGeometry.visibleWidth+1);
-  if(isAfter){
+  {
    stage.label=token+' legitimate local shelf search and boundary';
    await click('focus-library-search');await focus('library-search');
    const filter=wrap('filter');
@@ -110,7 +108,7 @@ async function scenario(base,c,temp,phase){
   }
   stage.label=token+' exact chapter and saved note';
   await click('open-'+c.book);await wrap('text').waitFor();await saved();
-  if(isAfter){
+  {
    const prior=(await storage(p)).progress[c.book];
    await openMore();await click('contents');await focus('chapter-query');
    await wrap('chapter-query').fill('9999');
@@ -124,7 +122,7 @@ async function scenario(base,c,temp,phase){
    await screenshot('03-chapter-finder');
    await choose(place);
    result.chapterSearch=true;
-  }else await wrap('chapter').selectOption('2');
+  }
   await markChapter();
   const exact=await p.locator('[data-reading-edition]').getAttribute('data-reading-edition');
   assert.match(exact,/^pages-sha256:[0-9a-f]{64}$/);
@@ -138,7 +136,7 @@ async function scenario(base,c,temp,phase){
   assert.deepEqual(persisted.bookmarks,[2]);assert.equal(persisted.notes[2],c.note);
   await screenshot('05-note');
   await p.keyboard.press('Escape');await wrap('note').waitFor({state:'hidden'});await focus('more');
-  if(isAfter){
+  {
    stage.label=token+' neutral typography and forced colors focus';
    await click('settings');await wrap('paper').selectOption('night');
    const rgb=await wrap('text').evaluate(el=>{
@@ -158,7 +156,7 @@ async function scenario(base,c,temp,phase){
   }
   stage.label=token+' shelf and cold reopen';
   await click('library');await wrap('open-'+c.book).waitFor();
-  if(isAfter){
+  {
    assert.equal(await p.locator('[data-reading-featured] [data-testid="reading-open-'+c.book+'"]').count(),1);
    await click('focus-import');await focus('import');
    const compact={format:'bagyt.reading/1',title:'Оригинальная проба '+c.lang,author:'Гость теста',language:c.lang,
@@ -177,7 +175,7 @@ async function scenario(base,c,temp,phase){
   assert.deepEqual((await storage(p)).progress[c.book],persisted);await revealNote();
   assert.equal(await wrap('note').inputValue(),c.note);await p.keyboard.press('Escape');await focus('more');
   result.coldLocale=cold;
-  if(isAfter){
+  {
    if(c.width===1440){
     stage.label=token+' explicit deep-entry original text';
     await p.goto(new URL('?lang='+c.lang+'#learn/reading',base).href);
@@ -235,8 +233,7 @@ const write=()=>fs.writeFile(path.join(out,'result.json'),JSON.stringify({...rep
  try{
   for(const c of rcases){
    if(process.env.BAGYT_READER_LOCALE&&process.env.BAGYT_READER_LOCALE!==c.lang)continue;
-   if(previous){report.baseline.push(await scenario(previous,c,owned,'before'));await write();}
-   report.current.push(await scenario(url,c,owned,'after'));await write();
+   report.current.push(await scenario(url,c,owned,'now'));await write();
    console.log(c.lang,c.width,'book, locator, note, keyboard focus and cold reopen survived');
   }
   assert.deepEqual(report.errors,[]);assert.deepEqual(report.external,[]);

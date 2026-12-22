@@ -1,14 +1,13 @@
 // Actual local Studio component previews. Fictional stationary optical models only.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const u of [before,after])assert(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/')
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/observation-previews')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const result={before:before.href,after:after.href,checks:[],outside:[],errors:[]}
+const result={base:base.href,checks:[],outside:[],errors:[]}
 async function run(b,u,lang,width){
- const changed=u.href===after.href,narrow=width===320,tag=(changed?'after':'before')+'-'+lang+'-'+width
+ const narrow=width===320,tag=lang+'-'+width
  const ctx=await b.newContext({locale:lang,viewport:{width,height:900},reducedMotion:'reduce',serviceWorkers:'block',
   forcedColors:narrow?'active':'none',colorScheme:narrow?'dark':'light'})
  await ctx.route('**/*',r=>{
@@ -28,7 +27,7 @@ async function run(b,u,lang,width){
   await loc.evaluate(e=>e.scrollIntoView({block:'center'}))
   const g=await loc.evaluate(e=>({w:innerWidth,doc:document.documentElement.scrollWidth,
    wFigure:e.clientWidth,content:e.scrollWidth}))
-  if(changed)assert(g.doc<=width+1&&g.content<=g.wFigure+1,JSON.stringify(g))
+  assert(g.doc<=width+1&&g.content<=g.wFigure+1,JSON.stringify(g))
   await p.screenshot({path:path.join(out,tag+'-'+name+'.png'),animations:'disabled'})
  }
  await p.goto(new URL('?lang='+lang+'#studio/space/observations',u).href)
@@ -41,8 +40,8 @@ async function run(b,u,lang,width){
  const check={tag,startingResource:Number(beforeResource)}
  await reveal(spec)
  const bands=row(spec).locator('[data-astro-preview=spectrum]')
- await picture('01-spectrum',changed?bands.locator('[data-preview-source]').first():bands)
- if(changed){
+ await picture('01-spectrum',bands.locator('[data-preview-source]').first())
+ {
   assert.deepEqual(await bands.locator('[data-preview-source]').evaluateAll(es=>es.map(e=>e.dataset.previewSource)),['L-17','V-04'])
   const panels=await bands.locator('[data-preview-source]').evaluateAll(es=>es.map(group=>({
    source:group.dataset.previewSource,
@@ -53,17 +52,17 @@ async function run(b,u,lang,width){
   assert(panels[0].readings[0][0]>panels[0].readings[1][0]&&panels[1].readings[0][0]<panels[1].readings[1][0])
   if(narrow)assert.deepEqual(panels.map(s=>s.dashed),[['dashed','dashed'],['dashed','dashed']])
   check.spectrum=panels
- }else assert.equal(await bands.locator('meter').count(),2)
+ }
  await reveal(photo)
  const light=row(photo).locator('[data-astro-preview=photometry]')
  await picture('02-photometry',light)
- if(changed){
+ {
   assert.deepEqual(await light.locator('[data-preview-flux]').evaluateAll(es=>es.map(e=>+e.dataset.previewFlux)),[.25,.0625])
   assert.equal(await light.locator('[data-preview-light-ratio]').getAttribute('data-preview-light-ratio'),'4')
   assert.match(await light.innerText(),lang==='ru'?/Фоновый свет/:/Фондық жарық/)
   const lengths=await light.locator('.astro-flux-track>span').evaluateAll(es=>es.map(e=>parseFloat(e.style.inlineSize)))
   assert.deepEqual(lengths,[100,25]);check.light={values:[.25,.0625],ratio:4,lengths}
- }else assert.deepEqual(await light.locator('meter').evaluateAll(es=>es.map(e=>e.value)),[.25,.0625])
+ }
  assert.equal(await mission('remaining').getAttribute('data-value'),beforeResource)
  assert.equal(await mission('reading').count(),0);assert.equal(await mission('history').count(),0)
  await reveal(spec)
@@ -76,7 +75,7 @@ async function run(b,u,lang,width){
  await mission('measure').press('Enter')
  assert.equal(await mission('remaining').getAttribute('data-value'),'11')
  const live=Number(await mission('reading').locator('output').getAttribute('data-value'))
- if(changed)assert.equal(live,check.spectrum[0].readings[0][0])
+ assert.equal(live,check.spectrum[0].readings[0][0])
  assert(await row(spec).locator('[data-component-insert]').isDisabled())
  check.previewMadeNoWrite=true;check.realMeasurement=live
  result.checks.push(check);await ctx.close()
@@ -85,7 +84,7 @@ async function run(b,u,lang,width){
  await fs.mkdir(out,{recursive:true});const b=await chromium.launch({args:['--disable-dev-shm-usage']})
  result.browser=b.version()
  try{
-  for(const u of [before,after])for(const [lang,width] of [['ru',1440],['kk',320]]){
+  for(const u of [base])for(const [lang,width] of [['ru',1440],['kk',320]]){
    console.log(u.href,lang,width);await run(b,u,lang,width)
   }
   assert.deepEqual(result.outside,[]);assert.deepEqual(result.errors,[]);result.passed=true

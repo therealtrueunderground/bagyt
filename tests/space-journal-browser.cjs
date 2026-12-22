@@ -3,11 +3,10 @@
 const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const fs = require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
 const assert=require('node:assert/strict');
-const root=path.resolve(process.env.BAGYT_PROD_DIR||'.cache/launch/web-4179');
+const openHidden=require('./lesson-steps.cjs');
 const proof=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/space-journal-qa');
-const base='http://127.0.0.1:47381';
+const base=(process.env.BAGYT_URL||'http://127.0.0.1:4179').replace(/\/$/,'');
 const hash=buf=>crypto.createHash('sha256').update(buf).digest('hex');
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.jpg':'image/jpeg','.webm':'video/webm'};
 fs.mkdirSync(proof,{recursive:true});
 function sizeMetrics(){
   const boxes={'document':document.documentElement,body:document.body,
@@ -53,29 +52,25 @@ function contrastMetrics(){
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
-  const details={entrySha256:hash(fs.readFileSync(path.join(root,'index.html'))),platform:'Web Chromium (not native)',profiles:[]};
+  const details={entrySha256:hash(await (await fetch(base+'/')).text()),platform:'Web Chromium (not native)',profiles:[]};
   for(const locale of ['ru','kk']){
     const mobile=locale==='kk';
     const viewport=mobile?{width:360,height:740}:{width:1366,height:850};
     const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
-    const errors=[],seen=new Set();
+    const errors=[];
     const report={locale,errors,sizes:[],saved:false,reopened:false};
     details.profiles.push(report);
-    const page=await ctx.newPage();page.setDefaultTimeout(4500);
+    const page=openHidden(await ctx.newPage());page.setDefaultTimeout(6000);
     try{
       page.on('pageerror',e=>errors.push(e.message));
       await ctx.route('**/*',route=>{
         const u=new URL(route.request().url());
-        if(u.origin!==base){errors.push('unexpected origin');return route.abort()}
-        const n=u.pathname==='/'?'index.html':u.pathname.slice(1);
-        if(!/^(?:assets\/)?[\w.-]+$/.test(n)||!fs.existsSync(path.join(root,n)))return route.fulfill({status:404});
-        seen.add(n);
-        const body=fs.readFileSync(path.join(root,n));
-        return route.fulfill({status:200,contentType:mime[path.extname(n)]||'application/octet-stream',body});
+        if(u.origin!==new URL(base).origin){errors.push('unexpected origin');return route.abort()}
+        return route.continue();
       });
       const q=s=>page.locator(s);
       const hit=async s=>{const elem=q(s);await elem.waitFor({state:'visible'});return mobile?elem.tap():elem.click()};
-      const projects='nav.v1-nav [data-section=projects]';
+      const projects='nav.v1-nav > [data-section=projects]';
       const shot=name=>page.screenshot({path:path.join(proof,locale+'-'+name+'.png'),animations:'disabled'});
       await page.goto(base+'/?lang='+locale);
       await hit(projects);
@@ -143,7 +138,6 @@ async function main(){
       await hit('[data-space-tab=journal]');
       for(const [i,s] of fields.entries())assert.equal(await q('[data-journal-'+s+']').inputValue(),values[i]);
       report.isolation=true;
-      report.assets=[...seen].filter(s=>/index-|space-studio-/.test(s)).sort().map(n=>[n,hash(fs.readFileSync(path.join(root,n)))]);
       console.log({locale,saved:report.saved,reopened:report.reopened,guide:report.guide,keyboard:report.keyboard,isolation:report.isolation,widths:report.sizes.length,errors});
       assert.deepEqual(errors,[]);
       assert(report.sizes.every(m=>Object.values(m.overflow).every(x=>x===0)&&!m.outside.length&&!m.overlap.length&&!m.clipped.length));

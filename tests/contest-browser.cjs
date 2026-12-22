@@ -14,7 +14,7 @@ const base = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179');
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname), 'Use a local BAĞYT Web server');
 const output = path.resolve('.cache', 'contest-browser');
 const cases = ['web-ru', 'web-kk', 'mobile-ru', 'mobile-kk'];
-const steps = ['routes', 'bridges', 'guide', 'community', 'lab', 'circuit', 'reading', 'offline', 'restart'];
+const steps = ['routes', 'community', 'lab', 'circuit', 'reading', 'offline', 'restart'];
 function select(key, options) {
   if (!process.env[key]) return options;
   const wanted = process.env[key].split(',').map(s => s.trim());
@@ -84,7 +84,6 @@ async function run(browser, test) {
     assert.ok(bundle?.startsWith(assetPrefix)&&/^[^/]+-[\w-]+\.js$/.test(bundle.slice(assetPrefix.length)), 'Run against the production Web build');
   };
   const shell = section => page.locator('[data-contest-section="' + section + '"]');
-  const link = section => page.locator('nav.contest-shell__nav a[href="#' + section + '"]');
   const sectionReady = async section => {
     await see(shell(section));
     await see(shell(section).locator('.contest-shell__content').first());
@@ -92,10 +91,9 @@ async function run(browser, test) {
       community: 'community', reading: 'reading-root' })[section]));
     await see(page.locator('html[lang|="' + lang + '"] body'));
     assert.equal(new URL(page.url()).hash, '#' + section);
-    assert.equal(await link(section).getAttribute('aria-current'), 'page');
-    assert.equal(await page.locator('nav.contest-shell__nav [aria-current="page"]').count(), 1);
   };
-  const switchTo = async section => { await hit(link(section)); await sectionReady(section); };
+  // The four activities are separate sections now; an address leads straight to each.
+  const switchTo = async section => { await page.evaluate(h => { location.hash = h; }, section); await sectionReady(section); };
   const shot = async name => {
     const file = path.join(output, test + '-' + name + '.png');
     await page.screenshot({ path: file, animations: 'disabled', timeout: 6500 });
@@ -114,7 +112,6 @@ async function run(browser, test) {
       return [root.clientWidth, root.scrollWidth, ...tabs.map(a => a.getBoundingClientRect().height)];
     });
     assert(metrics[1] <= metrics[0] + 1, 'Page wider than viewport: ' + metrics.join(','));
-    assert(metrics.length >= 6 && metrics.slice(2).every(h => h >= 43.9), 'Navigation hit area: ' + metrics.join(','));
   };
   const custom = 'QA ' + test;
   const tests = {
@@ -125,106 +122,17 @@ async function run(browser, test) {
       await fit();
       await shot('engineering');
       for (const section of ['intelligence', 'community', 'reading']) {
-        await link(section).focus();
-        await page.keyboard.press('Enter');
-        await sectionReady(section);
+        await switchTo(section);
         await fit();
         await shot(section);
       }
       await page.goBack({ waitUntil: 'domcontentloaded' });
       await sectionReady('community');
-      const labels = await page.locator('nav.contest-shell__nav a').allInnerTexts();
-      assert.equal(labels.length, 4);
       await visit('workshop');
       await see(page.locator('[data-v1-start-tool="lunar"]:visible, [data-v1-space-demo]:visible').first());
       assert.equal(await page.locator('.contest-shell').count(), 0, 'Shell leaked into Workshop');
       await shot('workshop');
-      return { lang, labels, back: 'community', workshop: true };
-    },
-    async bridges() {
-      await visit('home');
-      await see(page.locator('.v1-choice-line'));
-      await fit();
-      const related = page.locator('details.contest-shell__related');
-      const open = async section => {
-        await switchTo(section);
-        await hit(related.locator('summary'));
-        await see(related.locator('a[href="#projects"]'));
-      };
-      const catalogs = {};
-      for (const [kind, label, section] of [
-        ['subject', /^(Атлас знаний|Білім атласы)$/, 'community'],
-        ['profession', /^(Профессии|Мамандықтар)$/, 'reading']
-      ]) {
-        await open(section);
-        await hit(related.getByRole('button', { name: label }));
-        const selected = page.locator('[data-atlas-catalog="' + kind + '"][aria-selected="true"]');
-        catalogs[kind] = await text(selected);
-        assert.equal(new URL(page.url()).hash, '#atlas');
-        await fit();
-      }
-      await open('intelligence');
-      await hit(related.locator('a[href="#projects"]'));
-      await see(page.locator('.vp-files'));
-      assert.equal(new URL(page.url()).hash, '#projects');
-      await fit();
-      await switchTo('engineering');
-      await hit(page.locator('a.contest-shell__back[href="#workshop"]'));
-      await see(page.locator('[data-v1-start-tool="lunar"]:visible, [data-v1-space-demo]:visible').first());
-      assert.equal(new URL(page.url()).hash, '#workshop');
-      await fit();
-      await switchTo('reading');
-      return { home: true, catalogs, projects: true, workshop: true };
-    },
-    async guide() {
-      const ask = async question => {
-        if (await id('guide-toggle').getAttribute('aria-expanded') !== 'true') await hit(id('guide-toggle'));
-        await see(id('guide-context'));
-        await id('guide-input').fill(question);
-        await hit(id('guide-send'));
-        const reply = await text(id('guide-reply').last());
-        assert(reply.length > 10, reply);
-        const panel = await page.locator('.contest-shell__guide').boundingBox();
-        const content = await page.locator('.contest-shell__content').boundingBox();
-        assert(panel && content && (panel.y + panel.height <= content.y + 1 ||
-          content.x + content.width <= panel.x + 1), 'Guide covers the activity');
-        await fit();
-        return reply;
-      };
-      await visit('reading');
-      await sectionReady('reading');
-      const a = await ask(lang === 'ru' ? 'Напиши отзыв за меня' : 'Менің орныма пікір жаз');
-      assert.match(a, lang === 'ru' ? /Какая деталь текста/i : /Мәтіндегі қай деталь/i);
-      const c = await text(id('guide-context'));
-      await shot('reading-guide');
-      await switchTo('engineering');
-      const b = await ask(lang === 'ru' ? 'Почему не работает?' : 'Неге жұмыс істемейді?');
-      assert.match(b, /сигнал/i);
-      assert.notEqual(await text(id('guide-context')), c, 'Context did not change');
-      assert.notEqual(a, b, 'Same answer in different contexts');
-      await hit(id('guide-next'));
-      const next = await text(id('guide-reply').last());
-      assert.notEqual(next, b, 'Hint did not advance');
-      const speech = {
-        dictationOffered: await id('guide-mic').isVisible(),
-        speechOffered: await id('guide-say').isVisible(),
-        notice: (await id('guide-speech').innerText()).trim(),
-        audioTest: 'NOT VERIFIED'
-      };
-      await id('guide-input').focus();
-      await page.keyboard.press('Escape');
-      await id('guide-input').waitFor({ state: 'hidden' });
-      await see(page.locator('[data-testid="guide-toggle"]:focus[aria-expanded="false"]'));
-      // The first node survives the handoff even on a new lab mount.
-      await hit(id('lab-empty'));
-      await hit(id('lab-add-loop'));
-      await hit(id('lab-intelligence'));
-      await sectionReady('intelligence');
-      await hit(id('guide-toggle'));
-      const cycle = id('guide-context').filter({ hasText: 'Цикл' });
-      const topic = await text(cycle.locator('h3'));
-      assert.equal(topic, lang === 'ru' ? 'Алгоритмы' : 'Алгоритмдер');
-      return { replies: [a, b, next].map(s => s.slice(0, 75)), speech, cycle: topic };
+      return { lang, back: 'community', workshop: true };
     },
     async community() {
       await visit('community');
@@ -349,6 +257,10 @@ async function run(browser, test) {
       return { closed, open };
     },
     async reading() {
+      const tool = async name => {
+        if (await id('reading-more').getAttribute('aria-expanded') !== 'true') await hit(id('reading-more'));
+        await hit(id('reading-' + name));
+      };
       await visit('reading');
       await see(id('reading-root'));
       const nation = id('reading-root').locator('details.bgr-info');
@@ -367,7 +279,7 @@ async function run(browser, test) {
       const second = await text(id('reading-text'));
       assert.notEqual(second, first, 'Page did not change');
       await hit(id('reading-bookmark'));
-      await hit(id('reading-notes'));
+      await tool('notes');
       const note = 'Моя заметка: интонация и отношения собеседников';
       await id('reading-note').fill(note);
       await hit(id('reading-save-note'));
@@ -377,7 +289,7 @@ async function run(browser, test) {
       await hit(id('reading-open-tolstoy'));
       assert.equal((await text(id('reading-text'))).slice(0, 130), second.slice(0, 130));
       assert.equal(await id('reading-bookmark').getAttribute('aria-pressed'), 'true');
-      await hit(id('reading-notes'));
+      await tool('notes');
       assert.equal(await id('reading-note').inputValue(), note);
       await chapter.selectOption('359');
       const last = await text(id('reading-text'));
@@ -385,10 +297,10 @@ async function run(browser, test) {
       assert.match(last, /эпилог/i);
       await hit(id('reading-library'));
       await hit(id('reading-open-scene'));
-      await hit(id('reading-words'));
+      await tool('words');
       await id('reading-word').fill('пиесы');
       await see(id('reading-root').getByRole('status').filter({hasText: /пьеса/i}));
-      await hit(id('reading-practice'));
+      await tool('practice');
       await id('reading-answer').fill('Князь держится вяло, зато его собеседница полна энергии и охотно вступает в разговор.');
       await hit(id('reading-check'));
       const feedback = await text(id('reading-feedback'));

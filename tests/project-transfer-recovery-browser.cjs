@@ -1,12 +1,11 @@
 // BAĞYT project exchange: ONLY fresh local browser profiles and synthetic project copies.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const u of [before,after])assert(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/')
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/project-transfer-recovery')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const evidence={before:before.href,after:after.href,checks:[],external:[],errors:[]}
+const evidence={base:base.href,checks:[],external:[],errors:[]}
 async function shot(p,name){await p.screenshot({path:path.join(out,name+'.png'),animations:'disabled'})}
 const savedHeads=page=>page.evaluate(()=>new Promise((resolve,reject)=>{
  const req=indexedDB.open('bagyt:guest')
@@ -18,7 +17,7 @@ const savedHeads=page=>page.evaluate(()=>new Promise((resolve,reject)=>{
  }
 }))
 async function run(b,url,lang,size){
- const changed=url.href===after.href,label=(changed?'after':'before')+'-'+lang+'-'+size
+ const label=lang+'-'+size
  const ctx=await b.newContext({viewport:{width:1440,height:900},locale:lang,serviceWorkers:'block',acceptDownloads:true})
  await ctx.route('**/*',r=>{
   const u=new URL(r.request().url())
@@ -42,8 +41,7 @@ async function run(b,url,lang,size){
  assert.equal(json.extensions['bagyt-motion-study-v1'].b.x,3)
  const originalHeads=await savedHeads(p)
  assert(originalHeads.length>0)
- if(changed){
-  // Single browser-backed download refusal. Real text/selection remains available.
+ // Single browser-backed download refusal. Real text/selection remains available.
   await p.evaluate(()=>{
    const create=URL.createObjectURL
    URL.createObjectURL=()=>{URL.createObjectURL=create;throw new DOMException('Local download unavailable','NotSupportedError')}
@@ -53,7 +51,6 @@ async function run(b,url,lang,size){
   await dialog.getByRole('button',{name:/Выбрать весь текст|Барлық мәтінді белгілеу/}).press('Enter')
   assert.deepEqual(await field.evaluate(e=>[e.selectionStart,e.selectionEnd]),[0,original.length])
   assert.equal(await field.inputValue(),original)
- }
  await p.keyboard.press('Escape');await dialog.waitFor({state:'hidden'})
  await p.goto(new URL('?lang='+lang+'#projects',url).href)
  await q('.vp-import-tools summary').click();await q('[data-shelf-paste]').click()
@@ -64,21 +61,14 @@ async function run(b,url,lang,size){
   await p.evaluate(()=>document.documentElement.style.setProperty('font-size','200%','important'))
  }
  const file=dialog.locator('input[type=file]'),submit=dialog.locator('[data-transfer-submit]')
- if(changed){
-  await field.fill(original)
+ await field.fill(original)
   await file.setInputFiles({name:'incomplete.json',mimeType:'application/json',buffer:Buffer.from('{incomplete')})
   await dialog.locator('[data-transfer-error=invalid]').waitFor()
   assert.equal(await field.inputValue(),original)
   assert.equal(await file.getAttribute('aria-invalid'),'true')
   assert.equal(await field.getAttribute('aria-invalid'),'false')
- }else{
-  assert.equal(await file.count(),0)
-  await field.fill('{incomplete');await submit.press('Enter')
-  await dialog.getByRole('alert').waitFor()
-  assert.equal(await field.inputValue(),'{incomplete')
- }
  await shot(p,label+'-01-incomplete-file')
- if(changed){
+ {
   await file.setInputFiles({name:'future.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({...json,v:99}))})
   await dialog.locator('[data-transfer-error=invalid]').waitFor()
   assert.equal(await field.inputValue(),original)
@@ -113,8 +103,8 @@ async function run(b,url,lang,size){
   assert.equal(applied.length,originalHeads.length+1)
   assert(originalHeads.every(before=>applied.some(head=>JSON.stringify(head)===JSON.stringify(before))))
  }
- evidence.checks.push({label,preservedOnRefusal:changed,openedValidCopy:changed,originalBytes:Buffer.byteLength(original),
-  ...(changed?{headsUnchangedUntilConfirmation:true,sourcePreservedAfterSeparateCopy:true}:{})})
+ evidence.checks.push({label,originalBytes:Buffer.byteLength(original),
+  ...({headsUnchangedUntilConfirmation:true,sourcePreservedAfterSeparateCopy:true})})
  await ctx.close()
 }
 ;(async()=>{
@@ -122,7 +112,7 @@ async function run(b,url,lang,size){
  const b=await chromium.launch({args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
  evidence.browser=b.version()
  try{
-  for(const lang of ['ru','kk'])for(const u of [before,after]){
+  for(const lang of ['ru','kk'])for(const u of [base]){
    console.log(u.href,lang);await run(b,u,lang,lang==='ru'?1440:320)
   }
   assert.deepEqual(evidence.external,[]);assert.deepEqual(evidence.errors,[]);evidence.passed=true

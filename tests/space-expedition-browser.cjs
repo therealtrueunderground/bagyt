@@ -1,5 +1,6 @@
-// Opt-in: BAGYT_URL=http://127.0.0.1:4179 node tests/space-expedition-browser.cjs
-// Append --quick for the builder, validation, manual interruption and switches.
+// By default: the builder, validation, manual interruption and switches.
+// The whole flight to the Moon and back, about three minutes on a graphics card:
+// BAGYT_GPU=1 BAGYT_URL=http://127.0.0.1:4179/ node tests/space-expedition-browser.cjs
 // Walk the fictional space-lunar-expedition.mjs experiment in a new Web guest,
 // with actual controls, no imported files, clock mocks or injected state.
 // This tests feasibility of input, NOT independent human discovery of a route.
@@ -11,12 +12,11 @@ const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const {guest}=require('./lunar-guests.cjs')
 const url=new URL(process.env.BAGYT_URL||'http://127.0.0.1:4179')
 assert.match(url.href,/^http:\/\/127\.0\.0\.1(?::\d+)?\/$/)
-const quick=process.argv[2]==='--quick'
-assert(process.argv.length===(quick?3:2))
+const quick=!process.env.BAGYT_GPU
 const shots=process.env.BAGYT_SPACE_SHOTS
 
 async function main(){
-  const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+  const browser=await chromium.launch({args:process.env.BAGYT_GPU?['--enable-gpu','--ignore-gpu-blocklist','--use-angle=gl-egl']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
   const context=await browser.newContext({viewport:{width:1280,height:880}})
   const errors=[]
   await context.route(u=>u.origin!==url.origin&&!['blob:','data:'].includes(u.protocol),r=>{
@@ -37,8 +37,7 @@ async function main(){
     await page.screenshot({path:join(shots,'expedition-'+name+'.png')})
   }
   async function build(){
-    await page.goto(url.href)
-    await click('.v1-nav [data-section=workshop]')
+    await page.goto(url.href+'#workshop')
     await click('[data-v1-start-tool=lunar]')
     await q('[data-space-count="0"]').waitFor()
     const bundle=await q('script[type=module][src]').first().getAttribute('src')

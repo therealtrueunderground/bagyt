@@ -3,9 +3,9 @@ const assert = require('node:assert/strict')
 const { mkdir, writeFile } = require('node:fs/promises')
 const { join } = require('node:path')
 const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright')
-const base = new URL(process.env.BAGYT_KNOWLEDGE_URL)
+const base = new URL(process.env.BAGYT_URL)
 assert.equal(base.hostname, '127.0.0.1')
-const out = process.env.BAGYT_KNOWLEDGE_EVIDENCE || '.cache/qa-1612-a8/knowledge-routes'
+const out = process.env.BAGYT_EVIDENCE || '.cache/qa-1612-a8/knowledge-routes'
 const chapters = [
   ['source-trace', 'source-concept', 'museum-role'],
   ['fair-route', 'path-formula', 'transport-role'],

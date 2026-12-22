@@ -1,20 +1,19 @@
 // A real, fictional optical-source exercise, no external network, clean Web profiles.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const u of [before,after])assert(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/')
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/spectrum-clarity')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const result={before:before.href,after:after.href,checks:[],outside:[],errors:[]}
+const result={base:base.href,checks:[],outside:[],errors:[]}
 const mission=(p,k)=>p.getByTestId('mission-'+k)
 const reachable=locator=>locator.evaluate(el=>{
  const r=el.getBoundingClientRect()
  return document.activeElement===el&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===el
 })
 async function run(b,url,lang,width){
- const changed=url.href===after.href,large=width===320
- const id=(changed?'after':'before')+'-'+lang+'-'+width
+ const large=width===320
+ const id=lang+'-'+width
  const ctx=await b.newContext({viewport:{width,height:900},locale:lang,serviceWorkers:'block',
   reducedMotion:'reduce',forcedColors:large?'active':'none',colorScheme:large?'dark':'light'})
  await ctx.route('**/*',r=>{
@@ -41,7 +40,7 @@ async function run(b,url,lang,width){
  await shot('01-missing-source',m('status'))
  assert.equal(await remaining(),startingEmpty)
  assert.deepEqual(await measurements(),[])
- if(changed){
+ {
   const fix=q('[data-mission-fix=source]')
   await fix.press('Enter')
   assert(await reachable(q('.mission-source-list input').first()))
@@ -60,7 +59,7 @@ async function run(b,url,lang,width){
  const original=await measurements()
  await shot('02-readings',q('.mission-spectrum'))
  const design={id,readings:original,firstCost:4}
- if(changed){
+ {
   assert.deepEqual(await q('.mission-scale span').allTextContents(),['0','50','100'])
   assert.deepEqual(await q('[data-mission-template=red] dd').allTextContents(),['29','51','82'])
   const swatches=await q('.mission-row').first().evaluate(row=>{
@@ -82,7 +81,7 @@ async function run(b,url,lang,width){
  assert.equal(await remaining(),left)
  assert.deepEqual(await measurements(),prior)
  await shot('03-insufficient-budget',m('status'))
- if(changed){
+ {
   const fix=q('[data-mission-fix='+(left?'exposure':'series')+']')
   assert((await fix.boundingBox()).height>=44)
   await fix.press('Enter')
@@ -111,7 +110,7 @@ async function run(b,url,lang,width){
  const b=await chromium.launch({args:['--disable-dev-shm-usage']})
  result.browser=b.version()
  try{
-  for(const url of [before,after])for(const [lang,width] of [['ru',1440],['kk',320]]){
+  for(const url of [base])for(const [lang,width] of [['ru',1440],['kk',320]]){
    console.log(url.href,lang,width);await run(b,url,lang,width)
   }
   assert.deepEqual(result.outside,[]);assert.deepEqual(result.errors,[]);result.passed=true

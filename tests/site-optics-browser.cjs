@@ -1,6 +1,6 @@
-const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
+const assert=require('node:assert/strict'),openHidden=require('./lesson-steps.cjs'),fs=require('node:fs/promises'),path=require('node:path');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const urls=[['before',process.env.BAGYT_SITE_BEFORE],['after',process.env.BAGYT_SITE_ORIGIN]]
+const urls=[['now',process.env.BAGYT_SITE]]
  .filter(([,url])=>url).map(([stage,url])=>[stage,new URL(url)]);
 assert(urls.length&&urls.every(([,url])=>url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.pathname==='/'));
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/qa-1712-a10/immersive-light-r1/browser');
@@ -19,7 +19,7 @@ async function run(browser,stage,u,lang,w,h,{motion='reduce',zoom=false,poor=fal
   if(url.origin!==u.origin&&!['data:','blob:'].includes(url.protocol)){outside.push(url.origin);return req.abort();}
   load.push({type:req.request().resourceType(),path:url.pathname});return req.continue();
  });
- const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8500);
+ const p=openHidden(await c.newPage());p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8500);
  const q=s=>p.locator(s),to=async s=>compact?await q(s).tap():await q(s).press('Enter');
  const result={stage,lang,w,h,motion,zoom,poor,build:u.href,frames:{}};
  const screen=async (name,stable=false)=>{
@@ -57,10 +57,7 @@ async function run(browser,stage,u,lang,w,h,{motion='reduce',zoom=false,poor=fal
    domContentLoadedMs:performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd,
    encodedResourceBytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.encodedBodySize,0),
   }));
-  if(stage==='before'){
-   assert.equal(await q('[data-site-distance]').getAttribute('data-site-distance'),'9');
-   result.hero=await geometry(q('main h1'));return result;
-  }
+
   result.hero=await geometry(q('main h1'));result.slider=await geometry(rail);result.cta=await geometry(q(cta));
   if(!zoom){
    assert(result.slider.y+result.slider.h<=h,'first control is below the fold');
@@ -147,10 +144,10 @@ async function run(browser,stage,u,lang,w,h,{motion='reduce',zoom=false,poor=fal
   async function save(item){results.push(item);await fs.writeFile(path.join(out,'result.json'),JSON.stringify({browser:b.version(),results,outside,errors},null,2)+'\n');
    console.log(item.stage,item.lang,item.w,item.motion,item.zoom?'200%':'100%',item.sameScience??'geometry');}
   for(const [stage,url] of urls)for(const [lang,w,h] of viewports)await save(await run(b,stage,url,lang,w,h));
-  const after=urls.find(([s])=>s==='after')?.[1];
+  const after=urls.find(([s])=>s==='now')?.[1];
   if(after){
-   await save(await run(b,'after',after,'ru',1440,900,{motion:'no-preference'}));
-   for(const lang of ['ru','kk'])await save(await run(b,'after',after,lang,320,844,{zoom:true,poor:true}));
+   await save(await run(b,'now',after,'ru',1440,900,{motion:'no-preference'}));
+   for(const lang of ['ru','kk'])await save(await run(b,'now',after,lang,320,844,{zoom:true,poor:true}));
   }
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);
  }finally{await b.close();}

@@ -2,7 +2,7 @@ const {test}=require('node:test');const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');const path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 test('Intelligence workspace: author expression, import, split, train twice, immutable saved comparison',{timeout:65000},async()=>{
- const {createServer}=await import('vite'), dir=process.env.BAGYT_INT_EVIDENCE||'.cache/qa-1612-int';
+ const {createServer}=await import('vite'), dir=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-int';
  await fs.mkdir(dir,{recursive:true});
  const server=await createServer({configFile:false,root:path.resolve(__dirname,'..'),cacheDir:path.resolve(dir,'vite-cache'),esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{
  name:'int-workspace-test',configureServer(vite){vite.middlewares.use('/__int-qa',(_,r)=>{r.setHeader('Content-Type','text/html; charset=utf-8');r.end('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><div id=root></div><script type=module src="/tests/intelligence-fixture.tsx"></script>');});}

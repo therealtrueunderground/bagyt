@@ -1,7 +1,7 @@
 // Existing BAĞYT workflow, two separately built loopback sites, own synthetic profiles.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const builds=[['before',process.env.BAGYT_BEFORE],['after',process.env.BAGYT_URL]].filter(([,u])=>u)
+const builds=[['now',process.env.BAGYT_URL]].filter(([,u])=>u)
  .map(([stage,u])=>[stage,new URL(u)]);
 assert(builds.length&&builds.every(([,u])=>u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/'));
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/authoring-shelf');
@@ -63,8 +63,8 @@ async function run(stage,base,[lang,w,h,text]){
   assert.equal(g[0],w);assert(g[1]<=g[0]+1,'horizontal overflow: '+g);
  }
  async function to(id){
-  const nav=q('.v1-nav [data-section='+id+']');
-  if(!(await nav.isVisible()))await hit('[data-v1-more]');
+  const nav=q('.v1-nav [data-section='+id+']:visible');
+  if(!await nav.count())await hit('[data-v1-more]');
   await nav[method]();
   await q('.v1-shell[data-section='+id+']').waitFor();
  }
@@ -76,7 +76,7 @@ async function run(stage,base,[lang,w,h,text]){
   const shown=await launch.evaluate(bounds);
   assert(shown.h>=40&&shown.y+shown.h<h);
   let sample=null;
-  if(stage==='after'){
+  {
    assert(shown.h>=44&&shown.w>=44);
    const genuineHit=await launch.evaluate(e=>{
     const box=e.getBoundingClientRect(),hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
@@ -97,11 +97,11 @@ async function run(stage,base,[lang,w,h,text]){
     ['light','guide','plan','lunar']);
   }
   await to('projects');
-  if(stage==='after')await q('.vp-file-mast').waitFor();
+  await q('.vp-file-mast').waitFor();
   await q('.vp-empty').waitFor();
   assert.equal(await q('[data-project-slot]').count(),0,'preview silently created a project');
   await scrollTop();await snap('02-empty',true);await fits();
-  if(stage==='after'){
+  {
    const pos=(a,b)=>q(a).evaluate((e,b)=>!!(e.compareDocumentPosition(document.querySelector(b))&Node.DOCUMENT_POSITION_FOLLOWING),b);
    assert(await pos('#shelf-create','[data-first-steps]'),'help must not precede the work controls');
    assert.equal(await q('#shelf-create ~ .vp-launch [data-projects-try-cover]').count(),1);
@@ -113,7 +113,7 @@ async function run(stage,base,[lang,w,h,text]){
   if(sample!==null)assert.equal(sampleAtEditor,sample,'preview differs from the actual initial work');
   await title.fill(' ');
   assert(await q('[data-cover-save]').isDisabled(),'unnamed art cannot use the ordinary save action');
-  if(stage==='after'){
+  {
    const alternative=q('[data-cover-save-without-heading]');
    await alternative.waitFor();assert(await alternative.isEnabled());
    const description=await alternative.getAttribute('aria-describedby');
@@ -138,7 +138,7 @@ async function run(stage,base,[lang,w,h,text]){
   const witness=await sourceRecord(p,slot);assert.equal(witness.top.revision,2);assert.equal(witness.versions.length,2);
   await scrollTop();await snap('03-saved',true);await fits();
   const shelfTop=await open.evaluate(bounds);
-  if(stage==='after'){
+  {
    if(text===100)assert(shelfTop.y+shelfTop.h<=h,'saved work buried below the first viewport');
    const trigger=q('[data-projects-to-create]');
    const createPosition=await trigger.evaluate(el=>{
@@ -170,7 +170,7 @@ async function run(stage,base,[lang,w,h,text]){
   assert.deepEqual(await sourceRecord(p,slot),witness);
   assert.equal(await q('html').getAttribute('lang'),other);
   await fits();await snap('05-cold-reopen');
-  if(stage==='after'){
+  {
    await p.goto(url(other,'#create/cover'));await q('[data-cover-title]').waitFor();await q('[data-cover-title]').fill('');
    const action=q('[data-cover-save-without-heading]'),description=await action.getAttribute('aria-describedby');
    const expected=await q('[id='+JSON.stringify(description)+'] strong').innerText();
@@ -194,7 +194,7 @@ async function run(stage,base,[lang,w,h,text]){
  await fs.mkdir(out,{recursive:true});
  const runs=[];
  try{for(const [stage,base] of builds)for(const spec of profiles){
-  if(stage==='before'&&spec[3]===200)continue;
+
   if(process.env.BAGYT_AUTHOR_PROFILE&&spec[0]+'-'+spec[1]!==process.env.BAGYT_AUTHOR_PROFILE)continue;
   const r=await run(stage,base,spec);runs.push(r);console.log(stage,r.lang,r.w,r.text,r.originalPreserved);
  }}

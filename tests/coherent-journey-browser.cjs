@@ -1,4 +1,5 @@
-// End-to-end on BAĞYT's actual local Web and Site. Synthetic profiles only.
+// End-to-end on BAĞYT's actual local Site and Web (/ and /app/ of one server: the note stays on one origin).
+// Synthetic profiles only.
 const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -43,13 +44,10 @@ async function test(browser,{lang,width,height}){
   await atHome();assert.equal(new URL(page.url()).hash,'#home');
   assert.equal(await page.evaluate(()=>localStorage.getItem('bagyt-private-path-v1')),null);
   await shot('01-home-from-site');
-  await click('[data-entry-other] summary');
-  assert.equal(new URL(page.url()).hash,'#home','declining is not an automatic route');
-  await click('[data-entry-other] button:nth-of-type(1)');
+  await click('[data-home-catalog=interest]');
   await q('[data-atlas-catalog=interest][aria-selected=true]').waitFor();
   await page.goBack();await atHome();
-  await click('[data-entry-other] summary');
-  await click('[data-entry-other] button:nth-of-type(2)');
+  await click('[data-home-catalog=profession]');
   await q('[data-atlas-catalog=profession][aria-selected=true]').waitFor();
   await click('[data-atlas-open="profession:print-art"]');
   await q('[data-atlas-node="profession:print-art"] [data-atlas-cover]').waitFor();
@@ -57,10 +55,8 @@ async function test(browser,{lang,width,height}){
   await click('[data-atlas-node="profession:print-art"] [data-atlas-cover]');
   await q('[data-cover-play]').waitFor();
   const tile='[data-print-cell="5"]';
-  if(touch){
-    await q('#compact-guide-target [data-testid=guide-toggle]').waitFor();
-    assert.equal(await q('.bg-floating-guide > .bg-floating-guide__trigger').count(),0);
-  }
+  // One helper button on every width.
+  assert.equal(await q('[data-testid=guide-toggle]:visible').count(),1);
   await click(tile);
   const title=lang==='ru'?'Тихий узор':'Тыныш өрнек';
   await q('[data-cover-title]').fill(title);

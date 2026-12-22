@@ -8,8 +8,8 @@ const url = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179');
 assert(['localhost','127.0.0.1','[::1]'].includes(url.hostname), 'loopback only');
 const shots = process.env.BAGYT_V1_SHOTS;
 const nav = {
-  ru: ['Главная','Атлас','Мастерская','Проекты','Мой путь'],
-  kk: ['Басты бет','Атлас','Шеберхана','Жобалар','Менің жолым'],
+  ru: ['Курсы','Лаборатории'],
+  kk: ['Курстар','Зертханалар'],
 };
 const scripts = {ru:'Как река меняет берег?', kk:'Өзен жағалауды қалай өзгертеді?'};
 
@@ -94,7 +94,14 @@ async function review(browser,lang,width) {
     await button.tap();
     taps++;
   }
-  const go = id=>q('.v1-nav [data-section='+id+']').click();
+  // Main destinations are in the bar, the rest one tap away in "More".
+  const go = async id=>{
+    const direct=q('.v1-nav > [data-section='+id+']:visible');
+    if (await direct.count()) return direct.click();
+    if (id==='home') return q('.v1-brand').click();
+    await q('[data-v1-more]').click();
+    await q('#v1-more-dialog [data-section='+id+']').click();
+  };
   async function shot(name,p=page) {
     await p.evaluate(()=>document.fonts.ready.then(()=>window.scrollTo(0,0)));
     const overflow = await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
@@ -106,13 +113,14 @@ async function review(browser,lang,width) {
     await q('.v1-nav').waitFor();
     await q('.v1-top button').filter({hasText:/Настройки|Баптаулар/}).click();
     await q('.web-settings select').selectOption(lang);
-    assert.deepEqual(await q('.v1-nav button').allTextContents(),nav[lang]);
-    for (const depth of ['guided','studio','compare']) {
+    const bar=await q('.v1-nav > [data-section] .v1-destination-copy > span').allTextContents();
+    assert.deepEqual(bar.filter(n=>nav[lang].includes(n)),nav[lang],'courses first, then laboratories');
+    for (const depth of ['guided','studio']) {
       await q('input[name=web-depth][value='+depth+']').check();
       await go('home');
       await q('.v1-shell[data-help-mode='+depth+']').waitFor();
       await shot('home-'+depth);
-      if (depth!=='compare') await q('.v1-top button').filter({hasText:/Настройки|Баптаулар/}).click();
+      if (depth==='guided') await q('.v1-top button').filter({hasText:/Настройки|Баптаулар/}).click();
     }
     const slots = new Set();
     for (const tool of ['light','guide']) {
@@ -328,7 +336,7 @@ async function review(browser,lang,width) {
     await page.waitForFunction(()=>document.querySelectorAll('[data-v1-path-project] [data-v1-thumb]').length===2);
     assert.deepEqual(new Set(await q('[data-v1-path-project]').evaluateAll(list=>list.map(b=>b.dataset.v1PathProject))),slots,
       'pin list differs from the two deliberate choices');
-    const note = q('[data-v1-path] textarea');
+    const note = q('#v1-path-note');
     const question = lang==='kk'?'Көлеңке неге өзгереді?':'Что изменит тень?';
     await note.fill(question);
     const guard = async navigate=>{
@@ -344,9 +352,9 @@ async function review(browser,lang,width) {
     await guard(()=>go('home'));
     await page.keyboard.press('Control+k');
     await q('dialog[open] [role=searchbox]').fill(lang==='kk'?'Қос тілді аудиогид':'Двуязычный аудиогид');
-    await guard(()=>q('dialog [data-match]').filter({hasText:nav[lang][3]}).first().click());
-    await q('[data-v1-path] form button').click();
-    await q('[data-v1-path] form [role=status]').waitFor();
+    await guard(()=>q('dialog [data-match]').first().click());
+    await q('form:has(#v1-path-note) button[type=submit]').click();
+    await q('form:has(#v1-path-note) [role=status]').waitFor();
     await go('home');
     await q('.v1-resume').waitFor();
     await go('path');
@@ -370,7 +378,7 @@ async function slowStudio(browser){
     await q('[data-home-start=light]').click();
     await q('canvas[data-light-canvas=live]').waitFor();
     await q('[data-save=saved]').waitFor();
-    await q('.v1-nav [data-section=projects]').click();
+    await q('[data-v1-more]').click();await q('#v1-more-dialog [data-section=projects]').click();
     await page.route(asset,async route=>{await hold;await route.continue()});
     await page.reload();
     const requested=page.waitForRequest(req=>asset.test(req.url()));
@@ -381,7 +389,7 @@ async function slowStudio(browser){
     release();
     await q('canvas[data-light-canvas=live]').waitFor();
     await q('[data-v1-pin-project]').click();
-    await q('.v1-nav [data-section=path]').click();
+    await q('[data-v1-more]').click();await q('#v1-more-dialog [data-section=path]').click();
     const img=q('[data-v1-path-project] [data-v1-thumb]');
     await img.waitFor();
     await raster(img);

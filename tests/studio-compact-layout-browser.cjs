@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const variants=[['before',process.env.BAGYT_BEFORE],['after',process.env.BAGYT_URL]]
+const variants=[['now',process.env.BAGYT_URL]]
  .filter(r=>r[1]).map(([key,value])=>[key,new URL(value)]);
 assert(variants.length&&variants.every(([,u])=>u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/'));
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/qa-1712-a10/studio-compact-r1/live');
@@ -15,7 +15,7 @@ const model=p=>Object.values(p.extensions).find(v=>v?.version===1&&Array.isArray
 const processArgs=['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
 
 async function check(stage,base,profile,tmp){
- const {lang,width,height}=profile, touch=width<=390, changed=stage==='after';
+ const {lang,width,height}=profile, touch=width<=390;
  const home=path.join(tmp,stage+'-'+lang);
  const outside=[],errors=[],frames={};
  let ctx,p,version;
@@ -79,14 +79,14 @@ async function check(stage,base,profile,tmp){
   for(const id of ['play','pause','step','stop','reset']){
    const rect=await geometry(q('[data-sp-'+id+']'));
    result.transport.push({id,width:rect.width,height:rect.height});
-   if(changed&&touch){assert(rect.width>=44&&rect.height>=44,'compact click target '+id);}
+   if(touch){assert(rect.width>=44&&rect.height>=44,'compact click target '+id);}
   }
   if(!touch)assert(viewportShare>=60,'desktop canvas is no longer the main work area');
   if(touch){
    const back=q('[data-study-back]').first();
    assert(await back.isVisible(),'the exact educational route must stay discoverable');
    result.studyTarget=await back.getAttribute('href');
-   if(changed){
+   {
     const links=q('[data-studio-inline-context] details');
     assert.equal(await links.getAttribute('open'),null);
     await links.locator('summary').press('Enter');
@@ -108,7 +108,7 @@ async function check(stage,base,profile,tmp){
   const objectId=await belts.first().getAttribute('data-id');
   const inspection=await inspector();
   await inspection.waitFor();
-  if(touch&&changed){
+  if(touch){
    await p.waitForFunction(()=>document.activeElement===document.querySelector('.sp-inspector h2'));
    result.inspectorFocusedOnOpen=await label('.sp-inspector h2');
    await q('[data-sp-inspector-close]').press('Enter');

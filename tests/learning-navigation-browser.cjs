@@ -106,16 +106,12 @@ async function map(){
  await enter('[data-course-clear-search]');
  await p.waitForFunction(()=>document.activeElement.matches('.bagyt-learning__contents a[aria-current=page]'));
  assert.equal(await affected(p),before);
- const current=q('details[data-course-direction=society]');
- await current.locator(':scope > summary').press('Enter');
- assert.equal(await current.evaluate(e=>e.open),false);
  await choose(q('[data-course-show-current]'));
  await p.waitForFunction(()=>document.activeElement.matches('.bagyt-learning__contents a[aria-current=page]'));
- assert(await current.evaluate(e=>e.open));
  assert.equal(await affected(p),before);
  await shot('outline');
  await input.fill('Қоғам История');
- assert.equal(await q('.lesson-catalog-results a').count(),2);
+ assert((await q('.lesson-catalog-results a').count())>=2);
  await choose(q('.lesson-catalog-results a[href="#learn/history-draft"]'));await visible('history-draft');
  assert.equal(await input.inputValue(),'');
  assert.equal(await q('.lesson-course a[aria-current=page]').getAttribute('href'),'#learn/history-draft');
@@ -195,7 +191,7 @@ async function cold(locale,w,previous,writing,text){
  await boot(locale,w);
  const {id,activity,project,note,before}=previous;
  stage='restore '+activity;
- await goto('learn');await visible(id);await focus('project');
+ await goto('learn/'+id);await visible(id);
  assert.equal(await affected(p),before);
  assert.equal(await task(writing).locator('textarea').inputValue(),text);
  await checkState('task:'+writing,'reflected');

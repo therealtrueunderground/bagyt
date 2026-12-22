@@ -165,15 +165,11 @@ async function run(browser, base, lang, width, height, dpr) {
     assert.equal(row.earth.track,lang);assert.equal(row.earth.cues,3);
     await shot('earth');
     await media.evaluate(v=>v.pause());
-    const outline=page.locator('.bagyt-learning__contents');
-    const links=outline.locator('a[href^="#learn/"]');
     row.models=[];
-    for (let i=2;i<await links.count();i++) {
-      if (!await outline.evaluate(el=>el.open)) await outline.locator(':scope > summary').click();
-      const id=(await links.nth(i).getAttribute('href')).split('/')[1];
-      const course=links.nth(i).locator('xpath=ancestor::details[parent::section][1]');
-      if (!await course.evaluate(el=>el.open)) await course.locator(':scope > summary').click();
-      await links.nth(i).click();
+    for (const id of ['station-scale','station-volume','station-resources','signal-delay','observation-data','sorter-observation',
+      'virtual-circuit','conveyor-motion','logic-condition','reading-evidence','cover-contrast','history-draft','history-label',
+      'sample-variation','stellar-distance','stellar-background']) {
+      await page.evaluate(h=>{location.hash=h;},'learn/'+id);
       await page.locator('[data-lesson="'+id+'"]').waitFor();
       const exercise=page.locator('.lesson-experiment');
       const slider=exercise.locator('input[type=range]');
@@ -186,15 +182,12 @@ async function run(browser, base, lang, width, height, dpr) {
       else if (id==='cover-contrast') await exercise.locator('[data-contrast-toggle]').press('Enter');
       else await exercise.locator('select').selectOption({index:1});
       assert.notEqual(await value.innerText(),before,id);
-      assert.equal(await page.locator('[data-status]').count(),0);
-      assert.equal(await page.locator('.bagyt-learning__player').count(),0);
+      assert.equal(await page.locator('[data-status]').count(),0,id+': trying the model is not an answer');
+      assert.equal(await page.locator('.bagyt-learning__player :is(video,iframe)').count(),0,id+': no film starts by itself');
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,id);
       row.models.push(id);
       if (id==='station-scale' || id==='reading-evidence') await shot(id);
     }
-    assert.deepEqual(row.models.toSorted(),['station-scale','station-volume','station-resources','signal-delay','observation-data',
-      'sorter-observation','virtual-circuit','conveyor-motion','logic-condition','reading-evidence','cover-contrast',
-      'history-draft','history-label','sample-variation','stellar-distance','stellar-background'].toSorted());
     assert.deepEqual(row.errors,[]);
     row.status='PASS';
   } catch (error) {

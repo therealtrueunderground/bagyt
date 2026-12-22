@@ -1,36 +1,26 @@
 const { chromium }=require(process.env.PLAYWRIGHT_PACKAGE || 'playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
-const http=require('node:http')
+const openHidden=require('./lesson-steps.cjs')
 const path=require('node:path')
-const root=path.resolve(process.env.BAGYT_PROD_DIR || '.cache/launch/web-4179')
-const liveMedia=process.env.BAGYT_LIVE_MEDIA==='1'
+const base=(process.env.BAGYT_URL||'http://127.0.0.1:4179').replace(/\/$/,'')
 const scenarios=new Set((process.env.BAGYT_SCENARIOS||'').split(',').filter(Boolean))
 const proof=path.resolve(process.env.BAGYT_EVIDENCE || '.cache/directive-qa')
 fs.mkdirSync(proof,{recursive:true})
-const ext={'.js':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.jpg':'image/jpeg','.webm':'video/webm','.mp4':'video/mp4'}
 const {pathToFileURL}=require('node:url')
-const server=http.createServer((req,res)=>{
- const url=new URL(req.url,'http://localhost'), n=url.pathname==='/'?'index.html':url.pathname.slice(1);
- if(!/^(assets\/)?[\w.-]+$/.test(n)||!fs.existsSync(path.join(root,n))){res.statusCode=404;return res.end()}
- res.setHeader('Content-Type',ext[path.extname(n)]||'application/octet-stream');
- fs.createReadStream(path.join(root,n)).pipe(res)
-})
 const results=[]
 async function main(){
- await new Promise(r=>server.listen(0,'127.0.0.1',r))
- const base='http://127.0.0.1:'+server.address().port
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN || undefined,args:['--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl']})
  try {
  for(const locale of ['ru','kk']){
   const isMobile=locale==='kk';
   const ctx=await browser.newContext({viewport:isMobile?{width:360,height:740}:{width:1440,height:900},hasTouch:isMobile,isMobile});
-  const page=await ctx.newPage();page.setDefaultTimeout(8000)
+  const page=openHidden(await ctx.newPage());page.setDefaultTimeout(8000)
   const errors=[],extreq=[];page.on('pageerror',e=>errors.push(e.message))
-  await ctx.route(u=>u.origin!==base&&!['blob:','data:'].includes(u.protocol),r=>{
+  await ctx.route(u=>u.origin!==new URL(base).origin&&!['blob:','data:'].includes(u.protocol),r=>{
    const host=new URL(r.request().url()).hostname;
    extreq.push(host);
-   return liveMedia&&host==='assets.science.nasa.gov'?r.continue():r.abort();
+   return r.abort();
   })
   const t=(ru,kk)=>isMobile?kk:ru
   const id=n=>page.getByTestId(n)
@@ -65,10 +55,7 @@ async function main(){
   await check('A',async()=>{
    await go('');await shown(page.locator('[data-create-entry=cover]'));
    await shot('home');
-   await page.locator('details.entry-library > summary').click();
-   await shown(page.locator('.entry-feature h2').filter({hasText:t('Почему меняется вид Луны?','Айдың көрінісі неге өзгереді?')}));
-   await page.locator('.entry-start button').click();
-   await shown(page.getByRole('heading',{name:t('Почему меняется вид Луны?','Айдың көрінісі неге өзгереді?')}));
+   await go('#learn/moon-phases');
    assert.equal(await page.locator('main').count(),1);
    assert.deepEqual(extreq,[]);
    const disc=page.locator('[data-lesson-moon-disc]');
@@ -77,52 +64,33 @@ async function main(){
    assert.equal(await disc.getAttribute('data-lesson-moon-disc'),'2');
    await page.locator('[data-lesson-moon-select="0"]').click();
    assert.equal(await disc.getAttribute('data-lesson-moon-disc'),'0');
-   await page.locator('form').first().getByRole('radio').first().check();
-   await page.locator('form').first().getByRole('button',{name:t('Проверить','Тексеру'),exact:true}).click();
+   await page.locator('.bagyt-learning form input[type=radio]').first().check();
+   await page.locator('.bagyt-learning form:has(input[type=radio]) button[type=submit]').first().click();
    await shown(page.locator('[data-status="incorrect"]'));
-   await page.locator('form').first().getByRole('radio').nth(1).check();
-   await page.locator('form').first().getByRole('button',{name:t('Проверить','Тексеру'),exact:true}).click();
+   await page.locator('.bagyt-learning form input[type=radio]').nth(1).check();
+   await page.locator('.bagyt-learning form:has(input[type=radio]) button[type=submit]').first().click();
    await shown(page.locator('[data-status="correct"]'));
-   const video=page.getByRole('button',{name:t('Открыть фрагмент NASA','NASA үзіндісін ашу')}).first()
-   await video.click();
-   if(liveMedia){
-    const media=page.locator('.bagyt-learning__player video');
-    await shown(media);
-    assert.match(await media.getAttribute('src'),/#t=17,68$/);
-    await page.waitForFunction(()=>{const v=document.querySelector('.bagyt-learning__player video');return v?.readyState>=2&&Math.abs(v.currentTime-17)<0.2},null,{timeout:25000});
-    await page.getByRole('button',{name:t('Повторить фрагмент','Үзіндіні қайталау')}).click();
-    await page.waitForFunction(()=>{const v=document.querySelector('.bagyt-learning__player video');return !v.paused&&v.currentTime>17.25});
-    await media.evaluate(v=>{v.textTracks[0].mode='hidden';v.currentTime=67.6});
-    await page.waitForFunction(()=>{const v=document.querySelector('.bagyt-learning__player video');return v.paused&&Math.abs(v.currentTime-68)<0.3&&v.textTracks[0].cues?.length>0},null,{timeout:15000});
-    await shot('official-video');
-    await page.getByRole('button',{name:t('Открыть фрагмент NASA','NASA үзіндісін ашу')}).nth(1).click();
-    assert.match(await media.getAttribute('src'),/#t=68,153$/);
-    await page.waitForFunction(()=>{const v=document.querySelector('.bagyt-learning__player video');return v?.readyState>=2&&Math.abs(v.currentTime-68)<0.2},null,{timeout:25000});
-   } else {
-    await shown(page.getByRole('status').filter({hasText:t('Видео не загрузилось.','Бейне жүктелмеді.')}));
-   }
-   await page.getByRole('button',{name:t('Закрыть плеер','Ойнатқышты жабу')}).click()
-   assert.deepEqual([...new Set(extreq)],['assets.science.nasa.gov'])
+   assert.deepEqual(extreq,[],'films wait for a deliberate press; see lesson-media');
    await id('guide-toggle').click();await id('guide-start').click();await shown(id('guide-reply'));
    await page.keyboard.press('Escape');await id('guide-panel').waitFor({state:'hidden'});
    await shot('lesson');
-   return liveMedia?'home→lesson, incorrect→correct, official stream started, stopped at 1:08, CC loaded, second excerpt seeks':'home→lesson, incorrect→correct, privacy opt-in and blocked official stream fallback';
+   return 'home→lesson, incorrect→correct, hint, nothing requested from outside';
   });
   await check('B',async()=>{
    await go('#learn/earth-layers');
-   await page.getByRole('button',{name:t('Открыть Землю и сделать разрез','Жер моделін ашып, қиманы қосу')}).click();
+   await page.locator('.bagyt-learning__model').click();
    const cut=page.locator('[data-earth-mode="interior"]').first();await shown(cut);await cut.click();
    assert.equal(await cut.getAttribute('aria-pressed'),'true')
    const globe=page.locator('[data-earth-canvas]').first();await shown(globe);await globe.scrollIntoViewIfNeeded();
    await globe.focus();await globe.press('ArrowRight');await globe.press('ArrowRight');
    await shot('earth-cut');
    await page.getByRole('button',{name:t('Вернуться в урок','Сабаққа оралу')}).click();
-   await page.locator('[data-lesson=earth-layers] form').last().getByRole('button',{name:t('Проверить','Тексеру'),exact:true}).click();
+   await page.locator('[data-lesson=earth-layers] form').last().locator('button[type=submit]').click();
    await shown(page.locator('[data-lesson=earth-layers] form').last().locator('[data-status="correct"]'));
    return 'lesson→Atlas→section→rotate→return, practical observation certified by camera event';
   })
   await check('D',async()=>{
-   await go('#studio');await shown(page.getByRole('heading',{name:'BAĞYT Studio'}));
+   await go('#studio');await shown(page.locator('[data-hub-action=engineering-empty]'));
    await page.locator('[data-hub-action=engineering-legacy]').click();
    await shown(id('lab-viewport'));await shown(id('lab-stage'));
    await shot('engineering');
@@ -177,7 +145,7 @@ async function main(){
   })
   await check('G/H',async()=>{
    await go('#learn/reading-evidence');
-   await page.getByRole('button',{name:t('Открыть «Войну и мир»','«Соғыс және бейбітшілік» романын ашу')}).click();
+   await page.locator('.bagyt-learning__model').click();
    await shown(id('reading-root'));
    await shown(id('reading-text'));assert.ok((await id('reading-text').innerText()).length>300);
    assert.equal(await id('reading-chapter').locator('option').count(),360);
@@ -212,10 +180,10 @@ async function main(){
   })
   await ctx.close();
  }
- const summary={entry:fs.readFileSync(path.join(root,'index.html'),'utf8').match(/assets\/(index-[^"']+\.js)/)?.[1],browser:browser.version(),scope:'real production build; Chromium touch emulation only',results};
+ const summary={entry:(await (await fetch(base+'/')).text()).match(/assets\/(index-[^"']+\.js)/)?.[1],browser:browser.version(),scope:'real production build; Chromium touch emulation only',results};
  fs.writeFileSync(path.join(proof,'web-production-qa.json'),JSON.stringify(summary,null,2)+'\n');
  console.log(JSON.stringify(summary,null,2));
  if(results.some(r=>r.status==='FAIL'))process.exitCode=1;
- }finally{await browser.close();server.close()}
+ }finally{await browser.close()}
 }
-main().catch(e=>{console.error(e);server.close();process.exitCode=1})
+main().catch(e=>{console.error(e);process.exitCode=1})

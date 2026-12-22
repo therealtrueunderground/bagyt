@@ -1,12 +1,11 @@
 // Existing stationary optical exhibit, isolated profile and exact loopback builds.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const u of [before,after])assert(u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/app/')
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/station-contrast')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const result={before:before.href,after:after.href,checks:[],outside:[],errors:[]}
+const result={base:base.href,checks:[],outside:[],errors:[]}
 const hit=locator=>locator.evaluate(el=>{
  const r=el.getBoundingClientRect(),target=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
  return el===document.activeElement&&(el===target||el.contains(target))&&r.height>=44
@@ -30,7 +29,7 @@ const canvasInk=locator=>locator.evaluate(c=>{
   oldPaperPixels:pixels.get('23,40,59')||0,area:c.width*c.height,touchAction:css.touchAction}
 })
 async function run(b,u,lang,width){
- const changed=u.href===after.href,narrow=width===320,tag=(changed?'after':'before')+'-'+lang+'-'+width
+ const narrow=width===320,tag=lang+'-'+width
  const ctx=await b.newContext({viewport:{width,height:900},locale:lang,reducedMotion:'reduce',
   forcedColors:narrow?'active':'none',colorScheme:narrow?'dark':'light',serviceWorkers:'block'})
  await ctx.route('**/*',r=>{
@@ -54,28 +53,25 @@ async function run(b,u,lang,width){
   await test('measure').click();assert.equal(await test('result').getAttribute('data-result'),status)
  }
  const value=async()=>{
-  if(changed)return Number(await test('result').locator('[data-station-signal]').getAttribute('data-station-signal'))
+  return Number(await test('result').locator('[data-station-signal]').getAttribute('data-station-signal'))
   return Number((await test('result').innerText()).match(/Сигнал:\s*(\d+(?:\.\d+)?)\/100/)?.[1])
  }
  await open(new URL('?lang='+lang+'#studio/space/observations',u).href)
  await astro('station-tab').click()
  await measure('empty')
  const record={tag}
- if(changed){
-  assert.equal(await test('result').locator('[data-station-reading]').count(),0)
+ assert.equal(await test('result').locator('[data-station-reading]').count(),0)
   await test('fix').press('Enter');assert(await hit(test('add-optics')))
   assert.equal(await test('select-optics').count(),0)
   await snap('01-empty',test('result'))
   record.emptyFocusNoChange=true
- }
  await test('example').click()
  await test('select-screen').click()
  await test('top').click()
  await snap('02-scene',test('canvas'))
  const image=await canvasInk(test('canvas'))
  assert(image.area>1000)
- if(changed){
-  assert(image.ink!==image.paper&&image.contrastPixels>image.area*.002&&image.paperPixels/image.area>.5,JSON.stringify(image))
+ assert(image.ink!==image.paper&&image.contrastPixels>image.area*.002&&image.paperPixels/image.area>.5,JSON.stringify(image))
   assert.equal(image.touchAction,'none')
   if(narrow){
    assert.equal(image.ink,'255,255,255');assert.equal(image.paper,'0,0,0')
@@ -93,10 +89,9 @@ async function run(b,u,lang,width){
    await snap('03-component-label',shelf)
    record.shelf=wordGeometry
   }
- }else assert(image.oldPaperPixels/image.area>.5,JSON.stringify(image))
  record.image=image
  await measure('shade');assert.equal(await value(),0)
- if(changed){
+ {
   await test('fix').press('Enter');assert(await hit(test('light')))
   await test('record').click()
   const note=test('result').locator('[data-station-record-note]')
@@ -131,7 +126,7 @@ async function run(b,u,lang,width){
 ;(async()=>{
  await fs.mkdir(out,{recursive:true});const b=await chromium.launch({args:['--disable-dev-shm-usage']});result.browser=b.version()
  try{
-  for(const u of [before,after])for(const [lang,width] of [['ru',1440],['kk',320]]){
+  for(const u of [base])for(const [lang,width] of [['ru',1440],['kk',320]]){
    console.log(u.href,lang,width);await run(b,u,lang,width)
   }
   assert.deepEqual(result.outside,[]);assert.deepEqual(result.errors,[]);result.passed=true

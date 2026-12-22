@@ -132,8 +132,10 @@ const snapshot=(g,name)=>g.screenshot({path:path.join(out,name+'.png'),animation
    if(edge.from.kind==='Experiment')edge.from.id=newModule.id;
    if(edge.to.kind==='Module')edge.to.revision=2;
   }
+  // The measurement sheet names its own record: a copy under another id needs its own sheet.
+  for(const trial of [legacy,future,newModule])if(trial.evidence)trial.evidence.record=trial.id;
   s.experiments.push(legacy,future,newModule);
-  const file=p.locator('input[type=file][accept=".json,application/json"]').first();
+  const file=p.locator('input[type=file][accept=".json,application/json"]:not([data-hub-discovery-file])').first();
   await file.setInputFiles({name:'synthetic-project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(copy))});
   await p.locator('[data-hub-import-preview]').waitFor();await p.locator('[data-action=accept-import]').press('Enter');await ui.root.waitFor();
   const otherSlot=await slot(p);assert(otherSlot&&otherSlot!==originalSlot);

@@ -82,9 +82,9 @@ async function review(browser, lang, width) {
     await check('space-planet');
     await branch('concept:space-orbit');
     await branch('phenomenon:space-orbit');
-    assert.equal(await q('[data-orbit-covered]').innerText(),'61%');
+    assert.match(await q('[data-orbit-covered]').innerText(),/^(Больше половины|Жартысынан көп)$/);
     await q('[data-orbit-height="35786"]').click();
-    assert.match(await q('[data-orbit-covered]').innerText(),/^4[,.]18%$/);
+    assert.match(await q('[data-orbit-covered]').innerText(),/^(Меньше половины|Жартысынан аз)$/);
     assert.match(await q('[data-orbit-period]').innerText(),/23.+56/);
     await check('space-orbit');
     await home();
@@ -144,7 +144,7 @@ async function review(browser, lang, width) {
     await open('interest:print-art').click();
     await node('interest:print-art').waitFor();
     const art = await q('.va-outside p').innerText();
-    assert.match(art, /плакат/i);
+    assert.match(art, /буквы|әріп/i);
     assert.doesNotMatch(art, /типограф|баспа|тираж/i);
     await q('[data-atlas-return]').click();
     await tab('subject').click();

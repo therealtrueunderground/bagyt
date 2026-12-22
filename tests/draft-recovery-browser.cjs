@@ -10,6 +10,12 @@ assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname))
 assert.ok(!crash || engine === 'chromium')
 
 const field = '[data-guide-text=ru]'
+// The editor shows one language at a time; the other one is behind its button.
+const script = async (page,lang) => {
+  const tab=page.locator('[data-guide-language='+lang+']')
+  if(await tab.count()&&await tab.getAttribute('aria-pressed')!=='true')await tab.click()
+  return page.locator('[data-guide-text='+lang+']')
+}
 const saved = async page => page.locator('[data-save=saved]').waitFor()
 const prompt = (page,tool) => page.locator('[data-draft-prompt="'+tool+'"]')
 const decide = (page,tool,choice) => prompt(page,tool).locator('[data-draft-'+choice+']').click()
@@ -130,9 +136,9 @@ async function run(browser) {
     const original=await raw(page,slot)
     await page.locator('[data-guide-add]').click()
     await page.locator('[data-guide-title]').fill('Личная пометка')
-    await page.locator('[data-guide-text=kk]').fill('Мұнда өзен қалай өзгерді?')
+    await (await script(page,'kk')).fill('Мұнда өзен қалай өзгерді?')
     await page.locator('[data-guide-note]').fill('Не читать вслух')
-    await page.locator(field).fill('Откуда пришла вода?')
+    await (await script(page,'ru')).fill('Откуда пришла вода?')
     if(crash){
       const client=await context.newCDPSession(page)
       const crashed=page.waitForEvent('crash')
@@ -147,7 +153,7 @@ async function run(browser) {
     await decide(page,'guide','restore')
     assert.equal(await page.locator(field).inputValue(),'Откуда пришла вода?')
     assert.equal(await page.locator('[data-guide-note]').inputValue(),'Не читать вслух')
-    assert.equal(await page.locator('[data-guide-text=kk]').inputValue(),'Мұнда өзен қалай өзгерді?')
+    assert.equal(await (await script(page,'kk')).inputValue(),'Мұнда өзен қалай өзгерді?')
     assert.equal(await page.locator('[data-family-prepare]').count(),0)
     assert.ok(await page.locator('.own-tool-bar .btn.plain').isDisabled())
     assert.deepEqual(await raw(page,slot),original)
@@ -418,8 +424,9 @@ async function pathNotes(browser) {
     await submit(p)
     const latest=await clean(p)
     assert.equal(JSON.parse(latest).noteRevision,after.noteRevision+2)
-    await rival.locator('[data-path-save]').click()
+    // The other tab has heard about the change: it warns at once and does not offer to save over it.
     await rival.locator('[data-path-conflict]').waitFor()
+    assert.ok(await rival.locator('[data-path-save]').isDisabled())
     assert.equal(await note(rival).inputValue(),'Параллельная заметка')
     await close(rival)
     await p.reload()

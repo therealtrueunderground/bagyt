@@ -1,14 +1,12 @@
 // Run against TWO built Web trees with fresh Chromium profiles, never personal storage.
-// BAGYT_BEFORE=http://127.0.0.1:46697/app/ BAGYT_URL=http://127.0.0.1:46699/app/
 const assert=require('node:assert/strict')
 const fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE),after=new URL(process.env.BAGYT_URL)
-for(const url of [before,after]){assert.equal(url.protocol,'http:');assert.equal(url.hostname,'127.0.0.1');assert.equal(url.pathname,'/app/')}
-assert.notEqual(before.origin,after.origin)
+const base=new URL(process.env.BAGYT_URL)
+assert.equal(base.protocol,'http:');assert.equal(base.hostname,'127.0.0.1');assert.equal(base.pathname,'/app/')
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/studio-clarity')
 assert(out.startsWith(path.resolve('.cache')+path.sep))
-const result={before:before.href,after:after.href,external:[],pageErrors:[],geometry:[],intelligence:[]}
+const result={base:base.href,external:[],pageErrors:[],geometry:[],intelligence:[]}
 const focusedAndReachable=field=>field.evaluate(input=>{
  const box=input.getBoundingClientRect()
  return document.activeElement===input&&document.elementFromPoint(box.left+box.width/2,box.top+box.height/2)===input
@@ -61,12 +59,12 @@ async function open(b,url,c,hash){
  return p
 }
 async function geometry(b,url,c,label){
- const changed=label==='after',tag=label+'-'+c.name,p=await open(b,url,c,'#studio'),q=s=>p.locator(s)
+ const tag=label+'-'+c.name,p=await open(b,url,c,'#studio'),q=s=>p.locator(s)
  await q('[data-hub-action=geometry]').click()
  await q('[data-geo-journal]>summary').click()
  const empty=q('[data-studio-notebook] [data-studio-state=empty]'),chart=q('[data-studio-notebook-graph]').first()
  assert(await q('[data-studio-notebook-json]').isDisabled())
- if(changed){await empty.waitFor();await snapshot(p,empty,tag+'-00-empty')}
+ await empty.waitFor();await snapshot(p,empty,tag+'-00-empty')
  const coordinate=q('[data-geo-coordinate=bx]')
  await coordinate.fill('0');await coordinate.press('Enter');await record(p,1,c)
  await coordinate.fill('3');await coordinate.press('Enter');await record(p,2,c)
@@ -78,7 +76,7 @@ async function geometry(b,url,c,label){
  await chart.waitFor();await snapshot(p,chart,tag+'-01-geometry-comparison')
  const entryPoints=expected.entries.map(e=>e.series.points)
  const metrics={tag,points:entryPoints,reflow:await reflow(p,'[data-studio-notebook]')}
- if(changed){
+ {
   const plot=q('.studio-observation-plot')
   assert.equal(await plot.count(),1)
   assert.equal(await plot.locator('g[data-studio-plot-series="1"] circle').count(),1)
@@ -142,7 +140,7 @@ async function geometry(b,url,c,label){
 }
 async function engineeringContrast(b){
  const c={name:'ru1440-forced-dark',lang:'ru',w:1440,h:900,large:false,forced:true}
- const p=await open(b,after,c,'#studio'),q=s=>p.locator(s)
+ const p=await open(b,base,c,'#studio'),q=s=>p.locator(s)
  await p.emulateMedia({forcedColors:'active',colorScheme:'dark',reducedMotion:'reduce'})
  const panel=async name=>{
   const button=q('[data-sp-panel='+name+']')
@@ -182,7 +180,7 @@ async function engineeringContrast(b){
  await p.context().close()
 }
 async function photometry(b,c){
- const p=await open(b,after,c,'#studio'),q=s=>p.locator(s),test=k=>p.getByTestId(k)
+ const p=await open(b,base,c,'#studio'),q=s=>p.locator(s),test=k=>p.getByTestId(k)
  await q('[data-hub-action=space]').click()
  await test('astronomy-photometry-tab').click()
  await q('[data-studio-field=photo-subtract]').click()
@@ -209,7 +207,7 @@ async function photometry(b,c){
  await p.context().close()
 }
 async function math(b,url,c,label){
- const changed=label==='after',tag=label+'-'+c.name,p=await open(b,url,c,'#studio/intelligence/data'),q=s=>p.locator(s)
+ const tag=label+'-'+c.name,p=await open(b,url,c,'#studio/intelligence/data'),q=s=>p.locator(s)
  await q('[data-int-workspace]').waitFor()
  const canvas=q('.int-stage .int-chart'),exp=q('[data-int-expression]')
  await exp.fill('a*x^2+b')
@@ -220,7 +218,7 @@ async function math(b,url,c,label){
  assert.equal((await q('[data-int-value]').textContent()).trim(),'2')
  await snapshot(p,canvas,tag+'-04-function')
  const state={tag,derivative:8,value:2,reflow:await reflow(p,'[data-int-workspace]')}
- if(changed){
+ {
   const range=q('.int-stage .int-plot-range')
   assert.equal(await range.locator('dd').count(),2)
   const ranges=await range.locator('dd').allTextContents()
@@ -241,7 +239,7 @@ async function math(b,url,c,label){
   state.pixels=pixels;state.ranges=ranges
  }
  await exp.fill('1/')
- if(changed){
+ {
   const err=q('[data-int-expression-error]'),fix=q('[data-int-fix-plot]')
   await err.waitFor()
   assert.equal(await canvas.count(),0)
@@ -270,10 +268,6 @@ async function math(b,url,c,label){
   const labels=await q('.int-stage .int-legend').first().textContent()
   for(const marker of ['●','■','▲','━'])assert(labels.includes(marker),labels)
   state.matrix=true;state.recoveredExpressionAndBounds=true;state.splitLegend=labels
- }else{
-  const err=q('.int-stage>.int-error').first()
-  await err.waitFor()
-  await snapshot(p,err,tag+'-05-bad-expression')
  }
  result.intelligence.push(state)
  await p.context().close()
@@ -283,7 +277,7 @@ async function math(b,url,c,label){
  const b=await chromium.launch({args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
  result.browser=b.version()
  try{
-  for(const c of cases)for(const [label,url] of [['before',before],['after',after]]){
+  for(const c of cases)for(const [label,url] of [['now',base]]){
    console.log(label,c.name,'Geometry');await geometry(b,url,c,label)
    console.log(label,c.name,'Intelligence');await math(b,url,c,label)
   }

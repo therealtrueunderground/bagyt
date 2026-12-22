@@ -1,8 +1,8 @@
 // Compare the same real lesson and authoring actions on separate loopback
 // builds. Browser directories and all work are synthetic and independent.
-const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
+const assert=require('node:assert/strict'),openHidden=require('./lesson-steps.cjs'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const builds=[['before',process.env.BAGYT_BEFORE],['after',process.env.BAGYT_URL]].filter(([,url])=>url).map(([name,url])=>[name,new URL(url)]);
+const builds=[['now',process.env.BAGYT_URL]].filter(([,url])=>url).map(([name,url])=>[name,new URL(url)]);
 assert(builds.length&&builds.every(([,url])=>url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.pathname==='/app/'));
 const dir=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/qa-1712-a10/lesson-editorial-r1/paired');
 assert(dir.startsWith(path.resolve('.cache')+path.sep));
@@ -24,7 +24,7 @@ async function run(stage,url,test,temp){
    await browser.route('**/*',r=>{const u=new URL(r.request().url());
      if(u.origin===url.origin||['data:','blob:'].includes(u.protocol))return r.continue();
      external.push(u.origin);return r.abort();});
-   p=browser.pages()[0]??await browser.newPage();p.setDefaultTimeout(9500);p.on('pageerror',e=>errors.push(e.message));
+   p=openHidden(browser.pages()[0]??await browser.newPage());p.setDefaultTimeout(9500);p.on('pageerror',e=>errors.push(e.message));
    outcomes.browser=browser.browser().version();
    await p.goto(pageUrl());await q('[data-lesson='+lesson+'] h1').waitFor();
  };
@@ -68,13 +68,13 @@ async function run(stage,url,test,temp){
    await screen('01-lesson',true);
    const back=q('[data-study-back]').first();await back.waitFor();outcomes.atlas=await back.getAttribute('href');
    assert.equal(outcomes.atlas,'#knowledge/motion-workshop');
-   if(stage==='after'){
+   {
      const related=q('[data-learning-inline-context] details');assert.equal(await related.getAttribute('open'),null);
      await activate(related.locator('summary'));await related.locator('[data-knowledge-back]').first().waitFor();
      await activate(related.locator('summary'));assert.equal(await related.getAttribute('open'),null);
-     const before=await raw();
      await activate(q('[data-learning-jump-lab]'));await focus('#lab-track-title');
-     assert.deepEqual(await raw(),before,'reading the route changed saved lesson data');
+     // The place in the lesson is remembered, answers are not touched.
+     assert.deepEqual((await raw()).lessons[lesson]?.tasks??{},{},'reading the route changed saved answers');
      const row=q('[data-lab-track=engineering]');assert(await row.isVisible());
      outcomes.labShortcutFocused=true;
      for(const target of await q('.bagyt-learning__steps button').all()){

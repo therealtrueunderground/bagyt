@@ -1,7 +1,7 @@
 // Paired shots of the real public pages, then real local actions, no release claims.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const stages=[['before',process.env.BAGYT_SITE_BEFORE],['after',process.env.BAGYT_SITE_ORIGIN]]
+const stages=[['now',process.env.BAGYT_SITE]]
  .filter(([,u])=>u).map(([stage,u])=>[stage,new URL(u)]);
 assert(stages.length&&stages.every(([,u])=>u.protocol==='http:'&&u.hostname==='127.0.0.1'&&u.pathname==='/'));
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/site-interior');
@@ -50,7 +50,7 @@ async function run(b,stage,base,[lang,w,h,text]){
    await fs.writeFile(path.join(out,shot),bytes);
    const ran={page,title,measure,shot,shotSha256:createHash('sha256').update(bytes).digest('hex')};
    routes.push(ran);
-   if(stage==='before')continue;
+
    const links=q('main .detail-index [data-detail-jump]');
    assert.deepEqual(await links.evaluateAll(a=>a.map(a=>a.dataset.detailJump)),jumps);
    for(const id of jumps){
@@ -100,7 +100,7 @@ async function run(b,stage,base,[lang,w,h,text]){
    }
    ran.realActions=true;
   }
-  if(stage==='after'){
+  {
    await p.goto(new URL('?lang='+lang,base).href);
    const slider=q('[data-optics-range]');await slider.waitFor();
    assert.equal(await slider.getAttribute('aria-valuetext'),'2,0 r₀');
@@ -122,7 +122,7 @@ async function run(b,stage,base,[lang,w,h,text]){
  const b=await chromium.launch({args:['--disable-dev-shm-usage']});
  try{
   for(const [stage,u] of stages)for(const item of configs){
-   if(stage==='before'&&item[3]===200)continue;
+
    const p=await run(b,stage,u,item);profiles.push(p);console.log(p.stage,p.lang,p.w,p.routes.length);
   }
   assert.deepEqual(errors,[]);assert.deepEqual(outside,[]);

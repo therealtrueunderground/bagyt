@@ -1,12 +1,12 @@
 // Real destinations and native modal focus in synthetic profiles, not a phone claim.
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
-const builds=[['before',process.env.BAGYT_BEFORE],['after',process.env.BAGYT_URL]]
+const builds=[['now',process.env.BAGYT_URL]]
  .filter(([,url])=>url).map(([stage,url])=>[stage,new URL(url)]);
 assert(builds.every(([,u])=>u.hostname==='127.0.0.1'&&u.protocol==='http:'&&u.pathname==='/app/')&&builds.length);
 const out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/mobile-shell-reflow');
 assert(out.startsWith(path.resolve('.cache')+path.sep));
-const navIds=['home','atlas','workshop','projects','learn','studio','path','community'];
+const navIds=['home','learn','studio','projects','books','atlas','workshop','path','community'];
 const locales={ru:{menu:'Разделы',search:'Поиск'},kk:{menu:'Бөлімдер',search:'Іздеу'}};
 const specs=[
  ['ru',320,650,200,'none'],['kk',320,650,200,'none'],
@@ -50,7 +50,7 @@ async function run(b,stage,base,[lang,width,height,scale,colors]){
    await p.goto(site('#learn/reading'));
    await reader.waitFor();
    await p.getByTestId('guide-toggle').waitFor();
-   if(stage==='after'&&enlarged)await q('.v1-touch-nav[data-packed=true]').waitFor();
+   if(enlarged)await q('.v1-touch-nav[data-packed=true]').waitFor();
    await p.evaluate(()=>new Promise(resolve=>{
     window.scrollTo(0,0);requestAnimationFrame(()=>requestAnimationFrame(resolve));
    }));
@@ -66,13 +66,10 @@ async function run(b,stage,base,[lang,width,height,scale,colors]){
    const geometry=await dims();assert.equal(geometry.width,width);assert(geometry.scrollWidth<=width+1);
    assert.equal(geometry.topFont,enlarged?32:16);
    await shot('reader');
-   if(stage==='before'){
-    if(enlarged){assert(geometry.header+geometry.bar>290,'baseline did not reproduce crowded chrome');}
-    return {geometry,frames};
-   }
+
    if(!enlarged){
     assert.equal(await nav.getAttribute('data-packed'),null);
-    for(const id of ['home','atlas','workshop','projects'])assert(await nav.locator('[data-section='+id+']').isVisible(),id);
+    for(const id of touch?['home','learn','studio','projects']:['learn','studio'])assert(await nav.locator(':scope > [data-section='+id+']').isVisible(),id);
     if(touch)assert.equal(await nav.locator(':scope > button:visible').count(),5);
     else assert(await nav.locator(':scope > [data-section=studio]').isVisible());
     assert.equal(await q('header.v1-top [data-v1-utility]:visible').count(),2);
@@ -90,8 +87,8 @@ async function run(b,stage,base,[lang,width,height,scale,colors]){
    await menu.waitFor();
    assert.equal(await more.getAttribute('aria-expanded'),'true');
    assert.deepEqual(await menu.locator(':scope > button[data-section]').evaluateAll(e=>e.map(el=>el.dataset.section)),navIds);
-   assert.deepEqual(await menu.locator(':scope > button[data-v1-utility]').evaluateAll(e=>e.map(el=>el.dataset.v1Utility)),['family','settings']);
-   assert.equal(await menu.locator('[aria-current=page]').getAttribute('data-section'),'learn');
+   assert.deepEqual(await menu.locator(':scope > button[data-v1-utility]').evaluateAll(e=>e.map(el=>el.dataset.v1Utility)),['account','family','settings']);
+   assert.equal(await menu.locator('[aria-current=page]').getAttribute('data-section'),'books');
    assert(await menu.evaluate(el=>el.contains(document.activeElement)));
    const name=menu.getByRole('heading',{name:locale.menu,exact:true});
    await name.waitFor();
@@ -134,7 +131,7 @@ async function run(b,stage,base,[lang,width,height,scale,colors]){
    await p.evaluate(()=>document.documentElement.style.fontSize='100%');
    await q('.v1-touch-nav:not([data-packed])').waitFor();await menu.waitFor({state:'hidden'});await waitFocused(more);
    assert.equal(await mark.getAttribute('aria-pressed'),'true');assert.equal(await record(),edition);
-   const atlas=nav.locator(':scope > [data-section=atlas]');await atlas.focus();
+   await nav.locator(':scope > [data-section=learn]').focus();
    await p.evaluate(()=>document.documentElement.style.fontSize='200%');
    await q('.v1-touch-nav[data-packed]').waitFor();await waitFocused(more);
    // Real links and real Family screen (no external share or testimony).
@@ -144,7 +141,7 @@ async function run(b,stage,base,[lang,width,height,scale,colors]){
    }
    await go('atlas','[data-atlas-catalog=interest]');
    await go('projects','main .vp-import-tools');
-   await go('learn','[data-lesson]');
+   await go('learn','[data-section=learn] main h1');
    await p.goBack();await q('.v1-shell[data-section=projects]').waitFor();
    await more[tap]();await menu.locator('[data-v1-utility=family]')[tap]();
    await q('[data-family-viewer]').waitFor();
@@ -166,7 +163,7 @@ async function run(b,stage,base,[lang,width,height,scale,colors]){
  const b=await chromium.launch({args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  try{
   for(const [stage,base] of builds)for(const spec of specs){
-   if(stage==='before'&&(spec[4]==='active'||spec[3]===100))continue;
+
    if(process.env.BAGYT_PROFILE&&key(spec)!==process.env.BAGYT_PROFILE)continue;
    const r=await run(b,stage,base,spec);rounds.push(r);
    console.log(stage,key(spec),r.geometry,!!r.restoredBookmarkAfterNewDocument);
