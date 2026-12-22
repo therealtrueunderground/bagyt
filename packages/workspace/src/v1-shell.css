@@ -645,7 +645,7 @@ body:has(.v1-destinations[open]) { overflow: hidden; }
   .v1-shell[data-platform=web]:not([data-studio-workbench]) .v1-nav > button[aria-current=page] { background: none; box-shadow: none; color: var(--accent); font-weight: 600; }
   .v1-shell[data-platform=web]:not([data-studio-workbench]) .v1-main { grid-area: 2 / 1 / 3 / -1; padding: 1.75rem 1.5rem 5rem; }
 }
-@media (min-width: 52rem) and (max-width: 74rem) {
+@media (min-width: 52rem) and (max-width: 80rem) {
   .v1-shell[data-platform=web]:not([data-studio-workbench]) .v1-find { inline-size: 44px; padding: 0; justify-content: center; }
   .v1-shell[data-platform=web] .v1-find :is(.v1-find-name, kbd) { display: none; }
 }
@@ -659,4 +659,11 @@ body:has(.v1-destinations[open]) { overflow: hidden; }
 
 .v1-account-name { display: block; max-inline-size: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Three utilities do not fit a phone header; the family view moves into the menu. */
-@media (max-width: 51.999rem) { .v1-shell[data-accounts] .v1-top > [data-v1-utility=family] { display: none; } .v1-account-name { max-inline-size: 5.5rem; } }
+@media (max-width: 51.999rem) { .v1-shell[data-accounts] .v1-top > [data-v1-utility=family] { display: none; } }
+@media (max-width: 90rem) { .v1-account-name { max-inline-size: 5.5rem; } }
+/* What does not fit the bar of a small window waits in the "more" menu, once in either place. */
+@media (min-width: 52rem) and (max-width: 90rem) { .v1-shell[data-accounts] .v1-top > [data-v1-utility=family] { display: none; } }
+@media (min-width: 90.001rem) { .v1-shell[data-accounts] .v1-destinations > [data-v1-utility=family] { display: none; } }
+@media (min-width: 52rem) and (max-width: 70rem) { .v1-shell[data-platform=web] .v1-nav > :is([data-section=atlas], [data-section=projects]) { display: none; } }
+@media (min-width: 52rem) and (max-width: 58rem) { .v1-shell[data-platform=web]:not([data-studio-workbench]) .v1-nav > button { padding-inline: .5rem; } }
+@media (min-width: 70.001rem) { .v1-shell[data-platform=web] .v1-destinations > :is([data-section=atlas], [data-section=projects]) { display: none; } }

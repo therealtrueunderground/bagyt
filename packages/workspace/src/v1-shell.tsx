@@ -394,9 +394,10 @@ function Destinations(props: ShellProps & {packed:boolean; changePacking:(packed
           <button type="button" className="v1-btn" onClick={() => closeMore(true)}>{t.close}</button>
         </div>
         {collapsed && ids.map(id => destination(id, true))}
+        {!compact && platform === 'web' && (['atlas','projects'] as const).map(id => destination(id, true))}
         {secondary.map(id => destination(id, true))}
         {collapsed ? <ShellUtilities {...props} before={()=>closeMore(true)}/>
-          : compact && props.onAccount && <button type="button" data-v1-utility="family" onClick={()=>{closeMore(true);props.onFamily();}}>{t.family}</button>}
+          : platform === 'web' && props.onAccount && <button type="button" data-v1-utility="family" onClick={()=>{closeMore(true);props.onFamily();}}>{t.family}</button>}
       </dialog>
     </>}
   </nav>;
