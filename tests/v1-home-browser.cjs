@@ -1,5 +1,6 @@
 // Production loopback only. Fresh guest contexts, no storage injection.
 // BAGYT_URL=http://127.0.0.1:4179 node tests/v1-home-browser.cjs [chromium|firefox|webkit]
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const engines = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
@@ -10,7 +11,7 @@ const families = ['guide', 'light', 'plan', 'evidence', 'nature', 'print'];
 const lenses = ['interest', 'subject', 'concept', 'profession', 'template'];
 
 async function check(browser, lang, width) {
-  const page = await browser.newPage({ viewport:{width,height:800}, hasTouch:width<500, reducedMotion:'reduce' });
+  const page = openHidden(await browser.newPage({ viewport:{width,height:800}, hasTouch:width<500, reducedMotion:'reduce' }));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', req => {
@@ -198,7 +199,7 @@ async function check(browser, lang, width) {
   try {
     await check(browser,'ru',1366);
     await check(browser,'kk',320);
-    const fallback = await browser.newPage({viewport:{width:320,height:720},serviceWorkers:'block'});
+    const fallback = openHidden(await browser.newPage({viewport:{width:320,height:720},serviceWorkers:'block'}));
     fallback.setDefaultTimeout(6000);
     await fallback.route('**/*.jpg', route => route.abort());
     await fallback.goto(base.href);

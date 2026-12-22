@@ -1,5 +1,6 @@
 // Serve the production Web build on loopback. Never points at a user's profile.
 // BAGYT_URL=http://127.0.0.1:4179 node tests/draft-recovery-browser.cjs [chromium|firefox|webkit] [--crash] [--path-only]
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict')
 const {chromium,firefox,webkit} = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright')
 const url = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179')
@@ -53,7 +54,7 @@ async function run(browser) {
   const context=await browser.newContext({viewport:{width:390,height:820},reducedMotion:'reduce'})
   const issues=[]
   const launch=async (hash,search='')=>{
-    const page=await context.newPage()
+    const page=openHidden(await context.newPage())
     page.setDefaultTimeout(6500)
     page.on('pageerror',err=>issues.push(err.message))
     await page.goto(url.origin+'/'+search+'#'+hash)
@@ -336,7 +337,7 @@ async function pathNotes(browser) {
   const ctx=await browser.newContext({viewport:{width:320,height:740},reducedMotion:'reduce'})
   const errors=[]
   const start=async(hash='path')=>{
-    const page=await ctx.newPage()
+    const page=openHidden(await ctx.newPage())
     page.setDefaultTimeout(7000)
     page.on('pageerror',error=>errors.push(error.message))
     await page.goto(url.origin+'/#'+hash)

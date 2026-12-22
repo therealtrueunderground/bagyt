@@ -1,3 +1,4 @@
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const fs=require('node:fs/promises'),path=require('node:path')
@@ -13,7 +14,7 @@ const link=(base,lang,hash)=>new URL('?lang='+lang+hash,base).href
  try{
   for(const [lang,w,h] of [['ru',1440,900],['kk',390,844]]){
    const c=await browser.newContext({viewport:{width:w,height:h},reducedMotion:'reduce',hasTouch:w<500})
-   const p=await c.newPage(),errors=[],foreign=[]
+   const p=openHidden(await c.newPage()),errors=[],foreign=[]
    p.setDefaultTimeout(10000)
    p.on('pageerror',err=>errors.push(String(err)))
    p.on('request',r=>{const url=new URL(r.url());if(url.protocol.match(/^https?:$/)&&![before.origin,after.origin].includes(url.origin))foreign.push(url.hostname)})

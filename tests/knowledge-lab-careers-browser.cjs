@@ -1,4 +1,5 @@
 // Exact production Web, original lesson grading/tools, synthetic local profiles only.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const url=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/knowledge-lab-careers');
@@ -50,7 +51,7 @@ async function boot(dir,locale,w){
   if(u.origin===url.origin||['data:','blob:'].includes(u.protocol))return r.continue();
   report.outside.push(u.origin);return r.abort();
  });
- p=await c.newPage();report.browser=c.browser().version();
+ p=openHidden(await c.newPage());report.browser=c.browser().version();
 }
 async function listing(){
  stage='index '+lang;

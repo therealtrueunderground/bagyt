@@ -1,5 +1,6 @@
 // Versioned data-only editorial fixtures, on one loopback origin. Each reopen
 // starts a new Chromium process using only the test-owned persistent profile.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {createServer}=require('node:http'),{once}=require('node:events'),{createHash}=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -56,7 +57,7 @@ const outside=[],errors=[];
    const u=new URL(r.request().url());if(u.origin===base.origin||u.protocol==='data:'||u.protocol==='blob:')return r.continue();
    outside.push(u.origin);return r.abort();
   });
-  const p=await ctx.newPage();await p.goto(address(lang,initial));
+  const p=openHidden(await ctx.newPage());await p.goto(address(lang,initial));
   await p.locator('[data-lesson='+initial+']').waitFor();return p;
  }
  async function openHistory(p){

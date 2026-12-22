@@ -5,6 +5,7 @@
  * Mobile here means Chromium viewport/touch emulation, not native Android.
  */
 'use strict';
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -37,7 +38,7 @@ async function run(browser, test) {
     viewport: mobile ? { width: 360, height: 740 } : { width: 1440, height: 900 },
     isMobile: mobile, hasTouch: mobile, acceptDownloads: true
   });
-  const page = await context.newPage();
+  const page = openHidden(await context.newPage());
   page.setDefaultTimeout(7000);
   page.setDefaultNavigationTimeout(20000);
   const errors = [];
@@ -441,7 +442,7 @@ async function run(browser, test) {
       await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 });
       assert.equal(await uncached(page), 200);
       await context.setOffline(true);
-      const fresh = await context.newPage();
+      const fresh = openHidden(await context.newPage());
       try {
         const result = await fresh.goto(url('reading'), { waitUntil: 'domcontentloaded', timeout: 15000 });
         assert(result && result.ok() && result.fromServiceWorker(), 'No cached app shell');

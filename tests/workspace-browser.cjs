@@ -1,4 +1,5 @@
 // End-to-end check against the built, served frontend (no fake storage).
+const openHidden = require('./lesson-steps.cjs');
 const {chromium,firefox}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const a=require('node:assert/strict'),fs=require('node:fs');
 const base=process.env.BAGYT_URL||'http://127.0.0.1:4179';
@@ -6,7 +7,7 @@ const engine=process.argv[2]||'chromium';
 (async()=>{const b=await ({chromium,firefox})[engine].launch();
 try{
 const c=await b.newContext({viewport:{width:1366,height:960},acceptDownloads:true,reducedMotion:'reduce'});
-const p=await c.newPage(),errors=[],external=[],workerURLs=[];
+const p=openHidden(await c.newPage()),errors=[],external=[],workerURLs=[];
 p.setDefaultTimeout(8000);
 p.on('worker',w=>workerURLs.push(w.url()));
 p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:'))external.push(r.url());});

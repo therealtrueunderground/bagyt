@@ -1,4 +1,5 @@
 // Actual Web release; synthetic fixtures in a new isolated browser context.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict');
 const {chromium,firefox}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const origin=process.env.BAGYT_URL||'http://127.0.0.1:4179';
@@ -9,7 +10,7 @@ const legacy='bagyt-spatial-v1';
  const browser=await ({chromium,firefox})[engine].launch();
  try {
   const ctx=await browser.newContext({viewport:{width:360,height:800},reducedMotion:'reduce'});
-  const page=await ctx.newPage(),errors=[];
+  const page=openHidden(await ctx.newPage()),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const nav=hash=>page.locator('nav a[href="#'+hash+'"]').click();
   async function rename(title){
@@ -71,7 +72,7 @@ const legacy='bagyt-spatial-v1';
   // separate project rather than overriding the other page's committed work.
   await first.click();
   await page.locator('[data-save=saved]').waitFor();
-  const writer=await ctx.newPage();
+  const writer=openHidden(await ctx.newPage());
   await writer.goto(origin+'/#workshop');
   await writer.locator('[data-save=saved]').waitFor();
   await rename('Победившая версия');

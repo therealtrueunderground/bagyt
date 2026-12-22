@@ -1,3 +1,4 @@
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const base=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46345/');
@@ -12,7 +13,7 @@ const samples=[
 ];
 (async()=>{fs.mkdirSync(out,{recursive:true});const b=await chromium.launch(),results=[];
 try{for(const [lang,width] of [['ru',1440],['kk',390]])for(const s of samples.filter(s=>!process.env.BAGYT_GUIDE_CASE||s.action===process.env.BAGYT_GUIDE_CASE)){
-const ctx=await b.newContext({viewport:{width,height:900}}),p=await ctx.newPage(),external=[];p.setDefaultTimeout(5000);
+const ctx=await b.newContext({viewport:{width,height:900}}),p=openHidden(await ctx.newPage()),external=[];p.setDefaultTimeout(5000);
 const by=id=>p.getByTestId(id),dialogs=[];
 p.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==base.origin)external.push(r.url());});
 try{

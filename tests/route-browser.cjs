@@ -1,4 +1,5 @@
 // Actual Web editor, real Worker and Canvas. Run against production localhost.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict');
 const {chromium,firefox}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const origin=process.env.BAGYT_URL||'http://127.0.0.1:4179';
@@ -6,7 +7,7 @@ const engine=process.argv[2]||'chromium';
 (async()=>{
  const browser=await ({chromium,firefox})[engine].launch();
  try {
-  const page=await browser.newPage({viewport:{width:380,height:820},reducedMotion:'reduce'});
+  const page=openHidden(await browser.newPage({viewport:{width:380,height:820},reducedMotion:'reduce'}));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(new URL('#workshop',origin).href);
   await page.locator('.route-lab summary').click();

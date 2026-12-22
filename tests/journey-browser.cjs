@@ -1,4 +1,5 @@
 // Checks one linked learning project in the actual production build, including offline reopen.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict');
 const {chromium,firefox}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const origin=process.env.BAGYT_URL||'http://127.0.0.1:4179';
@@ -7,7 +8,7 @@ const go=(page,view)=>page.goto(new URL('#'+view,origin).href);
 (async()=>{
  const browser=await ({chromium,firefox})[engine].launch();
  const ctx=await browser.newContext({viewport:{width:1366,height:960},reducedMotion:'reduce',acceptDownloads:true});
- const page=await ctx.newPage(),errors=[],external=[];
+ const page=openHidden(await ctx.newPage()),errors=[],external=[];
  const observe=p=>{
    p.on('pageerror',e=>errors.push(e.message));
    p.on('request',r=>{if(!r.url().startsWith(origin)&&!r.url().startsWith('blob:'))external.push(r.url())});
@@ -32,7 +33,7 @@ const go=(page,view)=>page.goto(new URL('#'+view,origin).href);
   await page.evaluate(()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(()=>fail(Error('offline shell not ready')),6000))]));
   const oldPage=page;
   await ctx.setOffline(true);
-  const fresh=await ctx.newPage();observe(fresh);
+  const fresh=openHidden(await ctx.newPage());observe(fresh);
   await go(fresh,'workshop');
   await fresh.locator('.evidence-card').waitFor();
   assert.equal(await fresh.locator('[data-passage]').getAttribute('data-passage'),'70');

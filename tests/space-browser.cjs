@@ -2,6 +2,7 @@
 // direct simulator calls or writes to storage. Touch mode is still Web, not Android.
 // BAGYT_URL=http://127.0.0.1:4179 BAGYT_SPACE_SHOTS=.cache/space-qa node tests/space-browser.cjs [--orbit | --guided | --partial | --touch | --drafts | --practice | --practice-touch]
 // BAGYT_SPACE_PORTABLE=1 also tests export/import of the saved comparison while offline.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict')
 const {join} = require('node:path')
 const {mkdirSync,writeFileSync} = require('node:fs')
@@ -46,7 +47,7 @@ async function run(browser) {
     p.on('pageerror',e=>errors.push(e.message))
     p.on('websocket',()=>errors.push('unexpected websocket'))
   })
-  let page=await ctx.newPage()
+  let page=openHidden(await ctx.newPage())
   ctx.setDefaultTimeout(12000)
   const q = selector=>page.locator(selector)
   const hit = selector=>touch ? q(selector).tap() : q(selector).click()
@@ -209,7 +210,7 @@ async function run(browser) {
     }else{
       await page.close()
       await ctx.setOffline(true)
-      page=await ctx.newPage()
+      page=openHidden(await ctx.newPage())
       response=await page.goto(url.href+'#projects')
     }
     assert(response.fromServiceWorker(),'offline navigation must use the installed shell')

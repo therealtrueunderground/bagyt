@@ -1,4 +1,5 @@
 // Against a local Web build only. All progress belongs to the temporary test profile.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const {expectCatalog}=require('./learning-catalog-expectations.cjs');
@@ -37,7 +38,7 @@ async function boot(locale,w){
   if(u.origin===base.origin||['data:','blob:'].includes(u.protocol))return r.continue();
   report.external.push(u.origin);return r.abort();
  });
- p=await ctx.newPage();report.browser=ctx.browser().version();
+ p=openHidden(await ctx.newPage());report.browser=ctx.browser().version();
 }
 async function focus(point){
  await p.waitForFunction(v=>document.activeElement?.dataset.learningPoint===v,point);
@@ -76,6 +77,8 @@ async function map(){
    item.total+' сабақтың '+item.number+'-сабағы');
   const project=await q('[data-course-project]').getAttribute('data-course-project');
   assert(data.some(r=>r.course===item.course&&r.id===project));
+  // The project link and the way onward are drawn on the last step.
+  await q('[data-learning-step]').last().click();
   const points=await q('[data-course-point]').evaluateAll(nodes=>nodes.map(button=>{
    const point=button.dataset.coursePoint;
    const targets=[...document.querySelectorAll('[data-learning-point]')].filter(e=>e.dataset.learningPoint===point);
@@ -84,7 +87,7 @@ async function map(){
   }));
   assert.equal(new Set(points).size,points.length);
   assert.equal(await q('[data-course-previous]').count(),Number(item.number>1));
-  assert.equal(await q('.lesson-followup a').count(),Number(item.number<item.total));
+  assert.equal(await q('a[data-learning-next-lesson][href^="#learn/"]').count(),Number(item.number<item.total));
   await shape();
   profile.lessons.push({...item,project,steps:points.length});
  }
@@ -101,13 +104,13 @@ async function map(){
  const pageTwo=await q('.lesson-catalog-results a').allTextContents();
  assert(pageTwo.length&&!pageTwo.some(s=>pageOne.includes(s)));
  await enter('[data-course-clear-search]');
- await p.waitForFunction(()=>document.activeElement.matches('.lesson-course a[aria-current=page]'));
+ await p.waitForFunction(()=>document.activeElement.matches('.bagyt-learning__contents a[aria-current=page]'));
  assert.equal(await affected(p),before);
  const current=q('details[data-course-direction=society]');
  await current.locator(':scope > summary').press('Enter');
  assert.equal(await current.evaluate(e=>e.open),false);
  await choose(q('[data-course-show-current]'));
- await p.waitForFunction(()=>document.activeElement.matches('.lesson-course a[aria-current=page]'));
+ await p.waitForFunction(()=>document.activeElement.matches('.bagyt-learning__contents a[aria-current=page]'));
  assert(await current.evaluate(e=>e.open));
  assert.equal(await affected(p),before);
  await shot('outline');
@@ -118,7 +121,7 @@ async function map(){
  assert.equal(await q('.lesson-course a[aria-current=page]').getAttribute('href'),'#learn/history-draft');
  await enter('[data-course-project=history-label]');await visible('history-label');
  await enter('[data-course-previous]');await visible('history-draft');
- await enter('.lesson-followup a');await visible('history-label');
+ await q('[data-learning-step]').last().click();await enter('[data-learning-next-lesson]');await visible('history-label');
  await write();console.log(lang,width,'map',profile.lessons.length,'search and reverse OK');
 }
 const point=v=>q('[data-course-point="'+v+'"]');
@@ -230,7 +233,7 @@ async function compare(){
  await checkState(key,'material');
  await enter('[data-learning-mark-step="'+key+'"]');await checkState(key,'pinned');
  await enter('[data-inquiry-save]');await checkState(key,'compared');
- const other=await ctx.newPage();
+ const other=openHidden(await ctx.newPage());
  try{
   await other.goto(url('learn/route-length'));await other.locator('[data-inquiry-status=saved]').waitFor();
   await q('[data-inquiry-input=B]').selectOption({value:'2000'});

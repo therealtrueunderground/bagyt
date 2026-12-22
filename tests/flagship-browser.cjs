@@ -2,6 +2,7 @@
 // BAGYT_DEMO_SITE_URL=http://127.0.0.1:4180 BAGYT_URL=http://127.0.0.1:4179 node tests/flagship-browser.cjs
 // BAGYT_FLAGSHIP_SHOTS=<directory> for evidence; --layouts sweeps five widths.
 // New synthetic guest profiles only. A touch viewport in Chromium is not Android.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const {join} = require('node:path');
@@ -85,7 +86,7 @@ async function review(browser,lang,width,flat) {
     p.on('pageerror',e=>failures.push(e.message));
     p.on('framenavigated',frame=>{if (frame===p.mainFrame()) links.push(frame.url());});
   });
-  let page = await ctx.newPage();
+  let page = openHidden(await ctx.newPage());
   const q = s=>page.locator(s);
   const hit = async s => {
     const target = q(s);
@@ -379,7 +380,7 @@ async function review(browser,lang,width,flat) {
     // New tab: no React tree, history or session draft. Start offline through
     // the public route, make a different measurement, recover the saved one.
     await ctx.setOffline(true);
-    page = await ctx.newPage();
+    page = openHidden(await ctx.newPage());
     const response = await page.goto(url.href);
     assert(response?.fromServiceWorker() && !await page.evaluate(()=>navigator.onLine));
     await tab('watch');

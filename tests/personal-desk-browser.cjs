@@ -1,4 +1,5 @@
 // Real paired Web views. Writes occur only inside owned Chromium profiles.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {createHash}=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -35,7 +36,7 @@ async function run(stage,u,[lang,w,h,text,forcedColors]){
   if(text===200)await ctx.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
    document.documentElement.style.fontSize='200%';
   },{once:true}));
-  const p=ctx.pages()[0];p.setDefaultTimeout(8500);p.on('pageerror',e=>result.errors.push(e.message));result.browser??=await p.evaluate(()=>navigator.userAgent);
+  const p=openHidden(ctx.pages()[0]);p.setDefaultTimeout(8500);p.on('pageerror',e=>result.errors.push(e.message));result.browser??=await p.evaluate(()=>navigator.userAgent);
   return p;
  }
  try{

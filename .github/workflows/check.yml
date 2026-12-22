@@ -1,0 +1,36 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global pnpm@10.30.3
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test
+      - run: node --test tests/*.test.mjs
+      - name: Browser scenarios
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" playwright-core@1.65.1
+          npx --prefix "$RUNNER_TEMP/browser" playwright-core install --with-deps chromium
+          PLAYWRIGHT_PACKAGE="$RUNNER_TEMP/browser/node_modules/playwright-core" node tests/run-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-evidence
+          path: .cache/browser-tests
+          include-hidden-files: true
+          retention-days: 7

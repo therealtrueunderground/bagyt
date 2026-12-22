@@ -1,4 +1,5 @@
 // Real production browser captures: fresh profiles, no fixture changes to storage.
+const openHidden = require('./lesson-steps.cjs');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const base=new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4203/');
@@ -12,7 +13,7 @@ async function main(){
  try {
   for(const [lang,width,height] of [['ru',1440,900],['kk',360,740],['ru',320,740]]){
    const ctx=await browser.newContext({viewport:{width,height},hasTouch:width<500,isMobile:width<500});
-   const p=await ctx.newPage();p.setDefaultTimeout(6000);
+   const p=openHidden(await ctx.newPage());p.setDefaultTimeout(6000);
    const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await ctx.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort());
    const id=n=>p.getByTestId(n);

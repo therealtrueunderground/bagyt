@@ -1,6 +1,7 @@
 // Default: existing Web production server. --vertical: BAGYT_WEB_DIST and
 // BAGYT_DOCK_DIST (absolute build paths), optional BAGYT_EARTH_SHOTS directory.
 // Only synthetic guest data. Never opens the user's browser profile.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
@@ -164,7 +165,7 @@ async function viewRoundtrip(page,flat,shot) {
 }
 
 async function run(browser, lang, width, flat=false) {
-  const page = await browser.newPage({viewport:{width,height:width===320?700:900},hasTouch:width===320,reducedMotion:'reduce'});
+  const page = openHidden(await browser.newPage({viewport:{width,height:width===320?700:900},hasTouch:width===320,reducedMotion:'reduce'}));
   const failures = [];
   page.on('pageerror',x=>failures.push(x.message));
   page.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==root) failures.push(r.url());});
@@ -363,7 +364,7 @@ async function journey(browser,origin,platform,lang,width) {
     viewport:{width,height:width===320?700:850},hasTouch:width===320,reducedMotion:'reduce',
   });
   const errors = [], rows = new Map();
-  const page = await context.newPage();
+  const page = openHidden(await context.newPage());
   page.setDefaultTimeout(10000);
   const outside = url=>/^https?:/.test(url)&&new URL(url).origin!==origin;
   context.on('request',r=>{

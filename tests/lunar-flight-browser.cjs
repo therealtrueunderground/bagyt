@@ -3,6 +3,7 @@
 // WebGL2 via SwiftShader by default. Pass --fallback for the no-WebGL run.
 // --mobile uses Mobile production assets + CSP with synthetic IPC. It is not Android.
 // BAGYT_FLIGHT_SHOTS=<directory> saves evidence. No writes to storage from the test.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const {join} = require('node:path');
@@ -38,7 +39,7 @@ async function review(browser,lang,touch) {
     });
   });
   const read = mobile ? await mobileGuest(ctx,errors,base) : guest;
-  let page = await ctx.newPage();
+  let page = openHidden(await ctx.newPage());
   const q = selector=>page.locator(selector);
   const center = selector=>q(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   const frame = ()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
@@ -202,7 +203,7 @@ async function review(browser,lang,touch) {
     if (!mobile) await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
     await page.close();
     if (!mobile) await ctx.setOffline(true);
-    page=await ctx.newPage();
+    page=openHidden(await ctx.newPage());
     const response=await page.goto(base.origin+'/#projects');
     if (!mobile) assert(response?.fromServiceWorker() && !await page.evaluate(()=>navigator.onLine));
     await hit('[data-project-slot="'+head.slot+'"]');

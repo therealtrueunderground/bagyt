@@ -1,3 +1,4 @@
+const openHidden = require('./lesson-steps.cjs');
 const {expectCatalog}=require('./learning-catalog-expectations.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {createServer}=require('node:http'),{once}=require('node:events'),{createHash}=require('node:crypto');
@@ -47,7 +48,7 @@ async function production(browser){
  for(const [lang,width] of [['ru',1440],['kk',390]]){
   const ctx=await profile(browser,web,lang,width);
   try{
-   const p=await ctx.newPage();await p.goto(address(web,lang,'station-scale'));
+   const p=openHidden(await ctx.newPage());await p.goto(address(web,lang,'station-scale'));
    await passport(p).waitFor();
    const ids=await p.locator('.lesson-course a[href^="#learn/"]').evaluateAll(links=>[...new Set(links.map(a=>a.hash.slice(7)))]);
    expectCatalog(ids);
@@ -195,7 +196,7 @@ async function fixture(browser){
  const base=new URL('http://127.0.0.1:'+server.address().port+'/app/');
  let ctx;
  try{
-  ctx=await profile(browser,base,'ru',1440);const p=await ctx.newPage();
+  ctx=await profile(browser,base,'ru',1440);const p=openHidden(await ctx.newPage());
   let savedProgram,savedHistory;
   if(checkFormats){
    await p.goto(address(base,'ru','logic-condition'));

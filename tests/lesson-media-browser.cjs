@@ -2,6 +2,7 @@
 // BAGYT_PROD_DIR=.cache/launch/web-4230 BAGYT_LIVE_MEDIA=1 BAGYT_LIVE_YOUTUBE=1 node tests/lesson-media-browser.cjs
 // BAGYT_CLIENT=desktop|mobile uses that production bundle/CSP and synthetic IPC,
 // never a native result. Use arch-smoke.sh for a real desktop binary.
+const openHidden = require('./lesson-steps.cjs');
 const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
 const assert = require('node:assert/strict');
 const { readFileSync, writeFileSync, mkdirSync } = require('node:fs');
@@ -33,7 +34,7 @@ const report = { platform, scope:web?'Web':'Browser preview with real CSP and sy
 async function run(browser, base, lang, width, height, dpr) {
   const ctx = await browser.newContext({ viewport:{width,height}, deviceScaleFactor:dpr, locale:lang+'-'+(lang==='ru'?'RU':'KZ'),
     hasTouch:width<570, isMobile:width<570, serviceWorkers:'block' });
-  const page = await ctx.newPage();
+  const page = openHidden(await ctx.newPage());
   const t = (ru, kk) => lang === 'kk' ? kk : ru;
   const row = { lang,width,height,dpr,errors:[],external:[] };
   report.results.push(row);
@@ -152,7 +153,8 @@ async function run(browser, base, lang, width, height, dpr) {
       assert.equal(await iframe.count(),0);
       allowYoutube=false;
     }
-    await page.locator('.lesson-followup a').click();
+    await page.locator('[data-learning-step]').last().click();
+    await page.locator('[data-learning-next-lesson]').click();
     await page.locator('[data-lesson=earth-layers]').waitFor();
     await button(t('Видео','Бейне')).click();
     await media.waitFor();

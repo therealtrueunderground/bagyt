@@ -1,4 +1,5 @@
 // Test the first meaningful gesture through the actual production Site + Web.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -14,7 +15,7 @@ fs.mkdirSync(out,{recursive:true});
   try {
     for (const [lang,width,height] of [['ru',1366,768],['ru',320,650],['kk',390,740]]) {
       const context=await browser.newContext({viewport:{width,height},hasTouch:width<600,isMobile:width<600,deviceScaleFactor:width<600?2:1,acceptDownloads:true});
-      const page=await context.newPage(), errors=[];
+      const page=openHidden(await context.newPage()), errors=[];
       page.on('pageerror',e=>errors.push(e.message));
       const q=s=>page.locator(s);
       const langURL=(base,hash='')=>new URL('?lang='+lang+hash,base).href;

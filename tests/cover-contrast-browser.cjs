@@ -1,4 +1,5 @@
 // Actual Site and production Web, synthetic isolated browsers only.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const { mkdirSync, writeFileSync } = require('node:fs');
 const { createHash } = require('node:crypto');
@@ -18,7 +19,7 @@ async function route(browser,lang,width,height,record=false) {
     deviceScaleFactor:1,reducedMotion:'reduce',acceptDownloads:true,
     ...(record?{recordVideo:{dir:join(out,'videos'),size:{width:1120,height:700}}}:{})});
   await c.route('**/*',r => [site.origin,web.origin].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
-  const p = await c.newPage();
+  const p = openHidden(await c.newPage());
   const q = s => p.locator(s);
   const errors = [];
   p.on('pageerror',error=>errors.push(String(error)));
@@ -129,7 +130,7 @@ async function route(browser,lang,width,height,record=false) {
 async function conflict(browser) {
   const c=await browser.newContext({viewport:{width:1280,height:800}});
   try{
-    const a=await c.newPage(),b=await c.newPage();
+    const a=openHidden(await c.newPage()),b=openHidden(await c.newPage());
     a.setDefaultTimeout(8000);b.setDefaultTimeout(8000);
     await a.goto(url(web,'ru','#create/cover'));
     await a.locator('[data-cover-title]').fill('Одна исходная обложка');

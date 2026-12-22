@@ -1,3 +1,4 @@
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict')
 const path=require('node:path')
 const fs=require('node:fs/promises')
@@ -54,7 +55,7 @@ async function observe(p,description){
  let p
  try{
   const before=await b.newContext(options)
-  p=await before.newPage();p.setDefaultTimeout(9000)
+  p=openHidden(await before.newPage());p.setDefaultTimeout(9000)
   await startGeometry(p,old)
   await edit(p,field,0)
   assert.equal(await q(p,'[data-geo-distance]').innerText(),'5')
@@ -67,7 +68,7 @@ async function observe(p,description){
   await fs.writeFile(path.join(out,'authored-v1.json'),JSON.stringify(original))
   await before.close()
 
-  const next=await b.newContext(options);p=await next.newPage();p.setDefaultTimeout(9000)
+  const next=await b.newContext(options);p=openHidden(await next.newPage());p.setDefaultTimeout(9000)
   let refused=0
   await next.route(chunk,r=>{refused++;return r.abort('failed')})
   await transfer(p,root,original)
@@ -109,7 +110,7 @@ async function observe(p,description){
   await shot(p,'03-calibrated-v2-cold-open')
   await next.close()
 
-  const clean=await b.newContext(options);p=await clean.newPage();p.setDefaultTimeout(9000)
+  const clean=await b.newContext(options);p=openHidden(await clean.newPage());p.setDefaultTimeout(9000)
   await transfer(p,root,authored)
   await version(p,2)
   assert.equal(Number((await q(p,'[data-geo-distance]').innerText()).replace(',','.')),12.5)

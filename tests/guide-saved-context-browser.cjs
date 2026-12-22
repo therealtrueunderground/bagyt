@@ -1,5 +1,6 @@
 // GUIDE-02.04: compares the helper against a real saved report, then switches
 // projects through product controls without reloading the tab.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const web=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/guide-saved-context-browser');
@@ -19,7 +20,7 @@ async function open(profile,locale,width,href){
  context.setDefaultTimeout(11200);browser??=context.browser()?.version();
  await context.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===web.origin||['blob:','data:'].includes(u.protocol))return r.continue();
   external.push(u.href);return r.abort();});
- p=context.pages()[0]??await context.newPage();p.on('pageerror',e=>errors.push(String(e)));
+ p=openHidden(context.pages()[0])??openHidden(await context.newPage());p.on('pageerror',e=>errors.push(String(e)));
  await p.goto(new URL('?lang='+locale+'#'+href,web).href);browser??=await p.evaluate(()=>navigator.userAgent);
 }
 async function guideText(tool,start=true){

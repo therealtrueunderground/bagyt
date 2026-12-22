@@ -1,5 +1,6 @@
 // Exercise the shipped Atlas on a loopback production build, without touching app storage.
 // BAGYT_URL=http://127.0.0.1:4179 node tests/atlas-browser.cjs
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
@@ -7,7 +8,7 @@ const url = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179');
 assert(['localhost','127.0.0.1','[::1]'].includes(url.hostname), 'loopback only');
 
 async function review(browser, lang, width) {
-  const page = await browser.newPage({viewport:{width, height:width > 700 ? 900 : 780}, reducedMotion:'reduce'});
+  const page = openHidden(await browser.newPage({viewport:{width, height:width > 700 ? 900 : 780}, reducedMotion:'reduce'}));
   const failures = [];
   page.setDefaultTimeout(6000);
   page.on('pageerror', e=>failures.push(e.message));

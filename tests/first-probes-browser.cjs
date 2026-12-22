@@ -1,4 +1,5 @@
 // Production loopback QA. Brand-new synthetic browser profiles, no partner or pupil data.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -21,7 +22,7 @@ async function check(browser, {lang,width,height,deviceScaleFactor,forcedColors}
     const url=new URL(request.url());
     if (/^https?:$/.test(url.protocol) && url.origin!==root.origin) outside.push(url.hostname);
   });
-  const page=await context.newPage();
+  const page=openHidden(await context.newPage());
   page.setDefaultTimeout(11_000);
   page.on('pageerror', error=>errors.push(error.message));
   const q=s=>page.locator(s);

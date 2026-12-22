@@ -1,4 +1,5 @@
 // Local Web build, new test-only guest workspace. Nothing in the user's browser is read.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto'),{chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const base=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/knowledge-careers');
@@ -37,7 +38,7 @@ async function boot(locale,w){
   if(u.origin===base.origin||['data:','blob:'].includes(u.protocol))return r.continue();
   report.external.push(u.origin);return r.abort();
  });
- p=await ctx.newPage();report.browser=ctx.browser().version();
+ p=openHidden(await ctx.newPage());report.browser=ctx.browser().version();
 }
 async function browse(c){
  stage='discovery '+c.id+' '+lang;

@@ -1,5 +1,6 @@
 // PRJ-04.04: use a built Web tree, fresh guest profiles and only UI input.
 // BAGYT_URL=http://127.0.0.1:<port>/app/ node tests/studio-observation-browser.cjs
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const base=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/studio-observation')
@@ -88,7 +89,7 @@ async function start(b,lang,width,action){
   if(origin===base.origin)return route.continue()
   result.external.push(origin);return route.abort()
  })
- const p=await context.newPage()
+ const p=openHidden(await context.newPage())
  p.setDefaultTimeout(7800)
  p.on('pageerror',e=>result.errors.push(e.message))
  await p.goto(new URL('?lang='+lang+'#studio',base).href)

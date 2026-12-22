@@ -1,3 +1,4 @@
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const web=new URL(process.env.BAGYT_URL),dir=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/studio-module-lifecycle');
@@ -60,7 +61,7 @@ const instrument=({tracked})=>{
   if(u.origin===web.origin||['blob:','data:'].includes(u.protocol))return r.continue();
   foreign.push(u.href);return r.abort();
  });
- const p=await c.newPage(),q=s=>p.locator(s);p.setDefaultTimeout(11500);
+ const p=openHidden(await c.newPage()),q=s=>p.locator(s);p.setDefaultTimeout(11500);
  p.on('pageerror',e=>errors.push(String(e)));
  p.on('request',r=>{
   const name=new URL(r.url()).pathname.split('/').at(-1);
@@ -163,7 +164,7 @@ const instrument=({tracked})=>{
       await q('[data-sp-play]').click();
       await p.waitForFunction(()=>Number(document.querySelector('[data-sp-tick]')?.dataset.spTick)>=5);
       const beforeFocus=await p.evaluate(()=>({focused:document.hasFocus(),visibility:document.visibilityState}));
-      const other=await c.newPage();await other.goto('about:blank');await other.bringToFront();
+      const other=openHidden(await c.newPage());await other.goto('about:blank');await other.bringToFront();
       const state=await p.waitForFunction(original=>document.visibilityState!==original.visibility||(original.focused&&!document.hasFocus())
        ?{focused:document.hasFocus(),visibility:document.visibilityState}:null,beforeFocus,{polling:50,timeout:1000}).then(x=>x.jsonValue(),()=>null);
       const suspended=q('[data-studio-module=spatial][data-studio-phase=suspended]');

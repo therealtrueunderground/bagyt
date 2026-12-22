@@ -1,4 +1,5 @@
 // End-to-end on BAĞYT's actual local Web and Site. Synthetic profiles only.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -12,7 +13,7 @@ const cases=[{lang:'ru',width:1366,height:768},{lang:'kk',width:360,height:740},
 async function test(browser,{lang,width,height}){
  const touch=width<500;
  const ctx=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?2:1,acceptDownloads:true});
- const page=await ctx.newPage(), err=[],external=[];
+ const page=openHidden(await ctx.newPage()), err=[],external=[];
  page.on('pageerror',e=>err.push(e.message));ctx.on('request',r=>{
   const u=new URL(r.url()); if(/^https?:$/.test(u.protocol)&& ![web.origin,site.origin].includes(u.origin))external.push(u.hostname);
  });

@@ -1,5 +1,6 @@
 // GUIDE-02.03/.04. Serve a local production Web tree; only fresh synthetic guest profiles.
 // BAGYT_URL=http://127.0.0.1:<port>/app/ node tests/guide-capability-browser.cjs
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const base=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/guide-capabilities/ui')
@@ -15,7 +16,7 @@ const groups=[
 ]
 async function run(browser,lang,width,[id,screen,route,tools]){
  const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block',reducedMotion:'reduce'})
- const p=await ctx.newPage(),q=s=>p.locator(s),by=k=>p.getByTestId(k),click=s=>q(s).click()
+ const p=openHidden(await ctx.newPage()),q=s=>p.locator(s),by=k=>p.getByTestId(k),click=s=>q(s).click()
  const enter=async l=>{await l.focus();await p.keyboard.press('Enter')}
  const shot=name=>p.screenshot({path:path.join(out,lang+'-'+name+'.png'),animations:'disabled'})
  const reply=by('guide-reply'),link=by('guide-learning-link'),open=by('guide-feature-link')

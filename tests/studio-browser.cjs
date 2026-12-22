@@ -4,6 +4,7 @@
 // --demo tests an independent RU and narrow KK lesson offline; BAGYT_SPACE_VIDEO_DIR
 // optionally records the RU session. No recording during performance measurement.
 // No DB writes outside Studio, injected clocks, network mocks or native claims.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const {mkdirSync}=require('node:fs')
@@ -35,7 +36,7 @@ async function app(browser,entry,task,touch=false){
   const foreign=u=>u.origin!==origin&&!['blob:','data:'].includes(u.protocol)
   ctx.on('request',r=>{if(foreign(new URL(r.url())))errors.push('unexpected origin: '+new URL(r.url()).origin)})
   await ctx.route(foreign,r=>r.abort())
-  const p=await ctx.newPage()
+  const p=openHidden(await ctx.newPage())
   p.setDefaultTimeout(8000)
   p.on('pageerror',e=>errors.push(e.message))
   p.on('websocket',()=>errors.push('unexpected socket'))

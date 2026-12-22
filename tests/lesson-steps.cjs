@@ -1,16 +1,35 @@
 // A lesson shows one step at a time. Browser scenarios that work with a control
 // inside another step first open that step, the way a learner does: by its button.
+// The same goes for the "More" menu and for closed disclosures anywhere on the page.
 const wrapped = new WeakSet();
 const actions = ['click','fill','check','uncheck','press','focus','selectOption','tap','innerText','waitFor','screenshot','scrollIntoViewIfNeeded'];
 
 // Runs in the page: is the element inside a step or a disclosure that is not open?
 const covered = el => {
   if (el.closest('.lesson-everything:not([open])') && !el.closest('.lesson-everything > summary')) return 'everything';
+  if (el.closest('#v1-more-dialog:not([open])')) return 'menu';
+  const panel = el.closest('[role=tabpanel][hidden]'), tab = panel && document.getElementById(panel.getAttribute('aria-labelledby'));
+  if (tab) {
+    document.querySelectorAll('[data-test-tab]').forEach(t => t.removeAttribute('data-test-tab'));
+    tab.setAttribute('data-test-tab', '');
+    return 'tab';
+  }
   const lesson = el.closest('.bagyt-learning__lesson');
-  if (!lesson) return null;
+  if (!lesson) return folded(el);
   if (el.closest('.bagyt-learning__lesson [hidden]')) return 'step';
   const more = el.closest('.lesson-course-more:not([open])');
-  return more && !el.closest('.lesson-course-more > summary') ? 'more' : null;
+  return more && !el.closest('.lesson-course-more > summary') ? 'more' : folded(el);
+
+  // The outermost closed disclosure hides everything below it, so it is opened first.
+  function folded(node) {
+    let found = null;
+    for (let d = node.closest('details'); d; d = d.parentElement?.closest('details'))
+      if (!d.open && d !== node && node.closest('summary')?.parentElement !== d) found = d;
+    if (!found) return null;
+    document.querySelectorAll('[data-test-folded]').forEach(d => d.removeAttribute('data-test-folded'));
+    found.setAttribute('data-test-folded', '');
+    return 'folded';
+  }
 };
 
 module.exports = function openLessonSteps(page) {
@@ -21,7 +40,13 @@ module.exports = function openLessonSteps(page) {
   async function reveal(locator) {
     const one = locator.first(), owner = locator.page();
     const state = () => one.evaluate(covered, undefined, { timeout: 1500 }).catch(() => null);
-    const found = await state();
+    let found = await state();
+    if (found === 'menu') await plain.click.call(owner.locator('[data-v1-more]'));
+    if (found === 'tab') { await plain.click.call(owner.locator('[data-test-tab]')); found = await state(); }
+    for (let i = 0; found === 'folded' && i < 4; i++) {
+      await plain.click.call(owner.locator('[data-test-folded] > summary').first(), { timeout: 3000 });
+      found = await state();
+    }
     if (found === 'everything') await plain.click.call(owner.locator('.lesson-everything > summary'));
     if (found === 'more') await plain.click.call(owner.locator('.lesson-course-more > summary'));
     if (found !== 'step') return;

@@ -1,5 +1,6 @@
 // Run against a served production Web build: BAGYT_URL=http://127.0.0.1:4179 node tests/v1-slice-browser.cjs
 // Each run uses isolated synthetic profiles. No instrumentation of application state.
+const openHidden = require('./lesson-steps.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
@@ -81,7 +82,7 @@ async function review(browser,lang,width) {
   ctx.setDefaultTimeout(6500);
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   ctx.on('request',r=>{if (/^https?:/.test(r.url()) && new URL(r.url()).origin!==url.origin) errors.push('nonlocal request')});
-  const page = await ctx.newPage();
+  const page = openHidden(await ctx.newPage());
   const q = s=>page.locator(s);
   let taps=0;
   async function activate(s) {
@@ -358,7 +359,7 @@ async function review(browser,lang,width) {
 }
 async function slowStudio(browser){
   const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1024,height:800}});
-  const page=await ctx.newPage();
+  const page=openHidden(await ctx.newPage());
   page.setDefaultTimeout(7500);
   const q=s=>page.locator(s);
   let release;

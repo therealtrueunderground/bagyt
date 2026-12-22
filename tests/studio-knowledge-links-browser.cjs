@@ -1,3 +1,4 @@
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -72,7 +73,7 @@ const snapshot=(g,name)=>g.screenshot({path:path.join(out,name+'.png'),animation
  const importer=await fs.mkdtemp(path.join(os.tmpdir(),'bagyt-owned-knowledge-import-'));
  let ctx,compiled,part1,part2,a,b,id,result;
  try{
-  ctx=await profile(owner,'ru');let p=await ctx.newPage(),ui=await controls(p,'ru');
+  ctx=await profile(owner,'ru');let p=openHidden(await ctx.newPage()),ui=await controls(p,'ru');
   const browser=await p.evaluate(()=>navigator.userAgent.match(/(?:Chrome|Chromium)\/([^ ]+)/)?.[1]);
   await p.goto(address('ru'));await ui.click('[data-hub-action=engineering]');await ui.panel('library');
   const originalSlot=await slot(p);assert(originalSlot);
@@ -101,7 +102,7 @@ const snapshot=(g,name)=>g.screenshot({path:path.join(out,name+'.png'),animation
   await ui.click('[data-sp-stop]');await ui.save();compiled=await ui.exportProject();
   await ctx.close();ctx=null;
 
-  ctx=await profile(owner,'kk');p=await ctx.newPage();ui=await controls(p,'kk');
+  ctx=await profile(owner,'kk');p=openHidden(await ctx.newPage());ui=await controls(p,'kk');
   await p.goto(new URL('?lang=kk#studio/engineering/scene',web).href);await ui.root.waitFor();
   assert.equal(await slot(p),originalSlot);assert.deepEqual(scene(await ui.exportProject()).experiments,[a,b]);
   let graph=await ui.journal(1);
@@ -119,7 +120,7 @@ const snapshot=(g,name)=>g.screenshot({path:path.join(out,name+'.png'),animation
   assert.equal(await slot(p),originalSlot);assert.deepEqual(scene(await ui.exportProject()).experiments,[a,b]);
   await ctx.close();ctx=null;
 
-  ctx=await profile(importer,'kk');p=await ctx.newPage();ui=await controls(p,'kk');
+  ctx=await profile(importer,'kk');p=openHidden(await ctx.newPage());ui=await controls(p,'kk');
   await p.goto(address('kk'));
   // Only synthetic copies are edited to check compatibility. The successfully
   // created original project and its two complete experiments stay unchanged.
@@ -132,7 +133,7 @@ const snapshot=(g,name)=>g.screenshot({path:path.join(out,name+'.png'),animation
    if(edge.to.kind==='Module')edge.to.revision=2;
   }
   s.experiments.push(legacy,future,newModule);
-  const file=p.locator('input[type=file][accept=".json,application/json"]');
+  const file=p.locator('input[type=file][accept=".json,application/json"]').first();
   await file.setInputFiles({name:'synthetic-project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(copy))});
   await p.locator('[data-hub-import-preview]').waitFor();await p.locator('[data-action=accept-import]').press('Enter');await ui.root.waitFor();
   const otherSlot=await slot(p);assert(otherSlot&&otherSlot!==originalSlot);

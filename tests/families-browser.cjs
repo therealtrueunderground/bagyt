@@ -1,4 +1,5 @@
 // Use a served BAĞYT production build on localhost, isolated synthetic data.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium,firefox}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -8,7 +9,7 @@ const origin=process.env.BAGYT_URL||'http://127.0.0.1:4179';
  const browser=await ({chromium,firefox})[engine].launch();
  try{
   const ctx=await browser.newContext({viewport:{width:380,height:820},reducedMotion:'reduce',acceptDownloads:true});
-  const page=await ctx.newPage(),errors=[];
+  const page=openHidden(await ctx.newPage()),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   const q=s=>page.locator(s);
   const go=hash=>page.goto(origin+'/#'+hash);
@@ -71,7 +72,7 @@ const origin=process.env.BAGYT_URL||'http://127.0.0.1:4179';
   await widths();
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
   await ctx.setOffline(true);
-  const off=await ctx.newPage();
+  const off=openHidden(await ctx.newPage());
   off.on('pageerror',e=>errors.push(e.message));
   await off.goto(origin+'/#projects');
   await off.locator('[data-project-slot]').nth(1).waitFor();

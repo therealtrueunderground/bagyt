@@ -3,6 +3,7 @@
 // Walk the fictional space-lunar-expedition.mjs experiment in a new Web guest,
 // with actual controls, no imported files, clock mocks or injected state.
 // This tests feasibility of input, NOT independent human discovery of a route.
+const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict')
 const {mkdirSync}=require('node:fs')
 const {join}=require('node:path')
@@ -21,7 +22,7 @@ async function main(){
   await context.route(u=>u.origin!==url.origin&&!['blob:','data:'].includes(u.protocol),r=>{
     errors.push('unexpected origin');return r.abort()
   })
-  const page=await context.newPage()
+  const page=openHidden(await context.newPage())
   page.on('pageerror',err=>errors.push(err.message))
   page.on('websocket',()=>errors.push('unexpected websocket'))
   page.setDefaultTimeout(9000)
