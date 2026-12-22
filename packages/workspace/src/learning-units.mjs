@@ -8,6 +8,14 @@ const definitions={
  current:{base:label('А'),display:[label('А'),label('мА')],aliases:[['а a',1],['ма ma',.001]]},
  'time-hours':{base:label('ч','сағ'),display:[label('ч','сағ'),label('мин')],aliases:[['ч сағ h',1],['мин min',1/60]]},
  'time-seconds':{base:label('с'),display:[label('с'),label('мс')],aliases:[['с s сек',1],['мс ms',.001]]},
+ resistance:{base:label('Ом'),display:[label('Ом'),label('кОм')],aliases:[['ом ω ohm',1],['ком kω kohm',1000]]},
+ voltage:{base:label('В'),display:[label('В'),label('мВ')],aliases:[['в v',1],['мв mv',.001]]},
+ power:{base:label('Вт'),display:[label('Вт'),label('кВт')],aliases:[['вт w',1],['квт kw',1000]]},
+ speed:{base:label('м/с'),display:[label('м/с'),label('см/с')],aliases:[['м/с m/s',1],['см/с cm/s',.01]]},
+ 'length-cm':{base:label('см'),display:[label('см'),label('м')],aliases:[['см cm',1],['м m',100],['мм mm',.1]]},
+ rotation:{base:label('об/мин','айн/мин'),display:[label('об/мин','айн/мин')],aliases:[['об/мин айн/мин rpm',1]]},
+ boxes:{base:label('коробок','қорап'),display:[label('коробок','қорап')],integer:true,aliases:[['коробка коробки коробок қорап шт',1]]},
+ checks:{base:label('замера','өлшем'),display:[label('замера','өлшем')],integer:true,aliases:[['замер замера замеров өлшем раз рет',1]]},
  points:{base:label('точек','нүкте'),display:[label('точек','нүкте')],integer:true,aliases:[['точка точки точек нүкте',1]]},
 };
 const unitKey=x=>x.normalize('NFKC').toLowerCase();
@@ -33,7 +41,7 @@ export function evaluateLessonQuantity(task,answer){
  if(!contract)return 'unavailable';
  if(typeof answer!=='string'||answer.length>100)return 'format';
  const text=answer.trim();
- const m=new RegExp('^('+numberPattern+')(?:\\s*(\\p{L}[\\p{L}\\p{N}²³^]*))?$','u').exec(text);
+ const m=new RegExp('^('+numberPattern+')(?:\\s*(\\p{L}[\\p{L}\\p{N}²³^/]*))?$','u').exec(text);
  if(!m)return 'format';
  const spec=definitions[task.quantity];
  const scale=m[2]===undefined?1:spec.aliases.find(([row])=>row.split(' ').some(item=>unitKey(item)===unitKey(m[2])))?.[1];

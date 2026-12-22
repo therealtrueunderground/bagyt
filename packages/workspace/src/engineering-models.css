@@ -1,0 +1,61 @@
+/* Engineering lesson models: one drawing, one or two controls, one sentence of result. */
+.em, .em-hunt { display: grid; gap: 1rem; min-inline-size: 0; color: var(--b-n-900); }
+.em { inline-size: 100%; max-inline-size: 38rem; }
+.em p, .em-hunt p { margin: 0; }
+.em-slider label { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-weight: 600; }
+.em-slider output { font: 700 1.25rem/1.2 var(--bagyt-head); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bagyt-learning .em .em-slider input[type="range"] { display: block; inline-size: 100%; max-inline-size: none; block-size: 34px; margin: 0; accent-color: var(--b-blue-600); }
+.em-say { min-block-size: 1.6em; font-variant-numeric: tabular-nums; }
+.em-say[data-tone="ok"] { color: var(--b-green-600); }
+.em-say[data-tone="no"] { color: var(--b-red-600); }
+.em-switch { display: flex; flex-wrap: wrap; gap: .5rem; }
+.bagyt-learning .em-switch button, .em-switch button { min-block-size: 44px; padding: .5rem 1rem; border: 1.5px solid var(--b-n-300); border-radius: 10px; background: var(--b-n-0); color: var(--b-n-900); font: 500 1rem/1.3 var(--bagyt-type); cursor: pointer; }
+.em-switch button:hover:not(:disabled) { border-color: var(--b-n-900); }
+.bagyt-learning .em-switch button[aria-pressed="true"], .em-switch button[aria-pressed="true"] { border-color: var(--b-blue-600); background: var(--b-blue-50); color: var(--b-blue-700); }
+.em-switch button:disabled { color: var(--b-n-500); background: var(--b-n-50); cursor: default; }
+.em-figure { display: block; inline-size: 100%; max-inline-size: 38rem; block-size: auto; padding: .75rem; box-sizing: border-box; border-radius: var(--b-r); background: var(--b-n-50); }
+.em-figure text { fill: var(--b-n-700); font: 500 11px var(--bagyt-type); }
+.em-figure :is(.em-wire, .em-axis, .em-cell, .em-tick, .em-cut, .em-goal, .em-line, .em-belt, .em-push) { fill: none; stroke: var(--b-n-700); stroke-width: 2; }
+.em-figure .em-cell { stroke-width: 4; }
+.em-figure .em-lamp { fill: color-mix(in oklab, var(--b-n-0), #ffc04d calc(var(--lit) * 100%)); stroke: var(--b-n-900); stroke-width: 2; }
+.em-figure .em-tick { stroke: var(--b-n-900); stroke-width: 1.5; }
+.em-figure .em-cut { stroke: var(--b-blue-600); stroke-width: 3; }
+.em-figure .em-push { stroke: var(--b-blue-600); stroke-width: 3; }
+.em-figure .em-belt { stroke: var(--b-n-500); stroke-width: 5; }
+.em-figure .em-goal { stroke: var(--b-green-600); stroke-dasharray: 5 4; }
+.em-figure .em-line { stroke: var(--b-blue-600); }
+.em-figure .em-dot { fill: var(--b-blue-600); }
+.em-figure .em-box { fill: var(--b-red-400); }
+.em-figure .em-box[data-right="true"] { fill: var(--b-green-500); }
+.em-figure .em-gear { fill: var(--b-n-300); stroke: var(--b-n-700); }
+.em-gauge { position: relative; block-size: 1.25rem; border-radius: 4px; background: var(--b-n-150); }
+.em-gauge__band { position: absolute; inset-block: 0; background: var(--b-green-300); }
+.em-gauge b { position: absolute; inset-block: -4px; inline-size: 4px; margin-inline-start: -2px; border-radius: 2px; background: var(--b-n-900); }
+.em-facts { display: flex; flex-wrap: wrap; gap: .75rem 2.5rem; margin: 0; }
+.em-facts dt { color: var(--b-n-600); font-size: .9375rem; }
+.em-facts dd { margin: 0; font: 700 1.5rem/1.3 var(--bagyt-head); font-variant-numeric: tabular-nums; }
+.em-station[data-narrow] label { color: var(--b-red-600); }
+.em-checks { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.em-checks label { display: inline-flex; align-items: center; gap: .625rem; min-block-size: 44px; font-weight: 500; }
+.em-checks input { inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--b-blue-600); }
+.em-log { display: grid; gap: .25rem; margin: 0; padding-inline-start: 1.5rem; color: var(--b-n-600); }
+.em-table { border-collapse: collapse; inline-size: min(100%, 26rem); font-variant-numeric: tabular-nums; }
+.em-table :is(th, td) { padding: .5rem .75rem; border-block-end: 1px solid var(--b-n-150); text-align: start; font-weight: 500; }
+.em-table [data-right="false"] td:last-child { color: var(--b-red-600); }
+.em-table [data-right="true"] td:last-child { color: var(--b-green-600); }
+.em-hunt ol { display: grid; margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--b-n-150); }
+.em-hunt li { display: grid; grid-template-columns: minmax(7.5rem, 11rem) minmax(0, 1fr); align-items: center; gap: .25rem 1rem; min-block-size: 56px; padding-block: .25rem; border-block-end: 1px solid var(--b-n-150); }
+.em-hunt li span { font-variant-numeric: tabular-nums; }
+.em-hunt li[data-broken] strong { color: var(--b-red-600); }
+.bagyt-learning .em-hunt li button, .em-hunt li button { justify-self: start; min-block-size: 44px; padding: .375rem 1rem; border: 1.5px solid var(--b-n-300); border-radius: 10px; background: var(--b-n-0); color: var(--b-blue-600); font: 600 1rem/1.3 var(--bagyt-type); cursor: pointer; }
+.em-hunt li button:hover { border-color: var(--b-blue-600); }
+.em-hunt fieldset { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
+.em-hunt legend { margin-block-end: .625rem; padding: 0; font: 600 1.125rem/1.4 var(--bagyt-type); }
+.em :focus-visible, .em-hunt :focus-visible { outline: 3px solid var(--b-blue-600); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .em-gear { animation: em-turn 1s linear infinite; }
+  .em-gear--back { animation-direction: reverse; }
+}
+@keyframes em-turn { to { transform: rotate(360deg); } }
+@media (max-width: 30rem) { .em-hunt li { grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); } .em-figure { padding: .5rem 0; } .em-figure text { font-size: 13px; } }
+@media (forced-colors: active) { .em-switch button[aria-pressed="true"] { outline: 2px solid Highlight; } }

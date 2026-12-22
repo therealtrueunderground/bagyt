@@ -1,4 +1,5 @@
 import {subjectPackages} from './learning-breadth.mjs';
+import {currentVariants,distanceVariants,engineering,engineeringLessonHints,moreCircuitTasks,moreMotionTasks,moreSensorTasks} from './engineering-lessons.mjs';
 import photometry from './learning-photometry.json' with {type:'json'};
 import statistics from "./learning-statistics.json" with {type:"json"};
 import history from './learning-history.json' with {type:'json'};
@@ -88,13 +89,22 @@ const conveyorMotion = {
     hint:T('Умножь 2 м/с на 3 с. Секунды сократятся.','2 м/с мәнін 3 с мәніне көбейт. Секундтар қысқарады.'),
     explanation:T('Путь равен 6 м. В виртуальном опыте сравни движение за равное время.','Жол 6 м. Виртуалды тәжірибеде бірдей уақыттағы қозғалысты салыстыр.')}],
 };
+// The first task of each older lesson keeps its id and answer, so saved progress stays valid.
+Object.assign(circuit.tasks[0],{variants:currentVariants,traps:[{value:4,hint:T('Ты разделил сопротивление на напряжение. Поменяй местами: I = U / R.','Кедергіні кернеуге бөлдің. Орнын ауыстыр: I = U / R.')}]});
+conveyorMotion.tasks[0].variants=distanceVariants;
+circuit.tasks.push(...moreCircuitTasks);sorter.tasks.push(...moreSensorTasks);conveyorMotion.tasks.push(...moreMotionTasks);
 const module = (id, name, ...lessons) => ({id,name,lessons});
 const publicSky=attachCourses([],[sky]),publicProgramming=attachCourses([],[programming]);
 const skyCourse=publicSky.courses[0];
 const legacyCourses = Object.freeze([
   {id:'space', subject:T('Космос','Ғарыш'), title:T('Земля, Луна и наблюдение','Жер, Ай және бақылау'), ...skyCourse,
    modules:[...(skyCourse?.modules??[]),module('measure',T('Геометрия моделей','Модель геометриясы'),scale),stationModule]},
-  {id:'engineering', subject:T('Инженерия','Инженерия'), title:T('Сигналы и управление','Сигналдар және басқару'), modules:[module('controls',T('Вход и выход','Кіріс пен шығыс'),sorter,circuit),module('motion',T('Движение в сцене','Көріністегі қозғалыс'),conveyorMotion)]},
+  {id:'engineering', subject:T('Инженерия','Инженерия'), title:T('Умная линия','Ақылды желі'), modules:[
+   module('power',T('Ток и питание','Ток және қорек'),circuit,...engineering.power),
+   module('motion',T('Движение','Қозғалыс'),conveyorMotion,...engineering.motion),
+   module('sensors',T('Датчики','Датчиктер'),sorter,...engineering.sensors),
+   module('logic',T('Логика','Логика'),...engineering.logic),
+   module('control',T('Управление и ремонт','Басқару және жөндеу'),...engineering.control)]},
   ...publicProgramming.courses,
   {id:'russian', subject:T('Русский язык','Орыс тілі'), title:T('Чтение и пересказ','Оқу және мазмұндау'), modules:[module('meaning',T('Смысл текста','Мәтіннің мағынасы'),reading)]},
   {id:'design', subject:T('Дизайн','Дизайн'), title:T('Изображение и текст','Кескін және мәтін'), modules:[module('legibility',T('Что замечает читатель','Оқырман нені байқайды'),coverContrast)]},
@@ -118,9 +128,9 @@ const subjectTopics={
  'water-changes':'workshop','season-signals':'atlas','clear-writing':'language',
  'city-geography':'atlas','time-economics':'data',
 };
-export const subjectLessonHints=Object.fromEntries(
+export const subjectLessonHints={...engineeringLessonHints,...Object.fromEntries(
  courses.filter(c=>Object.hasOwn(subjectTopics,c.id)).flatMap(c=>c.modules.flatMap(m=>
   m.lessons.filter(l=>l.check).map(l=>{
    const prompts=lang=>[l.question[lang],l.tasks[0].hint[lang],l.check[lang]];
    return [l.id,{topic:subjectTopics[c.id],ru:prompts('ru'),kk:prompts('kk')}];
-  }))));
+  }))))};

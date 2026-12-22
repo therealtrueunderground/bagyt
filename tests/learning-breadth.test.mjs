@@ -26,7 +26,7 @@ test('EDU-05.03: each registered path has two modules, local sources, an occupat
  fixture.expectCatalog(courses.flatMap(all).map(l=>l.id));
  assert.deepEqual(rejectedCourses,[]);
  assert.deepEqual(subjectPackages.map(p=>p.course.id),Object.keys(fixture.subjects));
- assert.deepEqual(Object.keys(subjectLessonHints).sort(),Object.values(fixture.subjects).flat().sort());
+ assert.deepEqual(Object.keys(subjectLessonHints).sort(),[...Object.values(fixture.subjects).flat(),...fixture.engineering].sort());
  for(const pkg of subjectPackages) {
   assert.equal(parseCourse(JSON.stringify(pkg)).ok,true);
   const draft=structuredClone(pkg);draft.editorial='in-review';

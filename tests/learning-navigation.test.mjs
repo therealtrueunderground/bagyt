@@ -13,7 +13,7 @@ test('EDU-01.03: every published subject and module has a unique place, a real p
  fixture.expectCatalog(map.rows.map(r=>r.lesson.id));
  assert.deepEqual(map.sections.map(d=>[d.id,d.courses.length]),[['nature',5],['technology',3],['expression',3],['society',2]]);
  assert.deepEqual(map.sections.flatMap(d=>d.courses.map(c=>c.id)).sort(),courses.map(c=>c.id).sort());
- const targets={space:'observation-data',engineering:'conveyor-motion',programming:'logic-condition',
+ const targets={space:'observation-data',engineering:'line-project',programming:'logic-condition',
   russian:'reading-evidence',design:'cover-contrast','history-evidence':'history-label',
   'sampling-data':'sample-variation','stellar-photometry':'stellar-background',
   ...Object.fromEntries(Object.entries(fixture.subjects).map(([k,v])=>[k,v.at(-1)]))};

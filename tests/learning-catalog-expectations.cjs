@@ -4,6 +4,10 @@ const original = [
   'observation-data', 'sorter-observation', 'virtual-circuit', 'logic-condition', 'reading-evidence', 'cover-contrast',
   'conveyor-motion', 'history-draft', 'history-label', 'sample-variation', 'stellar-distance', 'stellar-background',
 ];
+const engineering = [
+  'choose-resistor', 'two-loads', 'motor-power', 'gear-ratio', 'line-rate', 'sensor-threshold', 'sensor-sampling',
+  'logic-gates', 'logic-memory', 'logic-timer', 'feedback-speed', 'fault-finding', 'line-project',
+];
 const subjects = {
   'water-changes': ['water-phases', 'salt-in-water', 'water-ledger'],
   'season-signals': ['calendar-gap', 'season-overlap', 'green-map'],
@@ -12,7 +16,7 @@ const subjects = {
   'time-economics': ['time-limit', 'opportunity-cost', 'last-half-hour'],
 };
 function expectCatalog(ids) {
-  const expected = [...original, ...Object.values(subjects).flat()];
+  const expected = [...original, ...engineering, ...Object.values(subjects).flat()];
   assert.deepEqual([...ids].sort(), expected.sort(), 'Published lessons must be unique and accounted for');
 }
-module.exports = {expectCatalog, subjects};
+module.exports = {expectCatalog, subjects, engineering};

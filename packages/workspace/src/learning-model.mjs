@@ -42,6 +42,31 @@ export function evaluate(task, response, practice = undefined) {
   return 'format';
 }
 
+/** Names the likely slip behind a wrong answer; falls back to the general hint of the task. */
+export function mistakeHint(task, response) {
+  const answer=typeof response==='string'?response.trim():'';
+  if(task.kind==='choice')return task.options.find(o=>o.id===answer)?.why??task.hint;
+  if(task.kind==='numeric')return task.traps?.find(t=>evaluateLessonQuantity({...task,expected:t.value,tolerance:Math.min(task.tolerance,Math.abs(t.value)*.02)},answer)==='correct')?.hint??task.hint;
+  return task.hint;
+}
+
+/** The task on screen as the tutor may see it: the learner's own words, never the expected answer. */
+export function learnerWork(task, record, value, locale) {
+  const show = raw => {
+    if(task.kind==='choice')return textFor(task.options.find(o=>o.id===raw)?.label??message('',''),locale);
+    if(task.kind!=='multiple'&&task.kind!=='match')return raw;
+    let ids;try{ids=JSON.parse(raw);}catch{return '';}
+    if(!Array.isArray(ids))return '';
+    const name=id=>{const o=task.options.find(row=>row.id===id);return o?textFor(o.label,locale):'—';};
+    return task.kind==='match'?task.pairs.map((pair,i)=>textFor(pair.label,locale)+' → '+name(ids[i])).join('; '):ids.map(name).join('; ');
+  };
+  const attempts=record?.attempts??[],last=attempts.at(-1),checked=last&&last.value===value?last.status:null;
+  const status=!value.trim()?'empty':checked===null?'draft':checked==='reflected'?'correct':['correct','incorrect','review'].includes(checked)?checked:'format';
+  const earlier=[...new Set(attempts.filter(a=>a.status==='incorrect'&&a.value!==value).map(a=>show(a.value)))].slice(-3);
+  return {task:textFor(task.prompt,locale),answer:show(value),status,tries:attempts.length,earlier,
+    ...(status==='incorrect'?{slip:textFor(mistakeHint(task,value),locale)}:{})};
+}
+
 export const learningKey = 'bagyt.learning.progress.v1';
 const pointToken=/^(?:theory|video|observe|project|(?:step|task):[a-z][a-z0-9-]{0,45})$/;
 const pointText=value=>typeof value==='string'&&pointToken.test(value);
