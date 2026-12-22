@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "id": "museum-measures",
+  "version": 3,
+  "kernel": 1,
+  "documentKey": "bagyt-museum-measures-v1",
+  "formats": [
+    1,
+    2
+  ],
+  "route": "studio/museum-measures",
+  "workspace": "engineering",
+  "title": {
+    "ru": "Измерения в зале",
+    "kk": "Залдағы өлшеулер"
+  },
+  "platforms": [
+    "desktop",
+    "web"
+  ],
+  "dependencies": [
+    {
+      "id": "motion-lab",
+      "version": 2
+    }
+  ],
+  "capabilities": [
+    "measurement",
+    "journal"
+  ],
+  "properties": {
+    "angle": {
+      "kind": "number",
+      "label": {
+        "ru": "Угол выставки",
+        "kk": "Көрме бұрышы"
+      },
+      "numeric": {
+        "unit": "degree",
+        "min": 0,
+        "max": 90,
+        "step": 1
+      }
+    }
+  },
+  "source": "Synthetic museum exercise",
+  "license": "CC-BY-4.0",
+  "permissions": [
+    "canvas"
+  ],
+  "verification": "unreviewed"
+}

@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=r
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const root=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/studio-module-manifests');
 assert(root.protocol==='http:'&&root.hostname==='127.0.0.1'&&root.pathname==='/app/'&&out.startsWith(path.resolve('.cache')+path.sep));
-const fixture=require('../docs/architecture/studio-module-manifest-example.json');
+const fixture=require('./fixtures/studio-module-manifest.json');
 const error=[],external=[],results=[];
 let c,p,version;
 const q=s=>p.locator(s),catalog=()=>q('[data-hub-discovery]');
