@@ -15,6 +15,7 @@ import spring from './media/home/spring.webp';
 import language from './media/home/lang.webp';
 import city from './media/home/geo.webp';
 import time from './media/home/time.webp';
+import { TodayLink } from './today.jsx';
 import './course-catalog.css';
 
 const covers = {
@@ -57,6 +58,7 @@ export function CourseCatalog({ lang, page = false, onContinue }) {
         onClick={() => onContinue?.(last.lesson.id, point)}>
         <span>{ru ? 'Продолжить урок' : 'Сабақты жалғастыру'}</span><strong>{last.lesson.title[lang]}</strong><i aria-hidden="true">→</i></a>}
     </header>
+    {page && <TodayLink locale={lang}/>}
     <div className="cc-filters" role="group" aria-label={ru ? 'Направление' : 'Бағыт'}>
       {[{ id: 'all', label: { ru: 'Все', kk: 'Барлығы' } }, ...map.sections].map(section =>
         <button key={section.id} type="button" aria-pressed={filter === section.id} data-course-filter={section.id}

@@ -15,7 +15,10 @@ type ShellProps = {
   platform: 'web' | 'desktop' | 'mobile';
   lang: Lang;
   mode: Depth;
-  section: V1Section | 'settings' | 'family' | 'learn' | 'studio' | 'community';
+  section: V1Section | 'settings' | 'family' | 'learn' | 'studio' | 'community' | 'account';
+  /** Name of the signed-in person, empty for a guest. Absent where accounts do not exist. */
+  account?: string;
+  onAccount?: () => void;
   navigate: (section: V1Section) => void;
   onSelectNode: (id: string, source?: 'charyn') => void;
   onSettings: () => void;
@@ -264,13 +267,15 @@ function Search({ platform,lang,projects,loadSearchProjects,navigate,onSelectNod
   </>;
 }
 
-function ShellUtilities({lang,section,onFamily,onSettings,before}:Pick<ShellProps,'lang'|'section'|'onFamily'|'onSettings'> & {before?:()=>void}) {
+function ShellUtilities({lang,section,onFamily,onSettings,account,onAccount,before}:Pick<ShellProps,'lang'|'section'|'onFamily'|'onSettings'|'account'|'onAccount'> & {before?:()=>void}) {
   const t = words[lang];
-  return (['family','settings'] as const).map(id=><button key={id} type="button" data-v1-utility={id}
+  return <>{onAccount&&<button type="button" data-v1-utility="account" aria-current={section==='account'?'page':undefined}
+    aria-label={account?'Аккаунт: '+account:undefined} onClick={()=>{before?.();onAccount();}}>
+    <span className="v1-account-name">{account||(lang==='ru'?'Войти':'Кіру')}</span></button>}{(['family','settings'] as const).map(id=><button key={id} type="button" data-v1-utility={id}
     aria-label={id==='settings' ? t.settings : undefined} aria-current={section===id ? 'page' : undefined}
     onClick={()=>{before?.();(id==='family' ? onFamily : onSettings)()}}>
     {t[id]}{id==='settings' && <span className="v1-locale">{lang==='ru' ? 'РУС' : 'ҚАЗ'}</span>}
-  </button>);
+  </button>)}</>;
 }
 
 // Render one set of destinations, not parallel lists that duplicate focus stops.
@@ -390,7 +395,8 @@ function Destinations(props: ShellProps & {packed:boolean; changePacking:(packed
         </div>
         {collapsed && ids.map(id => destination(id, true))}
         {secondary.map(id => destination(id, true))}
-        {collapsed && <ShellUtilities {...props} before={()=>closeMore(true)}/>}
+        {collapsed ? <ShellUtilities {...props} before={()=>closeMore(true)}/>
+          : compact && props.onAccount && <button type="button" data-v1-utility="family" onClick={()=>{closeMore(true);props.onFamily();}}>{t.family}</button>}
       </dialog>
     </>}
   </nav>;
@@ -400,14 +406,14 @@ export function V1Shell(props: ShellProps) {
   const { platform, section, mode, lang, navigate, onSettings, onFamily, mainRef, children } = props;
   const t = words[lang];
   const [packed,changePacking] = useState(false);
-  return <div className="v1-shell" data-platform={platform} data-help-mode={mode} data-section={section}
+  return <div className="v1-shell" data-platform={platform} data-accounts={props.onAccount?'':undefined} data-help-mode={mode} data-section={section}
     data-packed-navigation={(!props.workbench && packed) || undefined} data-studio-workbench={props.workbench || undefined} lang={lang}>
     <button className="v1-skip" type="button" onClick={() => document.getElementById('main')?.focus()}>{t.skip}</button>
     {!props.workbench && <>
       <header className="v1-top">
         <button type="button" className="v1-brand" aria-label={'BAĞYT, '+t.home.toLowerCase()} onClick={()=>navigate('home')}>BAĞYT</button>
         <Search platform={props.platform} lang={lang} projects={props.projects} loadSearchProjects={props.loadSearchProjects} navigate={navigate} onSelectNode={props.onSelectNode} onStudio={props.onStudio} />
-        {!packed && <ShellUtilities lang={lang} section={section} onFamily={onFamily} onSettings={onSettings}/>}
+        {!packed && <ShellUtilities lang={lang} section={section} onFamily={onFamily} onSettings={onSettings} {...(props.onAccount?{account:props.account??'',onAccount:props.onAccount}:{})}/>}
         <span id="compact-guide-target"/>
       </header>
       <div className="v1-rail">

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Workspace, type GuestShelf } from '@bagyt/workspace';
+import { Workspace, school, type GuestShelf } from '@bagyt/workspace';
 import { LEGACY_SLOT, createGuestProject, listGuestProjects, openGuestProject, setGuestTrash } from '@bagyt/project-store';
 import charynImage from '../../../ui/media/charyn.jpg';
 import './compact-entry.css';
@@ -31,6 +31,8 @@ function render(start:ReturnType<typeof startingProject>){
 // Workspace handles a missing or trashed last selection without accidentally
 // opening an unrelated legacy project or issuing two separate reads.
 render(startingProject());
+// Accounts appear only where the server offers them; a static copy stays account-free.
+school.start();
 
 // Registration is Web-only and does not replace an active editing session.
 if(import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {

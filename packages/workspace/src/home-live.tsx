@@ -5,6 +5,7 @@ import launch from './media/home/launch.webp'
 import rocket from './media/home/rocket.webp'
 import book from './media/home/book.webp'
 import { CourseCatalog } from './course-catalog'
+import { TodayLink } from './today'
 import { MOON_SPEED, determinant, speedFor, verdict, type Vec2, type Verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
 import './home-live.css'
@@ -257,6 +258,7 @@ export function LiveHome({ lang, platform, onExplore, onContinue, resume, pathRe
       {pathResume?.interest && <a href="#path/interest" data-home-path-resume="interest">{t.interest} <Go/></a>}
     </nav>}
     <SortingTrial lang={lang}/>
+    <TodayLink locale={lang}/>
     <section className="hl-section" id="hl-trials" aria-labelledby="hl-trials-title"><h2 id="hl-trials-title">{t.trials}</h2>
       <div className="hl-tiles">
         <FlightTrial lang={lang}/>

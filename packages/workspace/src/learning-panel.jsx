@@ -19,7 +19,9 @@ import {LearningLabTrack} from './learning-lab-panel.jsx';
 import {labTrackForLesson,labTracks} from './learning-lab-tracks.mjs';
 import {lessonProvenance} from './learning-provenance.mjs';
 import {numericLessonContract,quantityUnitOmitted} from './learning-units.mjs';
-import { createLearningStore, learningPosition, message as T, textFor } from './learning-model.mjs';
+import { createReviewStore } from './learning-review.mjs';
+import { dayNumber } from './engineering-model.mjs';
+import { createLearningStore, learnerWork, learningPosition, message as T, mistakeHint, textFor } from './learning-model.mjs';
 
 const words = {
   connects:T('Связанные знания и практики','Байланысты білім мен тәжірибе'),
@@ -113,7 +115,6 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
     return ()=>cancelAnimationFrame(frame);
   },[lesson,lessonId,store,missing,resumeAt]);
   const totalAttempts=lesson.tasks.reduce((count, task)=>count+(snapshot.lessons[lesson.id]?.tasks[task.id]?.attempts.length ?? 0),0);
-  useEffect(() => { if(!missing)onContext?.({ lesson: textFor(lesson.title,locale), taskId:lesson.id, assessed:true, attempts:totalAttempts }); }, [lesson,locale,onContext,totalAttempts,missing]);
   const heading = useRef(null),focusLesson = useRef(null);
   const outline = useRef(null);
   const summary = store.summary(lesson.id);
@@ -132,6 +133,9 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
   const solved=task=>snapshot.lessons[lesson.id]?.tasks[task.id]?.attempts.some(a=>a.status==='correct'||a.status==='reflected');
   const isLast=at===steps.length-1;
   const onScreen=id=>activeStep===id;
+  const taskNow=steps[at].task,recordNow=taskNow&&snapshot.lessons[lesson.id]?.tasks[taskNow.id];
+  useEffect(() => { if(!missing)onContext?.({ lesson: textFor(lesson.title,locale), taskId:lesson.id, assessed:true, attempts:totalAttempts,
+    work:taskNow?learnerWork(taskNow,recordNow,recordNow?.draft??'',locale):undefined }); }, [lesson,locale,onContext,totalAttempts,missing,taskNow,recordNow]);
   const bookmark=learningPosition(lesson,snapshot);
   const remember=id=>{
     setPoint(id);store.rememberStep(lesson.id,id);
@@ -164,6 +168,8 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
     const outcome = store.attempt(lesson.id,task.id,value,evidence);
     setPoint('task:'+task.id);setSnapshot(store.snapshot()); setFeedback(old => ({...old,[`${lesson.id}/${task.id}`]:outcome}));
     setError(store.persistenceFailed());
+    // The question comes back tomorrow even if the learner never opens today's page.
+    if(!store.persistenceFailed())createReviewStore(storage,courses).collect(store.snapshot(),dayNumber(),1);
   };
   async function runRule(task,value,id){
     if(acceptingRule.current)return;
@@ -330,7 +336,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
             <div><button type="submit" disabled={runtimeStatus==='running'||numericBlocked}>{tr(task.kind==='rule'?'attemptRule':'check')}</button>{' '}<button type="button" aria-expanded={hint===id||status==='incorrect'} disabled={status==='incorrect'} onClick={()=>setHint(hint===id?null:id)}>{tr('guide')}</button></div>
             {hint===id && status!=='incorrect' && <p className="bagyt-learning__hint">{textFor(task.hint,locale)}</p>}
             {status && <p role="status" data-status={status}>
-              {tr(status)} {status==='incorrect'?textFor(task.hint,locale):
+              {tr(status)} {status==='incorrect'?textFor(mistakeHint(task,value),locale):
                 ['correct','review','reflected'].includes(status)?textFor(task.explanation,locale):''}
             </p>}
             {numeric&&['correct','incorrect'].includes(status)&&quantityUnitOmitted(task,value)&&
@@ -341,7 +347,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
         </form>;
       })}
       {isLast&&lesson.check&&<p className="bagyt-learning__hint"><strong>{tr('verify')}: </strong>{textFor(lesson.check,locale)}</p>}
-      {onScreen('project')&&lesson.projectLink&&<div data-learning-point="project" tabIndex={-1}><LearningProjectLink link={lesson.projectLink} locale={locale}/></div>}
+      {onScreen('project')&&lesson.projectLink&&<LearningProjectLink link={lesson.projectLink} locale={locale}/>}
       {lesson.studio && onStudio && <section className="lesson-project" aria-labelledby="lesson-project" hidden={!onScreen('project')}>
         <h2 data-learning-point="project" id="lesson-project" tabIndex={-1}>{tr('useProject')}</h2>
         <p>{locale==='kk'?'Сабақтағы ережені өз жұмысыңда сынап көр. Жауаптарың сақталған.':'Проверь правило на своей работе. Ответы урока сохранены.'}</p>

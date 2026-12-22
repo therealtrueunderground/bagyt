@@ -656,3 +656,7 @@ body:has(.v1-destinations[open]) { overflow: hidden; }
 .hl > .hl-projects > summary { min-block-size: 48px; align-content: center; cursor: pointer; font-weight: 600; }
 .hl > .knowledge-home { max-inline-size: 72rem; margin-inline: auto; }
 .v1-touch-nav > button { font-weight: 500; }
+
+.v1-account-name { display: block; max-inline-size: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Three utilities do not fit a phone header; the family view moves into the menu. */
+@media (max-width: 51.999rem) { .v1-shell[data-accounts] .v1-top > [data-v1-utility=family] { display: none; } .v1-account-name { max-inline-size: 5.5rem; } }

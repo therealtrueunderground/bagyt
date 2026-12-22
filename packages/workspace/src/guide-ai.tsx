@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { useSchool } from './school-client.mjs'
 import { answerFor, initialTurn } from './guide-core'
 import type { GuideContext } from './guide-core'
 import { aiConversation, aiFailure, aiInstructions, aiPresets, aiTopic } from './guide-ai-core'
@@ -11,18 +12,19 @@ const labels = {
     title: 'Bagyt AI', subtitle: 'Направляет к ответу', clear: 'Новый чат',
     hello: 'Привет! Я Bagyt AI. Готовый ответ не скажу, но помогу найти к нему путь.',
     try: 'Попробуй спросить', placeholder: 'Спроси Bagyt AI…', send: 'Отправить',
-    typing: 'Bagyt AI думает', you: 'Ты',
+    typing: 'Bagyt AI думает', you: 'Ты', sees: 'Видит задание и твой ответ',
   },
   kk: {
     title: 'Bagyt AI', subtitle: 'Жауапқа бағыттайды', clear: 'Жаңа чат',
     hello: 'Сәлем! Мен Bagyt AI. Дайын жауапты айтпаймын, бірақ оған жол табуға көмектесемін.',
     try: 'Сұрап көр', placeholder: 'Bagyt AI-дан сұра…', send: 'Жіберу',
-    typing: 'Bagyt AI ойланып жатыр', you: 'Сен',
+    typing: 'Bagyt AI ойланып жатыр', you: 'Сен', sees: 'Тапсырма мен жауабыңды көреді',
   },
 }
 
 /** Model replies are shown as plain text; drop the most common Markdown marks. */
-const plain = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#+\s*/gm, '').trim()
+const plain = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#+\s*/gm, '')
+  .replace(/\\[()[\]]/g, '').replace(/\\(?:cdot|times)/g, '×').replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1 / $2').replace(/\\text\{([^{}]*)\}/g, '$1').trim()
 
 export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; context: GuideContext }) {
   const t = labels[context.locale]
@@ -35,14 +37,16 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
   const nextId = useRef(1)
   const log = useRef<HTMLDivElement>(null)
   const topic = aiTopic(context.section, typeof window === 'undefined' ? '' : window.location.hash)
-  const presets = aiPresets(context.locale, topic)
+  const presets = aiPresets(context.locale, topic, context.work)
 
+  const login = useSchool().user?.login
   useEffect(() => {
     alive.current = true
     bridge.status().then(next => { if (alive.current) setStatus(next) },
       () => { if (alive.current) setStatus({ configured: false, model: '' }) })
     return () => { alive.current = false }
-  }, [bridge])
+    // On a shared server the helper opens with an account, so ask again after signing in.
+  }, [bridge, login])
   useEffect(() => {
     const el = log.current
     if (el) el.scrollTop = el.scrollHeight
@@ -50,7 +54,7 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
 
   // Without a key or connection the chat still answers with the built-in guide hint.
   // The reason is logged for the person running the app, not shown to the learner.
-  const localHint = (question: string) => answerFor(context, initialTurn(context, question))
+  const localHint = (question: string) => context.work?.slip ?? answerFor(context, initialTurn(context, question))
 
   async function ask(question: string) {
     const text = question.trim().slice(0, 500)
@@ -84,7 +88,7 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
       <span className="bg-ai__avatar" aria-hidden="true">B</span>
       <div>
         <strong>{t.title}</strong>
-        <small>{t.subtitle}</small>
+        <small data-ai-sees={context.work ? 'task' : undefined}>{context.work ? t.sees : t.subtitle}</small>
       </div>
       {messages.length > 0 && <div className="bg-ai__head-actions">
         <button type="button" onClick={() => setMessages([])} data-testid="guide-ai-clear" aria-label={t.clear} title={t.clear}>
