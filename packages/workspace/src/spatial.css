@@ -161,6 +161,9 @@
  .sp-status:not(:has(.sp-notice)){flex-wrap:nowrap}
  .sp-status:not(:has(.sp-notice))>*{flex:none}
  .sp-status:not(:has(.sp-notice))>.sp-keys{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sp-status:not(:has(.sp-notice))>[data-sp-save-status]{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ /* Errors matter more than the word "editing", which the Run button already tells. */
+ .sp-status:has([data-sp-problems])>[data-sp-phase=stopped]{display:none}
 }
 .sp-context{position:fixed;z-index:90;display:grid;min-width:176px;padding:5px;background:var(--sp-bg);border:1px solid var(--b-n-500);box-shadow:0 10px 24px #12202f38}
 .sp-context button{text-align:start;border-radius:0;border-width:0 0 1px}
