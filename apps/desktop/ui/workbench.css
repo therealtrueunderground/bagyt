@@ -229,3 +229,7 @@
 .desktop-offline-availability ul { padding-inline-start: 1.2rem; margin: 0; }
 .desktop-offline-availability li + li { margin-block-start: .3rem; }
 .desktop-offline-availability p { margin-block-end: 0; }
+
+.saved-file{position:fixed;inset:auto auto 60px 50%;margin:0;transform:translateX(-50%);display:grid;gap:2px;max-width:min(28rem,calc(100vw - 48px));padding:12px 16px;border:1px solid var(--b-n-300);border-inline-start:4px solid var(--b-green-600);border-radius:var(--b-r-sm);background:var(--b-n-0);color:var(--b-n-900);box-shadow:0 8px 28px #12202f33;font-size:0.9375rem;line-height:1.4}
+.saved-file[data-saved-file=failed]{border-inline-start-color:var(--b-orange-600)}
+.saved-file span{color:var(--b-n-700);overflow-wrap:anywhere}
