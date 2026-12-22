@@ -11,6 +11,10 @@
 .sp-studio :where(button,input,select,textarea,canvas):focus-visible{outline:2px solid var(--b-n-900);outline-offset:2px}
 .sp-studio :where(input:not([type=checkbox]),select){background:var(--b-n-0);color:var(--sp-text);min-height:36px;padding:4px 7px;max-width:100%}
 .sp-studio input[type=checkbox]{accent-color:var(--b-blue-600)}
+/* Ctrl+Space leaves the scene, its tools and Run. A warning still brings the status bar back. */
+.sp-studio[data-sp-full=true] .sp-status:not(:has(.sp-notice)){display:none}
+.app-frame:has(.sp-studio[data-sp-full=true]) header.bsc[data-studio-chrome]{--bsc-workspace:0px}
+.app-frame:has(.sp-studio[data-sp-full=true]) header.bsc[data-studio-chrome] .bsc-workspaces{display:none}
 /* One look of a list everywhere: WebKit paints the native one with colours of the desktop. */
 .sp-studio select{appearance:none;padding-inline-end:26px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%238296a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 9px center;text-overflow:ellipsis}
 .sp-studio :where(p){color:var(--sp-muted);margin:.4rem 0}

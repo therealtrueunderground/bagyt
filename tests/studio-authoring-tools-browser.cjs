@@ -128,6 +128,12 @@ const out=process.env.BAGYT_EVIDENCE;
   const rows=await p.evaluate(()=>['.sp-top','.sp-toolbar','.sp-status'].map(s=>document.querySelector(s).offsetHeight));assert(rows.every(h=>h<60),'one line each: '+rows);
   await shot('long-title');await p.setViewportSize({width:1440,height:900});await q('[data-sp-panel=library]').click();
 
+  // The whole window for the scene, with Run and the way back still there.
+  await q('.sp-graphics canvas').focus();await p.keyboard.press('Control+Space');await q('[data-sp-full=true]').waitFor();
+  const share=await p.evaluate(()=>{const r=document.querySelector('.sp-view').getBoundingClientRect();return r.width*r.height/innerWidth/innerHeight;});assert(share>=.85,'scene takes '+share);
+  await q('[data-sp-play]').click({trial:true});await shot('maximized');await p.keyboard.press('Control+Space');await q('[data-sp-full=false]').waitFor();
+  await q('[data-studio-workspace=intelligence]').waitFor();
+
   // Another laboratory has nothing to add to a scene of parts.
   await p.keyboard.press('Escape');p.on('dialog',d=>d.accept());
   await q('[data-studio-workspace=intelligence]').click();await q('[data-studio-workspace=intelligence][aria-selected=true]').waitFor();
