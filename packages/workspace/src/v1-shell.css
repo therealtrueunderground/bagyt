@@ -517,7 +517,7 @@ body:has(.v1-search[open]) { overflow: hidden; }
 .v1-shell[data-packed-navigation] .v1-find :is(.v1-find-name,.v1-find-hint,kbd) { display:none; }
 .v1-shell[data-packed-navigation] .v1-main { padding-block-end:calc(var(--v1-touch-bar-size,64px) + .5rem); }
 .v1-shell[data-packed-navigation] .v1-main :where(button,input,select,textarea,a,summary,[tabindex]) { scroll-margin-block-end:.5rem; }
-.v1-destination-copy { min-inline-size: 0; overflow-wrap: break-word; }
+.v1-destination-copy { min-inline-size: 0; overflow-wrap: break-word; font-size: min(1em, 8.6vw); }
 .v1-destination-copy small {
   display: block; margin-block-start: .2rem; color: var(--muted);
   font-size: var(--bagyt-label); line-height: 1.4; font-weight: 480;
@@ -529,7 +529,7 @@ body:has(.v1-search[open]) { overflow: hidden; }
 .v1-destinations {
   inline-size: min(28rem,calc(100% - 1.5rem)); max-inline-size: none;
   max-block-size: 86vh; max-block-size: 86dvh; border: 1px solid var(--line);
-  border-radius: var(--b-r-sm); background: var(--panel); color: var(--ink); padding: 1rem;
+  border-radius: var(--b-r-sm); background: var(--panel); color: var(--ink); padding: 1rem min(1rem, 4vw);
 }
 .v1-destinations::backdrop { background: #12202f66; }
 .v1-destinations[open] { display:grid; grid-template-columns:minmax(0,1fr); overflow:auto; overscroll-behavior:contain; }
@@ -544,7 +544,7 @@ body:has(.v1-search[open]) { overflow: hidden; }
 }
 .v1-destinations h2 { min-inline-size:0; max-inline-size:100%; overflow-wrap:break-word; font-size:1.125rem; margin:0; }
 .v1-destinations > button {
-  display: flex; gap: .75rem; align-items: center; padding: .65rem .45rem;
+  display: flex; gap: min(.75rem, 3vw); align-items: center; padding: .65rem min(.45rem, 2vw);
   text-align: start; background: transparent; font: inherit; font-weight: 620; cursor: pointer;
   border: none; border-block-start: 1px solid var(--line); min-block-size: var(--hit); color: inherit;
 }
@@ -609,7 +609,7 @@ body:has(.v1-destinations[open]) { overflow: hidden; }
 
 /* ---- Web header: one row, the same five destinations at every desktop width. */
 .v1-shell .v1-top .v1-brand {
-  min-block-size: 44px; border: 0; background: none; padding-block: .25rem; text-align: start; cursor: pointer;
+  min-block-size: 44px; border: 0; background: none; padding-block: 0; text-align: start; cursor: pointer;
   font: 800 1.4375rem/1.2 var(--bagyt-head); letter-spacing: -.02em; color: var(--ink);
 }
 .v1-shell .v1-top .v1-brand:hover { background: none; color: var(--accent); }

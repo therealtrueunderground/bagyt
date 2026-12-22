@@ -92,7 +92,8 @@
 }
 @container workspace (width < 340px) {
   .space-studio .space-top button,.space-studio .space-top select {font-size:0.8125rem;padding-inline:3px}
-  .space-studio .space-top nav button {font-size:0.8125rem}
+  /* Equal columns cut the longest of five words by a pixel; let each take what it needs. */
+  .space-top nav {grid-template-columns:repeat(5,auto)}
 }
 .space-scope,.space-studio .space-console p {margin:0;font-size:0.875rem;color:var(--space-muted)}
 .space-scope {display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 12px}

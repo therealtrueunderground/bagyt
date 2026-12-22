@@ -473,3 +473,5 @@
 .bagyt-learning .lesson-title h1 { min-inline-size: 0; }
 .bagyt-learning .bagyt-learning__lesson [role="status"][data-status]:has(> .bars) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; }
 @media (max-width: 40rem) { .bagyt-learning .lesson-title .bars { inline-size: 72px; block-size: 72px; } }
+.bagyt-learning .lesson-route-back { display: inline-flex; align-items: center; gap: .375rem; inline-size: fit-content; min-block-size: 44px; color: var(--b-blue-600); font-weight: 600; text-decoration: none; }
+.bagyt-learning .lesson-route-back:hover { text-decoration: underline; text-underline-offset: .2em; }

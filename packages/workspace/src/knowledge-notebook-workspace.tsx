@@ -22,6 +22,13 @@ export default function KnowledgeNotebookWorkspace(props:StudioToolProps<Knowled
   Record<KnowledgeNotebook['active'],ReturnType<typeof readPreviousNotebook>>)
  const [entry,setEntry]=useState(()=>notebookActivities.find(key=>key===props.entryTab))
  const fileActions=useRef<HTMLDetailsElement>(null),careerTrigger=useRef<HTMLButtonElement>(null)
+ // Opened from a topic: start at the exercise itself, after the page has moved focus to its main area.
+ const fromTopic=useRef(entry!==undefined)
+ useEffect(()=>{
+  if(!fromTopic.current)return
+  const task=requestAnimationFrame(()=>document.getElementById('kp-title')?.focus())
+  return ()=>cancelAnimationFrame(task)
+ },[])
  const [careerStudy,setCareerStudy]=useState<NotebookStudyContext>()
  const {value,dirty}=work.state,id=entry??value.active,page=value.pages[id],old=previous[id]
  const [invalidInput,setInvalidInput]=useState<{exercise:KnowledgeNotebook['active'];fields:string[]}|null>(null)

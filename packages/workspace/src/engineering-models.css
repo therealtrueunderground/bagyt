@@ -57,5 +57,5 @@
   .em-gear--back { animation-direction: reverse; }
 }
 @keyframes em-turn { to { transform: rotate(360deg); } }
-@media (max-width: 30rem) { .em-hunt li { grid-template-columns: minmax(6.5rem, auto) minmax(0, 1fr); } .em-figure { padding: .5rem 0; } .em-figure text { font-size: 13px; } }
+@media (max-width: 30rem) { .em-hunt li { display: flex; flex-wrap: wrap; } .em-hunt li strong { flex: 0 0 min(100%, 8rem); } .em-hunt li span { flex: 1 1 6rem; min-inline-size: 0; } .em-figure { padding: .5rem 0; } .em-figure text { font-size: 13px; } }
 @media (forced-colors: active) { .em-switch button[aria-pressed="true"] { outline: 2px solid Highlight; } }

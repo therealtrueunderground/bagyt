@@ -8,9 +8,9 @@
 .td a { color: var(--b-blue-600); font-weight: 600; text-underline-offset: .2em; }
 .td-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-block-end: -.75rem; }
 .td-done { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; }
-.td-week { display: flex; gap: .625rem; margin: 0; padding: 0; list-style: none; }
+.td-week { display: grid; grid-template-columns: repeat(7, minmax(0, 2.25rem)); gap: min(.625rem, 2vw); margin: 0; padding: 0; list-style: none; }
 .td-week li { display: grid; justify-items: center; gap: .25rem; color: var(--b-n-600); font-size: .875rem; }
-.td-week i { inline-size: 1.75rem; block-size: 1.75rem; box-sizing: border-box; border: 2px solid var(--b-n-300); border-radius: 50%; }
+.td-week i { inline-size: min(1.75rem, 100%); aspect-ratio: 1; box-sizing: border-box; border: 2px solid var(--b-n-300); border-radius: 50%; }
 .td-week [data-active] i { border-color: var(--b-green-600); background: var(--b-green-600); }
 .td-week [aria-current] { color: var(--b-n-900); font-weight: 650; }
 .td-week [aria-current]:not([data-active]) i { border-color: var(--b-blue-600); }

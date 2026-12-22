@@ -37,6 +37,7 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
   const alive = useRef(true)
   const nextId = useRef(1)
   const log = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLTextAreaElement>(null)
   const topic = aiTopic(context.section, typeof window === 'undefined' ? '' : window.location.hash)
   const presets = aiPresets(context.locale, topic, context.work)
 
@@ -92,7 +93,11 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
         <small data-ai-sees={context.work ? 'task' : undefined}>{context.work ? t.sees : t.subtitle}</small>
       </div>
       {messages.length > 0 && <div className="bg-ai__head-actions">
-        <button type="button" onClick={() => setMessages([])} data-testid="guide-ai-clear" aria-label={t.clear} title={t.clear}>
+        <button type="button" onClick={() => {
+          setMessages([])
+          // This button disappears with the messages; keep the keyboard inside the chat.
+          composer.current?.focus()
+        }} data-testid="guide-ai-clear" aria-label={t.clear} title={t.clear}>
           <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
             strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M5 12h14" /></svg>
         </button>
@@ -120,7 +125,7 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
     </div>
     <form className="bg-ai__composer" onSubmit={e => { e.preventDefault(); void ask(draft) }}>
       <label htmlFor={inputId} className="bg-ai__sr">{t.placeholder}</label>
-      <textarea id={inputId} rows={1} maxLength={500} value={draft} placeholder={t.placeholder}
+      <textarea id={inputId} ref={composer} rows={1} maxLength={500} value={draft} placeholder={t.placeholder}
         data-testid="guide-ai-input" onChange={e => setDraft(e.currentTarget.value)}
         onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void ask(draft) } }} />
       <button type="submit" className="bg-ai__send" disabled={!draft.trim() || pending} aria-label={t.send} title={t.send}

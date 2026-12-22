@@ -65,7 +65,7 @@ const flat=navigation.rows;
 const inert = {getItem:() => null,setItem:() => { throw new Error('Storage unavailable'); }};
 const getStorage = () => { try { return globalThis.localStorage ?? inert; } catch { return inert; } };
 /** Keep this component mounted while changing complexity. Entry navigation is owned by the host. */
-export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onPractice, onStudio, onFormula, formulaAvailable, resumeAt, contextTrail, onContext, evidence, loadLearningExperiments, verifyLearningExperiment, openLabTrack, readLabReport, storage = getStorage() }) {
+export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onPractice, onStudio, onFormula, formulaAvailable, resumeAt, contextTrail, fromStudy, onContext, evidence, loadLearningExperiments, verifyLearningExperiment, openLabTrack, readLabReport, storage = getStorage() }) {
   const tr = key => textFor(words[key],locale);
   const [store] = useState(() => createLearningStore(storage,courses));
   const [error,setError] = useState(() => store.persistenceFailed());
@@ -239,6 +239,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
               data-done={(step.task?solved(step.task):i<at||summary.completed)||undefined} onClick={()=>toStep(step)}>{step.label}</button></li>)}
           </ol>
         </nav>
+        {fromStudy&&<a className="lesson-route-back" data-study-back={fromStudy} href={'#knowledge/'+fromStudy}><span aria-hidden="true">←</span> {locale==='kk'?'Бағытқа оралу':'К маршруту'}</a>}
         <p className="lesson-crumb" data-course-breadcrumb={direction.id}>{course.subject[locale]} · {course.title[locale]}</p>
         <div className="lesson-title"><h1 ref={heading} tabIndex={-1}>{textFor(lesson.title,locale)}</h1>{at===0&&<Bars pose={tradeOf(here.course.id)} size={112}/>}</div>
         {at===0&&<><p className="lesson-opening">{textFor(lesson.why,locale)}</p>

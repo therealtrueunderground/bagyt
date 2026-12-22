@@ -74,7 +74,8 @@
 .vp-space .vp-empty { max-width: none; padding: 1rem; margin: .35rem 0; color: var(--muted); }
 .vp-actions { display:flex; flex-wrap:wrap; justify-content:end; }
 .vp-copy-short { display:none; }
-.vp-space .vp-first { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.25rem; }
+.vp-space .vp-first { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
+.vp-first > span { flex: 1 1 11rem; }
 .vp-space .vp-empty:has(+ .v1-first-steps) { margin:0; padding:.65rem 0; background:none; border:0; }
 .vp-space .vp-delete, .vp-confirm [data-trash-confirm] { color:var(--danger); }
 .vp-confirm { box-sizing:border-box; max-width:min(26rem,calc(100vw - 2rem)); overflow-wrap:anywhere; }

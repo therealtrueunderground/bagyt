@@ -17,6 +17,8 @@ export const LearningPanel: ComponentType<{
  formulaAvailable?:boolean;
  resumeAt?:string;
  contextTrail?:ReactNode;
+ /** The study route that opened this lesson: the way back stays in sight. */
+ fromStudy?:string;
  onContext?:(context:Context)=>void;
  loadLearningExperiments?:(lesson:string)=>Promise<EvidenceChoice[]>;
  verifyLearningExperiment?:(lesson:string,choice:EvidenceChoice)=>Promise<LearningEvidence|null>;

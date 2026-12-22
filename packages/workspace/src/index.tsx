@@ -1030,6 +1030,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   if(!id){startResearch(kind);return;}
   const notebook=newToolProject(module.manifest.title[language],{[kindKey]:kind,[module.manifest.documentKey]:emptyKnowledgeNotebook(id)});
   void selectProject(undefined,false,kind,undefined,notebook);
+  setNotebookFocus({project:notebook.id,activity:id});
  }
  const studyTarget:StudyTarget|undefined=isStudioKind(view)&&view!=='knowledge-notebook'?{kind:'tool',id:view}:view==='learn'&&lessonFromHash?{kind:'lesson',id:lessonFromHash}:
   view==='reading'?{kind:'reading'}:view==='cover'?{kind:'cover'}:
@@ -1150,7 +1151,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    data-studio-inline-context={compactStudioTrail||undefined} data-learning-inline-context={lessonTrail||undefined}
    aria-label={lessonTrail?(english?'Связи урока':'Сабақтың байланыстары'):
      (english?'Учебный контекст рабочей сцены':'Жұмыс көрінісінің оқу мәнмәтіні')}>
-    {shownStudy&&<a data-study-back={shownStudy.id} href={'#knowledge/'+shownStudy.id}>{english?'К маршруту':'Бағытқа оралу'}</a>}
+    {shownStudy&&!lessonTrail&&<a data-study-back={shownStudy.id} href={'#knowledge/'+shownStudy.id}>{english?'К маршруту':'Бағытқа оралу'}</a>}
     <details key={shownStudy?.id??lessonFromHash}>
       <summary>{english?'Вопрос и связи':'Сұрақ пен байланыстар'}</summary>
       {shownStudy&&<p>{shownStudy.title[language]}</p>}
@@ -1213,7 +1214,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    :view==='account'?<SchoolPage locale={language}/>
    :view==='learn'&&activeHash==='#learn'?<CourseCatalog key={'courses'+account.version} lang={language} page onContinue={continueLesson}/>
    :view==='learn'?<ToolScreen lang={language}><Suspense fallback={<p role="status">{t.loading}</p>}><Learning key={'lesson'+account.version} platform={platform} locale={language} lessonId={lessonFromHash} onLesson={chooseLesson} onPractice={practice}
-    contextTrail={lessonTrail?inlineStudyTrail:undefined}
+    contextTrail={lessonTrail?inlineStudyTrail:undefined} fromStudy={lessonTrail?shownStudy?.id:undefined}
     formulaAvailable={canOpenFormula} onFormula={openFormula} openLabTrack={openLearningLab} readLabReport={learningLabReport}
     loadLearningExperiments={async lesson=>{const access=learningEvidenceSource(lesson);return access?listLearningExperiments(access):[];}}
     verifyLearningExperiment={async (lesson:string,choice:EvidenceChoice)=>{const access=learningEvidenceSource(lesson);return access?verifyLearningExperiment(access,choice):null;}}
@@ -1402,7 +1403,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
      (language==='ru'?'Сохранена другая версия. Правки в этой вкладке не записаны.':'Басқа нұсқа сақталған. Осы қойындыдағы өзгерістер сақталмады.'):t[shownSave]}</p>
    {!!message&&<p role="status">{message}</p>}
    {shelfFailed&&<p role="alert">{st.failed}</p>}
-   <Suspense fallback={<p role="status">{t.loading}</p>}><SpaceStudio lang={language} platform={platform} complexity={mode==='studio'?'advanced':'simple'} artifact={p.extensions?.[SPACE_LAB_KEY]} journal={readSpaceJournal(p)} save={saveLunar} saving={saveState==='saving'||saveState==='loading'} setDirty={setEvidenceDirty}
+   <Suspense fallback={<p role="status">{t.loading}</p>}><SpaceStudio lang={language} platform={platform} complexity={mode==='studio'?'advanced':'simple'} onComplexity={next=>setMode(next==='advanced'?'studio':'guided')} artifact={p.extensions?.[SPACE_LAB_KEY]} journal={readSpaceJournal(p)} save={saveLunar} saving={saveState==='saving'||saveState==='loading'} setDirty={setEvidenceDirty}
      recover={!readFailed&&(saveState==='storeConflict'||saveState==='error')?recoverLunar:undefined}
      demo={p.extensions?.['space-demo-v1']===true} onCreateDemo={shelf?createDemoCopy:undefined}
      onOrigin={origin=>{if(!switchBlocked&&(!evidenceDirty||window.confirm(nav.leave)))openNode(origin==='earth'?'phenomenon:space-earth':'interest:space');}}/></Suspense>

@@ -156,7 +156,8 @@
   left: calc(var(--guide-right) - env(safe-area-inset-right, 0px));
   top: calc(var(--guide-bottom) - env(safe-area-inset-bottom, 0px) - var(--bagyt-guide-launcher-offset, 0px));
   transform: translate(-100%, -100%);
-  inline-size: auto;
+  /* `auto` is limited by the few pixels right of `left`; WebKit then cuts the caption. */
+  inline-size: max-content;
   block-size: 56px;
   padding: 0 22px 0 18px;
   border-radius: 28px;

@@ -114,6 +114,7 @@
 /* Labs as three covers. Formats and compatibility stay one click away. */
 .bagyt-studio.studio-hub { max-inline-size: 72rem; }
 .studio-hub .studio-hub-head { border: 0; margin-block-end: 1rem; }
+.studio-hub .studio-hub-head > * { min-inline-size: 0; max-inline-size: 100%; }
 .studio-hub .studio-hub-body { display: block; }
 .studio-hub .studio-hub-labs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: 2rem 1.25rem; border: 0; }
 .studio-hub .studio-hub-labs > li { display: flex; flex-direction: column; align-items: flex-start; min-inline-size: 0; padding: 0; border: 0; }

@@ -53,4 +53,4 @@ echo 'Foundation smoke is not integration acceptance. Without BAGYT_PG_BIN/BAGYT
 # required Test* pass events from go test -json; any skip or missing test is a hold.
 # Native tests require Rust dependencies already fetched. Run explicitly with 1 job.
 # cargo test --lib --locked --no-default-features -p bagyt-native -j1
-# Browser test uses the built Web client on localhost; see tests/workspace-browser.cjs.
+# Browser scenarios use the built Web client on localhost; see tests/run-browser.mjs.
