@@ -35,10 +35,10 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 /** Serves finished files below `dir` and nothing else: no listings, dot files or links outside. */
-export function staticFiles(dir, { https = false } = {}) {
+export function staticFiles(dir, { https = false, framed = false } = {}) {
   const base = realpathSync(dir);
   return async (req, res) => {
-    const headers = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': policy, 'permissions-policy': 'camera=(), geolocation=(), payment=()', ...(https ? { 'strict-transport-security': 'max-age=31536000' } : {}) };
+    const headers = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'content-security-policy': framed ? policy.replace("; frame-ancestors 'none'", '') : policy, 'permissions-policy': 'camera=(), geolocation=(), payment=()', ...(https ? { 'strict-transport-security': 'max-age=31536000' } : {}) };
     const fail = (code, more = {}) => { res.writeHead(code, { ...headers, ...more, 'content-type': 'text/plain; charset=utf-8' }); res.end(code === 404 ? 'Страница не найдена' : ''); };
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(405, { allow: 'GET, HEAD' });
     try {

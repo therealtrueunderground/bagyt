@@ -34,7 +34,8 @@ if (!dir) {
   const build = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'build', 'apps/web', '--outDir', join(dir, 'app'), '--emptyOutDir', '--base', '/app/', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production', VITE_BAGYT_SYNTHETIC_ACCOUNTS: '0' } });
   const [code] = await once(build, 'exit'); if (code !== 0) throw new Error('Сборка остановилась.');
 }
-const room = createRoom(), pages = staticFiles(dir), screen = screenDoor(room, addresses);
+const room = createRoom(), // A slide deck on this computer may show the screen inside a slide.
+  pages = staticFiles(dir, { framed: true }), screen = screenDoor(room, addresses);
 const limits = { requestTimeout: 15000, headersTimeout: 10000, maxHeaderSize: 16384 };
 const inner = createServer(limits, (req, res) => screen(req, res, () => pages(req, res))), outer = createServer(limits, phoneDoor(room));
 inner.listen(port, '127.0.0.1'); outer.listen(port + 1, '0.0.0.0');
