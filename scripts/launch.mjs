@@ -8,6 +8,7 @@ import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { bagytAiPlugin, loadOpenAiKey } from './bagyt-ai-server.mjs';
+import { schoolPlugin } from './serve.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 // Bagyt AI: OPENAI_API_KEY from the project's .env reaches Desktop and the local Web server only.
@@ -18,7 +19,8 @@ const usage = `node scripts/launch.mjs [both|web|desktop|demo|unified] [--port 4
 demo: сайт и Web на loopback без регистрации и внешних зависимостей.
 unified: Site / и Web /app/ на одном адресе, постоянный адрес по умолчанию http://127.0.0.1:4181/.
 Для своих работ всегда используйте один выбранный адрес и профиль браузера; для QA задавайте отдельный порт явно.
-Готовый Desktop: задайте BAGYT_DESKTOP и доверенный BAGYT_DESKTOP_SHA256.`;
+Готовый Desktop: задайте BAGYT_DESKTOP и доверенный BAGYT_DESKTOP_SHA256.
+Аккаунты и классы: ~/.local/share/bagyt-web/school.sqlite, другой файл задаёт BAGYT_DATA.`;
 
 function options() {
   const args = process.argv.slice(2);
@@ -149,7 +151,7 @@ async function launch({ mode, port, sitePort, open, help }) {
     await new Promise(resolve => reservations[0].close(resolve));
     if (stopping) return;
     web = await preview({
-      root:join(root,'apps/site'), configFile:false, envDir:false, appType:'mpa', plugins:[bagytAiPlugin()],
+      root:join(root,'apps/site'), configFile:false, envDir:false, appType:'mpa', plugins:[bagytAiPlugin(),schoolPlugin()],
       build:{outDir}, preview:{host,port,open,strictPort:true,cors:false},
     });
     console.log(`BAĞYT: http://${host}:${port}/ · Web: ${appURL}`);
@@ -166,7 +168,7 @@ async function launch({ mode, port, sitePort, open, help }) {
     await new Promise(resolve => reservations[0].close(resolve));
     if (stopping) return;
     web = await preview({
-      root: join(root, 'apps/web'), configFile: false, envDir: false, plugins: [bagytAiPlugin()],
+      root: join(root, 'apps/web'), configFile: false, envDir: false, plugins: [bagytAiPlugin(), schoolPlugin()],
       build: { outDir },
       preview: { host, port, open:open && !siteDir, strictPort: true, cors: false },
     });
