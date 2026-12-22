@@ -3,16 +3,16 @@ import { bandFor, blocks, dailyFault, latch, polledBoxes, probe, pushMiss, sortR
 import { localNumber } from './local-format.mjs';
 import './engineering-models.css';
 
-const useWords = locale => ({
+export const useWords = locale => ({
   t: (ru, kk) => locale === 'kk' ? kk : ru,
   f: localNumber,
 });
-function Slider({ id, label, value, unit, min, max, step = 1, onChange, f }) {
+export function Slider({ id, label, value, unit, min, max, step = 1, onChange, f }) {
   const shown = `${f(value)} ${unit}`.trim();
   return <div className="em-slider"><label htmlFor={'em-' + id}>{label}<output>{shown}</output></label>
     <input id={'em-' + id} type="range" min={min} max={max} step={step} value={value} aria-valuetext={shown} onChange={e => onChange(e.target.valueAsNumber)}/></div>;
 }
-const Say = ({ tone, children }) => <p className="em-say" role="status" data-tone={tone}>{children}</p>;
+export const Say = ({ tone, children }) => <p className="em-say" role="status" data-tone={tone}>{children}</p>;
 
 function Resistor({ t, f }) {
   const [r, setR] = useState(100), current = 9 / r * 1000, band = bandFor(current, 25, 35);

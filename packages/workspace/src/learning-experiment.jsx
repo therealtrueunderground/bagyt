@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {contrastRatio,paper} from './print-model';
 import {EngineeringModel,hasEngineeringModel} from './engineering-models.jsx';
+import {LessonModel,hasLessonModel} from './lesson-models.jsx';
 
 // Worked examples are deliberately different from graded inputs. Nothing in a
 // model writes a draft, increments attempts or exposes an answer key.
@@ -10,6 +11,7 @@ export function LessonExperiment({ id, locale }) {
   const [connected, setConnected] = useState(true);
   const fmt = number => new Intl.NumberFormat(locale, { maximumFractionDigits:2 }).format(number);
 
+  if (hasLessonModel(id)) return <LessonModel key={id} id={id} locale={locale}/>;
   if (hasEngineeringModel(id)) return <EngineeringModel key={id} id={id} locale={locale}/>;
   if (id === 'moon-phases') {
     const phase = value ?? 1;

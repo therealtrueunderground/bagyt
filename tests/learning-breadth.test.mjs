@@ -26,20 +26,22 @@ test('EDU-05.03: each registered path has two modules, local sources, an occupat
  fixture.expectCatalog(courses.flatMap(all).map(l=>l.id));
  assert.deepEqual(rejectedCourses,[]);
  assert.deepEqual(subjectPackages.map(p=>p.course.id),Object.keys(fixture.subjects));
- assert.deepEqual(Object.keys(subjectLessonHints).sort(),[...Object.values(fixture.subjects).flat(),...fixture.engineering].sort());
+ assert.deepEqual(Object.keys(subjectLessonHints).sort(),[...Object.values(fixture.subjects).flat(),...fixture.engineering,...Object.values(fixture.continued).flat()].sort());
  for(const pkg of subjectPackages) {
   assert.equal(parseCourse(JSON.stringify(pkg)).ok,true);
   const draft=structuredClone(pkg);draft.editorial='in-review';
   assert.deepEqual(attachCourses([], [draft]).rejected[0].errors,['catalog.unreviewed']);
-  const c=courses.find(v=>v.id===pkg.course.id),ls=all(c),path=scenarios.find(s=>s.subject===c.id);
+  // The first modules come from the reviewed package; lessons written in code only follow them.
+  const c=courses.find(v=>v.id===pkg.course.id),more=fixture.continued[c.id]??[],ls=all(c).slice(0,fixture.subjects[c.id].length),path=scenarios.find(s=>s.subject===c.id);
   assert.deepEqual(ls.map(l=>l.id),fixture.subjects[c.id]);
-  assert.equal(c.modules.length,2);
+  assert.deepEqual(all(c).slice(ls.length).map(l=>l.id),more);
+  assert.equal(c.modules.length,more.length?3:2);
   assert.deepEqual(ls.filter(step).map(l=>l.id),[path.compare.lesson]);
   assert.deepEqual(ls.filter(l=>l.projectLink).map(l=>l.projectLink.activity),[path.notebook]);
   assert.equal(ls.at(-1).tasks.at(-1).kind,'open');
   for(const locale of ['ru','kk']){
    const results=searchCourses(c.subject[locale]);
-   assert.deepEqual(results.items.filter(r=>r.course===c).map(r=>r.lesson.id),fixture.subjects[c.id]);
+   assert.deepEqual(results.items.filter(r=>r.course===c).map(r=>r.lesson.id),[...fixture.subjects[c.id],...more]);
    for(const l of ls){
     assert(l.sources.length>0);
     assert(l.sources.every(s=>s.rights==='link-only'));

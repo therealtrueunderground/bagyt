@@ -45,8 +45,9 @@ test('unit factors and dimensions cannot be invented by one lesson; conversions 
   ['plan-scale','30000 см','300 см²'],
   ['time-limit','30 мин','0,5 м'],
  ];
- // The newer engineering lessons check their own givens and variants in engineering-course.test.mjs.
- assert.deepEqual(lessons.filter(l=>!expectations.engineering.includes(l.id)&&l.tasks.some(t=>t.kind==='numeric')).map(l=>l.id).sort(),cases.map(c=>c[0]).sort());
+ // Lessons written in code check their own givens and variants: engineering-course.test.mjs and lessons-continued.test.mjs.
+ const inCode=[...expectations.engineering,...Object.values(expectations.continued).flat()];
+ assert.deepEqual(lessons.filter(l=>!inCode.includes(l.id)&&l.tasks.some(t=>t.kind==='numeric')).map(l=>l.id).sort(),cases.map(c=>c[0]).sort());
  for(const [lesson,valid,incompatible] of cases){
   const task=numeric(lesson);assert(numericLessonContract(task));assert.equal(evaluateLessonQuantity(task,valid),'correct',lesson);
   assert.equal(evaluateLessonQuantity(task,incompatible),'unit',lesson);

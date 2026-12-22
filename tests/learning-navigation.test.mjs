@@ -53,7 +53,7 @@ test('search combines direction, subject and module across both languages withou
 
 test('unlisted courses stay independent and missing work does not silently point to another subject',()=>{
  const independent=structuredClone(courses.find(c=>c.id==='russian'));
- independent.id='independent-work';
+ independent.id='independent-work';independent.modules=independent.modules.slice(0,1);
  const item=independent.modules[0].lessons[0];item.id='other-text';delete item.projectLink;
  const table=createLearningMap([independent,courses[0]]);
  assert.equal(table.rows[0].direction.id,'independent');

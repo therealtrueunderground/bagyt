@@ -15,8 +15,13 @@ const subjects = {
   'city-geography': ['plan-scale', 'route-length', 'map-limits'],
   'time-economics': ['time-limit', 'opportunity-cost', 'last-half-hour'],
 };
+const continued = {
+  programming: ['variable-trace', 'branch-order', 'loop-total', 'list-count', 'function-reuse', 'find-bug'],
+  russian: ['main-idea', 'fact-opinion', 'cause-order', 'between-lines', 'two-sources', 'exact-summary'],
+  'clear-writing': ['plain-words', 'notice-numbers', 'reader-first'],
+};
 function expectCatalog(ids) {
-  const expected = [...original, ...engineering, ...Object.values(subjects).flat()];
+  const expected = [...original, ...engineering, ...Object.values(subjects).flat(), ...Object.values(continued).flat()];
   assert.deepEqual([...ids].sort(), expected.sort(), 'Published lessons must be unique and accounted for');
 }
-module.exports = {expectCatalog, subjects, engineering};
+module.exports = {expectCatalog, subjects, engineering, continued};

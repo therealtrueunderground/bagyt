@@ -8,6 +8,8 @@ import programming from './learning-programming.json' with {type:'json'};
 import {attachCourses,createCourseIndex} from "./learning-course-schema.mjs";
 import { message as T } from './learning-model.mjs';
 import { stationModule } from './station-lessons.mjs';
+import { programmingModules } from './lessons-programming.mjs';
+import { readingModules, writingModules } from './lessons-reading.mjs';
 export {nasaSpotlite} from './learning-material-registry.mjs';
 
 import {lessonProvenance,linkedLessonSource as source} from './learning-provenance.mjs';
@@ -110,7 +112,11 @@ const legacyCourses = Object.freeze([
   {id:'design', subject:T('Дизайн','Дизайн'), title:T('Изображение и текст','Кескін және мәтін'), modules:[module('legibility',T('Что замечает читатель','Оқырман нені байқайды'),coverContrast)]},
 ]);
 
-export const {courses,rejected} = attachCourses(legacyCourses,[history,statistics,photometry,...subjectPackages]);
+const attached = attachCourses(legacyCourses,[history,statistics,photometry,...subjectPackages]);
+export const rejected=attached.rejected;
+// Lessons written in code continue a course after its first modules, whatever format those came in.
+const continued={programming:programmingModules,russian:readingModules,'clear-writing':writingModules};
+export const courses=Object.freeze(attached.courses.map(c=>Object.hasOwn(continued,c.id)?{...c,modules:[...c.modules,...continued[c.id]]}:c));
 export const rejectedCourses=[...publicSky.rejected,...publicProgramming.rejected,...rejected];
 export const searchCourses=createCourseIndex(courses);
 
@@ -128,7 +134,8 @@ const subjectTopics={
  'water-changes':'workshop','season-signals':'atlas','clear-writing':'language',
  'city-geography':'atlas','time-economics':'data',
 };
-export const subjectLessonHints={...engineeringLessonHints,...Object.fromEntries(
+export const subjectLessonHints={...engineeringLessonHints,
+ ...Object.fromEntries(Object.values(continued).flat().flatMap(m=>m.lessons).map(l=>[l.id,l.coach])),...Object.fromEntries(
  courses.filter(c=>Object.hasOwn(subjectTopics,c.id)).flatMap(c=>c.modules.flatMap(m=>
   m.lessons.filter(l=>l.check).map(l=>{
    const prompts=lang=>[l.question[lang],l.tasks[0].hint[lang],l.check[lang]];
