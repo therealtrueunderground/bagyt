@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {courses} from '../src/learning-catalog.mjs'
+import {learnerWork} from '../src/learning-model.mjs'
 import {aiConversation,aiFailure,aiInstructions,aiPresets,aiTopic} from '../src/guide-ai-core.ts'
 
 test('AI tutor: topic follows the visible route, three presets per topic and language',()=>{
@@ -48,4 +50,21 @@ test('AI tutor: host error codes are recognised for logging',()=>{
   assert.equal(aiFailure('auth'),'auth')
   assert.equal(aiFailure(new Error('rate')),'rate')
   assert.equal(aiFailure({}),'unknown')
+})
+
+test('AI tutor: in a lesson it sees the task, the answer and the likely slip, but never the key',()=>{
+  const lessons=courses.flatMap(c=>c.modules.flatMap(m=>m.lessons)),task=(l,t)=>lessons.find(x=>x.id===l).tasks.find(x=>x.id===t)
+  const find=task('choose-resistor','find-resistance')
+  const work=learnerWork(find,{attempts:[{value:'100',status:'incorrect'},{value:'0,3',status:'incorrect'}]},'0,3','ru')
+  assert.deepEqual([work.status,work.tries,work.earlier],['incorrect',2,['100']])
+  const text=aiInstructions({locale:'ru',section:'lesson',work},'lesson')
+  assert.match(text,/«0,3»/);assert.match(text,/разделил на миллиамперы/);assert.match(text,/Не называй верный ответ/)
+  assert.equal(aiPresets('ru','lesson',work)[0],'Почему мой ответ не подошёл?')
+  assert.equal(aiPresets('ru','lesson')[0],'С чего начать эту задачу?')
+  assert.equal(learnerWork(task('sorter-observation','chain'),undefined,'["measure","act",""]','ru').answer,'Датчик → Измеряет коробку; Правило → Поворачивает коробку в лоток; Сортировщик → —')
+  for(const l of lessons)for(const t of l.tasks)for(const locale of ['ru','kk']){
+    const seen=JSON.stringify(learnerWork(t,undefined,'',locale))
+    assert(!seen.includes(t.explanation[locale]),l.id+'/'+t.id)
+    assert(aiInstructions({locale,section:'lesson',work:learnerWork(t,undefined,'я'.repeat(4000),locale)},'lesson').length<=6000)
+  }
 })

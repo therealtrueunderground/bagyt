@@ -27,6 +27,16 @@ export interface GuideContext {
   lesson?: string | undefined
   diagnostic?: string | undefined
   attempts?: number | undefined
+  /** The task on screen and what the learner has done with it. Sent only with a question to Bagyt AI. */
+  work?: LearnerWork | undefined
+}
+export interface LearnerWork {
+  task: string
+  answer: string
+  status: 'empty' | 'draft' | 'correct' | 'incorrect' | 'format' | 'review'
+  tries: number
+  earlier: readonly string[]
+  slip?: string | undefined
 }
 
 type Card = {
