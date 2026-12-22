@@ -45,7 +45,7 @@ try {
   // One scenario walks from the Site on its own address to the application.
   const sitePort = chosen.some(t => t.split) && await freePort();
   const split = sitePort && { web: await serve('demo', sitePort), site: `http://127.0.0.1:${sitePort}/` };
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism() - 1)) }, async () => {
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism() >> 1)) }, async () => {
     for (let test; (test = queue.shift());) {
       let result = await run(test, web, unified, split), again = false;
       // One retry tells a slow machine from a broken scenario; the retry is always reported.

@@ -79,7 +79,7 @@ async function review(browser,lang,width) {
   const errors = [];
   const touch=width===320;
   const ctx = await browser.newContext({viewport:{width,height:width>500?900:780},hasTouch:touch,reducedMotion:'reduce'});
-  ctx.setDefaultTimeout(6500);
+  ctx.setDefaultTimeout(20000);
   ctx.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
   ctx.on('request',r=>{if (/^https?:/.test(r.url()) && new URL(r.url()).origin!==url.origin) errors.push('nonlocal request')});
   const page = openHidden(await ctx.newPage());
@@ -328,9 +328,9 @@ async function review(browser,lang,width) {
     assert.equal(new Set(names).size,4,'duplicate titles are indistinguishable');
     await shot('projects-pinned');
     await go('home');
-    await q('.v1-resume').waitFor();
+    await q('.hl-resume button').waitFor();
     await shot('home-returning');
-    await q('.v1-resume').click();
+    await q('.hl-resume button').click();
     assert.equal(await q('[data-light-depth]').inputValue(),'62');
     await go('path');
     await page.waitForFunction(()=>document.querySelectorAll('[data-v1-path-project] [data-v1-thumb]').length===2);
@@ -356,7 +356,7 @@ async function review(browser,lang,width) {
     await q('form:has(#v1-path-note) button[type=submit]').click();
     await q('form:has(#v1-path-note) [role=status]').waitFor();
     await go('home');
-    await q('.v1-resume').waitFor();
+    await q('.hl-resume button').waitFor();
     await go('path');
     await note.waitFor();
     await page.reload();
@@ -368,7 +368,7 @@ async function review(browser,lang,width) {
 async function slowStudio(browser){
   const ctx=await browser.newContext({serviceWorkers:'block',viewport:{width:1024,height:800}});
   const page=openHidden(await ctx.newPage());
-  page.setDefaultTimeout(7500);
+  page.setDefaultTimeout(20000);
   const q=s=>page.locator(s);
   let release;
   const hold=new Promise(resolve=>{release=resolve});

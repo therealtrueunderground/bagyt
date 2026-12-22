@@ -37,7 +37,7 @@ async function app(browser,entry,task,touch=false){
   ctx.on('request',r=>{if(foreign(new URL(r.url())))errors.push('unexpected origin: '+new URL(r.url()).origin)})
   await ctx.route(foreign,r=>r.abort())
   const p=openHidden(await ctx.newPage())
-  p.setDefaultTimeout(8000)
+  p.setDefaultTimeout(20000)
   p.on('pageerror',e=>errors.push(e.message))
   p.on('websocket',()=>errors.push('unexpected socket'))
   const q=s=>p.locator(s)

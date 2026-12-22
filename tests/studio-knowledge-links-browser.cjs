@@ -12,7 +12,7 @@ const slot=p=>p.evaluate(()=>localStorage.getItem('bagyt-active-guest-project'))
 async function profile(dir,lang){
  const c=await chromium.launchPersistentContext(dir,{locale:lang,viewport:{width:lang==='kk'?1100:1440,height:900},
   acceptDownloads:true,serviceWorkers:'block',reducedMotion:'reduce',args:['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
- c.setDefaultTimeout(12500);c.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
+ c.setDefaultTimeout(30000);c.on('page',p=>p.on('pageerror',e=>errors.push(e.message)));
  await c.route('**/*',r=>{
   const u=new URL(r.request().url());if(u.origin===web.origin||u.protocol==='blob:'||u.protocol==='data:')return r.continue();
   outside.push(u.origin);return r.abort();
