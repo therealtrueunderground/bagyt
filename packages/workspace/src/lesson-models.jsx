@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Say, Slider, useWords } from './engineering-models.jsx';
 import { adding, assignment, branchRight, branchWrong, counting, functions, largestRight, largestWrong } from './lesson-programs.mjs';
 import { evidence, phrases, readers, standing } from './lesson-texts.mjs';
+import { measureModels } from './lesson-models-measure.jsx';
 import './lesson-models.css';
 
 /** Runs a program one line at a time and shows every variable after that line. */
@@ -68,7 +69,7 @@ function Reader({ t, lang }) {
 }
 
 const models = { 'variable-trace': Assign, 'branch-order': Branch, 'loop-total': Loop, 'list-count': List, 'function-reuse': Functions, 'find-bug': Bug,
-  ...Object.fromEntries(Object.keys(evidence).map(id => [id, Evidence])), ...Object.fromEntries(Object.keys(phrases).map(id => [id, Cutter])), 'notice-numbers': Dates, 'reader-first': Reader };
+  ...Object.fromEntries(Object.keys(evidence).map(id => [id, Evidence])), ...Object.fromEntries(Object.keys(phrases).map(id => [id, Cutter])), 'notice-numbers': Dates, 'reader-first': Reader, ...measureModels };
 export const hasLessonModel = id => Object.hasOwn(models, id);
 export function LessonModel({ id, locale }) {
   const { t, f } = useWords(locale), Model = models[id];

@@ -19,6 +19,15 @@ const continued = {
   programming: ['variable-trace', 'branch-order', 'loop-total', 'list-count', 'function-reuse', 'find-bug'],
   russian: ['main-idea', 'fact-opinion', 'cause-order', 'between-lines', 'two-sources', 'exact-summary'],
   'clear-writing': ['plain-words', 'notice-numbers', 'reader-first'],
+  'sampling-data': ['mean-median', 'chart-axis', 'percent-of-what', 'who-was-asked', 'chance-memory'],
+  'city-geography': ['walk-or-ride', 'map-compass', 'contour-lines'],
+  'time-economics': ['fair-profit', 'unit-price', 'saving-goal'],
+  'water-changes': ['salt-share', 'evaporate-salt', 'water-count'],
+  design: ['first-glance', 'near-together', 'colour-alone', 'chart-kind', 'line-length'],
+  'history-evidence': ['source-kind', 'source-silence', 'year-zero', 'out-of-time'],
+  'stellar-photometry': ['flux-square', 'star-colour', 'planet-dip', 'stack-photos'],
+  'season-signals': ['bloom-shift', 'one-year-trend', 'day-length'],
+  space: ['moon-weight'],
 };
 function expectCatalog(ids) {
   const expected = [...original, ...engineering, ...Object.values(subjects).flat(), ...Object.values(continued).flat()];

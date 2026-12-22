@@ -50,6 +50,12 @@ test('Guide: each actual lesson has three distinct prompts in RU/KK without read
     'variable-trace':'data', 'branch-order':'data', 'loop-total':'data', 'list-count':'data', 'function-reuse':'data', 'find-bug':'data',
     'main-idea':'language', 'fact-opinion':'language', 'cause-order':'language', 'between-lines':'language', 'two-sources':'language', 'exact-summary':'language',
     'plain-words':'language', 'notice-numbers':'language', 'reader-first':'language',
+    'mean-median':'data', 'chart-axis':'data', 'percent-of-what':'data', 'who-was-asked':'data', 'chance-memory':'data', 'fair-profit':'data', 'unit-price':'data', 'saving-goal':'data', 'year-zero':'data',
+    'walk-or-ride':'atlas', 'map-compass':'atlas', 'contour-lines':'atlas', 'bloom-shift':'atlas', 'one-year-trend':'atlas', 'day-length':'atlas',
+    'salt-share':'workshop', 'evaporate-salt':'workshop', 'water-count':'workshop',
+    'first-glance':'cover', 'near-together':'cover', 'colour-alone':'cover', 'chart-kind':'cover', 'line-length':'cover',
+    'source-kind':'language', 'source-silence':'language', 'out-of-time':'language',
+    'flux-square':'sky', 'star-colour':'sky', 'planet-dip':'sky', 'stack-photos':'sky', 'moon-weight':'sky',
   }
   const lessons = courses.flatMap(c => c.modules.flatMap(m => m.lessons))
   assert.deepEqual(lessons.map(l => l.id).sort(), Object.keys(routes).sort())

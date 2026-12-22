@@ -44,9 +44,10 @@ test('search combines direction, subject and module across both languages withou
  const before=JSON.stringify(courses);
  const a=map.search('Природа және',0,8);
  assert(a.total>8);assert.equal(a.items.length,8);
- const tail=map.search('Природа және',8,20);
- assert.equal(new Set([...a.items,...tail.items]).size,a.total);
- assert.deepEqual(map.search('Қоғам История').items.map(r=>r.lesson.id),['history-draft','history-label']);
+ const seen=new Set(a.items);
+ for(let from=8;from<a.total;from+=20)for(const row of map.search('Природа және',from,20).items){assert(!seen.has(row));seen.add(row);}
+ assert.equal(seen.size,a.total);
+ assert.deepEqual(map.search('Қоғам История').items.map(r=>r.lesson.id),['history-draft','history-label','source-kind','source-silence','year-zero','out-of-time']);
  assert.equal(map.search('Технологиялар хирургия').total,0);
  assert.equal(JSON.stringify(courses),before);
 });

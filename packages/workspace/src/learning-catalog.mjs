@@ -10,6 +10,8 @@ import { message as T } from './learning-model.mjs';
 import { stationModule } from './station-lessons.mjs';
 import { programmingModules } from './lessons-programming.mjs';
 import { readingModules, writingModules } from './lessons-reading.mjs';
+import { cityModules, dataModules, moneyModules, waterModules } from './lessons-numbers.mjs';
+import { designModules, historyModules, lightModules, moonModules, seasonModules } from './lessons-seeing.mjs';
 export {nasaSpotlite} from './learning-material-registry.mjs';
 
 import {lessonProvenance,linkedLessonSource as source} from './learning-provenance.mjs';
@@ -115,7 +117,8 @@ const legacyCourses = Object.freeze([
 const attached = attachCourses(legacyCourses,[history,statistics,photometry,...subjectPackages]);
 export const rejected=attached.rejected;
 // Lessons written in code continue a course after its first modules, whatever format those came in.
-const continued={programming:programmingModules,russian:readingModules,'clear-writing':writingModules};
+const continued={programming:programmingModules,russian:readingModules,'clear-writing':writingModules,'sampling-data':dataModules,'city-geography':cityModules,
+ 'time-economics':moneyModules,'water-changes':waterModules,design:designModules,'history-evidence':historyModules,'stellar-photometry':lightModules,'season-signals':seasonModules,space:moonModules};
 export const courses=Object.freeze(attached.courses.map(c=>Object.hasOwn(continued,c.id)?{...c,modules:[...c.modules,...continued[c.id]]}:c));
 export const rejectedCourses=[...publicSky.rejected,...publicProgramming.rejected,...rejected];
 export const searchCourses=createCourseIndex(courses);
