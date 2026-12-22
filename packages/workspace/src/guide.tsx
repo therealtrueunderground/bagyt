@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
+import { Bars } from './bars'
 import { isResearchGuide, researchGuideLink, researchGuideVersion } from './guide-research'
 import { currentGuideTool, makeGuideRegistry } from './guide-capabilities'
 import { registeredModules } from './workspace-modules'
@@ -333,11 +334,11 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
       aria-label={open ? t.close : t.open} title={open ? t.close : t.open}
       aria-controls={dialogId} aria-haspopup="dialog" aria-expanded={open}
       data-testid="guide-toggle" hidden={!slot && open} onClick={() => setOpen(value => !value)}>
-      <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none"
+      {slot ? <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none"
         stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M5 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4Z" />
         <path d="M7 9h10M7 13h6" />
-      </svg>
+      </svg> : <Bars pose="head" size={52}/>}
       <span>Bagyt AI</span>
     </button>
   return <div className="bg-floating-guide" data-guide-docked={docked} data-surface={surface}

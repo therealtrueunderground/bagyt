@@ -6,6 +6,7 @@ import rocket from './media/home/rocket.webp'
 import book from './media/home/book.webp'
 import { CourseCatalog } from './course-catalog'
 import { TodayLink } from './today'
+import { Bars } from './bars'
 import { MOON_SPEED, determinant, speedFor, verdict, type Vec2, type Verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
 import './home-live.css'
@@ -109,6 +110,7 @@ function SortingTrial({ lang }: { lang: Lang }) {
     <div className="hl-hero__scene" data-scene={scene}>
       <canvas ref={canvas} role="img" aria-label={t.scene}/>
       {scene === 'failed' && <p>{t.noScene}</p>}
+      <Bars className="hl-hero__bars" size={208} pose={note.tone === 'ok' ? 'joy' : note.tone === 'no' ? 'oops' : 'engineer'}/>
     </div>
     <div className="hl-hero__play">
       <label className="hl-slider" htmlFor="hl-threshold">{t.threshold}<output>{threshold} {t.cm}</output></label>

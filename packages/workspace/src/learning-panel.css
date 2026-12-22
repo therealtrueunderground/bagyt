@@ -468,3 +468,8 @@
 .bagyt-learning .lesson-catalog-search input { inline-size: 100%; min-block-size: 44px; margin-block-start: .375rem; padding-inline: .75rem; box-sizing: border-box; border: 1.5px solid var(--b-n-400); border-radius: 10px; background: var(--b-n-0); color: inherit; font: 400 1rem var(--bagyt-type); }
 /* The helper floats over the right edge of the lesson on ordinary screens. */
 @media (min-width: 52rem) and (max-width: 97.5rem) { .bagyt-learning .lesson-foot { padding-inline-end: 5.5rem; } }
+
+.bagyt-learning .lesson-title { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.bagyt-learning .lesson-title h1 { min-inline-size: 0; }
+.bagyt-learning .bagyt-learning__lesson [role="status"][data-status]:has(> .bars) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; }
+@media (max-width: 40rem) { .bagyt-learning .lesson-title .bars { inline-size: 72px; block-size: 72px; } }

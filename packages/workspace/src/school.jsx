@@ -5,6 +5,7 @@ import { dayNumber } from './engineering-model.mjs';
 import { school, useSchool } from './school-client.mjs';
 import { localDate } from './local-format.mjs';
 import { downloadProjects } from './project-download';
+import { Bars } from './bars';
 import './school.css';
 
 const lessons = new Map(courses.flatMap(c => c.modules.flatMap(m => m.lessons)).map(l => [l.id, l]));
@@ -57,7 +58,7 @@ function Entrance({ locale }) {
         : school.login({ login: form.login, password: form.password }, take));
     });
   };
-  return <><h1>{mode === 'new' ? t('Создать аккаунт', 'Аккаунт ашу') : mode === 'recover' ? t('Вернуть доступ', 'Қолжетімділікті қайтару') : t('Войти', 'Кіру')}</h1>
+  return <><Bars pose="wave" size={128}/><h1>{mode === 'new' ? t('Создать аккаунт', 'Аккаунт ашу') : mode === 'recover' ? t('Вернуть доступ', 'Қолжетімділікті қайтару') : t('Войти', 'Кіру')}</h1>
     <p>{t('Аккаунт переносит уроки и проекты лабораторий на другие устройства и открывает класс. Учиться можно и без него.', 'Аккаунт сабақтар мен зертхана жобаларын басқа құрылғыларға көшіреді және сыныпты ашады. Онсыз да оқуға болады.')}</p>
     <form key={mode} className="sc-form" onSubmit={submit} data-school-form={mode}>
       {mode === 'new' && <fieldset className="sc-role"><legend>{t('Кто ты?', 'Сен кімсің?')}</legend>

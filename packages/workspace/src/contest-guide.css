@@ -442,3 +442,8 @@
 @media (min-width: 52rem) and (max-width: 90rem) {
   .app-frame[data-view=learn]:has(.lesson-foot) .bg-floating-guide { --bagyt-guide-launcher-offset: 5rem; }
 }
+
+/* Барс looks out of the button; on a round button he fills it. */
+.bg-floating-guide .bg-floating-guide__trigger > .bars { inline-size: 52px; block-size: 52px; margin: -14px -4px 0 -8px; }
+@media (max-width: 51.999rem) { .bg-floating-guide .bg-floating-guide__trigger > .bars { inline-size: 42px; block-size: 42px; margin: 0; } }
+.app-frame:has(.bgl, .bl-studio, .space-studio) .bg-floating-guide .bg-floating-guide__trigger > .bars { inline-size: 36px; block-size: 36px; margin: 0; }

@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import './learning-panel.css';
+import { Bars, tradeOf } from './bars';
 import { courses } from './learning-catalog.mjs';
 import { createLearningMap } from './learning-navigation.mjs';
 import { CourseOutline, CourseTree, CoursePosition, StepList, CourseJumps } from './learning-navigation.jsx';
@@ -198,7 +199,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
   };
   const route = (event,id) => { event.preventDefault(); go(id); };
   if(missing)return <section className="bagyt-learning" data-learning-missing aria-labelledby="unknown-lesson">
-    <h1 id="unknown-lesson">{tr('missingLesson')}</h1><a href="#learn">{tr('chooseLesson')}</a>
+    <Bars pose="oops" size={144}/><h1 id="unknown-lesson">{tr('missingLesson')}</h1><a href="#learn">{tr('chooseLesson')}</a>
     <LearningReferenceHistory lesson={null} references={references} locale={locale}/>
   </section>;
   return <div className="bagyt-learning" data-lesson={lesson.id} data-outline={contents ? "open" : "closed"} data-learning-position={point} lang={locale}>
@@ -239,7 +240,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
           </ol>
         </nav>
         <p className="lesson-crumb" data-course-breadcrumb={direction.id}>{course.subject[locale]} · {course.title[locale]}</p>
-        <h1 ref={heading} tabIndex={-1}>{textFor(lesson.title,locale)}</h1>
+        <div className="lesson-title"><h1 ref={heading} tabIndex={-1}>{textFor(lesson.title,locale)}</h1>{at===0&&<Bars pose={tradeOf(here.course.id)} size={112}/>}</div>
         {at===0&&<><p className="lesson-opening">{textFor(lesson.why,locale)}</p>
           {lesson.question&&<p className="lesson-course-question">{textFor(lesson.question,locale)}</p>}
           {lesson.goal&&<p><strong>{tr('learningGoal')}: </strong>{textFor(lesson.goal,locale)}</p>}</>}
@@ -336,6 +337,7 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
             <div><button type="submit" disabled={runtimeStatus==='running'||numericBlocked}>{tr(task.kind==='rule'?'attemptRule':'check')}</button>{' '}<button type="button" aria-expanded={hint===id||status==='incorrect'} disabled={status==='incorrect'} onClick={()=>setHint(hint===id?null:id)}>{tr('guide')}</button></div>
             {hint===id && status!=='incorrect' && <p className="bagyt-learning__hint">{textFor(task.hint,locale)}</p>}
             {status && <p role="status" data-status={status}>
+              {['correct','reflected','incorrect'].includes(status)&&<Bars pose={status==='incorrect'?'think':'joy'} size={72}/>}
               {tr(status)} {status==='incorrect'?textFor(mistakeHint(task,value),locale):
                 ['correct','review','reflected'].includes(status)?textFor(task.explanation,locale):''}
             </p>}

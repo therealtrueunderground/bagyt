@@ -7,6 +7,7 @@ import { FaultHunt } from './engineering-models.jsx';
 import { CompoundAnswer } from './learning-course-blocks.jsx';
 import { Assignments } from './school.jsx';
 import { localWeekday } from './local-format.mjs';
+import { Bars } from './bars';
 import './today.css';
 
 const inert = { getItem: () => null, setItem: () => { throw new Error('Storage unavailable'); } };
@@ -55,13 +56,13 @@ export function TodayPage({ locale }) {
         {week.map(({ day, active: on }) => <li key={day} data-active={on || undefined} aria-current={day === today ? 'date' : undefined}><i aria-hidden="true"/><span>{dayName(day)}</span></li>)}</ol></header>
     {store.failed() && <p role="status">{t('Результаты не сохраняются на этом устройстве.', 'Нәтижелер бұл құрылғыда сақталмайды.')}</p>}
     <Assignments locale={locale}/>
-    <section aria-labelledby="td-fault"><h2 id="td-fault">{t('Поломка дня', 'Күннің ақауы')}</h2>
+    <section aria-labelledby="td-fault"><div className="td-head"><h2 id="td-fault">{t('Поломка дня', 'Күннің ақауы')}</h2><Bars pose={fault ? 'joy' : 'engineer'} size={104}/></div>
       <FaultHunt key={today + locale} puzzle={dailyFault(today)} locale={locale} solved={fault} onSolved={result => { store.solveFault(today, result); setFault(result); refresh(); }}/>
       {fault && <p className="td-after">{t('Завтра сломается что-то другое.', 'Ертең басқа нәрсе бұзылады.')} <a href="#learn/fault-finding">{t('Как искать за три замера', 'Үш өлшеммен қалай табуға болады')}</a></p>}</section>
     <section aria-labelledby="td-review"><h2 id="td-review">{t('Вспомни', 'Есіңе түсір')}</h2>
       {at < rows.length ? <><p>{t(`Вопрос ${at + 1} из ${rows.length}. Задания из твоих уроков, числа новые.`, `${rows.length} сұрақтың ${at + 1}-і. Өз сабақтарыңның тапсырмалары, сандары жаңа.`)}</p>
         <Question key={rows[at].key} row={rows[at]} locale={locale} today={today} store={store} last={at === rows.length - 1} onNext={() => { setAt(at + 1); refresh(); }}/></>
-      : rows.length > 0 ? <p data-review-done>{t('На сегодня всё. То, что далось легко, вернётся нескоро, а трудное уже завтра.', 'Бүгінге жетеді. Оңай болғаны көп уақыттан кейін, қиыны ертең-ақ қайтады.')}</p>
+      : rows.length > 0 ? <p className="td-done" data-review-done><Bars pose="read" size={88}/>{t('На сегодня всё. То, что далось легко, вернётся нескоро, а трудное уже завтра.', 'Бүгінге жетеді. Оңай болғаны көп уақыттан кейін, қиыны ертең-ақ қайтады.')}</p>
       : next ? <p>{t(`Следующее повторение через ${next - today} ${plural(next - today, 'день', 'дня', 'дней')}.`, `Келесі қайталау ${next - today} күннен кейін.`)}</p>
       : <p>{t('Реши задание в любом уроке, и завтра оно вернётся сюда с другими числами.', 'Кез келген сабақта тапсырма орында, ертең ол басқа сандармен осында қайтады.')} <a href="#learn/virtual-circuit">{t('Начать с первого урока', 'Бірінші сабақтан бастау')}</a></p>}</section>
   </div>;

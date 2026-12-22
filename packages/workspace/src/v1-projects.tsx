@@ -1,5 +1,6 @@
 import {useId, useMemo, useRef, useState, type ReactNode} from 'react'
 import type {ShelfEntry} from '@bagyt/project-store'
+import { Bars } from './bars'
 import {useSchool} from './school-client.mjs'
 import {matchingProjects, projectRows, type ProjectOrder} from './v1-projects-model'
 import {V1Thumb} from './v1-thumb'
@@ -219,7 +220,7 @@ export function V1Projects<K extends string>({
               <button type="button" className="v1-btn" data-project-page="next" disabled={currentPage===pages-1} onClick={()=>setPage(currentPage+1)}>{lang==='ru'?'Далее':'Келесі'}</button>
             </nav>}</>}
         </>}
-        {entries?.length===0 && trashed.length===0 && !busy && !failed && <p className="vp-empty">{t.empty}</p>}
+        {entries?.length===0 && trashed.length===0 && !busy && !failed && <p className="vp-empty vp-first"><Bars pose="point" size={112}/>{t.empty}</p>}
         {entries?.map((entry,i)=>entry.title===null && <p key={entry.slot} className="vp-warning">#{i+1} · {t.broken}</p>)}
         {onMove&&trashed.length>0&&<details className="vp-detail" data-local-trash="">
           <summary>{t.trash} · {trashed.length}</summary>

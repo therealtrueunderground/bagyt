@@ -76,7 +76,7 @@
   inline-size: 30px;
   block-size: 30px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--ai-accent), color-mix(in srgb, var(--ai-accent) 55%, var(--b-green-300)));
+  background: var(--b-blue-100, var(--b-blue-50));
   color: var(--b-n-0);
   font-weight: 750;
   font-size: 0.875rem;

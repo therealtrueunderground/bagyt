@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { Bars } from './bars'
 import { useSchool } from './school-client.mjs'
 import { answerFor, initialTurn } from './guide-core'
 import type { GuideContext } from './guide-core'
@@ -85,7 +86,7 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
   return <section className="bg-ai" data-testid="guide-ai" lang={context.locale}
     data-ai-state={status === undefined ? 'checking' : status.configured ? 'on' : 'off'}>
     <header className="bg-ai__head">
-      <span className="bg-ai__avatar" aria-hidden="true">B</span>
+      <span className="bg-ai__avatar"><Bars pose="head" size={26}/></span>
       <div>
         <strong>{t.title}</strong>
         <small data-ai-sees={context.work ? 'task' : undefined}>{context.work ? t.sees : t.subtitle}</small>
@@ -98,18 +99,18 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
       </div>}
     </header>
     <div className="bg-ai__log" ref={log} role="log" aria-live="polite" data-testid="guide-ai-log">
-      <div className="bg-ai__msg bg-ai__msg--bot"><span className="bg-ai__avatar" aria-hidden="true">B</span>
+      <div className="bg-ai__msg bg-ai__msg--bot"><span className="bg-ai__avatar"><Bars pose="head" size={26}/></span>
         <p className="bg-ai__bubble">{t.hello}</p></div>
       {messages.map(m => <div key={m.id} className={'bg-ai__msg bg-ai__msg--' + (m.role === 'user' ? 'me' : 'bot')}
         data-testid={m.role === 'user' ? 'guide-ai-question' : 'guide-ai-reply'} data-local={m.local || undefined}>
-        {m.role === 'assistant' && <span className="bg-ai__avatar" aria-hidden="true">B</span>}
+        {m.role === 'assistant' && <span className="bg-ai__avatar"><Bars pose="head" size={26}/></span>}
         <div className="bg-ai__bubble">
           <span className="bg-ai__who">{m.role === 'user' ? t.you : t.title}</span>
           <p>{m.text}</p>
         </div>
       </div>)}
       {pending && <div className="bg-ai__msg bg-ai__msg--bot" data-testid="guide-ai-typing">
-        <span className="bg-ai__avatar" aria-hidden="true">B</span>
+        <span className="bg-ai__avatar"><Bars pose="head" size={26}/></span>
         <p className="bg-ai__bubble bg-ai__typing" aria-label={t.typing}><i /><i /><i /></p></div>}
     </div>
     <div className="bg-ai__chips" aria-label={t.try}>

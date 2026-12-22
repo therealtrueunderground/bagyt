@@ -38,6 +38,7 @@
 .hl-hero__scene canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; cursor: grab; touch-action: pan-y; }
 .hl-hero__scene canvas:active { cursor: grabbing; }
 .hl-hero__scene > p { position: absolute; inset: auto 1.5rem 40%; text-align: center; color: var(--b-n-600); }
+.hl-hero__bars { position: absolute; inset: auto auto 0 -2.25rem; inline-size: clamp(6rem, 14vw, 12.5rem); block-size: auto; }
 .hl-hero__play { grid-area: play; max-inline-size: 27.5rem; margin-block-start: 1.875rem; }
 .hl-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
 
@@ -145,6 +146,7 @@
   .hl-hero h1 { font-size: 1.625rem; }
   .hl-hero__text p { margin-block-start: .5rem; font-size: 1rem; line-height: 1.45; }
   .hl-hero__scene { block-size: 10.5rem; }
+  .hl-hero__bars { inline-size: 5rem; inset-inline-start: 1rem; }
   .hl-hero__play { margin-block-start: 0; }
   .hl-actions { margin-block: .5rem; }
 }

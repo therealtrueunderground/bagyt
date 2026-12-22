@@ -6,6 +6,8 @@
 .td header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
 .td section { display: grid; gap: 1rem; min-inline-size: 0; }
 .td a { color: var(--b-blue-600); font-weight: 600; text-underline-offset: .2em; }
+.td-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; margin-block-end: -.75rem; }
+.td-done { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; }
 .td-week { display: flex; gap: .625rem; margin: 0; padding: 0; list-style: none; }
 .td-week li { display: grid; justify-items: center; gap: .25rem; color: var(--b-n-600); font-size: .875rem; }
 .td-week i { inline-size: 1.75rem; block-size: 1.75rem; box-sizing: border-box; border: 2px solid var(--b-n-300); border-radius: 50%; }
