@@ -91,12 +91,14 @@ export function sortingLine(canvas: HTMLCanvasElement, hooks: Hooks): SortingLin
   }
   let last = 0
   const loop = (now: number) => {
-    frame = requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now
+    frame = requestAnimationFrame(loop); const passed = Math.min(.5, (now - last) / 1000); last = now
     if (!visible) return
     const moving = Math.abs(goal - yaw) > .002
     if (!running && !moving && !dirty) return
     yaw += (goal - yaw) * .12
-    step(dt); place(); camera(); gl.render(scene, cam); dirty = false
+    // A slow computer draws fewer frames, but the belt keeps its real speed; short steps never skip the sensor.
+    for (let left = passed; left > 0; left -= .05) step(Math.min(.05, left))
+    place(); camera(); gl.render(scene, cam); dirty = false
   }
   const resized = new ResizeObserver(size), seen = new IntersectionObserver(e => { visible = e[0]!.isIntersecting; dirty = true })
   resized.observe(canvas); seen.observe(canvas)
