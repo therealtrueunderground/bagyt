@@ -69,6 +69,34 @@ export function studioAmount(value:unknown,spec:StudioScalar,scope:'edit'|'docum
  const max=scope==='document'?(spec.compatibleMax??spec.max):spec.max
  return typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max
 }
+/** Arithmetic typed into a numeric field: + - * / and brackets, comma or point. Never evaluated as code. */
+export function studioExpression(text:string):number|undefined{
+ const tokens=text.replace(/,/g,'.').match(/\d+(?:\.\d*)?|\.\d+|[-+*/()]|\S/g)??[]
+ let at=0
+ const fail=()=>{throw new SyntaxError('expression')}
+ function factor():number{
+  const token=tokens[at++]
+  if(token==='-')return -factor()
+  if(token==='+')return factor()
+  if(token==='('){const value=sum();return tokens[at++]===')'?value:fail()}
+  return token!==undefined&&/^[\d.]/.test(token)?Number(token):fail()
+ }
+ function product():number{
+  let value=factor()
+  while(tokens[at]==='*'||tokens[at]==='/')value=tokens[at++]==='*'?value*factor():value/factor()
+  return value
+ }
+ function sum():number{
+  let value=product()
+  while(tokens[at]==='+'||tokens[at]==='-')value=tokens[at++]==='+'?value+product():value-product()
+  return value
+ }
+ if(!tokens.length||text.length>80)return
+ try{
+  const value=sum()
+  return at===tokens.length&&Number.isFinite(value)?Number(value.toPrecision(12)):undefined
+ }catch{return}
+}
 const virtualSignalBody='[A-Z][A-Z0-9_]{0,23}'
 export const studioVirtualSignal=new RegExp('^'+virtualSignalBody+'$')
 export const studioOptionalVirtualSignal=new RegExp('^(?:'+virtualSignalBody+')?$')

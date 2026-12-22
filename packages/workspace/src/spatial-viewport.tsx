@@ -2,6 +2,8 @@ import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {TransformControls} from 'three/addons/controls/TransformControls.js'
+import {sceneColours} from './studio-theme'
+import {arrowLength,cubeMatrix,type PivotMode,type Shading,type ViewState} from './spatial-view-tools'
 import {defaultCamera,type CameraView,type SpatialCamera,type SpatialScene,type Vec} from './spatial-envelope'
 import {descendants,editWithMatrix,geometryBounds,nextOverlap,pose,roots,sceneSurfaceGap,sceneSurfaceNormal,shapeMatrix,transforms} from './spatial-geometry'
 import {disposeFeature,visual,visualTransient,type Feature} from './spatial-visuals'
@@ -11,10 +13,22 @@ import {inspectSpatialCue} from './spatial-component-behavior'
 export type EditMode='translate'|'rotate'|'scale'
 type Props = {
  language:'ru'|'kk'; project:SpatialScene; selected:string[]; tool:EditMode; space:'world'|'local'; frame:PhysicsFrame|null; outputs:Record<string,boolean>
- grid:boolean; colliders:boolean; onSelect:(id:string|null,add:boolean)=>void
+ grid:boolean; colliders:boolean; vectors:boolean; shading:Shading; dark:boolean; onSelect:(id:string|null,add:boolean)=>void
+ pivot:PivotMode; angleStep:number
+ // One axis left on the gizmo while an exact value is being typed.
+ axis:number|null
+ // Two objects: a distance. Three: an angle at the second one.
+ measure:readonly string[]
+ marquee:boolean; onMarquee:(ids:string[],add:boolean)=>void
+ aids:React.RefObject<ViewAids|null>
  onEdit:(nodes:SpatialScene['nodes'])=>void; onContext:(x:number,y:number)=>void; error:(reason:string)=>void
 }
+export type ViewAids={view:(state:ViewState)=>void;cursor:(point:Vec|null)=>void}
 export type SpatialViewportHandle = {
+ isometric:()=>CameraView; nudge:(axis:number,value:number)=>void
+ /** The point of the ground under a screen position, or null when it is not in view. */
+ groundAt:(x:number,y:number)=>Vec|null
+ image:()=>Promise<Blob|null>; model:()=>Promise<ArrayBuffer>
  view:(v:CameraView)=>void; frameSelection:(all?:boolean)=>void; zoom:(n:number)=>void; snapshot:()=>SpatialCamera
 }
 const directions:Partial<Record<CameraView,Vec>>={
@@ -26,7 +40,7 @@ const runtimeKey=(id:string)=>id.startsWith('@source-box:')
 
 export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObject<SpatialViewportHandle|null>}){
  const mount=useRef<HTMLDivElement>(null), live=useRef(props),sync=useRef<()=>void>(()=>{})
- const [noGL,setNoGL]=useState(false)
+ const [noGL,setNoGL]=useState(false),frameBox=useRef<HTMLDivElement>(null)
  const viewportRelease=useRef<null|(()=>void)>(null)
  // OrbitControls removes its capture listener from canvas.getRootNode().
  // Release while the canvas still belongs to the document; passive
@@ -74,10 +88,36 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    const geometry=new T.BufferGeometry().setFromPoints([new T.Vector3(...from),new T.Vector3(...to)])
    const line=new T.Line(geometry,new T.LineBasicMaterial({color,transparent:true,opacity:.72}));scene.add(line);return line
   }
+  const paintLines=(grid:T.GridHelper,[centre,line]:readonly [string,string])=>{
+   const colours=grid.geometry.getAttribute('color'),middle=new T.Color(centre),other=new T.Color(line)
+   const half=(colours.count/4-1)/2
+   for(let i=0;i<colours.count;i++){const c=Math.floor(i/4)===half?middle:other;colours.setXYZ(i,c.r,c.g,c.b)}
+   colours.needsUpdate=true
+  }
   const xAxis=axis(0xd66f65,[-65,.008,0],[65,.008,0]),zAxis=axis(0x77a6d3,[0,.008,-65],[0,.008,65])
   const drawings=new T.Group(), helpers=new T.Group(), phys=new T.Group()
   scene.add(drawings,helpers,phys)
+  const ruler=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:'#b4560a',depthTest:false}))
+  ruler.renderOrder=6;ruler.visible=false;ruler.frustumCulled=false;scene.add(ruler)
+  const rulerLabel=new T.Vector3(),ground=new T.Plane(new T.Vector3(0,1,0),0)
   const wires=new Map<string,T.LineSegments>()
+  const arrows=new T.Group(),speeds=new Map<string,T.ArrowHelper>();scene.add(arrows)
+  const plain=new T.MeshStandardMaterial({color:'#b3bec7',roughness:.95,metalness:0})
+  const unseen=new T.MeshBasicMaterial({visible:false}),outline=new T.LineBasicMaterial({color:'#2f4a60'})
+  /** Shading is a way of looking: the object's own material is kept and comes back. */
+  function paint(root:T.Object3D,mode:Shading){
+   const meshes:T.Mesh[]=[];root.traverse(o=>{if(o instanceof T.Mesh)meshes.push(o)})
+   for(const mesh of meshes){
+    if(mesh.material!==plain&&mesh.material!==unseen)mesh.userData.own=mesh.material
+    mesh.material=mode==='solid'&&!mesh.userData.passThrough?plain:mode==='wire'?unseen:mesh.userData.own as T.Material
+    const drawn=mesh.children.find(o=>o.userData.outline) as T.LineSegments|undefined
+    if(mode==='wire'&&!drawn){
+     const lines=new T.LineSegments(new T.EdgesGeometry(mesh.geometry,24),outline)
+     lines.userData.outline=true;lines.raycast=()=>{};mesh.add(lines)
+    }else if(mode!=='wire'&&drawn){mesh.remove(drawn);drawn.geometry.dispose()}
+   }
+  }
+  function drop(root:T.Object3D){paint(root,'material');drawings.remove(root);disposeFeature(root)}
   const persp=new T.PerspectiveCamera(45,1,.035,1350)
   const ortho=new T.OrthographicCamera(-6,6,4.5,-4.5,.035,1350)
   let camera:T.PerspectiveCamera|T.OrthographicCamera=persp, currentView:CameraView='perspective'
@@ -94,7 +134,7 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
   const features=new Map<string,{feature:Feature;node:SpatialScene['nodes'][number]|null;matrix:T.Matrix4}>()
   let worlds=new Map<string,T.Matrix4>(), savedNodes:SpatialScene['nodes']|undefined
   let lastSelection:Props['selected']|undefined, lastFrame:PhysicsFrame|null|undefined
-  let lastColliders=false
+  let lastDark=false,lastColliders=false,lastVectors=false,lastShading:Shading='material'
   let animation=0, start:T.Matrix4|null=null,dragOrigin:T.Vector2|null=null,click:T.Vector2|null=null
   let moved=false,hover=new T.Vector2(),pendingReset:SpatialScene['nodes']|undefined
   const ray=new T.Raycaster()
@@ -103,8 +143,25 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    if(animation||disposed)return
    animation=requestAnimationFrame(()=>{
     animation=0
-    if(node.clientWidth&&node.clientHeight)renderer.render(scene,camera)
+    if(node.clientWidth&&node.clientHeight){renderer.render(scene,camera);report()}
    })
+  }
+  let reported=''
+  function metresPerPixel(){
+   const height=node!.clientHeight
+   return camera===persp?2*camera.position.distanceTo(orbit.target)*halfFov/camera.zoom/height:orthoHeight/camera.zoom/height
+  }
+  /** Overlays follow the drawn picture; an unchanged camera reports nothing. */
+  function report(){
+   const aids=live.current.aids.current
+   if(!aids)return
+   const cube=cubeMatrix(new T.Matrix4().makeRotationFromQuaternion(camera.quaternion).transpose().elements)
+   const at=ruler.visible?rulerLabel.clone().project(camera):null
+   const state:ViewState={cube,metresPerPixel:metresPerPixel(),
+    measure:at&&at.z<1&&Math.abs(at.x)<1&&Math.abs(at.y)<1?{x:Math.round((at.x+1)/2*node!.clientWidth),y:Math.round((1-at.y)/2*node!.clientHeight)}:null}
+   const key=JSON.stringify(state)
+   if(key===reported)return
+   reported=key;aids.view(state)
   }
   orbit.addEventListener('change',draw)
   function resize(){
@@ -152,7 +209,50 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    loadCamera({view:currentView,target:target.toArray(),position:target.clone().add(delta).toArray(),
     zoom:camera===ortho?Math.min(60,Math.max(.025,orthoHeight*Math.min(1,aspect)/(radius*2.5))):1})
   }
-  api.current={view,frameSelection,zoom(n){
+  function isometric():CameraView{
+   const next=directions[currentView]?'ortho':currentView
+   view(next)
+   const length=camera.position.distanceTo(orbit.target)
+   loadCamera({view:next,target:orbit.target.toArray(),zoom:camera.zoom,
+    position:new T.Vector3(1,1,1).setLength(length).add(orbit.target).toArray()})
+   return next
+  }
+  /** An exact step of the gizmo: along, around or by one of its axes. */
+  function nudge(axis:number,value:number){
+   const p=live.current
+   if(p.frame||!control.object)return
+   const direction=new T.Vector3().setComponent(axis,1),turn=new T.Matrix4().makeRotationFromQuaternion(target.quaternion)
+   const at=new T.Matrix4().makeTranslation(target.position.x,target.position.y,target.position.z)
+   const inner=p.tool==='translate'?new T.Matrix4().makeTranslation(...direction.clone().multiplyScalar(value).toArray()):
+    p.tool==='rotate'?new T.Matrix4().makeRotationAxis(direction,T.MathUtils.degToRad(value)):
+    new T.Matrix4().makeScale(...new T.Vector3(1,1,1).setComponent(axis,value).toArray())
+   const step=at.clone().multiply(turn).multiply(inner).multiply(turn.clone().transpose()).multiply(at.invert())
+   try{p.onEdit(editWithMatrix(p.project.nodes,p.selected,step))}catch(e){p.error(e instanceof Error?e.message:'transform')}
+  }
+  /** The picture without the selection frame and the gizmo. */
+  function image(){
+   const shown=[control,helpers,ruler].map(item=>[item,item.visible] as const)
+   for(const [item] of shown)item.visible=false
+   renderer.render(scene,camera)
+   const done=new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'))
+   for(const [item,visible] of shown)item.visible=visible
+   draw()
+   return done
+  }
+  async function model(){
+   const {GLTFExporter}=await import('three/addons/exporters/GLTFExporter.js')
+   drawings.updateMatrixWorld(true)
+   // The file carries the materials of the project, whatever the current way of looking.
+   paint(drawings,'material')
+   try{return await new GLTFExporter().parseAsync(drawings,{binary:true,onlyVisible:true}) as ArrayBuffer}
+   finally{paint(drawings,live.current.shading);draw()}
+  }
+  function groundAt(x:number,y:number):Vec|null{
+   const rect=canvas.getBoundingClientRect(),point=new T.Vector3()
+   ray.setFromCamera(new T.Vector2((x-rect.left)/rect.width*2-1,1-(y-rect.top)/rect.height*2),camera)
+   return ray.ray.intersectPlane(ground,point)&&point.distanceTo(orbit.target)<Math.max(30,camera.position.distanceTo(orbit.target)*4)?point.toArray():null
+  }
+  api.current={view,frameSelection,isometric,nudge,image,model,groundAt,zoom(n){
    if(camera===ortho){camera.zoom=T.MathUtils.clamp(camera.zoom*n,.025,60);camera.updateProjectionMatrix()}
    else camera.position.copy(camera.position.clone().sub(orbit.target).setLength(T.MathUtils.clamp(camera.position.distanceTo(orbit.target)/n,minDistance,maxDistance)).add(orbit.target))
    orbit.update();draw()
@@ -180,7 +280,14 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    let count=0
    for(const n of ids){const m=worlds.get(n.id);if(m){point.add(new T.Vector3().setFromMatrixPosition(m));count++}}
    if(!count)return
-   target.position.copy(point.divideScalar(count))
+   point.divideScalar(count)
+   if(p.pivot==='origin')point.set(0,0,0)
+   else if(p.pivot==='bounds'){
+    const bounds=new T.Box3()
+    for(const n of p.project.nodes)if(n.kind!=='group'&&selectedTree.has(n.id)&&worlds.has(n.id))bounds.union(geometryBounds(n,worlds.get(n.id)!))
+    if(!bounds.isEmpty())bounds.getCenter(point)
+   }
+   target.position.copy(point)
    target.quaternion.copy(p.space==='local'||p.tool==='scale'?pose(worlds.get(ids.at(-1)!.id)!).orientation:qCenter)
    target.scale.copy(unit);target.updateMatrixWorld(true)
    control.attach(target)
@@ -203,7 +310,7 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
     const nodes=new Set(savedNodes.map(n=>n.id))
     const hidden=descendants(savedNodes,savedNodes.filter(n=>n.hidden).map(n=>n.id))
     for(const [id,entry] of features){
-     if(!runtimeKey(id)&&!nodes.has(id)){drawings.remove(entry.feature.root);disposeFeature(entry.feature.root);features.delete(id)}
+     if(!runtimeKey(id)&&!nodes.has(id)){drop(entry.feature.root);features.delete(id)}
     }
     for(const n of savedNodes){
      const matrix=shapeMatrix(n,worlds.get(n.id)!)
@@ -211,7 +318,7 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
      const before=entry?.node
      if(!entry||!before||before.kind!==n.kind||before.color!==n.color||before.size!==n.size||before.mesh!==n.mesh||
           before.roughness!==n.roughness||before.metalness!==n.metalness||!!before.behavior!==!!n.behavior){
-      if(entry){drawings.remove(entry.feature.root);disposeFeature(entry.feature.root)}
+      if(entry)drop(entry.feature.root)
       const feature=visual(n);feature.root.matrixAutoUpdate=false;drawings.add(feature.root)
       entry={feature,node:n,matrix};features.set(n.id,entry)
      }
@@ -222,12 +329,28 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    if(changed||settings!==lastSettings||lastSelection!==p.selected||!!lastFrame!==!!p.frame){
     lastSettings=settings;lastSelection=p.selected
     major.visible=minor.visible=xAxis.visible=zAxis.visible=p.grid
+    if(p.dark!==lastDark){
+     lastDark=p.dark
+     const look=sceneColours[p.dark?'dark':'light']
+     renderer.setClearColor(look.sky);scene.fog?.color.set(look.sky);renderer.toneMappingExposure=p.dark?1.4:1.05;floor.material.color.set(look.floor);outline.color.set(look.outline)
+     paintLines(major,look.major);paintLines(minor,look.minor)
+    }
     control.setMode(p.tool);control.setSpace(p.space)
     control.setTranslationSnap(p.project.snap?p.project.grid:null)
-    control.setRotationSnap(p.project.snap?Math.PI/12:null);control.setScaleSnap(p.project.snap?.1:null)
+    control.setRotationSnap(p.project.snap?T.MathUtils.degToRad(p.angleStep):null);control.setScaleSnap(p.project.snap?.1:null)
+    ;[control.showX,control.showY,control.showZ]=[0,1,2].map(i=>p.axis===null||p.axis===i) as [boolean,boolean,boolean]
     selection()
    }
-   if(changed||pendingReset||p.frame!==lastFrame||p.colliders!==lastColliders){
+   const points=p.frame?[]:p.measure.map(id=>worlds.get(id)).filter(m=>!!m).map(m=>new T.Vector3().setFromMatrixPosition(m))
+   ruler.visible=points.length>1
+   if(ruler.visible){
+    ruler.geometry.dispose();ruler.geometry=new T.BufferGeometry().setFromPoints(points)
+    rulerLabel.copy(points[points.length===3?1:0]!)
+    if(points.length===2)rulerLabel.add(points[1]!).multiplyScalar(.5)
+   }
+   orbit.enabled=!p.marquee&&!control.dragging
+   canvas.style.cursor=p.marquee?'crosshair':''
+   if(changed||pendingReset||p.frame!==lastFrame||p.colliders!==lastColliders||p.vectors!==lastVectors||p.shading!==lastShading){
     pendingReset=undefined
     if(p.frame){
      const seen=new Set<string>()
@@ -244,14 +367,14 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
       entry.feature.root.matrixWorldNeedsUpdate=true
      }
      for(const [id,e] of features){
-      if(runtimeKey(id)&&!seen.has(id)){drawings.remove(e.feature.root);disposeFeature(e.feature.root);features.delete(id)}
+      if(runtimeKey(id)&&!seen.has(id)){drop(e.feature.root);features.delete(id)}
       const mechanism=p.frame.mechanisms[id]
       e.feature.animate?.(mechanism?.phase??0,!!mechanism?.active)
       if(e.node?.behavior)e.feature.cue?.(inspectSpatialCue(e.node.behavior,p.frame.tick,p.frame.inputs,p.outputs).colour)
      }
     }else{
      for(const [id,e] of features){
-      if(runtimeKey(id)){drawings.remove(e.feature.root);disposeFeature(e.feature.root);features.delete(id)}
+      if(runtimeKey(id)){drop(e.feature.root);features.delete(id)}
       else{e.feature.animate?.(0,false);e.feature.cue?.(undefined)}
      }
      editMatrix()
@@ -276,11 +399,27 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
      }
      for(const [key,wire] of wires)if(!liveKeys.has(key)){phys.remove(wire);wires.delete(key)}
     }
-    lastFrame=p.frame;lastColliders=p.colliders
+    // Mechanisms swap their own materials while running, so the look is applied after them.
+    if(p.shading!=='material'||lastShading!=='material')paint(drawings,p.shading)
+    const moving=new Set<string>()
+    if(p.vectors&&p.frame)for(const body of p.frame.objects){
+     const velocity=new T.Vector3(...body.velocity),length=arrowLength(velocity.length())
+     if(!length)continue
+     moving.add(body.id)
+     let arrow=speeds.get(body.id)
+     if(!arrow){
+      arrow=new T.ArrowHelper(velocity,undefined,length,'#0b57d0')
+      for(const part of [arrow.line,arrow.cone]){(part.material as T.Material).depthTest=false;part.renderOrder=7}
+      speeds.set(body.id,arrow);arrows.add(arrow)
+     }
+     arrow.position.fromArray(body.position);arrow.setDirection(velocity.normalize());arrow.setLength(length,Math.min(.2,length*.45),Math.min(.12,length*.3))
+    }
+    for(const [id,arrow] of speeds)if(!moving.has(id)){arrows.remove(arrow);arrow.dispose();speeds.delete(id)}
+    lastFrame=p.frame;lastColliders=p.colliders;lastVectors=p.vectors;lastShading=p.shading
    }
    draw()
   }
-  const gridKey=(p:Props)=>[p.tool,p.space,p.grid,p.project.grid,p.project.snap].join('/')
+  const gridKey=(p:Props)=>[p.tool,p.space,p.grid,p.project.grid,p.project.snap,p.pivot,p.angleStep,p.axis].join('/')
   let lastSettings=''
   sync.current=refresh
 
@@ -353,13 +492,48 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    }
    refresh()
   }
+  let corner:T.Vector2|null=null
+  /** The selection frame: an object is taken by the centre of its bounds. */
+  function drawFrame(){
+   const box=frameBox.current
+   if(!box)return
+   box.hidden=!corner
+   if(!corner)return
+   const rect=canvas.getBoundingClientRect()
+   Object.assign(box.style,{left:Math.min(corner.x,hover.x)-rect.left+'px',top:Math.min(corner.y,hover.y)-rect.top+'px',
+    width:Math.abs(corner.x-hover.x)+'px',height:Math.abs(corner.y-hover.y)+'px'})
+  }
+  function takeFrame(add:boolean){
+   const from=corner!,rect=canvas.getBoundingClientRect()
+   corner=null;drawFrame()
+   const ids=live.current.project.nodes.filter(n=>{
+    const m=worlds.get(n.id)
+    if(!m||n.kind==='group'||features.get(n.id)?.feature.root.visible===false)return false
+    const at=geometryBounds(n,m).getCenter(new T.Vector3()).project(camera)
+    const x=rect.left+(at.x+1)/2*rect.width,y=rect.top+(1-at.y)/2*rect.height
+    return at.z<1&&x>=Math.min(from.x,hover.x)&&x<=Math.max(from.x,hover.x)&&y>=Math.min(from.y,hover.y)&&y<=Math.max(from.y,hover.y)
+   }).map(n=>n.id)
+   live.current.onMarquee(ids,add)
+  }
   const down=(e:PointerEvent)=>{
    hover.set(e.clientX,e.clientY)
+   if(e.button===0&&live.current.marquee&&!live.current.frame){
+    corner=hover.clone();canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true});drawFrame();return
+   }
    if(e.button===0){click=hover.clone();moved=!e.altKey&&!!control.axis;canvas.focus({preventScroll:true})}
    else if(e.button===2){click=hover.clone();moved=false}
   }
-  const move=(e:PointerEvent)=>{hover.set(e.clientX,e.clientY);if(click&&click.distanceTo(hover)>5)moved=true}
+  const move=(e:PointerEvent)=>{
+   hover.set(e.clientX,e.clientY);if(click&&click.distanceTo(hover)>5)moved=true
+   if(corner)drawFrame()
+   if(!live.current.aids.current||e.pointerType!=='mouse')return
+   const rect=canvas.getBoundingClientRect(),point=new T.Vector3()
+   ray.setFromCamera(new T.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera)
+   live.current.aids.current.cursor(ray.ray.intersectPlane(ground,point)&&point.length()<2000?point.toArray():null)
+  }
+  const leave=()=>live.current.aids.current?.cursor(null)
   const upEvent=(e:PointerEvent)=>{
+   if(corner){takeFrame(e.shiftKey||e.ctrlKey||e.metaKey);return}
    if(!click||moved||e.button!==0||control.dragging||live.current.frame){click=null;return}
    click=null
    const point=new T.Vector2(e.clientX,e.clientY)
@@ -382,7 +556,7 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
   control.addEventListener('mouseDown',startDrag);control.addEventListener('mouseUp',endDrag)
   control.addEventListener('objectChange',change);control.addEventListener('change',draw)
   canvas.addEventListener('pointerdown',down);canvas.addEventListener('pointermove',move,true)
-  canvas.addEventListener('pointerup',upEvent);canvas.addEventListener('contextmenu',context)
+  canvas.addEventListener('pointerup',upEvent);canvas.addEventListener('contextmenu',context);canvas.addEventListener('pointerleave',leave)
   canvas.addEventListener('webglcontextlost',lost);canvas.addEventListener('webglcontextrestored',restore)
   const observer=new ResizeObserver(resize);observer.observe(node)
   refresh();resize()
@@ -395,14 +569,15 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    control.removeEventListener('mouseDown',startDrag);control.removeEventListener('mouseUp',endDrag)
    control.removeEventListener('objectChange',change);control.removeEventListener('change',draw)
    orbit.dispose();control.dispose()
-   canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move,true);canvas.removeEventListener('pointerup',upEvent)
+   canvas.removeEventListener('pointerdown',down);canvas.removeEventListener('pointermove',move,true);canvas.removeEventListener('pointerup',upEvent);canvas.removeEventListener('pointerleave',leave)
    canvas.removeEventListener('contextmenu',context);canvas.removeEventListener('webglcontextlost',lost);canvas.removeEventListener('webglcontextrestored',restore)
-   for(const value of features.values())disposeFeature(value.feature.root)
+   for(const value of features.values())drop(value.feature.root)
+   for(const arrow of speeds.values())arrow.dispose()
    for(const item of helpers.children)if(item instanceof T.Box3Helper){item.geometry.dispose();(item.material as T.Material).dispose()}
-   for(const item of [major,minor,xAxis,zAxis,floor]){
+   for(const item of [major,minor,xAxis,zAxis,floor,ruler]){
     item.geometry.dispose();for(const material of Array.isArray(item.material)?item.material:[item.material])material.dispose()
    }
-   for(const resource of [edgeBox,edgeSphere,edgeCylinder,colliderMaterial,triggerMaterial])resource.dispose()
+   for(const resource of [plain,unseen,outline,edgeBox,edgeSphere,edgeCylinder,colliderMaterial,triggerMaterial])resource.dispose()
    key.shadow.dispose();renderer.dispose();renderer.forceContextLoss();canvas.remove()
    sync.current=()=>{};api.current=null
   }
@@ -411,6 +586,7 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
  // Editing methods and inputs are supplied via live, not captured with the GPU context.
  },[api])
  return <div ref={mount} className="sp-graphics" data-sp-webgl={noGL?'unavailable':'ready'}>
+  <div ref={frameBox} className="sp-marquee" hidden/>
   {noGL&&<p role="status">{props.language==='ru'?'WebGL недоступен. Дерево, точный ввод, программа и показания симуляции продолжают работать.':'WebGL қолжетімсіз. Ағаш, нақты енгізу, бағдарлама және симуляция көрсеткіштері жұмыс істейді.'}</p>}
  </div>
 }

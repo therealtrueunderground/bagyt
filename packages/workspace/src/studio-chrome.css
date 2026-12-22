@@ -131,7 +131,7 @@ header.bsc[data-studio-chrome] {
 }
 .bsc[data-studio-chrome] .bsc-menus button[aria-expanded="true"] {
   background: var(--bsc-selected);
-  color: white;
+  color: var(--b-n-0);
 }
 .bsc[data-studio-chrome] .bsc-tabs button[aria-selected="true"] {
   border-inline-color: var(--bsc-line);

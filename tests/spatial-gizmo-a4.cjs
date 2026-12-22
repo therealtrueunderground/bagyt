@@ -13,7 +13,7 @@ const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a4/final/gizmo'
  const shot=n=>p.screenshot({path:path.join(out,n+'.png')})
  async function drag(x,y,a,z){await p.mouse.move(x,y);await p.waitForTimeout(100);await p.mouse.down();await p.mouse.move(a,z,{steps:8});await p.mouse.up();await p.waitForTimeout(170)}
  await p.goto(href+'#studio');await click('[data-hub-action=engineering]');await click('[data-sp-add]');await click('[data-sp-insert=box]');await click('[data-sp-panel=library]')
- await q('[data-sp-view]').selectOption('top');await click('.sp-view-tools button[title=F]')
+ await q('[data-sp-view]').selectOption('top');await click('[data-sp-frame]')
  await shot('01-top-object')
  const before=await field('positionX')
  const c=await layout()
@@ -24,7 +24,7 @@ const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a4/final/gizmo'
  assert.equal(await field('positionX'),before)
  await click('[data-sp-redo]')
  assert.equal(await field('positionX'),moved)
- await click('.sp-view-tools button[title=F]')
+ await click('[data-sp-frame]')
  await click('[data-sp-tool=rotate]')
  await shot('02-rotation-control')
  const center=await layout()

@@ -6,6 +6,8 @@
 .studio-inspector-fields>label>input[type=checkbox]{flex:none}
 .studio-inspector-fields :is(input:not([type=checkbox]),select){width:100%;min-inline-size:0;max-inline-size:100%}
 .studio-number input[aria-invalid=true]{outline:2px solid var(--studio-error,var(--b-orange-600));outline-offset:0}
+.studio-number-drag{cursor:ew-resize;touch-action:pan-y;user-select:none}
+.studio-number:has(input:disabled) .studio-number-drag{cursor:default}
 .studio-number small[role=alert]{display:block;color:var(--studio-error,var(--b-orange-600));padding-block-start:.15rem;overflow-wrap:anywhere}
 .studio-notebook{min-width:0}
 .studio-notebook>header,.studio-notebook-choices{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.35rem}

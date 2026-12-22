@@ -66,7 +66,7 @@ const lesson='Сравни 0 и 1 в виртуальной пробе, не м�
  try{
   await boot('ru');await q('[data-hub-action=engineering-empty]').click();await q('[data-sp-studio]').waitFor();
   const switchId=await addSwitch();await show('library');await q('[data-sp-insert=box]').click();const part=await currentId();await props();
-  await q('[data-sp-field=body]').selectOption('static');await q('.sp-view-tools button[title=F]').click();await openCue();
+  await q('[data-sp-field=body]').selectOption('static');await q('[data-sp-frame]').click();await openCue();
   await q('[data-sp-cue-edit]').click();await q('[data-sp-cue-signal]').fill('FALSE');await q('[data-sp-cue-question]').fill(explanation);
   await q('[data-sp-cue-apply]').press('Enter');await q('[data-sp-cue-invalid]').waitFor();assert.equal((await scene()).nodes.find(n=>n.id===part).behavior,undefined);
   await q('[data-sp-cue-signal]').fill('ACTIVE');await q('[data-sp-cue-colour]').fill('#13ec52');await q('[data-sp-cue-apply]').press('Enter');

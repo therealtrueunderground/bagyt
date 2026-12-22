@@ -3,13 +3,15 @@ import type {GuideContext} from './guide-core'
 import {StudioCommandStrip,type StudioToolCommand} from './studio-commands'
 import {Fragment,useEffect,useId,useMemo,useRef,useState} from 'react'
 import type {ReactNode} from 'react'
-import {SpatialViewport,type EditMode,type SpatialViewportHandle} from './spatial-viewport'
+import {SpatialViewport,type EditMode,type SpatialViewportHandle,type ViewAids} from './spatial-viewport'
+import {SpatialViewAids} from './spatial-view-aids'
+import {angleSteps,pivotModes,simulationClock,simulationRates,type AngleStep,type PivotMode,type SimulationRate,type Shading} from './spatial-view-tools'
 import {SpatialLogicEditor} from './spatial-logic-editor'
 import {compileSpatialProgram,decodeSpatialProgram,type LogicRuntime} from './spatial-logic'
 import {createSpatialPhysics,physicsStep,type PhysicsFrame,type PhysicsObject} from './spatial-physics'
 import {addSample,experimentCapacity,spatialSheet,type LabSample,type SpatialTrial} from './spatial-experiments'
 import {bodies,components,isSpatial,MAX_SPATIAL_OBJECTS,newSpatialNode,signalName,validSpatialNodes,views,type CameraView,type SpatialKind,type SpatialNode,type SpatialScene,type Vec} from './spatial-envelope'
-import {alterPivot,changeParent,copyNodes,descendants,groupNodes,nextPlacement,pasteNodes,toPhysics,translateSelection,sceneDistance,sceneAngle,scenePrimitiveExtents} from './spatial-geometry'
+import {alterPivot,changeParent,copyNodes,descendants,groupNodes,nextPlacement,pasteNodes,toPhysics,translateSelection,sceneDistance,sceneAngle,scenePrimitiveExtents,transforms} from './spatial-geometry'
 import {contestStorage} from './contest-storage'
 import {StudioRecovery} from './studio-recovery'
 import {StudioChrome,studioShortcut,type StudioActions,type StudioChromeProps} from './studio-chrome'
@@ -18,13 +20,15 @@ import {ProjectTransfer} from './project-transfer'
 import {useStudioDocument} from './studio-document'
 import {useStudioResource} from './studio-module-host'
 import {StudioNumberField} from './studio-inspector'
-import {engineeringProperties as prop,editMetres,isStudioLengthUnit,showMetres,studioLengthField,studioLengthUnits,unitName,type StudioLengthUnit,type StudioScalar} from './studio-properties'
+import {engineeringProperties as prop,editMetres,isStudioLengthUnit,showMetres,studioExpression,studioLengthField,studioLengthUnits,unitName,type StudioLengthUnit,type StudioScalar} from './studio-properties'
 import {StudioNotebook,type StudioNotebookEntry} from './studio-notebook'
 import {linkStudioExperiment,type StudioRunDocuments} from './studio-knowledge-links'
 import {SpatialKnowledgeEvidence,spatialRunKnowledge} from './spatial-knowledge'
 import type {ModuleManifest} from './research-workspace-contract'
 import {StudioContextStudy,type StudioStudyContext} from './studio-context-study'
 import {SpatialComponentPassport,componentStateName} from './spatial-component-passport'
+import {SpatialPartPicture} from './spatial-component-preview'
+import {setStudioDark,useStudioDark} from './studio-theme'
 import {SpatialPortPanel} from './spatial-port-panel'
 import {SpatialPortAuthor} from './spatial-port-author'
 import {SpatialAssetPanel} from './spatial-asset-passport'
@@ -47,8 +51,11 @@ const nativeSignals=['sensor','counter','switch','button','bin']
 const actuators=['conveyor','roller','source','indicator','pusher','sorter']
 const axis=['X','Y','Z'] as const
 const fmt=(n:number)=>String(Math.round(n*1000)/1000)
+const noMeasure:string[]=[]
 const cards=(Object.keys(components) as SpatialKind[]).filter(k=>k!=='mesh'&&k!=='group')
+const cardParts=Object.fromEntries(cards.map(kind=>[kind,[newSpatialNode(kind,'ru')]]))
 const validateColor=/^#[0-9a-f]{6}$/i
+const nodeDrag='application/x-bagyt-node',partDrag='application/x-bagyt-part'
 const lengthPreference='bagyt-engineering-length-display-v1'
 function lengthUnitPreference():StudioLengthUnit{
  try{const choice=localStorage.getItem(lengthPreference);if(isStudioLengthUnit(choice))return choice}catch{ /* session controls still work */ }
@@ -59,11 +66,14 @@ const metrics:Record<CameraView,[string,string]>={
  top:['Сверху (+Y)','Үстінен (+Y)'],bottom:['Снизу (−Y)','Астынан (−Y)'],front:['Спереди (+Z)','Алдынан (+Z)'],
  back:['Сзади (−Z)','Артынан (−Z)'],left:['Слева (−X)','Солдан (−X)'],right:['Справа (+X)','Оңнан (+X)'],
 }
+// Every step of one drag carries the same name, so the history keeps the drag as one command.
+let gesture:string|undefined
 function NumberField({label,code,value,spec,onValue,language}:{
  label:string;code?:string;value:number;spec:StudioScalar;onValue:(value:number)=>void;language?:Lang
 }){
  return <StudioNumberField language={language} label={label} code={code} attribute="data-sp-field" value={value}
-  min={spec.min} max={spec.max} step={spec.step} unit={spec.unit} onCommit={onValue}/>
+  min={spec.min} max={spec.max} step={spec.step} unit={spec.unit} liveDrag={!code?.startsWith('batch')}
+  onCommit={(next,drag)=>{gesture=drag;try{onValue(next)}finally{gesture=undefined}}}/>
 }
 function describe(kind:SpatialKind,t:Text){
  switch(kind){
@@ -119,7 +129,11 @@ export function SpatialStudio(props:Props){
  const {value:scene,old:past,next:future}=work.state,candidate=work.pending
  const [selection,setSelection]=useState<string[]>([]),[multi,setMulti]=useState(false),[tool,setTool]=useState<EditMode>('translate'),[space,setSpace]=useState<'world'|'local'>('world')
  const [cameraView,setCameraView]=useState<CameraView>(scene.camera.view)
- const [grid,setGrid]=useState(true),[colliders,setColliders]=useState(false),[notice,setNotice]=useState('')
+ const [grid,setGrid]=useState(true),[colliders,setColliders]=useState(false),[vectors,setVectors]=useState(false),[shading,setShading]=useState<Shading>('material'),
+  [proportions,setProportions]=useState(false),[dropRow,setDropRow]=useState<string|null>(null),dark=useStudioDark(),[notice,setNotice]=useState('')
+ const [pivot,setPivot]=useState<PivotMode>('median'),[angleStep,setAngleStep]=useState<AngleStep>(15),[marquee,setMarquee]=useState(false)
+ const [axisEntry,setAxisEntry]=useState<number|null>(null),[axisText,setAxisText]=useState(''),[axisInvalid,setAxisInvalid]=useState(false)
+ const [rate,setRate]=useState<SimulationRate>(1),pace=useRef<SimulationRate>(1),aids=useRef<ViewAids|null>(null)
  const [transfer,setTransfer]=useState<string|null>(null),[library,setLibrary]=useState<Library|null>(null)
  const [prefabName,setPrefabName]=useState(''),[prefabNote,setPrefabNote]=useState(''),[prefabOpen,setPrefabOpen]=useState(false)
  const [prefabQuery,setPrefabQuery]=useState(''),[chosenPrefab,setChosenPrefab]=useState<string|null>(null)
@@ -208,7 +222,7 @@ export function SpatialStudio(props:Props){
  function update(next:SpatialScene){
   if(candidate){setNotice(t('Сначала выбери, что делать с восстановленным черновиком.','Алдымен қалпына келген нобаймен не істеу керегін таңда.'));return false}
   if(run.current!=='stopped'){setNotice(t('Сначала останови симуляцию. Пауза сохраняет рабочий кадр.','Алдымен симуляцияны тоқтат. Кідіріс ағымдағы кадрды сақтайды.'));return false}
-  try{if(work.write(next))setNotice('');return true}catch{report('invalid');return false}
+  try{if(work.write(next,gesture??true))setNotice('');return true}catch{report('invalid');return false}
  }
  function nodes(next:SpatialNode[],flags=false,after?:string[]){
   const before=work.value().nodes
@@ -232,8 +246,14 @@ export function SpatialStudio(props:Props){
   if(!o||Object.entries(delta).every(([k,v])=>JSON.stringify(o[k as keyof SpatialNode])===JSON.stringify(v)))return
   nodes(work.value().nodes.map(n=>n.id===id?{...n,...delta}:n),Object.keys(delta).every(k=>k==='hidden'||k==='locked'))
  }
- function insert(kind:SpatialKind,mesh?:{mesh:number[];size:Vec;file:MeshReceipt},name?:string){
+ /** Where a part was dropped, on the step of the grid if snapping is on. */
+ function dropPoint(at:Vec):Vec{
+  const {snap,grid:step}=work.value(),place=(v:number)=>Number((snap&&step>0?Math.round(v/step)*step:v).toFixed(4))
+  return [place(at[0]),at[1],place(at[2])]
+ }
+ function insert(kind:SpatialKind,mesh?:{mesh:number[];size:Vec;file:MeshReceipt},name?:string,at?:Vec|null){
   const data=nextPlacement(kind,language,work.value().nodes,api.current?.snapshot().target??[0,0,0])
+  if(at){const [x,,z]=dropPoint(at);data.position[0]=x;data.position[2]=z}
   // Add at ground level; the user's camera focus determines X/Z only.
   data.position[1]=(mesh?.size[1]??data.size[1])/2
   if(kind==='switch'||kind==='button'||kind==='source')data.enabled=false
@@ -268,8 +288,10 @@ export function SpatialStudio(props:Props){
    if(selection.length){
     clipboard.current=copyNodes(work.value().nodes,selection)
     setNotice(t('Объекты скопированы внутри редактора.','Нысандар редактор ішінде көшірілді.'))
+    return true
    }
   }catch(e){report((e as Error).message)}
+  return false
  }
  function paste(incoming=clipboard.current){
   try{
@@ -279,6 +301,7 @@ export function SpatialStudio(props:Props){
    }
   }catch(e){report((e as Error).message)}
  }
+ function cut(){if(copy())remove()}
  function duplicate(){
   try{paste(copyNodes(work.value().nodes,selection))}catch(e){report((e as Error).message)}
  }
@@ -379,10 +402,10 @@ export function SpatialStudio(props:Props){
   let id=0,previous=performance.now(),carry=0
   const loop=(ts:number)=>{
    if(run.current!=='running')return
-   carry+=Math.max(0,Math.min(.09,(ts-previous)/1000));previous=ts
+   carry+=Math.max(0,Math.min(.09,(ts-previous)/1000))*pace.current;previous=ts
    let last:ReturnType<typeof advance>, count=0
    try{
-    while(carry>=physicsStep&&count++<6){carry-=physicsStep;last=advance()}
+    while(carry>=physicsStep&&count++<6*Math.max(1,pace.current)){carry-=physicsStep;last=advance()}
     if(last!)publish(last)
    }catch{pause();setNotice(t('Симуляция остановлена из-за ошибки вычисления.','Есептеу қатесіне байланысты симуляция кідіртілді.'));return}
    id=requestAnimationFrame(loop)
@@ -455,19 +478,50 @@ export function SpatialStudio(props:Props){
   const first=scene.nodes.find(n=>n.id===selection[0])
   setPrefabName(older?.title??first?.name??'');setPrefabNote(older?.description??'');setRevise(older?.id??null);setPrefabOpen(true)
  }
- function addPrefab(entry:Assembly){
+ function nest(moving:string,parent:string|null){
+  const ids=selection.includes(moving)?selection:[moving]
+  try{
+   const before=work.value().nodes
+   if(ids.every(id=>before.find(n=>n.id===id)?.parent===parent))return
+   if(nodes(changeParent(before,ids,parent),false,ids)&&parent)setExpanded(rows=>({...rows,[parent]:true}))
+  }catch(e){report((e as Error).message)}
+ }
+ function addPrefab(entry:Assembly,at?:Vec|null){
   if(!library||assemblyCatalog.state(entry,library)!=='ready')return
   try{
    const result=pasteNodes(work.value().nodes,entry.payload)
    const ids=new Set<string>(result.ids)
-   const placed=result.nodes.map(n=>ids.has(n.id)?{...n,component:{id:entry.id,revision:entry.revision}}:n)
+   let placed=result.nodes.map(n=>ids.has(n.id)?{...n,component:{id:entry.id,revision:entry.revision}}:n)
+   if(at){
+    const world=transforms(placed),to=dropPoint(at)
+    for(const axis of [0,2] as const){
+     const centre=result.ids.reduce((sum,id)=>sum+world.get(id)!.elements[12+axis]!,0)/result.ids.length
+     placed=translateSelection(placed,result.ids,axis,to[axis]-centre)
+    }
+   }
    if(nodes(placed))setSelection(result.ids)
   }catch(e){report((e as Error).message)}
  }
- function exportPrefab(entry:Assembly){
-  const url=URL.createObjectURL(new Blob([assemblyCatalog.exportFile(entry)],{type:'application/json'}))
-  const link=document.createElement('a');link.href=url;link.download='bagyt-component-v'+entry.revision+'.json'
+ function saveFile(data:Blob,name:string){
+  const url=URL.createObjectURL(data)
+  const link=document.createElement('a');link.href=url;link.download=name
   document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),4000)
+ }
+ function exportPrefab(entry:Assembly){
+  saveFile(new Blob([assemblyCatalog.exportFile(entry)],{type:'application/json'}),'bagyt-component-v'+entry.revision+'.json')
+ }
+ const fileTitle=()=>title.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,'').slice(0,60)||'bagyt'
+ async function exportPicture(){
+  const picture=await api.current?.image()
+  if(picture)saveFile(picture,fileTitle()+'.png')
+  else setNotice(t('Картинка сцены не создана: трёхмерный вид недоступен.','Көрініс суреті жасалмады: үш өлшемді көрініс қолжетімсіз.'))
+ }
+ async function exportModel(){
+  try{
+   const model=await api.current?.model()
+   if(!model)throw new Error('viewport')
+   saveFile(new Blob([model],{type:'model/gltf-binary'}),fileTitle()+'.glb')
+  }catch{setNotice(t('Модель GLB не создана. Проект и сцена не изменились.','GLB үлгісі жасалмады. Жоба мен көрініс өзгерген жоқ.'))}
  }
  async function importPrefab(file:File){
   try{
@@ -483,16 +537,49 @@ export function SpatialStudio(props:Props){
   if(prefabOpen&&!localWindow.current?.open)localWindow.current?.showModal()
  },[prefabOpen])
  function view(v:CameraView){setCameraView(v);api.current?.view(v)}
+ const toggleProjection=()=>view(cameraView==='perspective'?'ortho':'perspective')
+ function isometric(){const next=api.current?.isometric();if(next)setCameraView(next)}
+ function changeRate(value:SimulationRate){pace.current=value;setRate(value)}
+ function chooseTool(next:EditMode){setTool(next);setAxisEntry(null)}
+ function startAxis(axis:number){setAxisText('');setAxisInvalid(false);setAxisEntry(axis)}
+ function closeAxis(){setAxisEntry(null);root.current?.querySelector('canvas')?.focus({preventScroll:true})}
+ /** Exact step along, around or by the gizmo axis the user has named. */
+ function applyAxis(){
+  const value=studioExpression(axisText)
+  if(axisEntry===null||value===undefined||tool==='scale'&&value<=0){setAxisInvalid(true);return}
+  api.current?.nudge(axisEntry,tool==='translate'?editMetres(value,lengthUnit):value)
+  closeAxis()
+ }
+ function takeMarquee(ids:string[],add:boolean){
+  setSelection(last=>add?[...last,...ids.filter(id=>!last.includes(id))]:ids);setMarquee(false)
+ }
+ const nameSelection=()=>{
+  dock.showInspector()
+  requestAnimationFrame(()=>{const field=root.current?.querySelector<HTMLInputElement>('[data-sp-field=name]');field?.focus();field?.select()})
+ }
  const maximize=()=>dock.setMaximized(!dock.maximized)
+ const canAdd=!busy&&!candidate&&scene.nodes.length<MAX_SPATIAL_OBJECTS
+ function openLibrary(){
+  if(dock.maximized)dock.setMaximized(false)
+  dock.open('library')
+  requestAnimationFrame(()=>root.current?.querySelector<HTMLInputElement>('[data-sp-component-query]')?.focus())
+ }
  const changeGrid=()=>setGrid(v=>!v)
- const groupTitle=t('Сгруппировать','Топтау'),duplicateTitle=t('Дублировать','Көшірмесін жасау')
+ const groupTitle=t('В группу','Топтау'),duplicateTitle=t('Дублировать','Көшірмесін жасау')
+ const where=selected&&(frame?.objects.find(body=>body.id===selected.id)?.position??transforms(scene.nodes).get(selected.id)?.elements.slice(12,15))
  const frameTitle=t('К выделенному','Таңдалғанға өту')
  const actions:StudioActions={
   ...props.chrome?.actions,new:props.newProject,open:props.openProjects,save:canSave&&!candidate?save:undefined,
   import:props.onImport,export:dump,saveAs:canSave?()=>documentAction('copy'):undefined, undo:!busy&&!candidate&&past.length?()=>history():undefined,
-  redo:!busy&&!candidate&&future.length?()=>history(true):undefined,copy:selection.length?copy:undefined,paste:clipboard.current&&!busy?()=>paste():undefined,
+  redo:!busy&&!candidate&&future.length?()=>history(true):undefined,copy:selection.length?copy:undefined,cut:selection.length&&!busy&&!locked?cut:undefined,paste:clipboard.current&&!busy?()=>paste():undefined,
   duplicate:selection.length&&!busy?duplicate:undefined,delete:selection.length&&!busy?remove:undefined,
-  grid:changeGrid,camera:()=>view(cameraView==='perspective'?'ortho':'perspective'),overlays:()=>setColliders(v=>!v),
+  exportImage:scene.nodes.length?()=>void exportPicture():undefined,exportModel:scene.nodes.some(n=>n.kind!=='group')?()=>void exportModel():undefined,
+  grid:changeGrid,camera:toggleProjection,overlays:()=>setColliders(v=>!v),vectors:()=>setVectors(v=>!v),theme:()=>setStudioDark(!dark),
+  selectAll:scene.nodes.length?()=>setSelection(scene.nodes.map(n=>n.id)):undefined,
+  focus:scene.nodes.length?()=>api.current?.frameSelection():undefined,isometric:scene.nodes.length?isometric:undefined,
+  add:busy?undefined:openLibrary,addBox:canAdd?()=>insert('box'):undefined,addConveyor:canAdd?()=>insert('conveyor'):undefined,
+  addSensor:canAdd?()=>insert('sensor'):undefined,addSwitch:canAdd?()=>insert('switch'):undefined,addModel:canAdd?()=>modelFile.current?.click():undefined,
+  group:selection.length&&!busy?asGroup:undefined,component:selection.length&&library&&!busy?()=>showPrefab():undefined,
   zoomIn:()=>api.current?.zoom(1.19),zoomOut:()=>api.current?.zoom(1/1.19),
   panels:dock.toggleRight, maximize,properties:dock.showInspector,restore:dock.restore,
   run:runState!=='running'&&!candidate?play:undefined,pause:runState==='running'?pause:undefined,stop:busy?stop:undefined,
@@ -518,6 +605,11 @@ export function SpatialStudio(props:Props){
   {id:'measure-extents',label:['Измерить мировые габариты','Әлемдік габариттерді өлшеу'],
    run:extents?()=>{dock.showInspector();requestAnimationFrame(()=>extentsBox.current?.focus())}:undefined,
    reason:['Выбери коробку или группу коробок.','Қорапты не қораптар тобын таңда.']},
+  {id:'marquee',label:['Выделить рамкой','Жақтаумен таңдау'],detail:['Клавиша B, затем протяни рамку по сцене','B пернесі, содан кейін көріністе жақтау сал'],
+   run:scene.nodes.length&&!busy?()=>setMarquee(true):undefined,reason:['Останови симуляцию или добавь объект','Симуляцияны тоқтат не нысан қос']},
+  {id:'select-all',label:['Выделить всё','Бәрін таңдау'],detail:['Ctrl+A','Ctrl+A'],
+   run:scene.nodes.length?()=>setSelection(scene.nodes.map(n=>n.id)):undefined,reason:['Сцена пуста','Көрініс бос']},
+  {id:'isometric',label:['Изометрический вид','Изометриялық көрініс'],run:isometric},
   {id:'frame-selection',label:['Показать выбранный объект','Таңдалған нысанды көрсету'],
    run:selection.length?()=>api.current?.frameSelection():undefined,
    reason:['Сначала выбери объект в дереве или на сцене','Алдымен ағаштан не сахнадан нысанды таңда']},
@@ -526,12 +618,30 @@ export function SpatialStudio(props:Props){
   const keyboard=(e:KeyboardEvent)=>{
    if(e.defaultPrevented||e.altKey||e.isComposing||!(e.target instanceof Element)||!root.current?.contains(e.target))return
    if(e.key==='Escape'&&context){setContext(null);return}
+   if(e.key==='Escape'&&marquee){setMarquee(false);return}
    if(e.target.closest('input,textarea,select,[contenteditable],dialog,[role=menu],.spatial-logic'))return
    const ctrl=e.ctrlKey||e.metaKey
-   if(!ctrl&&['KeyW','KeyE','KeyR','KeyF'].includes(e.code)){
+   if(!ctrl&&e.shiftKey&&e.code==='KeyD'&&selection.length&&!busy){e.preventDefault();duplicate()}
+   else if(!ctrl&&!e.shiftKey&&['KeyG','KeyW','KeyE','KeyR','KeyF'].includes(e.code)){
     e.preventDefault();if(e.code==='KeyF')api.current?.frameSelection()
-    else setTool(e.code==='KeyW'?'translate':e.code==='KeyE'?'rotate':'scale')
-   }else if(ctrl&&e.code==='KeyG'&&selection.length&&!busy){e.preventDefault();asGroup()}
+    else chooseTool(e.code==='KeyE'?'rotate':e.code==='KeyR'?'scale':'translate')
+   }else if(!ctrl&&['KeyX','KeyY','KeyZ'].includes(e.code)&&selection.length&&!busy&&!locked&&api.current){
+    e.preventDefault();startAxis(['KeyX','KeyY','KeyZ'].indexOf(e.code))
+   }else if(!ctrl&&e.code==='KeyB'&&scene.nodes.length&&!busy){e.preventDefault();setMarquee(on=>!on)}
+   else if(!ctrl&&e.code==='KeyM'){
+    e.preventDefault()
+    if(dimension||angle){dock.showInspector();requestAnimationFrame(()=>(dimension?measureBox:extentsBox).current?.focus())}
+    else setNotice(t('Линейка: выбери два объекта с Shift. Для угла выбери три, вершина вторая.','Сызғыш: Shift пернесімен екі нысанды таңда. Бұрыш үшін үшеуін таңда, төбесі екіншісі.'))
+   }else if(!ctrl&&e.key==='F2'&&selected){e.preventDefault();nameSelection()}
+   else if(!ctrl&&e.code==='Space'&&e.target instanceof HTMLCanvasElement){
+    e.preventDefault();if(e.repeat)return
+    if(runState==='running')pause();else play()
+   }else if(['Numpad1','Numpad3','Numpad7','Numpad5'].includes(e.code)){
+    e.preventDefault()
+    if(e.code==='Numpad5')toggleProjection()
+    else view(e.code==='Numpad1'?ctrl?'back':'front':e.code==='Numpad3'?ctrl?'left':'right':ctrl?'bottom':'top')
+   }else if(ctrl&&e.code==='KeyA'&&scene.nodes.length){e.preventDefault();setSelection(scene.nodes.map(n=>n.id))}
+   else if(ctrl&&e.code==='KeyG'&&selection.length&&!busy){e.preventDefault();asGroup()}
    else if(!props.chrome){
     const command=studioShortcut(e)
     if(command&&actions[command]){e.preventDefault();actions[command]!()}
@@ -578,7 +688,10 @@ export function SpatialStudio(props:Props){
   return <ul>{rows.map(n=>{
    const has=scene.nodes.some(o=>o.parent===n.id),open=!!query||expanded[n.id]!==false
    return <li key={n.id}>
-    <div className="sp-tree-row" style={{paddingInlineStart:depth*13}}>
+    <div className="sp-tree-row" style={{paddingInlineStart:depth*13}} data-sp-drop={dropRow===n.id||undefined} draggable={!busy&&!candidate}
+     onDragStart={e=>{e.dataTransfer.setData(nodeDrag,n.id);e.dataTransfer.effectAllowed='move'}} onDragEnd={()=>setDropRow(null)}
+     onDragOver={e=>{if(e.dataTransfer.types.includes(nodeDrag)){e.preventDefault();e.stopPropagation();setDropRow(n.id)}}}
+     onDrop={e=>{const moving=e.dataTransfer.getData(nodeDrag);setDropRow(null);if(moving){e.preventDefault();e.stopPropagation();if(moving!==n.id)nest(moving,n.id)}}}>
      {has?<button className="sp-tree-toggle" type="button" title={open?t('Свернуть','Жию'):t('Развернуть','Кеңейту')} aria-label={(open?t('Свернуть','Жию'):t('Развернуть','Кеңейту'))+' '+n.name} aria-expanded={open} onClick={()=>setExpanded({...expanded,[n.id]:!open})}>{open?'▾':'▸'}</button>:<span className="sp-tree-gap" aria-hidden="true"/>}
      <button type="button" className="sp-object" data-sp-object={n.kind} data-id={n.id} data-sp-hidden={!!n.hidden} title={n.name+' · '+label(n.kind)}
       aria-pressed={selection.includes(n.id)} onClick={e=>select(n.id,e.shiftKey||e.ctrlKey||e.metaKey)}
@@ -624,12 +737,16 @@ export function SpatialStudio(props:Props){
  const axes=(name:string,field:'position'|'rotation'|'scale'|'pivot'|'size')=>{
   if(!selected)return null
   const inMetres=prop[field].unit==='metre',spec=studioLengthField(prop[field],lengthUnit)
-  return <fieldset className="sp-axes"><legend>{name}</legend><div className="sp-axes-fields">{axis.map((a,i)=><NumberField language={language}
+  const neutral=field==='rotation'?0:field==='scale'?1:null
+  return <fieldset className="sp-axes"><legend>{name}{neutral!==null&&editable&&selected[field].some(v=>v!==neutral)&&
+   <button type="button" className="sp-axes-reset" data-sp-neutral={field} aria-label={name+': '+t('вернуть','қайтару')+' '+neutral}
+    onClick={()=>edit(selected.id,{[field]:[neutral,neutral,neutral]})}>{t('Сбросить','Бастапқыға')}</button>}</legend><div className="sp-axes-fields">{axis.map((a,i)=><NumberField language={language}
    key={a+spec.unit} label={name+' '+a} code={field+a} value={inMetres?showLength(selected[field][i]!):selected[field][i]!} spec={spec}
    onValue={input=>{
     const value=inMetres?editMetres(input,lengthUnit):input
     if(selected[field][i]===value)return
-    const next=[...selected[field]] as Vec;next[i]=value
+    const ratio=proportions&&(field==='size'||field==='scale')?value/selected[field][i]!:null
+    const next=(ratio?selected[field].map(v=>Number((v*ratio).toFixed(6))):[...selected[field]]) as Vec;next[i]=value
     if(field==='pivot')nodes(alterPivot(selected,next,scene.nodes));else edit(selected.id,{[field]:next})
    }}/>)}</div></fieldset>
  }
@@ -644,10 +761,15 @@ export function SpatialStudio(props:Props){
   <NumberField language={language} label={t('Упругость','Серпімділік')} code="restitution" value={selected.restitution} spec={prop.restitution} onValue={v=>edit(selected.id,{restitution:v})}/>
  </fieldset>
  return <>
- {props.chrome&&<StudioChrome {...props.chrome} workspace="engineering" title={title} status={props.saveStatus} actions={actions} checked={{grid,maximize:dock.maximized,overlays:colliders}}/>}
- <section ref={root} className="sp-studio" aria-label="Engineering Studio" lang={language} data-sp-studio data-sp-run={runState} data-sp-mode={complexity} data-sp-full={dock.maximized}>
+ {props.chrome&&<StudioChrome {...props.chrome} workspace="engineering" title={title} status={props.saveStatus} actions={actions} checked={{grid,maximize:dock.maximized,overlays:colliders,vectors,theme:dark}} sceneKeys={[
+  [t('Сдвиг, поворот, масштаб','Жылжыту, бұру, масштаб'),'W / E / R'],[t('Точный шаг по оси','Ось бойымен дәл қадам'),'X / Y / Z'],
+  [t('Выделить рамкой','Жақтаумен таңдау'),'B'],[t('Выделить всё','Бәрін таңдау'),'Ctrl+A'],[t('Линейка и угломер','Сызғыш пен бұрыш өлшегіш'),'M'],
+  [t('Переименовать объект','Нысан атауын өзгерту'),'F2'],[t('К выделенному','Таңдалғанға өту'),'F'],[t('Запуск и пауза на сцене','Көріністе бастау және кідірту'),'Space'],
+  [t('Спереди, справа, сверху','Алдынан, оңнан, үстінен'),'Num 1 / 3 / 7'],[t('Перспектива и ортографический вид','Перспектива және ортографиялық көрініс'),'Num 5'],
+ ]}/>}
+ <section ref={root} className="sp-studio" aria-label="Engineering Studio" lang={language} data-sp-studio data-sp-run={runState} data-sp-mode={complexity} data-sp-theme={dark?'dark':'light'} data-sp-full={dock.maximized}>
   <header className="sp-top">
-   <div className="sp-name"><span>{t('Инженерия','Инженерия')}</span><h1>{title}</h1>
+   <div className="sp-name"><span>{t('Инженерия','Инженерия')}</span><h1 title={title}>{title}</h1>
     <span className="sp-compact-document-state" aria-hidden="true">{props.saveStatus}</span>
    </div>
    <div className="sp-document" role="group" aria-label={t('Проект','Жоба')}>
@@ -676,6 +798,9 @@ export function SpatialStudio(props:Props){
      title={t('Вернуть симуляцию к такту 0. Записанные измерения не меняются.','Симуляцияны 0-тактіге қайтару. Жазылған өлшемдер өзгермейді.')}>
      <span className="sp-transport-icon" aria-hidden="true">↺</span><span>{t('К началу','Басына')}</span>
     </button>
+    <label className="sp-rate"><span className="visually-hidden">{t('Скорость симуляции','Симуляция жылдамдығы')}</span>
+     <select data-sp-rate value={rate} title={t('Скорость симуляции. Шаг расчёта не меняется.','Симуляция жылдамдығы. Есептеу қадамы өзгермейді.')}
+      onChange={e=>changeRate(Number(e.target.value) as SimulationRate)}>{simulationRates.map(n=><option key={n} value={n}>{String(n).replace('.',',')}×</option>)}</select></label>
    </div>
   </header>
   <StudioRecovery language={language} source={work.recovery} historyAttrs={['data-sp-restore-draft','data-sp-discard-draft']}
@@ -688,19 +813,19 @@ export function SpatialStudio(props:Props){
    <div className="sp-transform-options" id={id+'controls'}>
    <div role="group" aria-label={t('Преобразование','Түрлендіру')}>
     {(['translate','rotate','scale'] as const).map((o,i)=><button type="button" key={o} data-sp-tool={o}
-     aria-pressed={tool===o} disabled={busy} title={['W','E','R'][i]} onClick={()=>setTool(o)}>
+     aria-pressed={tool===o} disabled={busy} title={['W','E','R'][i]} onClick={()=>chooseTool(o)}>
      {[t('Сдвиг','Жылжыту'),t('Поворот','Бұру'),t('Масштаб','Масштаб')][i]}</button>)}
    </div>
-   <label className="sp-select"><span>{t('Оси','Осьтер')}</span><select aria-label={t('Система координат','Координаттар жүйесі')} value={space}
-    disabled={busy} onChange={e=>setSpace(e.target.value as 'world'|'local')} data-sp-space><option value="world">{t('Мировые','Әлемдік')}</option><option value="local">{t('Локальные','Жергілікті')}</option></select></label>
+   <label className="sp-select"><select aria-label={t('Система координат','Координаттар жүйесі')} title={t('По каким осям двигать и поворачивать','Қай осьтер бойымен жылжыту және бұру')} value={space}
+    disabled={busy} onChange={e=>setSpace(e.target.value as 'world'|'local')} data-sp-space><option value="world">{t('Мировые оси','Әлемдік осьтер')}</option><option value="local">{t('Локальные оси','Жергілікті осьтер')}</option></select></label>
+   <label className="sp-select"><select aria-label={t('Точка опоры преобразования','Түрлендірудің тірек нүктесі')} title={t('Вокруг какой точки поворачивать и масштабировать','Қай нүктені айнала бұру және масштабтау')} value={pivot}
+    disabled={busy} onChange={e=>setPivot(e.target.value as PivotMode)} data-sp-pivot-mode>{pivotModes.map((mode,i)=><option value={mode} key={mode}>
+     {[t('Опора: середина','Тірек: орта'),t('Опора: габариты','Тірек: габарит'),t('Опора: ноль','Тірек: нөл')][i]}</option>)}</select></label>
    </div>
    <StudioCommandStrip language={language} actions={actions} tools={tools} historyAttrs={['data-sp-undo','data-sp-redo']}/>
    <button type="button" ref={inspectorTrigger} data-sp-inspector onClick={revealProperties}
     aria-expanded={dock.right} aria-controls={id+'inspector'}>{t('Свойства','Қасиеттер')}</button>
    <div className="sp-view-tools" id={id+'view-tools'} role="group" aria-label={t('Отображение сцены','Көріністі көрсету')}>
-    <label className="sp-select"><span>{t('Вид','Көрініс')}</span><select aria-label={t('Камера','Камера')} value={cameraView}
-     data-sp-view onChange={e=>view(e.target.value as CameraView)}>{views.map(v=><option value={v} key={v}>{metrics[v][language==='ru'?0:1]}</option>)}</select></label>
-    <button type="button" title="F" onClick={()=>api.current?.frameSelection()}>{frameTitle}</button>
     <button type="button" data-sp-grid aria-pressed={grid} onClick={changeGrid}>{t('Сетка','Тор')}</button>
     <button type="button" data-sp-snap disabled={busy} aria-pressed={scene.snap} onClick={()=>update({...scene,snap:!scene.snap})}>{t('Привязка','Байлау')}</button>
     <button type="button" aria-pressed={dock.maximized} onClick={maximize}>{dock.maximized?t('Вернуть панели','Тақталарды қайтару'):t('Развернуть','Кеңейту')}</button>
@@ -711,33 +836,55 @@ export function SpatialStudio(props:Props){
     {!dock.maximized&&<aside className="sp-outliner" aria-label={t('Дерево сцены','Көрініс ағашы')}>
       <div className="sp-panel-title"><h2>{t('Сцена','Көрініс')}</h2><small>{scene.nodes.length}/{MAX_SPATIAL_OBJECTS}</small></div>
       {!!scene.nodes.length&&<input className="sp-tree-search" data-sp-tree-search type="search" value={findNode} placeholder={t('Найти объект','Нысанды табу')} aria-label={t('Поиск по дереву','Ағаштан іздеу')} onChange={e=>setFindNode(e.target.value)}/>}
-      <div className="sp-tree-scroll">{tree(null)}{!scene.nodes.length&&<p>{t('Сцена пока пуста.','Көрініс әзірге бос.')}</p>}</div>
+      <div className="sp-tree-scroll" data-sp-drop={dropRow===''||undefined}
+       onDragOver={e=>{if(e.dataTransfer.types.includes(nodeDrag)){e.preventDefault();setDropRow('')}}} onDragLeave={()=>setDropRow(null)}
+       onDrop={e=>{const moving=e.dataTransfer.getData(nodeDrag);setDropRow(null);if(moving){e.preventDefault();nest(moving,null)}}}>{tree(null)}{!scene.nodes.length&&<p>{t('Сцена пока пуста.','Көрініс әзірге бос.')}</p>}</div>
       <div className="sp-outline-actions">
        <button type="button" data-sp-add ref={initialFocus} onClick={()=>dock.open(dock.panel==='library'?null:'library')} aria-expanded={dock.panel==='library'}>+ {t('Компоненты','Компоненттер')}</button>
        <button type="button" data-sp-multi aria-pressed={multi} title={t('Режим добавления следующего объекта к выделению. Также работает Shift или Ctrl.','Келесі нысанды таңдауға қосу режимі. Shift не Ctrl де жұмыс істейді.')}
-        onClick={()=>setMulti(v=>!v)}>{t('Мультивыбор','Көп таңдау')}</button>
-       <button type="button" data-sp-group disabled={!selection.length||busy} onClick={asGroup}>{groupTitle}</button>
+        onClick={()=>setMulti(v=>!v)}>{t('Несколько','Бірнешеуін')}</button>
+       <button type="button" data-sp-marquee aria-pressed={marquee} disabled={busy||!scene.nodes.length} title="B" onClick={()=>setMarquee(on=>!on)}>{t('Рамка','Жақтау')}</button>
+       <button type="button" data-sp-group disabled={!selection.length||busy} title={t('Сгруппировать · Ctrl+G','Топтау · Ctrl+G')} onClick={asGroup}>{groupTitle}</button>
        <button type="button" data-sp-dup disabled={!selection.length||busy} onClick={duplicate}>{duplicateTitle}</button>
        <button type="button" data-sp-delete disabled={!selection.length||busy} onClick={remove}>{t('Удалить','Жою')}</button>
       </div>
     </aside>}
-    <div className="sp-view">
-     <SpatialViewport api={api} language={language} project={scene} tool={tool} space={space} frame={frame} outputs={outputs} selected={selection} grid={grid} colliders={colliders}
+    <div className="sp-view" onDragOver={e=>{if(e.dataTransfer.types.includes(partDrag)&&canAdd){e.preventDefault();e.dataTransfer.dropEffect='copy'}}}
+     onDrop={e=>{
+      const part=e.dataTransfer.getData(partDrag),at=api.current?.groundAt(e.clientX,e.clientY)
+      if(!part||!canAdd)return
+      e.preventDefault()
+      const kind=cards.find(k=>'stock:'+k===part),entry=entryByRef.get(part)
+      if(kind)insert(kind,undefined,undefined,at);else if(entry)addPrefab(entry,at)
+     }}>
+     <SpatialViewport api={api} language={language} project={scene} tool={tool} space={space} frame={frame} outputs={outputs} selected={selection} grid={grid} colliders={colliders} vectors={vectors} shading={shading} dark={dark}
+      pivot={pivot} angleStep={angleStep} axis={axisEntry} measure={selection.length===2||angle?.kind==='angle'?selection:noMeasure} marquee={marquee} onMarquee={takeMarquee} aids={aids}
       onSelect={select} onEdit={nodes} error={report} onContext={(x,y)=>setContext({x,y})}/>
-     <div className="sp-view-label"><span>{metrics[cameraView][language==='ru'?0:1]}</span><span>{space==='local'?t('Локальные','Жергілікті'):t('Мировые','Әлемдік')} / m</span></div>
-     <div className="sp-overlap-hint">{t('Alt + щелчок: перебор объектов под указателем','Alt + басу: меңзер астындағы нысандарды кезекпен таңдау')}</div>
-     <div className="sp-axis-map" role="group" aria-label={t('Оси камеры','Камера осьтері')}>
-      <button type="button" onClick={()=>view(cameraView==='right'?'left':'right')} aria-label={t('Вид справа или слева','Оң не сол жақтан көрініс')}>X</button>
-      <button type="button" onClick={()=>view(cameraView==='top'?'bottom':'top')} aria-label={t('Вид сверху или снизу','Үстіңгі не астыңғы көрініс')}>Y</button>
-      <button type="button" onClick={()=>view(cameraView==='front'?'back':'front')} aria-label={t('Вид спереди или сзади','Алдыңғы не артқы көрініс')}>Z</button>
-     </div>
+     <label className="sp-view-label"><span className="visually-hidden">{t('Камера','Камера')}</span><select value={cameraView}
+      data-sp-view onChange={e=>view(e.target.value as CameraView)}>{views.map(v=><option value={v} key={v}>{metrics[v][language==='ru'?0:1]}</option>)}</select></label>
+     {!!scene.nodes.length&&<button type="button" className="sp-frame-button" data-sp-frame title={frameTitle+' · F'} onClick={()=>api.current?.frameSelection()}>
+      <span aria-hidden="true">⌖</span><span>{frameTitle}</span></button>}
+     <SpatialViewAids aids={aids} language={language} view={cameraView} unit={lengthUnit} onView={view} onIsometric={isometric} shading={shading} onShading={setShading}
+      step={scene.snap?t('Привязка ','Байлау ')+fmt(showLength(scene.grid))+' '+lengthLabel+' · '+angleStep+'°':t('Без привязки','Байлаусыз')}
+      dimension={busy?null:dimension?fmt(showLength(dimension.distance))+' '+lengthLabel:angle?.kind==='angle'?fmt(angle.degrees)+'°':null}/>
+     <div className="sp-overlap-hint" data-marquee={marquee||undefined}>{marquee?t('Протяни рамку по сцене. Shift добавляет к выделению, Esc отменяет.','Көріністе жақтау сал. Shift таңдауға қосады, Esc болдырмайды.'):
+      t('Alt + щелчок: перебор объектов под указателем','Alt + басу: меңзер астындағы нысандарды кезекпен таңдау')}</div>
+     {axisEntry!==null&&<form className="sp-axis-entry" data-sp-axis-entry={'XYZ'[axisEntry]} onSubmit={e=>{e.preventDefault();applyAxis()}}
+      onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeAxis()}}}>
+      <label htmlFor={id+'axis'}>{tool==='translate'?t('Сдвиг по ','Жылжыту: '):tool==='rotate'?t('Поворот вокруг ','Бұру: '):t('Масштаб по ','Масштаб: ')}{'XYZ'[axisEntry]}{tool==='translate'?', '+lengthLabel:tool==='rotate'?', °':', ×'}</label>
+      <input id={id+'axis'} key={axisEntry} autoFocus autoComplete="off" value={axisText} placeholder={tool==='scale'?'1,5':tool==='rotate'?'90':'1,2*2'} aria-invalid={axisInvalid||undefined}
+       aria-describedby={axisInvalid?id+'axis-problem':undefined} onChange={e=>{setAxisText(e.target.value);setAxisInvalid(false)}}/>
+      <button type="submit" className="sp-primary">{t('Применить','Қолдану')}</button>
+      <button type="button" onClick={closeAxis}>{t('Отмена','Бас тарту')}</button>
+      {axisInvalid&&<small id={id+'axis-problem'} role="alert">{t('Нужно число или выражение, например 1,2*2.','Сан не өрнек керек, мысалы 1,2*2.')}</small>}
+     </form>}
      {!scene.nodes.length&&dock.panel!=='library'&&<div className="sp-empty">
       <h2>{t('Пустая рабочая сцена','Бос жұмыс көрінісі')}</h2>
       <p>{t('Добавь геометрию или конвейер. Положение не привязано к клеткам.','Геометрия не конвейер қос. Орын тор ұяшықтарымен шектелмейді.')}</p>
       <button type="button" className="sp-primary" onClick={()=>dock.open('library')}>{t('Добавить объект','Нысан қосу')}</button>
       <button type="button" onClick={props.sample}>{t('Открыть учебный пример','Оқу үлгісін ашу')}</button>
      </div>}
-     {busy&&<span className="sp-live-badge">{runState==='running'?t('Симуляция','Симуляция'):t('Пауза','Кідіріс')} · {fmt(frame?.time??0)} s</span>}
+     {busy&&<span className="sp-live-badge">{runState==='running'?t('Симуляция','Симуляция'):t('Пауза','Кідіріс')} · t = {simulationClock(frame?.time??0)} {t('с','с')}{rate!==1&&' · '+String(rate).replace('.',',')+'×'}</span>}
     </div>
     {!dock.maximized&&<aside id={id+'inspector'} hidden={!dock.right} className="sp-inspector" style={{width:dock.side.value}} aria-label={t('Инспектор','Инспектор')}>
      <StudioSplitter edge="side" size={dock.side} controls={id+'inspector'} label={t('Ширина инспектора','Инспектор ені')}/>
@@ -781,6 +928,8 @@ export function SpatialStudio(props:Props){
        {axes(t('Поворот, °','Бұрылыс, °'),'rotation')}
        {selected.kind!=='group'&&axes(t('Размер','Өлшемі')+', '+lengthLabel,'size')}
        {(advanced||selected.kind==='group')&&axes(t('Масштаб','Масштаб'),'scale')}
+       {(selected.kind!=='group'||advanced)&&<label className="sp-check"><input type="checkbox" data-sp-proportions checked={proportions} onChange={e=>setProportions(e.target.checked)}/>
+        {t('Сохранять пропорции','Пропорцияны сақтау')}</label>}
        {advanced&&axes(t('Опорная точка','Тірек нүктесі')+', '+lengthLabel,'pivot')}
        {(advanced||scene.nodes.some(n=>n.kind==='group'))&&<label>{t('Родитель','Ата-ана')} <select data-sp-field="parent" value={selected.parent??''}
         onChange={e=>{try{nodes(changeParent(scene.nodes,[selected.id],e.target.value||null))}catch(e){report((e as Error).message)}}}>
@@ -870,37 +1019,34 @@ export function SpatialStudio(props:Props){
    {!dock.maximized&&dock.panel&&<section className="sp-dock" style={{height:dock.bottom.value}} id={id+'dock'}>
     <StudioSplitter edge="bottom" size={dock.bottom} controls={id+'dock'} label={t('Высота нижней панели','Төменгі тақта биіктігі')}/>
     <header className="sp-panel-title"><h2>{dock.panel==='library'?t('Библиотека компонентов','Компоненттер кітапханасы'):dock.panel==='program'?t('Управляющая логика','Басқару логикасы'):dock.panel==='experiments'?t('Наблюдения','Бақылаулар'):t('Диагностика','Диагностика')}</h2>
-     <button type="button" title={t('Закрыть панель','Тақтаны жабу')} aria-label={t('Закрыть панель','Тақтаны жабу')} onClick={()=>dock.open(null)}>×</button></header>
-    <div className="sp-dock-body">
-    {dock.panel==='library'?<>
-     <div className="sp-library-bar">
-      <button type="button" disabled={busy} onClick={()=>modelFile.current?.click()}>{t('Импорт GLB / glTF / OBJ','GLB / glTF / OBJ импорттау')}</button>
+     {dock.panel==='library'&&<div className="sp-library-search">
+      <input type="search" value={prefabQuery} data-sp-component-query maxLength={100} aria-label={t('Поиск компонентов','Компоненттерді іздеу')}
+       placeholder={t('Найти деталь','Бөлшекті табу')} onChange={event=>setPrefabQuery(event.target.value)}/>
+      <select value={partFilter} data-sp-component-filter aria-label={t('Источник','Дереккөзі')} onChange={e=>setPartFilter(e.target.value as PartFilter)}>
+       <option value="all">{t('Все детали','Барлық бөлшек')}</option><option value="stock">{t('Встроенные','Кіріктірілген')}</option>
+       <option value="authored">{t('Мои компоненты','Менің компоненттерім')}</option>
+      </select>
+     </div>}
+     {dock.panel==='library'&&<div className="sp-library-bar">
+      <button type="button" disabled={busy} title="GLB, glTF, OBJ" onClick={()=>modelFile.current?.click()}>{t('Импорт модели','Үлгіні импорттау')}</button>
       <button type="button" disabled={!selection.length||!library||busy} data-sp-prefab onClick={()=>showPrefab()}>{t('В библиотеку','Кітапханаға қосу')}</button>
       <button type="button" onClick={props.onImport}>{t('Импорт проекта JSON','JSON жобасын импорттау')}</button>
       <button type="button" data-sp-component-import disabled={busy||!library} onClick={()=>packageFile.current?.click()}>{t('Импорт компонента','Компонент импорттау')}</button>
-     </div>
-     <div className="sp-library-search">
-      <label>{t('Поиск компонентов','Компоненттерді іздеу')}
-       <input type="search" value={prefabQuery} data-sp-component-query maxLength={100}
-        onChange={event=>setPrefabQuery(event.target.value)}/></label>
-      <label>{t('Источник','Дереккөзі')}
-       <select value={partFilter} data-sp-component-filter onChange={e=>setPartFilter(e.target.value as PartFilter)}>
-        <option value="all">{t('Все','Барлығы')}</option><option value="stock">{t('Встроенные','Кіріктірілген')}</option>
-        <option value="authored">{t('Мои компоненты','Менің компоненттерім')}</option>
-       </select>
-      </label>
-      <p role="status" data-sp-component-results={currentCards.length+currentEntries.length}>
-       {currentCards.length+currentEntries.length>0?t('Показано: ','Көрсетілгені: ')+(currentCards.length+currentEntries.length):
-        t('Ничего не найдено. Измени запрос или фильтр.','Ештеңе табылмады. Сұрауды не сүзгіні өзгерт.')}
-      </p>
-     </div>
+     </div>}
+     <button type="button" title={t('Закрыть панель','Тақтаны жабу')} aria-label={t('Закрыть панель','Тақтаны жабу')} onClick={()=>dock.open(null)}>×</button></header>
+    <div className="sp-dock-body">
+    {dock.panel==='library'?<>
+     <p role="status" className={currentCards.length+currentEntries.length>0?'visually-hidden':undefined} data-sp-component-results={currentCards.length+currentEntries.length}>
+      {currentCards.length+currentEntries.length>0?t('Показано: ','Көрсетілгені: ')+(currentCards.length+currentEntries.length):
+       t('Ничего не найдено. Измени запрос или фильтр.','Ештеңе табылмады. Сұрауды не сүзгіні өзгерт.')}
+     </p>
      {currentCards.length>0&&<div className="sp-parts" aria-label={t('Встроенные детали','Кіріктірілген бөлшектер')}>
       {currentCards.map(kind=>{
        const ref='stock:'+kind,show=chosenPrefab===ref
-       return <Fragment key={kind}><div className="sp-stock-row">
+       return <Fragment key={kind}><div className="sp-stock-row" draggable={canAdd} onDragStart={e=>{e.dataTransfer.setData(partDrag,ref);e.dataTransfer.effectAllowed='copy'}}>
         <button type="button" disabled={busy||scene.nodes.length>=MAX_SPATIAL_OBJECTS}
          data-sp-insert={kind} title={describe(kind,t)} onClick={()=>insert(kind)}>
-         <i aria-hidden="true" style={{background:components[kind].color}}/>{label(kind)}</button>
+         <SpatialPartPicture nodes={cardParts[kind]!}/>{label(kind)}</button>
         <button type="button" data-sp-part-details={kind} aria-expanded={show} aria-controls={show?id+ref:undefined}
          aria-label={t('Паспорт: ','Паспорт: ')+label(kind)} onClick={()=>setChosenPrefab(show?null:ref)}>ⓘ</button>
        </div>
@@ -916,8 +1062,9 @@ export function SpatialStudio(props:Props){
        const status=assemblyCatalog.state(e,library),ref=componentRef(e),show=chosenPrefab===ref
        const allDisabled=library.disabled.includes(e.id)||library.entries.every(item=>item.id!==e.id||library.disabledRefs?.includes(componentRef(item)))
        const state=componentStateName(status,language)
-       return <div className="sp-prefab-row" data-sp-component={ref} key={ref}>
-        <button type="button" data-sp-insert-component={ref} disabled={busy||status!=='ready'} title={state+' · v'+e.revision} onClick={()=>addPrefab(e)}>{e.title}</button>
+       return <div className="sp-prefab-row" data-sp-component={ref} key={ref} draggable={canAdd&&status==='ready'}
+        onDragStart={e=>{e.dataTransfer.setData(partDrag,ref);e.dataTransfer.effectAllowed='copy'}}>
+        <button type="button" data-sp-insert-component={ref} disabled={busy||status!=='ready'} title={state+' · v'+e.revision} onClick={()=>addPrefab(e)}><SpatialPartPicture nodes={e.payload}/>{e.title}</button>
         <button type="button" data-sp-component-details aria-expanded={show} aria-controls={show?id+ref:undefined} onClick={()=>setChosenPrefab(show?null:ref)}>v{e.revision} · {state}</button>
         {show&&<div className="sp-prefab-properties" id={id+ref}>
          <SpatialComponentPassport language={language} lengthUnit={lengthUnit} nodes={e.payload} title={e.title} revision={e.revision} state={status}
@@ -960,10 +1107,13 @@ export function SpatialStudio(props:Props){
      </div>:<div className="sp-console">
      <div className="sp-console-settings">
       <label className="sp-check"><input type="checkbox" checked={colliders} data-sp-colliders onChange={e=>setColliders(e.target.checked)}/>{t('Показать коллайдеры','Коллайдерлерді көрсету')}</label>
+      <label className="sp-check"><input type="checkbox" checked={vectors} data-sp-vectors onChange={e=>setVectors(e.target.checked)}/>{t('Стрелки скорости, 1 м/с = 0,5 м','Жылдамдық көрсеткілері, 1 м/с = 0,5 м')}</label>
       <fieldset disabled={busy} className="sp-block">
        <legend>{t('Параметры сцены','Көрініс параметрлері')}</legend>
        <NumberField language={language} label={t('Гравитация, м/с²','Гравитация, м/с²')} code="gravity" value={scene.gravity} spec={prop.gravity} onValue={v=>{if(v!==scene.gravity)update({...scene,gravity:v})}}/>
        <NumberField language={language} label={t('Шаг привязки, м','Байлау қадамы, м')} code="grid" value={scene.grid} spec={prop.grid} onValue={v=>{if(v!==scene.grid)update({...scene,grid:v})}}/>
+       <label>{t('Шаг поворота','Бұрылыс қадамы')} <select data-sp-angle-step value={angleStep} onChange={e=>setAngleStep(Number(e.target.value) as AngleStep)}>
+        {angleSteps.map(n=><option value={n} key={n}>{n}°</option>)}</select></label>
        <label className="sp-check" title={t('При перемещении тяни ось на нужную поверхность.','Жылжытқанда осьті қажетті бетке сүйре.')}>
         <input type="checkbox" data-sp-surface-snap checked={scene.surface} onChange={e=>update({...scene,surface:e.target.checked})}/>{t('Привязка к поверхности','Бетке байлау')}</label>
        <label className="sp-check"><input type="checkbox" data-sp-object-snap checked={scene.objectSnap} onChange={e=>update({...scene,objectSnap:e.target.checked})}/>{t('Привязка к центрам и граням','Орталар мен қырларға байлау')}</label>
@@ -997,12 +1147,19 @@ export function SpatialStudio(props:Props){
    <div role="group" aria-label={t('Панели','Тақталар')}>
     {([['library',t('Компоненты','Компоненттер')],['program',t('Программа','Бағдарлама')],['console',t('Диагностика','Диагностика')],['experiments',t('Наблюдения','Бақылаулар')]] as const).map(([panel,name])=>
       <button type="button" key={panel} data-sp-panel={panel} aria-expanded={dock.panel===panel} onClick={()=>dock.open(dock.panel===panel?null:panel)}>{name}</button>)}
-    <button type="button" onClick={props.settings}>{advanced?t('Продвинутый','Кеңейтілген'):t('Простой','Қарапайым')} · {language.toUpperCase()}</button>
+    <button type="button" onClick={props.settings}>{advanced?t('Продвинутый','Кеңейтілген'):t('Упрощённый','Жеңілдетілген')} · {language.toUpperCase()}</button>
     <button type="button" onClick={props.openLegacy}>{t('Учебные схемы','Оқу сызбалары')}</button>
    </div>
+   <span className="sp-keys" aria-hidden="true">{busy?t('Space пауза · F к объекту','Space кідірту · F нысанға'):
+    selection.length?t('X Y Z точный шаг · F к объекту · M измерить','X Y Z дәл қадам · F нысанға · M өлшеу'):t('Shift+A добавить · B рамка','Shift+A қосу · B жақтау')}</span>
+   {!!compiled.diagnostics.length&&<button type="button" data-sp-problems={compiled.diagnostics.length} onClick={()=>dock.open('program')}>
+    {t('Ошибки в программе: ','Бағдарламадағы қателер: ')}{compiled.diagnostics.length}</button>}
+   {where&&<output className="sp-where" data-sp-where={where.join(' ')} aria-label={t('Мировые координаты выделения','Таңдалғанның әлемдік координаттары')}>
+    {where.map((value,i)=><span key={i}>{'XYZ'[i]} {fmt(showLength(value))}</span>)}<span>{lengthLabel}</span></output>}
+   {selection.length>1&&<span data-sp-count={selection.length}>{t('Выделено: ','Таңдалды: ')}{selection.length}</span>}
    <span data-sp-phase={runState}>{runState==='stopped'?t('Редактирование','Өңдеу'):
     runState==='running'?t('Вычисление','Есептеу'):t('Пауза','Кідіріс')}</span>
-   <span data-sp-tick={frame?.tick??0}>{frame&&fmt(frame.time)+' s · '+frame.tick}</span>
+   <span data-sp-tick={frame?.tick??0}>{frame&&frame.time.toFixed(2)+t(' с · шаг ',' с · қадам ')+frame.tick}</span>
    {notice&&<span className="sp-notice" role="alert">{notice}</span>}
    <span role="status" data-sp-save-status>{props.saveStatus}</span>
   </footer>

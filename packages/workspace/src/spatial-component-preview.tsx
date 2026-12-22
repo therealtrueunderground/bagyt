@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef,useState} from 'react'
+import {memo,useLayoutEffect,useRef,useState} from 'react'
 import {BoxGeometry,Color,Matrix4,Mesh,Vector3,type BufferGeometry,type Material} from 'three'
 import {descendants,geometryBounds,shapeMatrix,transforms} from './spatial-geometry'
 import {visual,disposeFeature} from './spatial-visuals'
@@ -15,8 +15,10 @@ type Shade={depth:number; color:string; a:Point;b:Point;c:Point}
 type Surface={geometry:BufferGeometry;matrix:Matrix4;color:Color}
 type Preview='geometry'|'bounds'|'hidden'|'unavailable'
 
-function draw(ctx:CanvasRenderingContext2D,nodes:readonly SpatialNode[]):Preview{
- ctx.fillStyle='#14222d';ctx.fillRect(0,0,wc,hc)
+function draw(ctx:CanvasRenderingContext2D,nodes:readonly SpatialNode[],backdrop:string|null='#14222d',margin=54):Preview{
+ const {width:wc,height:hc}=ctx.canvas
+ ctx.clearRect(0,0,wc,hc)
+ if(backdrop){ctx.fillStyle=backdrop;ctx.fillRect(0,0,wc,hc)}
  if(!nodes.length)return 'hidden'
  const world=transforms(nodes),hidden=descendants(nodes,nodes.filter(n=>n.hidden).map(n=>n.id))
  const visible=nodes.filter(n=>n.kind!=='group'&&!hidden.has(n.id))
@@ -72,7 +74,7 @@ function draw(ctx:CanvasRenderingContext2D,nodes:readonly SpatialNode[]):Preview
    }
   }
   if(!shades.length)return 'hidden'
-  const scale=Math.min((wc-54)/Math.max(.000001,rightmost-left),(hc-38)/Math.max(.000001,top-bottom))
+  const scale=Math.min((wc-margin)/Math.max(.000001,rightmost-left),(hc-margin*.7)/Math.max(.000001,top-bottom))
   const midX=(left+rightmost)/2,midY=(bottom+top)/2
   const x=(p:Point)=>wc/2+(p[0]-midX)*scale,y=(p:Point)=>hc/2-(p[1]-midY)*scale
   ctx.lineWidth=.5
@@ -83,6 +85,17 @@ function draw(ctx:CanvasRenderingContext2D,nodes:readonly SpatialNode[]):Preview
   return mode
  }finally{groups.forEach(feature=>disposeFeature(feature.root))}
 }
+
+/** The part itself next to its name in the library. The name carries the meaning, so the picture is silent. */
+export const SpatialPartPicture=memo(function SpatialPartPicture({nodes}:{nodes:readonly SpatialNode[]}){
+ const canvas=useRef<HTMLCanvasElement>(null),[quality,setQuality]=useState<Preview>('unavailable')
+ useLayoutEffect(()=>{
+  const ctx=canvas.current?.getContext('2d')
+  if(!ctx)return
+  try{setQuality(draw(ctx,nodes,null,8))}catch{setQuality('unavailable')}
+ },[nodes])
+ return <canvas ref={canvas} width={128} height={88} className="sp-part-picture" aria-hidden="true" data-sp-picture={quality}/>
+})
 
 export function SpatialComponentPreview({nodes,title,language}:{
  nodes:readonly SpatialNode[];title:string;language:'ru'|'kk'

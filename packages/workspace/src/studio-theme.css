@@ -1,0 +1,21 @@
+/* The engineering scene in the dark: the same names, the scale turned over.
+   Everything inside the frame follows, menus and dialogs included. */
+.app-frame:has(.sp-studio[data-sp-theme=dark]) {
+  --b-n-0: #17212b; --b-n-25: #1c2732; --b-n-50: #222e3a; --b-n-100: #2a3744; --b-n-150: #35444f;
+  --b-n-300: #526677; --b-n-400: #71889b; --b-n-500: #8ea1b1; --b-n-600: #a9b9c6; --b-n-700: #c2ced8;
+  --b-n-800: #dbe3ea; --b-n-900: #eef3f7; --b-n-950: #f8fafc;
+  --b-blue-50: #1f3a5f; --b-blue-200: #2d5287; --b-blue-300: #4676bf; --b-blue-400: #6ea2f5;
+  --b-blue-600: #8ab4f8; --b-blue-700: #a9c8fb; --b-blue-900: #d3e3fd;
+  --b-green-50: #17382d; --b-green-200: #23584a; --b-green-300: #3f8a6f; --b-green-500: #4fc196;
+  --b-green-600: #6fd3ae; --b-green-800: #b9efd9;
+  --b-orange-50: #3b2a17; --b-orange-200: #6b4a22; --b-orange-300: #b9782f; --b-orange-500: #f0a04b;
+  --b-orange-600: #f5b36c; --b-orange-800: #fbd9ae;
+  --b-red-50: #42211f; --b-red-200: #6f332d; --b-red-400: #e0776b; --b-red-600: #f2988e; --b-red-800: #f9cbc5;
+  accent-color: var(--b-blue-600);
+  color: var(--b-n-900);
+}
+.app-frame:has(.sp-studio[data-sp-theme=dark]) :is(.v1-shell[data-studio-workbench], header.bsc[data-studio-chrome], .sp-studio, .bg-guide) {
+  color-scheme: dark;
+}
+/* Symbols of the tree carry the colour of the object, which may be a dark one. */
+.sp-studio[data-sp-theme=dark] .sp-node-symbol { filter: brightness(1.9) saturate(.8); }

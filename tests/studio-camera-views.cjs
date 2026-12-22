@@ -32,7 +32,7 @@ const span=c=>c.view==='perspective'?2*norm(offset(c))*Math.tan(Math.PI/8)/c.zoo
  };
  const camera=async()=>(await record()).camera;
  const choose=async(id)=>{await view.selectOption(id);const c=await camera();assert.equal(c.view,id);return c;};
- const frame=()=>q('.sp-view-tools button[title=F]').click();
+ const frame=()=>q('[data-sp-frame]').click();
  const shot=name=>canvas.screenshot({path:path.join(out,name+'.png'),animations:'disabled'});
  async function gesture(button,dx,dy){
   await canvas.scrollIntoViewIfNeeded();

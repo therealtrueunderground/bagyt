@@ -48,7 +48,7 @@ const refusal={ru:/Модель не импортирована/,kk:/Үлгі и
  };
  const loadMesh=async(name,buffer,lang)=>{
   await panel();const event=p.waitForEvent('filechooser');
-  await q('[data-sp-studio]').getByRole('button',{name:lang==='ru'?'Импорт GLB / glTF / OBJ':'GLB / glTF / OBJ импорттау',exact:true}).click();
+  await q('[data-sp-studio]').getByRole('button',{name:lang==='ru'?'Импорт модели':'Үлгіні импорттау',exact:true}).click();
   await (await event).setFiles({name,buffer,mimeType:'application/octet-stream'});
  };
  const palette=async(subject,rights,author,citation)=>{

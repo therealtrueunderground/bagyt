@@ -23,22 +23,25 @@ export type StudioChromeProps = {
   recentProjects?: readonly { slot: string; title: string; open: () => void }[]
   checked?: Partial<Record<Command, boolean>>
   unavailable?: Partial<Record<Command, string>>
+  // Keys the open laboratory handles itself, for the shortcut list.
+  sceneKeys?: readonly (readonly [label: string, keys: string])[]
 }
 
 const menuNames = {
-  file: ['Файл', 'Файл'], edit: ['Правка', 'Өңдеу'], view: ['Вид', 'Көрініс'],
+  file: ['Файл', 'Файл'], edit: ['Правка', 'Өңдеу'], view: ['Вид', 'Көрініс'], add: ['Добавить', 'Қосу'],
   project: ['Проект', 'Жоба'], simulation: ['Симуляция', 'Симуляция'],
   window: ['Окно', 'Терезе'], help: ['Справка', 'Анықтама'],
 } as const
 type Menu = keyof typeof menuNames
-const menus = Object.keys(menuNames) as Menu[]
+const allMenus = Object.keys(menuNames) as Menu[]
 const contents: Record<Menu, Entry[]> = {
-  file: ['new', 'open', 'recent', null, 'save', 'saveAs', null, 'import', 'export', null, 'close'],
-  edit: ['undo', 'redo', null, 'copy', 'paste', 'duplicate', 'delete', null, 'preferences'],
-  view: ['zoomIn', 'zoomOut', 'camera', null, 'overlays', 'grid', null, 'panels', 'maximize'],
+  file: ['new', 'open', 'recent', null, 'save', 'saveAs', null, 'import', 'export', 'exportImage', 'exportModel', null, 'close'],
+  edit: ['undo', 'redo', null, 'cut', 'copy', 'paste', 'duplicate', 'delete', 'selectAll', null, 'preferences'],
+  view: ['focus', 'zoomIn', 'zoomOut', null, 'camera', 'isometric', null, 'overlays', 'vectors', 'grid', null, 'panels', 'maximize'],
+  add: ['add', null, 'addBox', 'addConveyor', 'addSensor', 'addSwitch', 'addModel', null, 'group', 'component'],
   project: ['projectSettings', 'info', 'properties'],
   simulation: ['run', 'pause', 'step', 'stop', 'reset', null, 'simulationSettings'],
-  window: ['workspaces', null, 'panels', 'restore'],
+  window: ['workspaces', null, 'panels', 'restore', null, 'theme'],
   help: ['docs', 'tutorials', 'knowledge', 'shortcuts', null, 'about'],
 }
 type Popup = { name: Menu; anchor: HTMLButtonElement; last?: boolean; hovered?: boolean; context?: StudioWorkspace }
@@ -58,6 +61,7 @@ export function studioShortcut(event: KeyboardEvent): Command | undefined {
     const combo = (event.shiftKey ? 'Ctrl+Shift+' : 'Ctrl+') + key
     return shortcutKeys.find(id => shortcuts[id] === combo)
   }
+  if (event.shiftKey && event.code === 'KeyA') return 'add'
   if (event.key === '+' || event.code === 'NumpadAdd') return 'zoomIn'
   if (event.key === '-' || event.code === 'NumpadSubtract') return 'zoomOut'
   if (!event.shiftKey && (event.key === 'Delete' || event.key === 'F1'))
@@ -74,7 +78,7 @@ function notifyGuide() {
 }
 
 export function StudioChrome({
-  language, workspace, title, status, onWorkspace, actions, checked, unavailable, recentProjects = [],
+  language, workspace, title, status, onWorkspace, actions, checked, unavailable, recentProjects = [], sceneKeys = [],
 }: StudioChromeProps) {
   const ru = language === 'ru'
   const lang = ru ? 0 : 1
@@ -89,6 +93,8 @@ export function StudioChrome({
   const [active, setActive] = useState<Menu>('file')
   const [popup, setPopup] = useState<Popup | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)
+  // Only a laboratory with a scene of its own has something to add.
+  const menus = allMenus.filter(name => name !== 'add' || 'add' in actions)
   const effective: StudioActions = {
     ...actions,
     recent: actions.recent ?? (recentProjects.length ? () => setSheet('recent') : undefined),
@@ -183,7 +189,7 @@ export function StudioChrome({
     }
     if (!command || !effective[command]) return
     if (command === 'delete' && (popup || target instanceof Element && target.closest('[data-studio-chrome]'))) return
-    if (command === 'copy' && !window.getSelection()?.isCollapsed) return
+    if ((command === 'copy' || command === 'cut') && !window.getSelection()?.isCollapsed) return
     event.preventDefault()
     if (!event.repeat || command === 'zoomIn' || command === 'zoomOut') run(command)
   })
@@ -351,6 +357,7 @@ export function StudioChrome({
           <dt>{ru ? 'Меню вкладки' : 'Қойынды мәзірі'}</dt><dd>Shift+F10</dd>
           {shortcutKeys.filter(key => effective[key]).map(key =>
             <div key={key}><dt>{commands[key][lang]}</dt><dd>{shortcuts[key]}</dd></div>)}
+          {sceneKeys.map(([name, keys]) => <div key={keys}><dt>{name}</dt><dd>{keys}</dd></div>)}
         </dl>
       </>}
       {sheet === 'about' && <>
