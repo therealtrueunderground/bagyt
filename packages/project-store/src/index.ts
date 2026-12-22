@@ -12,7 +12,11 @@ export type IndexedStore = Store & {
   readRevision(revision: number): Promise<Project | null>
 }
 
-const DB = 'bagyt:guest'
+const GUEST = 'bagyt:guest'
+const personal = (login: string) => 'bagyt:person:' + login
+// One browser can serve several people. Everybody signed in has a database of their own;
+// the guest one keeps its historical name and never changes hands silently.
+let DB = GUEST
 const HEADS = 'heads'
 const SNAPSHOTS = 'snapshots'
 export const RETAINED_REVISIONS = 8
@@ -40,10 +44,10 @@ export type ShelfEntry = {
 
 type Head = { revision: number; stamp: string; trashed?: boolean }
 
-function openDatabase(): Promise<IDBDatabase> {
+function openDatabase(name = DB): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) throw new DOMException('IndexedDB unavailable', 'NotSupportedError')
-    const request = indexedDB.open(DB, 1)
+    const request = indexedDB.open(name, 1)
     let blocked = false
     request.onblocked = () => {
       blocked = true
@@ -90,20 +94,25 @@ type Action =
   | { type: 'read'; revision: number }
   | { type: 'save'; expected: Head | null; text: string; version: Project['v'] }
   | { type: 'trash'; expected: Head; title: string; trashed: boolean }
+  | { type: 'mirror'; expected: string | null; text: string; trashed: boolean }
+  | { type: 'forget'; expected: string }
 
 type Result = { head: Head | null; project: Project | null }
 
 // IDB becomes inactive across unrelated awaits. Chain requests inside success
 // handlers and resolve only on *transaction* completion, never on put success.
-async function transact(slot: string, action: Action): Promise<Result> {
-  const db = await openDatabase()
+async function transact(slot: string, action: Action, name = DB): Promise<Result> {
+  const db = await openDatabase(name)
   try {
     return await new Promise<Result>((resolve, reject) => {
       const tx = db.transaction([HEADS, SNAPSHOTS], action.type === 'load' || action.type === 'read' ? 'readonly' : 'readwrite')
       let problem: unknown
       let result: Result
       tx.onabort = () => reject(problem ?? tx.error ?? new DOMException('Commit aborted', 'AbortError'))
-      tx.oncomplete = () => resolve(result)
+      tx.oncomplete = () => {
+        resolve(result)
+        if ((action.type === 'save' || action.type === 'trash') && name === DB) edited?.()
+      }
       const heads = tx.objectStore(HEADS)
       const snapshots = tx.objectStore(SNAPSHOTS)
 
@@ -119,6 +128,32 @@ async function transact(slot: string, action: Action): Promise<Result> {
       const current = heads.get(slot)
       current.onsuccess = () => checked(() => {
         const head = readHead(current.result)
+        if (action.type === 'mirror' || action.type === 'forget') {
+          if ((head?.stamp ?? null) !== action.expected) throw new DOMException('Project changed in another session', 'VersionError')
+          if (action.type === 'forget') {
+            heads.delete(slot)
+            snapshots.delete(IDBKeyRange.bound([slot, 0], [slot, Number.MAX_SAFE_INTEGER]))
+            result = { head: null, project: null }
+            return
+          }
+          const { text, trashed } = action
+          const put = (revision: number) => {
+            const next: Head = trashed ? { revision, stamp: crypto.randomUUID(), trashed } : { revision, stamp: crypto.randomUUID() }
+            heads.put(trashed ? { ...next, stamp: { trash: next.stamp } } : next, slot)
+            result = { head: next, project: null }
+          }
+          const append = () => {
+            const revision = (head?.revision ?? 0) + 1
+            if (!Number.isSafeInteger(revision)) throw new RangeError('Revision limit reached')
+            snapshots.add(text, [slot, revision])
+            if (revision > RETAINED_REVISIONS) snapshots.delete([slot, revision - RETAINED_REVISIONS])
+            put(revision)
+          }
+          if (!head) return append()
+          const previous = snapshots.get([slot, head.revision])
+          previous.onsuccess = () => checked(() => previous.result === text ? put(head.revision) : append())
+          return
+        }
         if (action.type === 'trash') {
           if (!head || head.revision !== action.expected.revision || head.stamp !== action.expected.stamp ||
               !!head.trashed === action.trashed) {
@@ -288,4 +323,98 @@ function slotStore(storageKey: string, requireExisting: boolean): IndexedStore {
       return queue(async () => (await transact(storageKey, { type: 'read', revision })).project)
     },
   }
+}
+
+let edited: (() => void) | undefined
+/** Everything opened from now on belongs to this person; null returns to the guest shelf. */
+export function useProjectOwner(login: string | null, onEdit?: () => void) {
+  DB = login ? personal(login) : GUEST
+  edited = onEdit
+}
+
+export type MirrorHead = { slot: string; stamp: string; trashed: boolean }
+export type Mirror = {
+  heads(): Promise<MirrorHead[]>
+  read(slot: string): Promise<{ stamp: string; trashed: boolean; text: string }>
+  write(slot: string, expected: string | null, text: string, trashed: boolean): Promise<string>
+  copy(text: string): Promise<string>
+}
+
+async function readShelf(name: string, only?: string): Promise<(MirrorHead & { text: string })[]> {
+  const db = await openDatabase(name)
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction([HEADS, SNAPSHOTS], 'readonly'), rows: (MirrorHead & { text: string })[] = []
+      tx.onabort = () => reject(tx.error ?? new DOMException('Listing aborted', 'AbortError'))
+      tx.oncomplete = () => resolve(rows)
+      const heads = tx.objectStore(HEADS).openCursor(only === undefined ? null : IDBKeyRange.only(only))
+      heads.onsuccess = () => {
+        const cursor = heads.result
+        if (!cursor) return
+        const slot = cursor.key
+        let head: Head | null = null
+        try { head = isGuestSlot(slot) ? readHead(cursor.value) : null } catch { /* a newer or damaged row stays where it is */ }
+        if (!head || typeof slot !== 'string') return cursor.continue()
+        const { stamp, trashed } = head, snapshot = tx.objectStore(SNAPSHOTS).get([slot, head.revision])
+        snapshot.onsuccess = () => {
+          if (typeof snapshot.result === 'string') rows.push({ slot, stamp, trashed: !!trashed, text: snapshot.result })
+          cursor.continue()
+        }
+      }
+    })
+  } finally {
+    db.close()
+  }
+}
+
+/** The shelf of one person as the account sees it. `suffix` marks the second version after a conflict. */
+export function projectMirror(login: string, suffix: () => string): Mirror {
+  const name = personal(login)
+  return {
+    heads: async () => (await readShelf(name)).map(({ slot, stamp, trashed }) => ({ slot, stamp, trashed })),
+    async read(slot) {
+      const [row] = await readShelf(name, slot)
+      if (!row) throw new DOMException('Project missing', 'NotFoundError')
+      return row
+    },
+    async write(slot, expected, text, trashed) {
+      if (!isGuestSlot(slot)) throw new TypeError('Invalid project slot')
+      decodeProject(text)
+      return (await transact(slot, { type: 'mirror', expected, text, trashed }, name)).head!.stamp
+    },
+    async copy(text) {
+      const source = decodeProject(text), tail = suffix(), slot = 'project:' + crypto.randomUUID()
+      const title = source.title.slice(0, 120 - tail.length).replace(/[\uD800-\uDBFF]$/u, '') + tail
+      await transact(slot, { type: 'mirror', expected: null, text: encodeProject({ ...source, title, id: crypto.randomUUID() }), trashed: false }, name)
+      return slot
+    },
+  }
+}
+
+/** Guest projects that a person may want to take along, the bin excluded. */
+export async function countGuestWork(): Promise<number> {
+  return (await readShelf(GUEST)).filter(row => !row.trashed).length
+}
+/** Moves guest projects to a person. Each one leaves the guest shelf only after it is stored on the other. */
+export async function takeGuestWork(login: string) {
+  const name = personal(login), own = new Set((await readShelf(name)).map(row => row.slot))
+  for (const { slot, stamp, trashed, text } of await readShelf(GUEST)) {
+    if (trashed) continue
+    const target = own.has(slot) ? 'project:' + crypto.randomUUID() : slot
+    await transact(target, { type: 'mirror', expected: null, text, trashed: false }, name)
+    await transact(slot, { type: 'forget', expected: stamp }, GUEST)
+  }
+}
+/** Removes this browser's copy of a person's projects. The account keeps its own. */
+export function dropPersonalWork(login: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(personal(login))
+    request.onsuccess = () => resolve()
+    request.onerror = () => reject(request.error)
+    request.onblocked = () => resolve() // finishes when the other tab closes its connection
+  })
+}
+/** Every readable project of the current person, for a file that can be imported back one by one. */
+export async function exportShelf(): Promise<{ title: string; text: string }[]> {
+  return (await readShelf(DB)).filter(row => !row.trashed).map(row => ({ title: decodeProject(row.text).title, text: row.text }))
 }

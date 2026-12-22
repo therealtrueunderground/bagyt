@@ -12,7 +12,8 @@ const digest = value => createHash('sha256').update(value).digest();
 const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no look-alikes: children type these by hand
 const code = length => Array.from({ length }, () => letters[randomInt(letters.length)]).join('');
 export const sessionDays = 30, maxBody = 1536 * 1024, kinds = Object.freeze(['learning', 'review']);
-const limits = { classes: 20, students: 60, assignments: 60, memberships: 10 };
+export const maxProject = 1024 * 1024;
+const limits = { classes: 20, students: 60, assignments: 60, memberships: 10, projects: 200, projectBytes: 60 * 1024 * 1024 };
 
 const migrations = [`
 CREATE TABLE users (
@@ -28,6 +29,10 @@ CREATE TABLE members (class TEXT NOT NULL REFERENCES classes ON DELETE CASCADE, 
 CREATE INDEX members_user ON members(user);
 CREATE TABLE assignments (id TEXT PRIMARY KEY, class TEXT NOT NULL REFERENCES classes ON DELETE CASCADE, lesson TEXT NOT NULL, due TEXT, created INTEGER NOT NULL, UNIQUE (class, lesson));
 CREATE TABLE ai_use (user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, day TEXT NOT NULL, count INTEGER NOT NULL, PRIMARY KEY (user, day));
+`, `
+CREATE TABLE projects (
+  user TEXT NOT NULL REFERENCES users ON DELETE CASCADE, slot TEXT NOT NULL, rev INTEGER NOT NULL, trashed INTEGER NOT NULL,
+  body TEXT NOT NULL, size INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (user, slot));
 `];
 
 export class Refused extends Error { constructor(reason, status = 400, data) { super(reason); this.reason = reason; this.status = status; this.data = data; } }
@@ -128,6 +133,27 @@ export function openSchool(file, { now = Date.now } = {}) {
     });
   }
 
+  // Laboratory projects. A teacher never sees them: no class query touches this table.
+  const projects = user => ({ projects: all('SELECT slot,rev,trashed,updated FROM projects WHERE user=? ORDER BY slot', user.id).map(row => ({ ...row, trashed: Boolean(row.trashed) })) });
+  function project(user, slot) {
+    const row = get('SELECT slot,rev,trashed,body FROM projects WHERE user=? AND slot=?', user.id, slot) ?? refuse('missing', 404);
+    return { ...row, trashed: Boolean(row.trashed) };
+  }
+  function saveProject(user, slot, { base, trashed, body }) {
+    if (!/^(?:bagyt-spatial-v1|workspace|project:[a-f0-9-]{36})$/.test(slot) || !Number.isSafeInteger(base) || base < 0 || typeof trashed !== 'boolean' || typeof body !== 'string') refuse('project');
+    const size = Buffer.byteLength(body); if (size > maxProject) refuse('size', 413);
+    let data; try { data = JSON.parse(body); } catch { refuse('project'); }
+    if (!data || typeof data !== 'object' || Array.isArray(data) || typeof data.title !== 'string') refuse('project');
+    return atomically(() => {
+      const row = get('SELECT rev,trashed,body,size FROM projects WHERE user=? AND slot=?', user.id, slot);
+      if ((row?.rev ?? 0) !== base) refuse('conflict', 409, { rev: row?.rev ?? 0, trashed: Boolean(row?.trashed), body: row?.body ?? null });
+      const used = get('SELECT count(*) AS n,coalesce(sum(size),0) AS bytes FROM projects WHERE user=?', user.id);
+      if ((!row && used.n >= limits.projects) || used.bytes - (row?.size ?? 0) + size > limits.projectBytes) refuse('full', 409);
+      run('INSERT INTO projects(user,slot,rev,trashed,body,size,updated) VALUES(?,?,?,?,?,?,?) ON CONFLICT(user,slot) DO UPDATE SET rev=excluded.rev,trashed=excluded.trashed,body=excluded.body,size=excluded.size,updated=excluded.updated', user.id, slot, base + 1, trashed ? 1 : 0, body, size, now());
+      return { rev: base + 1 };
+    });
+  }
+
   function findClass(value) { return get('SELECT id FROM classes WHERE code=?', plain(value, 20).toUpperCase().replace(/[^A-Z0-9]/g, ''))?.id ?? refuse('code', 404); }
   function enter(user, room) {
     if (get('SELECT count(*) AS n FROM members WHERE class=?', room).n >= limits.students) refuse('full', 409);
@@ -187,5 +213,5 @@ export function openSchool(file, { now = Date.now } = {}) {
       run('DELETE FROM ai_use WHERE day<?', new Date(now() - 40 * 86400000).toISOString().slice(0, 10));
     });
   }
-  return { register, login, recover, session, logout, remove, changePassword, me, progress, saveProgress, join, leave, createClass, deleteClass, assign, unassign, expel, resetStudent, classroom, takeAi, close: () => db.close() };
+  return { register, login, recover, session, logout, remove, changePassword, me, progress, saveProgress, projects, project, saveProject, join, leave, createClass, deleteClass, assign, unassign, expel, resetStudent, classroom, takeAi, close: () => db.close() };
 }

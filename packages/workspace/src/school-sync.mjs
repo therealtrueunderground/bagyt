@@ -78,9 +78,12 @@ export async function call(method, path, body, fetchImpl = globalThis.fetch) {
 /**
  * @param storage localStorage or a stand-in
  * @param request (method, path, body) => Promise
+ * @param projects laboratory projects of this browser, see account-projects.ts
  */
-export function createSchool({ storage, request = call }) {
-  let state = { phase: 'off', user: null, classes: [], assignments: [], sync: 'idle', version: 0 };
+export function createSchool({ storage, request = call, projects = null }) {
+  let state = { phase: 'off', user: null, classes: [], assignments: [], sync: 'idle', version: 0, recovery: null, refused: [] };
+  // An edit made while an exchange runs sets this again, so nothing is taken for saved too early.
+  let edited = false, waiting = false;
   const listeners = new Set();
   const set = patch => { state = { ...state, ...patch }; for (const listener of listeners) listener(); };
   const read = key => { try { return storage.getItem(key); } catch { return null; } };
@@ -102,7 +105,8 @@ export function createSchool({ storage, request = call }) {
       write(stashKey(login, kind), null);
     }
     write(accountKey, login ? JSON.stringify({ login, revs: {}, marks: {} }) : null);
-    set({ version: state.version + 1 });
+    edited = waiting = false; projects?.handOver(before, login, Boolean(takeGuest) && !before && Boolean(login)); projects?.use(login || null);
+    set({ version: state.version + 1, refused: [] });
   }
 
   async function exchange(kind, remote, login) {
@@ -135,15 +139,19 @@ export function createSchool({ storage, request = call }) {
       try {
         const remote = await request('GET', '/api/progress');
         for (const kind of Object.keys(kinds)) await exchange(kind, remote[kind], login);
-        set({ sync: 'done' }); return true;
+        edited = false;
+        const labs = projects ? await projects.sync(login, request) : { waiting: [], refused: [] };
+        waiting = labs.waiting.length > 0;
+        set({ sync: 'done', refused: labs.refused }); return !changed() && !labs.refused.length;
       } catch (error) {
+        edited = Boolean(projects);
         if (error?.status === 401) set({ user: null, classes: [], assignments: [], sync: 'idle' });
         else set({ sync: 'failed' });
         return false;
       } finally { running = null; }
     })();
   }
-  const changed = () => { const row = owner(); return Boolean(row) && Object.entries(kinds).some(([kind, key]) => mark(read(key)) !== (row.marks[kind] ?? '')); };
+  const changed = () => { const row = owner(); return edited || waiting || Boolean(row) && Object.entries(kinds).some(([kind, key]) => mark(read(key)) !== (row.marks[kind] ?? '')); };
 
   async function refresh() {
     try {
@@ -156,27 +164,29 @@ export function createSchool({ storage, request = call }) {
   }
   async function enter(path, input, takeGuest) {
     const data = await request('POST', path, input);
-    handOver(data.user.login, takeGuest); accept(data); await sync();
-    return data.recovery ?? null;
+    if (takeGuest && !owner()) await projects?.take(data.user.login);
+    handOver(data.user.login, takeGuest); set({ recovery: data.recovery ?? null }); accept(data); await sync();
+    return state.recovery;
   }
   /** Leaves only after the last answers are saved, unless the learner insists. */
   async function leave(force = false) {
     if (!await sync() && !force && state.user) return false;
     try { await request('POST', '/api/logout'); } catch (error) { if (error?.status !== 401 && !force) throw error; }
-    const safe = !changed(), login = owner()?.login;
+    const safe = !changed() && !state.refused.length, login = owner()?.login;
     handOver('', false);
-    if (safe && login) for (const kind of Object.keys(kinds)) write(stashKey(login, kind), null);
+    if (safe && login) { for (const kind of Object.keys(kinds)) write(stashKey(login, kind), null); await projects?.drop(login, false); }
     set({ user: null, classes: [], assignments: [], sync: 'idle' });
     return true;
   }
   async function remove(password) {
     await request('DELETE', '/api/me', { password });
     const login = owner()?.login; handOver('', false);
-    if (login) for (const kind of Object.keys(kinds)) write(stashKey(login, kind), null);
+    if (login) { for (const kind of Object.keys(kinds)) write(stashKey(login, kind), null); await projects?.drop(login, true); }
     set({ user: null, classes: [], assignments: [], sync: 'idle' });
   }
   const act = async (method, path, body) => { const data = await request(method, path, body); if ('user' in data) accept(data); return data; };
   /** Work done before signing in, worth asking about. */
+  const guestProjects = async () => owner() || !projects ? 0 : projects.count().catch(() => 0);
   const guestWork = () => { if (owner()) return false; const data = parseProgress('learning', read(learningKey)); return Boolean(data) && Object.values(data.lessons).some(l => Object.values(l?.tasks ?? {}).some(t => t?.attempts?.length)); };
 
   let started = false;
@@ -190,8 +200,12 @@ export function createSchool({ storage, request = call }) {
       else if (Date.now() - seen > 30000) { seen = Date.now(); void refresh(); }
     });
     page.addEventListener('online', () => void refresh());
+    // Somebody signed in or out in another tab: this one must not go on with the previous person's work.
+    page.addEventListener('storage', event => { if (event.key !== accountKey) return; projects?.use(owner()?.login ?? null); set({ version: state.version + 1 }); void refresh(); });
   }
-  return { start, refresh, sync, changed, guestWork, leave, remove, act, get: request.bind(null, 'GET'),
+  return { start, refresh, sync, changed, guestWork, guestProjects,
+    attachProjects: adapter => { projects = adapter; projects.use(owner()?.login ?? null); }, projectEdited: () => { edited = true; }, forgetRecovery: () => set({ recovery: null }),
+    leave, remove, act, get: request.bind(null, 'GET'),
     register: (input, takeGuest) => enter('/api/register', input, takeGuest), login: (input, takeGuest) => enter('/api/login', input, takeGuest),
     recover: (input, takeGuest) => enter('/api/recover', input, takeGuest), password: input => enter('/api/password', input, false),
     subscribe: listener => { listeners.add(listener); return () => listeners.delete(listener); }, snapshot: () => state, owner: () => owner()?.login ?? null };

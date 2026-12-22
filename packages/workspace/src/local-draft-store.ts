@@ -21,8 +21,17 @@ export type DraftRead<T> = {
   issue: 'unavailable' | 'unsupported' | null
 }
 
+// Two people can use one browser and both have the historical first slot.
+const draftRoot = (login: string | null) => login ? 'bagyt:person:draft:v1:' + encodeURIComponent(login) + ':' : 'bagyt:guest:draft:v1:'
+let owner: string | null = null
+export function useDraftOwner(login: string | null) { owner = login }
+export function dropDrafts(login: string) {
+  const root = draftRoot(login)
+  for (const key of Object.keys(localStorage)) if (key.startsWith(root)) localStorage.removeItem(key)
+}
+
 function prefix(slot: string, tool: DraftTool) {
-  return 'bagyt:guest:draft:v1:' + encodeURIComponent(slot) + ':' + tool + ':'
+  return draftRoot(owner) + encodeURIComponent(slot) + ':' + tool + ':'
 }
 
 // The largest two 24-stop scripts, including JSON escapes, fit this bound.

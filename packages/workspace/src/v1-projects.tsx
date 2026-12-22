@@ -1,5 +1,6 @@
 import {useId, useMemo, useRef, useState, type ReactNode} from 'react'
 import type {ShelfEntry} from '@bagyt/project-store'
+import {useSchool} from './school-client.mjs'
 import {matchingProjects, projectRows, type ProjectOrder} from './v1-projects-model'
 import {V1Thumb} from './v1-thumb'
 import {VersionPreview,type Version} from './project-history'
@@ -68,6 +69,14 @@ const words = {
   }
 }
 
+/** What is different for a signed-in person. */
+const kept = {
+  ru:{deck:'Работы сохраняются на этом устройстве и в аккаунте.',undo:'Проект можно вернуть из корзины. Копии и семейные снимки не удаляются.',
+    detail:'Проекты сохраняются на этом устройстве и в аккаунте. Их видишь только ты: учителю они не открываются. Если изменить один проект на двух устройствах, останутся обе версии. Прежние версии каждое устройство хранит само. Все проекты сразу можно скачать на странице аккаунта. Семейный код открывает только выбранный снимок.'},
+  kk:{deck:'Жұмыстар осы құрылғыда және аккаунтта сақталады.',undo:'Жобаны себеттен қайтаруға болады. Көшірмелер мен отбасына көрсеткен суреттер жойылмайды.',
+    detail:'Жобалар осы құрылғыда және аккаунтта сақталады. Оларды тек өзің көресің: мұғалімге ашылмайды. Бір жобаны екі құрылғыда өзгертсең, екі нұсқасы да қалады. Бұрынғы нұсқаларды әр құрылғы өзі сақтайды. Барлық жобаны аккаунт бетінен бірден жүктеп алуға болады. Отбасылық кодпен тек таңдалған сурет ашылады.'}
+} as const
+
 // Primer React ActionList.Item (MIT, github.com/primer/react/tree/main/packages/react/src/ActionList):
 // leading visual, labelled item + description, separate trailing action. Native list,
 // not a menu or listbox: open and copy have independent keyboard and touch targets.
@@ -75,7 +84,8 @@ export function V1Projects<K extends string>({
   lang, mode='compare', entries, pins, activeSlot, busy, blocked, failed, tools,
   onOpen, onCreate, onDuplicate, onHistory, onImport, onPaste, onRetry, onMove, trashed=[], children, orientation, creation
 }:Props<K>) {
-  const t = words[lang]
+  const {user} = useSchool()
+  const t = user?{...words[lang],...kept[lang]}:words[lang]
   const base = useId()
   const field = useRef<HTMLInputElement>(null)
   const createHeading = useRef<HTMLHeadingElement>(null)

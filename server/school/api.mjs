@@ -1,5 +1,5 @@
 // HTTP edge of the school service: same-origin JSON, one HttpOnly cookie, bounded bodies and attempts.
-import { maxBody, Refused, sessionDays } from './store.mjs';
+import { maxBody, maxProject, Refused, sessionDays } from './store.mjs';
 import { askOpenAi, currentKey, MODEL } from '../../scripts/bagyt-ai-server.mjs';
 
 const cookieName = secure => secure ? '__Host-bagyt-school' : 'bagyt-school';
@@ -54,7 +54,7 @@ export function schoolMiddleware(store, { origins = [], trustProxy = false, ai =
         if (req.headers.origin !== undefined && req.headers.origin !== origin) throw new Refused('origin', 403);
         if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) throw new Refused('type', 415);
       }
-      const input = method === 'GET' ? {} : await body(req, path === '/api/progress' ? maxBody * 2 : 64 * 1024);
+      const input = method === 'GET' ? {} : await body(req, path === '/api/progress' ? maxBody * 2 : path.startsWith('/api/projects/') ? maxProject * 2 + 1024 : 64 * 1024);
       const ip = ipOf(req), token = tokenOf(req), route = method + ' ' + path;
       // A whole class sits behind one address, so the address limits are wide and the login ones narrow.
       if (route === 'POST /api/register') { limit('new:' + ip, 90, 60); return enter(await store.register(input), 201); }
@@ -70,6 +70,10 @@ export function schoolMiddleware(store, { origins = [], trustProxy = false, ai =
       if (route === 'POST /api/password') { limit('sure:' + user.id, 10, 10); return enter(await store.changePassword(user, input)); }
       if (route === 'GET /api/progress') return send(200, store.progress(user));
       if (route === 'PUT /api/progress') return send(200, store.saveProgress(user, input));
+      if (route === 'GET /api/projects') return send(200, store.projects(user));
+      const slot = /^\/api\/projects\/([\w:-]{1,60})$/.exec(path)?.[1];
+      if (slot && method === 'GET') return send(200, store.project(user, slot));
+      if (slot && method === 'PUT') { limit('project:' + user.id, 600, 10); return send(200, store.saveProject(user, slot, input)); }
       if (route === 'POST /api/join') { limit('join:' + user.id, 12, 10); return send(200, store.join(user, input.code)); }
       if (route === 'POST /api/leave') return send(200, store.leave(user, input.class));
       if (route === 'POST /api/classes') return send(201, store.createClass(user, input.name));

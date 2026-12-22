@@ -1,8 +1,51 @@
 // Contest labs keep their own records in an origin-local database. This never
 // rewrites a legacy BAĞYT project, and a write resolves only on commit.
-const dbName = 'bagyt-learning-records-v1';
+const guestName = 'bagyt-learning-records-v1';
+let dbName = guestName;
 const table = 'records';
 let opening: Promise<IDBDatabase> | undefined;
+
+/** Own components belong to a person, not to the computer. The historical name stays with guests. */
+export function useRecordsOwner(login: string | null) {
+  const next = login ? guestName + ':' + login : guestName;
+  if (next === dbName) return;
+  dbName = next;
+  void opening?.then(db => db.close(), () => {});
+  opening = undefined;
+}
+export const dropRecords = (login: string) => new Promise<void>(resolve => {
+  const request = indexedDB.deleteDatabase(guestName + ':' + login);
+  request.onsuccess = request.onerror = request.onblocked = () => resolve();
+});
+
+const openRecords = (name: string) => new Promise<IDBDatabase>((resolve, reject) => {
+  const request = indexedDB.open(name, 1);
+  request.onupgradeneeded = () => { if (!request.result.objectStoreNames.contains(table)) request.result.createObjectStore(table); };
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => resolve(request.result);
+});
+/** Copies guest components to a person. What the person already has stays as it is. */
+export async function takeRecords(login: string) {
+  const from = await openRecords(guestName), rows: [IDBValidKey, unknown][] = [];
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = from.transaction(table, 'readonly'), cursor = tx.objectStore(table).openCursor();
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error ?? new Error('Read aborted'));
+      cursor.onsuccess = () => { const row = cursor.result; if (row) { rows.push([row.key, row.value]); row.continue(); } };
+    });
+  } finally { from.close(); }
+  if (!rows.length) return;
+  const to = await openRecords(guestName + ':' + login);
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = to.transaction(table, 'readwrite'), store = tx.objectStore(table);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error ?? new Error('Write aborted'));
+      for (const [key, value] of rows) { const own = store.get(key); own.onsuccess = () => { if (own.result === undefined) store.put(value, key); }; }
+    });
+  } finally { to.close(); }
+}
 
 function database(): Promise<IDBDatabase> {
   if (opening) return opening;

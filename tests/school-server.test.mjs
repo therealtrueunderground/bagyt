@@ -117,3 +117,28 @@ test('a public server marks the cookie secure and answers only on its own addres
     assert.equal((await s.person()('GET', '/api/me')).status, 403);
   } finally { s.close(); }
 });
+
+test('laboratory projects follow the learner, keep both sides of a conflict and stay private', async () => {
+  const s = await school(); try {
+    const home = s.person(), phone = s.person(), other = s.person(), teacher = s.person();
+    await teacher('POST', '/api/register', { role: 'teacher', login: 'teacher', name: 'Учитель', password: 'password-1' });
+    const room = await teacher('POST', '/api/classes', { name: '8 Б' });
+    await home('POST', '/api/register', { role: 'student', login: 'aida', name: 'Аида', password: 'password-1', code: room.code });
+    await phone('POST', '/api/login', { login: 'aida', password: 'password-1' });
+    await other('POST', '/api/register', { role: 'student', login: 'bek', name: 'Бек', password: 'password-1' });
+    const path = '/api/projects/project:3d41d216-e6fe-43f3-8c43-0b24f76ee127', first = JSON.stringify({ v: 2, title: 'Линия' }), second = JSON.stringify({ v: 2, title: 'Линия, порог 50' });
+    assert.equal((await home('PUT', path, { base: 0, trashed: false, body: first })).rev, 1);
+    assert.deepEqual((await phone('GET', '/api/projects')).projects.map(p => [p.slot, p.rev, p.trashed]), [['project:3d41d216-e6fe-43f3-8c43-0b24f76ee127', 1, false]]);
+    assert.equal((await phone('GET', path)).body, first);
+    assert.equal((await phone('PUT', path, { base: 1, trashed: true, body: second })).rev, 2);
+    const stale = await home('PUT', path, { base: 1, trashed: false, body: first });
+    assert.deepEqual([stale.status, stale.error, stale.rev, stale.trashed, stale.body], [409, 'conflict', 2, true, second]);
+    assert.equal((await other('GET', path)).status, 404); assert.deepEqual((await other('GET', '/api/projects')).projects, []);
+    assert.equal((await teacher('GET', path)).status, 404); assert.doesNotMatch(JSON.stringify(await teacher('GET', '/api/classes/' + room.id)), /Линия/);
+    for (const bad of [{ base: 2, trashed: false, body: 'x' }, { base: 2, trashed: false, body: '[]' }, { base: 2, trashed: 1, body: first }, { base: -1, trashed: false, body: first }, { base: 2, trashed: false, body: '{}' }]) assert.equal((await home('PUT', path, bad)).status, 400);
+    assert.equal((await home('PUT', '/api/projects/other', { base: 0, trashed: false, body: first })).status, 400);
+    assert.equal((await home('PUT', path, { base: 2, trashed: false, body: JSON.stringify({ title: 'x'.repeat(1024 * 1024) }) })).status, 413);
+    await home('DELETE', '/api/me', { password: 'password-1' });
+    assert.equal((await phone('GET', '/api/projects')).status, 401);
+  } finally { s.close(); }
+});

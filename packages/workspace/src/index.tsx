@@ -19,7 +19,8 @@ import {LiveHome} from './home-live';
 import {CourseCatalog} from './course-catalog';
 import {TodayPage} from './today';
 import {SchoolPage} from './school';
-import {useSchool} from './school-client.mjs';
+import {school,useSchool} from './school-client.mjs';
+import {attachDesk} from './account-projects';
 import spaceCover from './media/home/launch-cover.webp';
 import engineeringCover from './media/home/line.webp';
 import dataCover from './media/home/stats.webp';
@@ -210,7 +211,8 @@ const kinds: Kind[]=['table','display','bench','plant','rug'];
 const size: Record<Kind,[number,number]>={table:[140,70],display:[100,35],bench:[125,40],plant:[45,45],rug:[180,110]};
 const limit=70;
 
-export {school} from './school-client.mjs';
+export {school};
+export {accountProjects} from './account-projects';
 export type {MobileHomeProps};
 export {HomeField} from './v1-home-field';
 export {HomeApproach} from './v1-approach';
@@ -529,6 +531,23 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   setSelected(null);setMessage('');setTitleDirty(false);setEvidenceDirty(false);
   setActiveSlot(key);setStore(nextStore);shelf?.remember(key);
  }
+ // Versions from another device arrive between edits, never into the middle of one.
+ const deskNow=useRef({slot:activeSlot,blocked:true,reopen(_slot:string){}});
+ useLayoutEffect(()=>{deskNow.current={slot:activeSlot,blocked:switchBlocked||evidenceDirty||shelfBusy||shelfOp.current,reopen(slot){
+  if(!shelf)return;
+  adopt(slot,shelf.open(slot));
+  setMessage(language==='ru'?'Открыта более новая версия с другого устройства.':'Басқа құрылғыдағы жаңарақ нұсқа ашылды.');
+ }};});
+ useEffect(()=>platform==='web'?attachDesk({
+  busy:slot=>slot===deskNow.current.slot&&deskNow.current.blocked,
+  changed(slots){
+   setShelfRefresh(n=>n+1);
+   const {slot,blocked,reopen}=deskNow.current;
+   if(slot&&slots.includes(slot)&&!blocked)reopen(slot);
+  }
+ }):undefined,[platform]);
+ // Whoever opens the shelf expects to see what was made on the other device.
+ useEffect(()=>{if(platform==='web'&&view==='projects'&&school.snapshot().user)void school.refresh();},[platform,view]);
  async function moveProject(entry:ShelfEntry,trash:boolean){
   if(!shelf?.localTrash||shelfOp.current||shelfBusy||switchBlocked||evidenceDirty)return;
   shelfOp.current=true;
