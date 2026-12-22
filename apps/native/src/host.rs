@@ -124,7 +124,35 @@ fn save_file<R: Runtime>(view: tauri::Webview<R>, event: DownloadEvent<'_>) -> b
     }
 }
 
+/// With the proprietary NVIDIA driver, one start in five froze for good: WebKit waited for a frame
+/// inside the driver. On a computer with a second graphics card the open driver of that card draws
+/// instead. A value set by the user wins, and a computer with NVIDIA alone keeps its only driver.
+#[cfg(target_os = "linux")]
+fn avoid_nvidia_freeze() {
+    use std::path::Path;
+    const CHOICE: &str = "__EGL_VENDOR_LIBRARY_FILENAMES";
+    const MESA: &str = "/usr/share/glvnd/egl_vendor.d/50_mesa.json";
+    let another_card = || {
+        std::fs::read_dir("/sys/class/drm").is_ok_and(|cards| {
+            cards
+                .flatten()
+                .filter_map(|card| std::fs::read_to_string(card.path().join("device/vendor")).ok())
+                .any(|vendor| matches!(vendor.trim(), "0x8086" | "0x1002"))
+        })
+    };
+    if std::env::var_os(CHOICE).is_none()
+        && Path::new("/proc/driver/nvidia/version").exists()
+        && Path::new(MESA).exists()
+        && another_card()
+    {
+        std::env::set_var(CHOICE, MESA);
+    }
+}
+
 pub fn run(context: tauri::Context<tauri::Wry>) {
+    // Before anything else starts a thread or a web view.
+    #[cfg(target_os = "linux")]
+    avoid_nvidia_freeze();
     let builder = tauri::Builder::default().plugin(
         tauri::plugin::Builder::<tauri::Wry>::new("local-document")
             .on_navigation(|_view, url| local_document(url) || own_file(url))
