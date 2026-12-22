@@ -54,7 +54,7 @@ const {verifyCareer}=require('./studio-career-helper.cjs');
     await q('[data-hub-action=engineering]').click();
     await q('[data-sp-studio]').waitFor();
     if(mode==='studio'){
-     await q('.sp-status button').filter({hasText:/Қарапайым/}).click();
+     await q('.sp-status button').filter({hasText:/Жеңілдетілген/}).click();
      const prefs=q('dialog.preferences-dialog[open]');
      await prefs.locator('input[name=web-depth][value=studio]').check();
      await prefs.locator('footer button').click();

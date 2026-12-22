@@ -29,7 +29,7 @@ function verifyAspect(dim) {
   assert(dim.width > 0 && Math.abs(dim.height - dim.width*9/16)<1, JSON.stringify(dim));
 }
 const report = { platform, scope:web?'Web':'Browser preview with real CSP and synthetic IPC, not native runtime',
-  entry:readFileSync(join(dist,'index.html'),'utf8').match(/assets\/index-[^"]+\.js/)?.[0], live, youtube, results:[] };
+  live, youtube, results:[] };
 
 async function run(browser, base, lang, width, height, dpr) {
   const ctx = await browser.newContext({ viewport:{width,height}, deviceScaleFactor:dpr, locale:lang+'-'+(lang==='ru'?'RU':'KZ'),

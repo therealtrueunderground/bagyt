@@ -98,7 +98,7 @@ const out=process.env.BAGYT_EVIDENCE
   assert.equal(await box.count(),1)
   assert.equal(await group.count(),1)
   await search.clear()
-  await q('.sp-status button').filter({hasText:/Простой|Продвинутый/}).click()
+  await q('.sp-status button').filter({hasText:/Упрощённый|Продвинутый/}).click()
   const settings=q('dialog.preferences-dialog')
   await settings.locator('[name=web-depth][value=studio]').check()
   await settings.getByRole('button',{name:'Готово'}).click()
