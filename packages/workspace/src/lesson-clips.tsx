@@ -44,8 +44,7 @@ function ClipPlayer({ place, locale, platform }: { place: string; locale: Locale
         ? <iframe key={clip.youtubeId + clip.start} src={clipEmbed(clip, locale, true)} title={title + ' · YouTube'}
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen data-lesson-clip-player/>
-        : <button type="button" className="bg-clip__cover" onClick={() => setPlaying(true)} data-lesson-clip-play
-            style={{ backgroundImage: `url(https://i.ytimg.com/vi/${clip.youtubeId}/hqdefault.jpg)` }}>
+        : <button type="button" className="bg-clip__cover" onClick={() => setPlaying(true)} data-lesson-clip-play>
             <span className="bg-clip__play" aria-hidden="true"/>
             <span className="bg-clip__label"><strong>{title}</strong><small>{range} · {clipLength(clip)}</small></span>
           </button>}

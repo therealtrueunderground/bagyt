@@ -4,11 +4,11 @@
 .bg-clip__frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .bg-clip button.bg-clip__cover, .bg-clip button.bg-clip__cover:not(:disabled):hover { position: absolute; inset: 0; display: block;
   width: 100%; height: 100%; min-inline-size: 0; max-inline-size: none; padding: 0; border: 0; border-radius: 0;
-  background-color: var(--b-n-950); background-position: center; background-size: cover; background-repeat: no-repeat;
+  background: linear-gradient(135deg, var(--b-n-800), var(--b-n-950));
   color: var(--b-n-0); text-align: start; box-shadow: none; transform: none; cursor: pointer; }
 .bg-clip__cover::after { content: ''; position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgb(0 0 0 / .05) 40%, rgb(0 0 0 / .72)); transition: background .2s; }
-.bg-clip__cover:hover::after { background: linear-gradient(180deg, rgb(0 0 0 / 0) 40%, rgb(0 0 0 / .6)); }
+  transition: background .2s; }
+.bg-clip__cover:hover::after { background: rgb(255 255 255 / .05); }
 .bg-clip__play { position: absolute; z-index: 1; left: 50%; top: 50%; width: 68px; height: 48px; margin: -24px 0 0 -34px;
   border-radius: var(--b-r); background: var(--b-red-400); transition: transform .15s; }
 .bg-clip__play::before { content: ''; position: absolute; left: 27px; top: 14px;
