@@ -1,5 +1,7 @@
 // Synthetic guests. Run only against a BAĞYT loopback production build; no app state injected.
 // BAGYT_URL=http://127.0.0.1:4179 node tests/growth-projects.cjs
+const openHidden=require('./lesson-steps.cjs');
+const siteSection=require('./site-section.cjs');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium} = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
@@ -32,9 +34,9 @@ async function check(browser,lang,width) {
   ctx.setDefaultTimeout(7000);
   ctx.on('page',p=>p.on('pageerror',e=>issues.push(e.message)));
   ctx.on('request',r=>{if(/^https?:/.test(r.url())&& new URL(r.url()).origin!==url.origin)issues.push('nonlocal request')});
-  const p = await ctx.newPage();
+  const p = openHidden(await ctx.newPage());
   const q = sel=>p.locator(sel);
-  const nav = name=>q('.v1-nav [data-section='+name+']').click();
+  const nav = name=>siteSection(p,name);
   const title=lang==='ru'?'Три стола для книжного клуба':'Кітап клубына арналған үш үстел';
   const label=title+(lang==='ru'?' · копия':' · көшірме');
   const note=lang==='ru'?'Хочу сравнить с залом библиотеки.':'Кітапхана залымен салыстырып көргім келеді.';
@@ -142,16 +144,17 @@ async function check(browser,lang,width) {
     assert.equal(await q('[data-v1-path-project]').count(),1);
     const other=await ctx.newPage();
     await other.goto(url.origin+'/#path');
-    await other.locator('[data-v1-path] textarea').fill('A');
-    await q('[data-v1-path] textarea').fill(note);
-    await q('[data-v1-path] form button').click();
-    await q('[data-v1-path] form [role=status]').waitFor();
-    await other.locator('[data-v1-path] form button').click();
-    await other.locator('[data-v1-path] form [role=alert]').waitFor();
-    assert.equal(await other.locator('[data-v1-path] textarea').inputValue(),'A');
+    await other.locator('#v1-path-note').fill('A');
+    await q('#v1-path-note').fill(note);
+    await q('form:has(#v1-path-note) button').click();
+    await q('form:has(#v1-path-note) [role=status]').waitFor();
+    // The second tab has noticed the change by itself: it explains the conflict and will not overwrite.
+    await other.locator('[data-v1-path] [role=alert]').first().waitFor();
+    assert(await other.locator('form:has(#v1-path-note) button[type=submit]').isDisabled());
+    assert.equal(await other.locator('#v1-path-note').inputValue(),'A');
     await other.close();
     await p.reload();
-    assert.equal(await q('[data-v1-path] textarea').inputValue(),note);
+    assert.equal(await q('#v1-path-note').inputValue(),note);
     await shot('note');
     await pin.click(); await saved();
     assert.equal(await q('button.object').count(),3,'copy changed original');
@@ -180,7 +183,7 @@ async function check(browser,lang,width) {
     await cold.locator('[data-project-slot="'+copy+'"]').click();
     await cold.locator('[data-save=saved]').waitFor();
     assert.equal(await cold.locator('button.object').count(),4);
-    await cold.locator('.v1-nav [data-section=projects]').click();
+    await siteSection(cold,'projects');
     await cold.locator('[data-history="'+copy+'"]').click();
     const prior = cold.locator('[data-copy-version="1"]');
     await prior.waitFor();
@@ -192,7 +195,7 @@ async function check(browser,lang,width) {
     await restored.click();
     await cold.locator('[data-save=saved]').waitFor();
     assert.equal(await cold.locator('button.object').count(),3,'restored revision must be a new copy');
-    await cold.locator('.v1-nav [data-section=projects]').click();
+    await siteSection(cold,'projects');
     await cold.locator('[data-project-slot="'+copy+'"]').click();
     await cold.locator('[data-save=saved]').waitFor();
     assert.equal(await cold.locator('button.object').count(),4,'restoration changed source');

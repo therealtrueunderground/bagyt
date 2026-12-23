@@ -10,6 +10,7 @@
 // --preview checks a new project before starting the first experiment.
 // --touch-focus opens a new lesson in Web fullscreen via taps (RU + KK).
 // UI import only: no simulator, storage, request response or clock injection.
+const siteSection=require('./site-section.cjs')
 const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
 const {readFileSync,writeFileSync,mkdirSync}=require('node:fs')
@@ -103,17 +104,12 @@ async function scene(browser,name,lang='ru'){
       [e.value,e.checked??null,e.getAttribute('aria-pressed')])
   }))
   try{
-    await p.goto(url.href+'#projects')
-    if(lang==='kk'){
-      await hit('.v1-top > button:last-child')
-      await q('.web-settings select').selectOption('kk')
-      await q('.v1-shell[lang=kk]').waitFor()
-      await p.goto(url.href+'#projects')
-    }
+    await p.goto(url.href+'?lang='+lang+'#projects')
+    await q('.v1-shell[lang='+lang+']').waitFor()
     const bundle=await q('script[type=module][src]').first().getAttribute('src')
     assert.match(bundle,/^\/assets\/.*-[\w-]+\.js$/)
     if(fresh){
-      await hit('.v1-nav [data-section=workshop]')
+      await siteSection(p,'workshop')
       await hit('[data-v1-start-tool=lunar]')
       await q('[data-space-count="0"]').waitFor()
       await q('[data-save=saved]').waitFor({state:'attached'})

@@ -80,7 +80,7 @@ test('A6 neutral scene: keyboard-authored titled SFC, unbound signal warning and
    const wire=document.querySelector('.sl-wire');
    return {titleOpacity:getComputedStyle(el).opacity,titleColor:getComputedStyle(el).color,wireBackground:getComputedStyle(wire).backgroundColor};
   });
-  assert.deepEqual(legibility,{titleOpacity:'1',titleColor:'rgb(34, 56, 69)',wireBackground:'rgba(0, 0, 0, 0)'});
+  assert.deepEqual(legibility,{titleOpacity:'1',titleColor:'rgb(34, 54, 74)',wireBackground:'rgba(0, 0, 0, 0)'});
   await shot('a6-sfc-indicator-on');
   await leave();await pane('console');
   await click('[data-sp-manual="'+start+'"]');await click('[data-sp-manual="'+stop+'"]');

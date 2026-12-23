@@ -8,10 +8,10 @@ const paths=['home','how-it-works','features','apps','downloads','parents','supp
 const sections=['#home','#atlas','#workshop','#projects','#path'];
 const filterOptions=['linux','windows','macos','android','ios'];
 const selector={
- '#home':'.entry [data-create-entry=cover]', '#atlas':'[data-atlas-catalog=interest]',
+ '#home':'[data-home-trial=sorting]', '#atlas':'[data-atlas-catalog=interest]',
  '#workshop':'[data-v1-start-tool=light]', '#projects':'[data-shelf-import]', '#path':'[data-v1-path] #v1-path-note',
  '#lunar':'[data-space-studio],[data-start-work=lunar]', '#settings':'.web-settings .preference-language select', '#learn/conveyor-motion':'[data-lesson=conveyor-motion]',
- '#learn':'[data-lesson]', '#learn/stellar-distance':'[data-lesson=stellar-distance]', '#create/cover':'[data-cover-play] [data-cover-title]', '#studio/engineering/scene':'[data-sp-studio],[data-start-work=spatial]',
+ '#learn':'main a[href^="#learn/"]', '#learn/stellar-distance':'[data-lesson=stellar-distance]', '#create/cover':'[data-cover-play] [data-cover-title]', '#studio/engineering/scene':'[data-sp-studio],[data-start-work=spatial]',
 };
 const appLink='a[href*="/app/?"]';
 const verifyHistory=process.env.BAGYT_PROVE_HISTORY==='1';

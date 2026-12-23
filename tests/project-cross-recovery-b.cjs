@@ -32,7 +32,7 @@ async function exportText(p){
  return raw
 }
 ;(async()=>{
- const nativeRaw=await fs.readFile(process.env.BAGYT_ACCEPTED_NATIVE_EXPORT,'utf8')
+ const nativeRaw=await fs.readFile(process.env.BAGYT_ACCEPTED_NATIVE_EXPORT||path.join(__dirname,'fixtures/desktop-geometry-project.json'),'utf8')
  const input=JSON.parse(nativeRaw)
  assert.equal(input.extensions[key].calibration.scale,3.5)
  await fs.mkdir(out,{recursive:true})

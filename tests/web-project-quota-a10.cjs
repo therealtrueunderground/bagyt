@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const {createHash,randomBytes}=require('node:crypto')
 const fs=require('node:fs/promises'),path=require('node:path')
-const {spawn}=require('node:child_process'),{once}=require('node:events')
+const fillActualTmpfs=require('./chromium-private-fill-a10.cjs')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const url=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46447/app/')
 assert(url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.pathname==='/app/')

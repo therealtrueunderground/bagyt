@@ -65,7 +65,7 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
    await lost;
    await p.close({runBeforeUnload:false});
    const returned=await again(),back=s=>returned.locator(s);
-   await back('.entry-resume').press('Enter');
+   await back('.hl-resume button').press('Enter');
    await back('[data-draft-prompt='+c.tool+']').waitFor();
    assert.equal(await slot(returned),id);
    assert.equal(await back(c.field).inputValue(),c.committed);

@@ -1,4 +1,5 @@
 // Production build, two synthetic tabs, isolated local profile. No storage writes from test code.
+const siteSection=require('./site-section.cjs');
 const assert = require('node:assert/strict');
 const engines = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
 const url = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179');
@@ -47,7 +48,7 @@ async function check(browser,lang,width) {
   try {
     const page=await ctx.newPage();
     const q=s=>page.locator(s);
-    const nav=id=>q('.v1-nav [data-section='+id+']').click();
+    const nav=id=>siteSection(page,id);
     const slot='bagyt-spatial-v1';
     const trash=q('[data-trash-project="'+slot+'"]');
     const restore=q('[data-restore-project="'+slot+'"]');

@@ -1,0 +1,46 @@
+{
+  "v": 2,
+  "id": "9048cab1-fcfd-49cc-bed5-198a6d451bc1",
+  "title": "Геометрия движения",
+  "extensions": {
+    "bagyt-work-kind-v1": "motion-lab",
+    "bagyt-motion-study-v1": {
+      "version": 2,
+      "a": {
+        "x": -3,
+        "y": -1
+      },
+      "b": {
+        "x": 0,
+        "y": 3
+      },
+      "axis": "x",
+      "journal": [
+        {
+          "id": "dbeb66f9-abb0-4eb4-a7c8-1af6eac7947e",
+          "at": "2026-12-16T20:30:25.538Z",
+          "model": "cartesian-projection-v1",
+          "setup": {
+            "a": {
+              "x": -3,
+              "y": -1
+            },
+            "b": {
+              "x": 0,
+              "y": 3
+            },
+            "axis": "x"
+          },
+          "prediction": "Сравню выбранный масштаб с первой записью.",
+          "conclusion": "Авторская V1: расстояние пять единиц."
+        }
+      ],
+      "calibration": {
+        "provider": "geometry-unit-scale",
+        "version": 1,
+        "unit": "cm",
+        "scale": 3.5
+      }
+    }
+  }
+}

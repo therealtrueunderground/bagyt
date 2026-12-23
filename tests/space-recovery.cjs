@@ -1,6 +1,8 @@
 // Opt-in against production Web: BAGYT_URL=http://127.0.0.1:4179 node tests/space-recovery.cjs
 // Two real tabs contend for one new guest slot. No injected storage errors,
 // seeded snapshots, clipboard access, or changes to another browser profile.
+const openHidden=require('./lesson-steps.cjs')
+const siteSection=require('./site-section.cjs')
 const assert=require('node:assert/strict')
 const {mkdirSync}=require('node:fs')
 const {join}=require('node:path')
@@ -21,11 +23,11 @@ async function run(){
     await ctx.route(u=>u.origin!==url.origin&&!['blob:','data:'].includes(u.protocol),r=>{
       errors.push('unexpected origin');return r.abort()
     })
-    const first=await ctx.newPage()
+    const first=openHidden(await ctx.newPage())
     await first.goto(url.href)
     const bundle=await first.locator('script[type=module][src]').first().getAttribute('src')
     assert.match(bundle,/^\/assets\/.*-[\w-]+\.js$/)
-    await first.locator('.v1-nav [data-section=workshop]').click()
+    await siteSection(first,'workshop')
     await first.locator('[data-v1-start-tool=lunar]').click()
     await first.locator('[data-space-count="0"]').waitFor()
     await first.locator('[data-save=saved]').waitFor({state:'attached'})
@@ -97,7 +99,7 @@ async function run(){
 
     // Paste only the JSON exposed by the recovery dialog into the user-facing
     // Projects flow. The old tab remains open, with its own draft unchanged.
-    await first.locator('.v1-nav [data-section=projects]').click()
+    await siteSection(first,'projects')
     await first.locator('[data-shelf-paste]').click()
     await first.locator('[data-transfer-json]').fill(text)
     await first.locator('[data-transfer-submit]').click()

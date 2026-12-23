@@ -36,7 +36,7 @@ const saveDefinition=async(name,revision=1)=>{
 const number=async()=>{
  await q('measure').press('Enter');
  assert.equal(await q('result').getAttribute('data-result'),'clear');
- const signal=Number((await q('result').locator('strong').first().innerText()).split('/')[0]);
+ const signal=Number(await q('result').locator('[data-station-signal]').getAttribute('data-station-signal'));
  assert(signal>0);return signal;
 };
 async function open(dir,lang,width){

@@ -4,6 +4,7 @@
 // (BAGYT_LUNAR_PHASE=return). At rendezvous BAGYT_DOCK_AT_PAUSE=1 checks
 // the precise one-step action, offline resume and archived trace. The app
 // imports and replays the real commands; no coordinates or storage are seeded.
+const siteSection=require('./site-section.cjs')
 const assert=require('node:assert/strict')
 const {readFileSync}=require('node:fs')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE || 'playwright')
@@ -113,7 +114,7 @@ async function main(){
       await context.setOffline(true)
       const response=await p.reload()
       assert.ok(response.fromServiceWorker() && !await p.evaluate(()=>navigator.onLine))
-      await p.locator('.v1-nav [data-section=projects]').click()
+      await siteSection(p,'projects')
       await p.locator('[data-project-slot="'+rows[0].slot+'"]').click()
       await p.locator('[data-space-lunar-phase=docked]').waitFor({timeout:60000})
       assert.deepEqual(await guest(p),rows)

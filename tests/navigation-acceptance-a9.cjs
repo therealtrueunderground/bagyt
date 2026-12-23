@@ -4,7 +4,7 @@ const base=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46443/app/')
 assert(base.protocol==='http:'&&base.hostname==='127.0.0.1'&&base.pathname==='/app/')
 const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a9/navigation'
 const content={
- home:'[data-entry-art]',atlas:'.v1-atlas',learn:'[data-lesson]',
+ home:'[data-home-trial=sorting]',atlas:'.v1-atlas',learn:'a[href^="#learn/"]',
  workshop:'[data-home-start], [data-workshop], .v1-workshop',
  projects:'.vp-import-tools',path:'.v1-path, [data-path]'
 }
@@ -23,11 +23,12 @@ const sections=['home','atlas','learn','workshop','projects','path']
    await c.route('**/*',r=>{const u=new URL(r.request().url());if(u.origin===base.origin)return r.continue();foreign.push(u.origin);return r.abort()})
    const current=id=>q('.v1-shell[data-section='+id+']')
    const home=()=>p.goto(new URL('?lang='+lang,base).href)
-   const dest=id=>q('nav.v1-nav button[data-section='+id+']')
+   // On a wide screen a section moves between the bar and the menu; the page shows it in one of the two.
+   // The wide bar has no separate Home button: the name of the site leads there.
+   const dest=id=>q(id==='home'&&width>600?'.v1-brand:visible':'nav.v1-nav button[data-section='+id+']:visible')
    const open=async id=>{
-    const count=await dest(id).count()
-    assert.equal(count,1,'same destination must not be rendered twice')
-    if(!await dest(id).isVisible())await q('[data-v1-more]').press('Enter')
+    if(!await dest(id).count()){await q('[data-v1-more]').press('Enter');await dest(id).first().waitFor()}
+    assert.equal(await dest(id).count(),1,'same destination must not be shown twice')
     await dest(id).press('Enter')
     await current(id).waitFor()
     await q('main h1:visible').first().waitFor()

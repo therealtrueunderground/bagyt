@@ -83,12 +83,12 @@ const resume='[data-home-path-resume]',target='[data-path-resume-target]',row='[
   assert.equal(await q(resume+'[data-home-path-resume=question]').count(),0);await noPrivate(a);
   await visit(a,'ru','path/question');await q('[data-path-resume-empty]').waitFor();
   assert.equal(await q(target).count(),0);
-  await visit(a,'ru','home');await q('.entry-resume').press('Enter');await q('[data-light-depth]').waitFor();
+  await visit(a,'ru','home');await q('.hl-resume button').press('Enter');await q('[data-light-depth]').waitFor();
   assert.equal(await active(a),work);assert.equal(await q('[data-light-depth]').inputValue(),'48');
   await visit(a,'ru','projects');await q('[data-trash-project="'+work+'"]').click();await q('[data-trash-confirm]').press('Enter');
   await q('[data-project-slot="'+work+'"]').waitFor({state:'hidden'});
   await visit(a,'ru','home');await q(resume+'[data-home-path-resume=interest]').waitFor();
-  assert.equal(await q('.entry-resume').count(),0);
+  assert.equal(await q('.hl-resume button').count(),0);
   await visit(a,'ru','family');await q('[data-family-viewer]').waitFor();await noPrivate(a);assert.equal(await q(row+','+resume).count(),0);
   await visit(b,'kk','home');await b.locator('.hl').waitFor();await noPrivate(b);assert.equal(await b.locator(resume+',.entry-resume').count(),0);
   await visit(b,'kk','path/interest');await b.locator('[data-path-resume-empty]').waitFor();await noPrivate(b);

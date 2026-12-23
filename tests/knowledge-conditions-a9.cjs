@@ -1,21 +1,20 @@
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
-const before=new URL(process.env.BAGYT_BEFORE||'http://127.0.0.1:4181/app/')
-const after=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46443/app/')
-for (const u of [before,after])assert(u.protocol==='http:'&&u.hostname==='127.0.0.1')
+const base=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46443/app/')
+assert(base.protocol==='http:'&&base.hostname==='127.0.0.1')
 const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a9/conditions'
 ;(async()=>{
  await fs.mkdir(out,{recursive:true})
  const b=await chromium.launch(),proof=[]
  try{
- for(const [role,base,lang,width] of [['a8',before,'ru',1440],['a9',after,'ru',1440],['a9',after,'kk',390]]){
+ for(const [lang,width] of [['ru',1440],['kk',390]]){
   const c=await b.newContext({viewport:{width,height:900},reducedMotion:'reduce'})
   await c.route('**/*',r=>new URL(r.request().url()).origin===base.origin?r.continue():r.abort())
   const p=await c.newPage(),q=s=>p.locator(s);p.setDefaultTimeout(8500)
   const field=id=>q('[data-field='+id+']')
   const check=q('[data-practice-check]'),store=q('[data-practice-save]'),persist=q('[data-knowledge-save]')
   const result=q('[data-practice-result]'),count=q('[data-practice-snapshot]')
-  const shot=(key)=>p.screenshot({path:path.join(out,role+'-'+lang+'-'+key+'.png'),animations:'disabled'})
+  const shot=(key)=>p.screenshot({path:path.join(out,lang+'-'+key+'.png'),animations:'disabled'})
   try{
    await p.goto(new URL('?lang='+lang+'#knowledge/fair-route',base).href)
    await q('[data-knowledge-jump]').click();await q('[data-practice=fair-route]').waitFor()
@@ -27,14 +26,6 @@ const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a9/conditions'
    await field('snapshot-title').fill('B / Сынақ')
    assert.equal(await field('delay').getAttribute('aria-invalid'),'true')
    assert.equal(await q('[data-route-total=b]').innerText(),'16')
-   if(role==='a8'){
-    assert.equal(await check.isEnabled(),true)
-    await check.click();await q('[data-result=ok]').waitFor()
-    assert.equal(await store.isEnabled(),true)
-    await shot('wrong-condition-passes')
-    proof.push({role,lang,width,reproduced:'invalid visible 21, underlying old condition had passed'})
-    continue
-   }
    assert.equal(await check.isEnabled(),false);assert.equal(await store.isEnabled(),false);assert.equal(await persist.isEnabled(),false)
    assert.equal(await result.getAttribute('data-result'),null)
    await shot('reject-21')
@@ -61,7 +52,7 @@ const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a9/conditions'
    const second=await count.nth(1).innerText()
    assert.match(second,/8/);assert.match(second,/17/)
    await shot('saved-repeated-from-A')
-   proof.push({role,lang,width,invalidValues:[21,7],correctChoiceChanges:true,preservedA:16,preservedB:24,repeatMatches:true})
+   proof.push({lang,width,invalidValues:[21,7],correctChoiceChanges:true,preservedA:16,preservedB:24,repeatMatches:true})
   }finally{await c.close()}
  }
  }finally{await b.close()}

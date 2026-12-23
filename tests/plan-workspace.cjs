@@ -1,6 +1,8 @@
 // Served Web build, synthetic guest only. No preloaded project or storage mocks.
 // BAGYT_URL=http://127.0.0.1:4179 node tests/plan-workspace.cjs [chromium|firefox|webkit]
 // Optional BAGYT_PLAN_SHOTS: capture real viewports at entry and after rotation.
+const openHidden=require('./lesson-steps.cjs');
+const siteSection=require('./site-section.cjs');
 const assert = require('node:assert/strict');
 const {join} = require('node:path');
 const engines = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
@@ -8,7 +10,7 @@ const base = new URL(process.env.BAGYT_URL || 'http://127.0.0.1:4179');
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(base.hostname));
 
 async function verify(browser, lang, width) {
-  const page = await browser.newPage({viewport:{width, height:860}, hasTouch:width<600, reducedMotion:'reduce'});
+  const page = openHidden(await browser.newPage({viewport:{width, height:860}, hasTouch:width<600, reducedMotion:'reduce'}));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('request', req => {
@@ -41,7 +43,7 @@ async function verify(browser, lang, width) {
     if (lang === 'kk') {
       await q('.v1-top button').filter({hasText:/Настройки|Баптаулар/}).click();
       await q('.web-settings select').selectOption(lang);
-      await q('.v1-nav [data-section=workshop]').click();
+      await siteSection(page,'workshop');
     }
     await q('[data-v1-start-tool=plan]').click();
     await ready();
@@ -181,7 +183,7 @@ async function verify(browser, lang, width) {
     assert.equal(await q('[data-family-code]').count(),0);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await q('[data-v1-pin-project]').click();
-    await q('.v1-nav [data-section=path]').click();
+    await siteSection(page,'path');
     await q('[data-v1-path-project] [data-v1-thumb]').waitFor();
     await q('[data-v1-path-project]').click();
     await ready();

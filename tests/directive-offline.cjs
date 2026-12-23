@@ -1,3 +1,4 @@
+const openHidden=require('./lesson-steps.cjs')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE || 'playwright')
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
@@ -18,7 +19,7 @@ async function run(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN||undefined,args:['--no-sandbox','--disable-dev-shm-usage']})
  try {
  const ctx=await browser.newContext({viewport:{width:1440,height:900}})
- const page=await ctx.newPage();page.setDefaultTimeout(15000)
+ const page=openHidden(await ctx.newPage());page.setDefaultTimeout(15000)
  await page.goto(origin+'/?lang=ru#learn/station-scale')
  const input=p=>p.locator('.bagyt-learning input[type=text]')
  await input(page).fill('0,48 м²')
@@ -33,7 +34,7 @@ async function run(){
  await page.waitForTimeout(500)
  const closed=new Promise(resolve=>server.close(resolve));server.closeAllConnections();await closed
  await page.close()
- const next=await ctx.newPage()
+ const next=openHidden(await ctx.newPage())
  const outcome=await next.goto(origin+'/?lang=ru#learn/reading',{waitUntil:'domcontentloaded'})
  assert.equal(outcome.fromServiceWorker(),true)
  await next.waitForFunction(()=>document.querySelector('[data-testid="reading-chapter"]')?.value==='359')

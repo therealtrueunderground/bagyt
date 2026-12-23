@@ -743,14 +743,12 @@ async function run(browser) {
     console.log({locale:touch?'kk':'ru',subjects:10,offline:true,unchanged:true})
   }
   try {
-    await page.goto(url.href)
+    await page.goto(url.href+(touch?'?lang=kk':''))
     await q('.v1-shell[data-platform=web]').waitFor()
     const bundle=await q('script[type=module][src]').first().getAttribute('src')
     assert.match(bundle,/^\/assets\/.*-[\w-]+\.js$/,'production assets required')
     console.log(mode,viewport,browser.version(),bundle)
     if (touch) {
-      await hit('.v1-top > button:last-child')
-      await q('.web-settings select').selectOption('kk')
       await q('.v1-shell[lang=kk]').waitFor()
     }
     if(atlas){

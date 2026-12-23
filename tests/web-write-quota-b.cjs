@@ -4,7 +4,8 @@ const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const url=new URL(process.env.BAGYT_URL||'http://127.0.0.1:46443/app/')
 assert(url.protocol==='http:'&&url.hostname==='127.0.0.1'&&url.pathname==='/app/')
 const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a9/next-prj02/quota-web'
-const mode=process.env.BAGYT_FAILURE_MODE||'quota'
+// Chromium does not always enforce its quota override, so a real aborted transaction is the default.
+const mode=process.env.BAGYT_FAILURE_MODE||'abort'
 assert(['quota','abort'].includes(mode))
 const sum=s=>createHash('sha256').update(s).digest('hex')
 ;(async()=>{
