@@ -1,4 +1,5 @@
 // Synthetic works and an origin-local search. No actual user or family profile is used.
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const u=new URL(process.env.BAGYT_URL),out=path.resolve(process.env.BAGYT_EVIDENCE||'.cache/workbench-unified-search');
@@ -32,8 +33,8 @@ const old='Северная проба 197 прежняя',title='Северна
  }
  const search=async(p,scope,term)=>{await open(p,scope);await d(p).getByRole('searchbox').fill(term);};
  async function rename(name){
-  await q('[data-sp-rename]').click();const f=q('.sp-dialog[open]');await f.locator('input').fill(name);await f.locator('button[type=submit]').click();
-  await f.waitFor({state:'hidden'});await q('.sp-name h1').getByText(name,{exact:true}).waitFor();
+  await studioMenu(a,'projectSettings');const f=q('.sp-dialog[open]');await f.locator('input').fill(name);await f.locator('button[type=submit]').click();
+  await f.waitFor({state:'hidden'});await q('[data-sp-studio] h1').getByText(name,{exact:true}).waitFor();
  }
  async function initialSave(){await q('[data-sp-save]').click();await q('[data-sp-save-status]').getByText('Сохранено',{exact:true}).waitFor();}
  const close=async p=>{await p.keyboard.press('Escape');await d(p).waitFor({state:'hidden'});};
@@ -45,7 +46,7 @@ const old='Северная проба 197 прежняя',title='Северна
   await q('[data-sp-prefab]').click();const def=q('.sp-dialog[open]');await def.locator('input').fill(component);
   await def.locator('textarea').fill('Изолированный нейтральный компонент для теста поиска.');await def.locator('button[type=submit]').click();await def.waitFor({state:'hidden'});
   const ownedID=await q('[data-sp-component]').getAttribute('data-sp-component');assert(ownedID);
-  await q('[data-sp-projects]').click();await q('[data-project-slot="'+work+'"]').waitFor();
+  await studioMenu(a,'open');await q('[data-project-slot="'+work+'"]').waitFor();
   await q('[data-history="'+work+'"]').click();await q('[data-copy-version]').filter({hasText:old}).waitFor();
   await search(a,'own','');assert.equal(await rows(a).count(),0);assert(!await d(a).getByText(title).isVisible());
   await search(a,'own','прежняя');await no(a);
@@ -54,7 +55,7 @@ const old='Северная проба 197 прежняя',title='Северна
   await q('[data-sp-studio]').waitFor();
   await search(other,'own','Северная проба 197');await no(other,'kk');assert.equal(await slot(other),null);await close(other);
   await search(other,'parts',component);await no(other,'kk');await close(other);
-  await q('[data-sp-projects]').click();await q('[data-project-slot="'+work+'"]').waitFor();
+  await studioMenu(a,'open');await q('[data-project-slot="'+work+'"]').waitFor();
   await search(a,'parts',component);await one(a,'parts',component).press('Enter');
   await d(a).locator('[data-search-part-preview] [data-sp-preview=geometry]').waitFor();
   await d(a).getByText(/Изолированный нейтральный компонент/).waitFor();

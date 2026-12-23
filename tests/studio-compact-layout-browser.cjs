@@ -1,5 +1,6 @@
 // Paired screenshots of the real engineering scene and deterministic guest
 // actions. Reopen with a new Chromium process, never a personal profile.
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto');
@@ -50,7 +51,7 @@ async function check(stage,base,profile,tmp){
   }
  };
  async function readProject(){
-  await q('.sp-document').getByRole('button',{name:'Экспорт',exact:true}).press('Enter');
+  await studioMenu(p,'export');
   const dialog=q('dialog[open] [data-transfer-json]');
   await dialog.waitFor();
   const app=JSON.parse(await dialog.inputValue());

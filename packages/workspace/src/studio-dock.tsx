@@ -38,9 +38,10 @@ function readLayout(profile?: string): Preferences {
  * scaling can both change the available area without a window resize.
  * Resizing clamps the displayed value, not the user's preferred size.
  */
-export function useStudioDock<T extends string>(enabled: boolean, profile?: string) {
+type Room = { share: number; least: number; most: number; scene?: number }
+export function useStudioDock<T extends string>(enabled: boolean, profile?: string, room: Room = { share: .26, least: 104, most: 224 }) {
   const host = useRef<HTMLDivElement>(null)
-  const [area, setArea] = useState({ width: 0, height: 0 })
+  const [area, setArea] = useState({ width: 0, height: 0, tall: false })
   const [stored, setStored] = useState(() => ({ profile, preferences: readLayout(profile), dirty: false }))
   // A reused host can change workspace without remounting. Never write one profile into another.
   if (stored.profile !== profile) setStored({ profile, preferences: readLayout(profile), dirty: false })
@@ -66,7 +67,9 @@ export function useStudioDock<T extends string>(enabled: boolean, profile?: stri
     const element = host.current
     const measure = () => {
       const width = element.clientWidth, height = element.clientHeight
-      if (width && height) setArea(old => old.width === width && old.height === height ? old : { width, height })
+      // A status line that wraps takes a few pixels away. That must not close a panel in the middle of work.
+      if (width && height) setArea(old => old.width === width && old.height === height ? old
+        : { width, height, tall: height >= (old.tall && old.width === width ? 600 : 690) })
     }
     measure()
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure)
@@ -82,12 +85,12 @@ export function useStudioDock<T extends string>(enabled: boolean, profile?: stri
       set: value => change(old => ({ ...old, sizes: { ...old.sizes, [edge]: value === undefined ? undefined : bound(value, min, max) } })) }
   }
   const compact = area.width < 570, condensed = area.width < 1010
-  const right = compact ? compactRight : (rightPreference ?? (area.width >= 1160 || (area.width >= 960 && area.height >= 690)))
+  const right = compact ? compactRight : (rightPreference ?? (area.width >= 1160 || (area.width >= 960 && area.tall)))
   const side = size('side', bound(area.width * .175, condensed ? 214 : 240, 288), 206,
     compact ? Math.min(420, area.width - 42) : Math.min(620, area.width * .49))
-  const bottom = size('bottom', bound(area.height * .3, 144, 246), 90, area.height - 142)
+  const bottom = size('bottom', bound(area.height * .3, 144, 246), 90, area.height - (room.scene ?? 142))
   const upperHeight = area.height - (panel === null ? 0 : bottom.value)
-  const top = size('tree', bound(upperHeight * .26, 104, 224), 68, upperHeight - 98)
+  const top = size('tree', bound(upperHeight * room.share, room.least, room.most), 68, upperHeight - 98)
   const setRight = (value: boolean) => {
     if (compact) setCompactRight(value)
     else change(old => ({ ...old, right: value }))

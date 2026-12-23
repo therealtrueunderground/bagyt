@@ -61,7 +61,7 @@ const idSelector=id=>'[data-testid="'+id+'"]';
    await station('select-sample').press('Enter');
    await q('.station-properties input').first().fill(names.sample);
    await station('prediction').fill(names.prediction);await station('top').press('Enter');
-   const fault=await measure('unpowered'),dark=await fault.locator('p strong').first().innerText();assert.equal(dark,'0/100');
+   const fault=await measure('unpowered');await fault.locator('[data-station-no-reading]').waitFor();assert.equal(await fault.locator('[data-station-signal]').count(),0);
    const priorSpace=await beforeSave(),spaceAddress=p.url(),sampleBtn=station('select-sample');
    const errHelp=station('study-result');let d=await study(errHelp,'station','diagnostic');
    assert((await d.locator('[data-sp-study-subject]').innerText()).includes(names.sample));
@@ -76,7 +76,7 @@ const idSelector=id=>'[data-testid="'+id+'"]';
    assert.equal(await station('top').getAttribute('aria-pressed'),'true');await fault.waitFor();
    assert.equal(await fault.getAttribute('data-result'),'unpowered');assert.equal(await station('snapshot').count(),0);
    await station('add-panel').press('Enter');await sampleBtn.press('Enter');
-   const good=await measure('clear'),signal=Number((await good.locator('p strong').first().innerText()).split('/')[0]);assert(signal>20);
+   const good=await measure('clear'),signal=Number(await good.locator('[data-station-signal]').getAttribute('data-station-signal'));assert(signal>20);
    const localHelp=station('study-object');d=await study(localHelp,'station','inspector');
    near(await simulate(d,'exposure'),signal);const increased=await simulate(d,'exposure',6);assert(increased>signal);
    const spaceCareer=process.env.BAGYT_CAREER_TRIALS==='1'?await verifyCareer(p,d,{

@@ -1,3 +1,5 @@
+const studioMenu=require('./studio-menu.cjs')
+const openHidden=require('./lesson-steps.cjs')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright'),fs=require('node:fs/promises'),assert=require('node:assert/strict')
 const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a4/final/transfer'
 const url=process.env.BAGYT_URL||'http://127.0.0.1:46351/app/'
@@ -5,7 +7,7 @@ const url=process.env.BAGYT_URL||'http://127.0.0.1:46351/app/'
  await fs.mkdir(out,{recursive:true})
  const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']})
  try{
-  const p=await b.newPage({viewport:{width:1440,height:900},acceptDownloads:true})
+  const p=openHidden(await b.newPage({viewport:{width:1440,height:900},acceptDownloads:true}))
   await p.goto(url+'#learn/conveyor-motion')
   await p.locator('[data-learning-open-studio]').click()
   const q=s=>p.locator(s)
@@ -20,7 +22,7 @@ const url=process.env.BAGYT_URL||'http://127.0.0.1:46351/app/'
   await q('[data-logic-text]').fill('MOTOR := START;\nREVERSE := BACK;\nLAMP := SENSOR;\nTRANSFER := TRUE;')
   await q('[data-sp-save]').click()
   await p.waitForFunction(()=>document.querySelector('[data-sp-save-status]')?.textContent==='Сохранено')
-  await q('.sp-document button').filter({hasText:'Экспорт'}).click()
+  await studioMenu(p,'export')
   const raw=await q('dialog [data-transfer-json]').inputValue()
   const [dump]=await Promise.all([p.waitForEvent('download'),p.locator('dialog').getByRole('button',{name:'Скачать файл'}).click()])
   await dump.saveAs(out+'/web.json')

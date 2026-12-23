@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -30,7 +31,7 @@ const revisionTolerance=.004;
  const stage=q('[data-sp-studio]'),view=q('[data-sp-view]'),canvas=q('.sp-graphics canvas');
  const pick=id=>q('[data-sp-object][data-id='+id+']');
  const snapshot=async()=>{
-  await stage.locator('.sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+  await studioMenu(stage,'export');
   const doc=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());
   await p.keyboard.press('Escape');return doc;
  };

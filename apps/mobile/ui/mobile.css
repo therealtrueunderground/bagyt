@@ -225,7 +225,7 @@ body:has(.app-frame[data-platform=mobile]) { background:var(--b-n-25); }
 
 /* The native container owns system insets; these rules size the editor
    within the remaining viewport without changing camera or project state. */
-.v1-shell[data-platform=mobile] .sp-studio :is(.sp-toolbar button,.sp-document button,.sp-status button,.sp-inspector button,.sp-inspector select) {
+.v1-shell[data-platform=mobile] .sp-studio :is(.sp-toolbar button,.sp-panel-tools button,.sp-document button,.sp-status button,.sp-inspector button,.sp-inspector select) {
   min-block-size:44px;
   white-space:normal;
   overflow-wrap:anywhere;
@@ -281,25 +281,29 @@ body:has(.app-frame[data-platform=mobile]) { background:var(--b-n-25); }
     block-size:auto;
     min-block-size:0;
   }
-  .v1-shell[data-platform=mobile] .sp-studio :is(.sp-top,.sp-toolbar) {flex:none;}
-  .v1-shell[data-platform=mobile] .sp-toolbar {
-    padding-block:2px;
+  .v1-shell[data-platform=mobile] .sp-studio .sp-bars {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    gap:3px 8px;
+    padding:3px 6px;
   }
+  .v1-shell[data-platform=mobile] .sp-studio .sp-toolbar {order:2;}
+  .v1-shell[data-platform=mobile] .sp-studio .sp-panel-tools {order:3;margin:0;}
   .v1-shell[data-platform=mobile] .sp-toolbar .sp-more-tools {
     display:inline-flex;
     align-items:center;
   }
-  .v1-shell[data-platform=mobile] .sp-toolbar[data-sp-secondary=false] :is(.sp-transform-options,.sp-view-tools) {
+  .v1-shell[data-platform=mobile] .sp-toolbar[data-sp-secondary=false] .sp-transform-options {
     display:none;
   }
   .v1-shell[data-platform=mobile] .sp-axis-map>button {min-inline-size:44px;min-block-size:44px;}
   /* Keep save, transport and an editable canvas in the first field of view.
      Create and Export remain in the existing Commands palette. */
   .v1-shell[data-platform=mobile] .sp-studio .sp-top {
+    grid-column:1 / -1;
     display:grid;
     grid-template-columns:minmax(0,1fr) auto;
     gap:3px 8px;
-    padding:3px 6px;
   }
   .v1-shell[data-platform=mobile] .sp-studio .sp-name {
     width:auto;
@@ -318,6 +322,8 @@ body:has(.app-frame[data-platform=mobile]) { background:var(--b-n-25); }
   .v1-shell[data-platform=mobile] .sp-studio .sp-document {justify-content:flex-end;}
   .v1-shell[data-platform=mobile] .sp-studio .sp-document > :is([data-sp-new],[data-sp-export]) {display:none;}
   .v1-shell[data-platform=mobile] .sp-studio .sp-transport {
+    order:1;
+    margin:0;
     grid-column:1 / -1;
     display:grid;
     grid-template-columns:repeat(5,minmax(0,1fr));
@@ -338,12 +344,20 @@ body:has(.app-frame[data-platform=mobile]) { background:var(--b-n-25); }
   }
   .v1-shell[data-platform=mobile] .sp-studio[data-sp-full=false] .sp-scene-row {
     display:grid;
-    grid-template-columns:minmax(0,1fr) minmax(12rem,35%);
-    grid-template-areas:"view tree" "view inspector";
+    grid-template-columns:54px minmax(0,1fr) minmax(12rem,35%);
+    grid-template-areas:"shelf view tree" "shelf view inspector";
     align-items:stretch;
   }
+  .v1-shell[data-platform=mobile] .sp-side {display:contents;}
+  .v1-shell[data-platform=mobile] .sp-shelf {
+    grid-area:shelf;
+    width:auto;
+    block-size:clamp(180px,52vh,270px);
+    block-size:clamp(180px,52dvh,270px);
+  }
+  .v1-shell[data-platform=mobile] .sp-studio .sp-shelf button {width:45px;min-block-size:44px;}
   .v1-shell[data-platform=mobile] .sp-studio[data-sp-full=false] .sp-scene-row:has(.sp-inspector:not([hidden])) {
-    grid-template-areas:"view inspector" "view tree";
+    grid-template-areas:"shelf view inspector" "shelf view tree";
   }
   .v1-shell[data-platform=mobile] .sp-view {
     grid-area:view;
@@ -353,9 +367,9 @@ body:has(.app-frame[data-platform=mobile]) { background:var(--b-n-25); }
     min-block-size:clamp(180px,52vh,270px);
     min-block-size:clamp(180px,52dvh,270px);
   }
-  .v1-shell[data-platform=mobile] .sp-outliner {
+  .v1-shell[data-platform=mobile] .sp-side > .sp-outliner {
     grid-area:tree;
-    inline-size:auto;
+    block-size:auto!important;
     max-block-size:none;
   }
   .v1-shell[data-platform=mobile] .sp-tree-scroll {
@@ -366,7 +380,6 @@ body:has(.app-frame[data-platform=mobile]) { background:var(--b-n-25); }
   }
   .v1-shell[data-platform=mobile] .sp-inspector {
     grid-area:inspector;
-    inline-size:auto!important;
     max-block-size:none;
   }
   .v1-shell[data-platform=mobile] .sp-inspector-scroll {
@@ -380,7 +393,7 @@ body:has(.app-frame[data-platform=mobile]) { background:var(--b-n-25); }
     place-items:center;
     min-inline-size:44px;
   }
-  .v1-shell[data-platform=mobile] :is(.sp-outliner,.sp-inspector) > [role=separator] { display:none; }
+  .v1-shell[data-platform=mobile] .sp-side [role=separator] { display:none; }
 }
 
 /* The fullscreen editor is portaled outside the mobile shell. */

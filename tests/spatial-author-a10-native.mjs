@@ -89,7 +89,7 @@ try{
  const copied=await selected();assert.notDeepEqual(copied,group)
  await click('[data-sp-delete]');assert.deepEqual(await selected(),[])
  await click('[data-sp-undo]');assert.deepEqual(await selected(),copied)
- const title=await js('return document.querySelector(".sp-name h1").textContent')
+ const title=await js('return document.querySelector("[data-sp-studio] h1").textContent')
  await click('[data-sp-save]')
  await wait(()=>js('return document.querySelector("[data-sp-save-status]").textContent==="Сохранено"'),'native save')
  await writeFile(join(out,'author-grouped.png'),Buffer.from(await req('/screenshot'),'base64'))
@@ -142,7 +142,7 @@ try{
   await click('[data-sp-insert=sensor]')
   await key(press('\uE008','keyDown'));await click(cylinder);await key(press('\uE008','keyUp'))
   assert.equal((await values('[data-sp-extents-value]','textContent')).length,0)
-  assert((await values('[data-sp-extents]','textContent')).some(x=>x.includes('специальную деталь')))
+  assert((await values('[data-sp-extents]','textContent')).some(x=>x.includes('специальной детали')))
   nominal={ellipsoid,rotated,unrotated,mixed,visibleHistory:true,selectionPreserved:true,specialRefused:true}
  }
  await writeFile(join(out,'result.json'),JSON.stringify({pid,reopenedPid,overlap,pair,group,copied,nominal,worldBatch:true,groupUndoRedo:true,duplicate:true,deleteUndoSelection:true,coldReopen:true},null,2))

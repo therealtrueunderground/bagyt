@@ -136,7 +136,8 @@ async function startMath(){
  assert.equal(await angle.evaluate(el=>el.validity.rangeOverflow),false);
  await angle.fill(String(20*Math.PI+1));await int('circle-input-error').waitFor();
  assert.equal(await angle.getAttribute('aria-invalid'),'true');
- await angle.press('Tab');near(await angle.inputValue(),20*Math.PI);
+ // The typed value stays with its explanation until it is corrected or the unit changes.
+ await angle.press('Tab');await int('circle-input-error').waitFor();
  await int('circle-unit').selectOption('deg');assert.equal(await angle.inputValue(),'3600');
  await angle.fill('90');await angle.press('Tab');
  await int('circle-unit').selectOption('rad');near(await angle.inputValue(),Math.PI/2);

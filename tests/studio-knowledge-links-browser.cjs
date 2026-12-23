@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs');
 const openHidden = require('./lesson-steps.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto');
@@ -49,7 +50,7 @@ async function controls(p,lang){
   return JSON.parse(await fs.readFile(await d.path(),'utf8'));
  };
  const exportProject=async()=>{
-  await root.locator('.sp-document').getByRole('button',{name:'Экспорт',exact:true}).press('Enter');
+  await studioMenu(root,'export');
   const data=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());
   await p.keyboard.press('Escape');return data;
  };

@@ -10,7 +10,7 @@ import {disposeFeature,visual,visualTransient,type Feature} from './spatial-visu
 import type {PhysicsFrame} from './spatial-physics'
 import {inspectSpatialCue} from './spatial-component-behavior'
 
-export type EditMode='translate'|'rotate'|'scale'
+export type EditMode='select'|'translate'|'rotate'|'scale'
 type Props = {
  language:'ru'|'kk'; project:SpatialScene; selected:string[]; tool:EditMode; space:'world'|'local'; frame:PhysicsFrame|null; outputs:Record<string,boolean>
  grid:boolean; colliders:boolean; vectors:boolean; shading:Shading; dark:boolean; onSelect:(id:string|null,add:boolean)=>void
@@ -290,7 +290,7 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
    target.position.copy(point)
    target.quaternion.copy(p.space==='local'||p.tool==='scale'?pose(worlds.get(ids.at(-1)!.id)!).orientation:qCenter)
    target.scale.copy(unit);target.updateMatrixWorld(true)
-   control.attach(target)
+   if(p.tool==='select')control.detach();else control.attach(target)
    for(const id of selectedTree){
     const n=p.project.nodes.find(n=>n.id===id), m=worlds.get(id)
     if(!m||!n||n.kind==='group'||features.get(id)?.feature.root.visible===false)continue
@@ -335,7 +335,8 @@ export function SpatialViewport({api,...props}:Props & {api:React.MutableRefObje
      renderer.setClearColor(look.sky);scene.fog?.color.set(look.sky);renderer.toneMappingExposure=p.dark?1.4:1.05;floor.material.color.set(look.floor);outline.color.set(look.outline)
      paintLines(major,look.major);paintLines(minor,look.minor)
     }
-    control.setMode(p.tool);control.setSpace(p.space)
+    if(p.tool!=='select')control.setMode(p.tool)
+    control.setSpace(p.space)
     control.setTranslationSnap(p.project.snap?p.project.grid:null)
     control.setRotationSnap(p.project.snap?T.MathUtils.degToRad(p.angleStep):null);control.setScaleSnap(p.project.snap?.1:null)
     ;[control.showX,control.showY,control.showZ]=[0,1,2].map(i=>p.axis===null||p.axis===i) as [boolean,boolean,boolean]

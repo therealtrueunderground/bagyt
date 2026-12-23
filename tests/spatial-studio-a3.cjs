@@ -24,10 +24,10 @@ const ms=(n)=>new Promise(r=>setTimeout(r,n))
  const prop=code=>q('[data-sp-field="'+code+'"]')
  const panel=async id=>{const p=q('[data-sp-panel="'+id+'"]');if(await p.getAttribute('aria-expanded')!=='true')await p.click()}
  const field=async (code,value)=>{const f=prop(code);await f.fill(String(value),{timeout:8500});await f.press('Enter');assert.equal(Number.isFinite(+value)?Number(await f.inputValue()):await f.inputValue(),Number.isFinite(+value)?Number(value):String(value));if(filmed)await ms(105)}
- const pick=async(kind,i)=>{await sel(kind,i).click();if(await q('.sp-inspector').isHidden())await q('.sp-toolbar button[aria-controls]').click()}
+ const pick=async(kind,i)=>{await sel(kind,i).click();if(await q('.sp-inspector').isHidden())await q('[data-sp-inspector]').click()}
  const add=async(kind,props={})=>{
   await panel('library');await click('[data-sp-insert="'+kind+'"]')
-  if(await q('.sp-inspector').isHidden())await q('.sp-toolbar button[aria-controls]').click()
+  if(await q('.sp-inspector').isHidden())await q('[data-sp-inspector]').click()
   for(const [key,value] of Object.entries(props))await field(key,value)
  }
  const wait=async (fn,arg)=>page.waitForFunction(fn,arg,{timeout:14000})

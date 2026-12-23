@@ -182,7 +182,7 @@ try{
   const project=await exported();project.title='Импортированная линия'
   await menu('file','import');await js('const f=document.querySelector("dialog[open] [data-transfer-json]");f.value=arguments[0]',JSON.stringify(project))
   await click('dialog[open] [data-transfer-submit]');await shot('import-check');await click('[data-action=accept-import]')
-  await wait(async()=>/Импортированная линия/.test(await text('.sp-name h1')),'the imported project');assert.deepEqual(await place(),before,'the copy is the same scene')
+  await wait(async()=>/Импортированная линия/.test(await text('[data-sp-studio] h1')),'the imported project');assert.deepEqual(await place(),before,'the copy is the same scene')
  })
  await step('mode and language',async()=>{
   await click('[data-sp-studio] .sp-status button',4);await see('dialog[open].preferences-dialog');await shot('settings')
@@ -202,7 +202,7 @@ try{
  })
  await step('restart of the process',async()=>{
   await click('[data-sp-save]');await wait(async()=>/^Сохранено$/.test(await text('[data-sp-save-status]')),'saved')
-  await js('document.querySelector(".sp-inspector [role=separator]").focus()');await key('\uE012');await key('\uE012');await sleep(200)
+  await js('document.querySelector("[data-testid=lab-resize-side]").focus()');await key('\uE012');await key('\uE012');await sleep(200)
   layout=(await box('.sp-inspector')).w
   await object('box');await put('positionZ',.37);const unsaved=await place();assert.notDeepEqual(unsaved,before)
   await sleep(400);await halt()

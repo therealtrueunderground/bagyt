@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs/promises'),os=require('node:os');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const {createHash}=require('node:crypto');
@@ -29,7 +30,7 @@ const near=(x,y)=>assert(Math.abs(x-y)<1e-11,`${x} vs ${y}`);
  const shot=name=>p.screenshot({path:path.join(out,name+'.png'),animations:'disabled'});
  const selected=()=>q('[data-sp-object][aria-pressed=true]').getAttribute('data-id');
  async function project(){
-  await q('[data-sp-studio] .sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+  await studioMenu(p,'export');
   const raw=await q('dialog[open] [data-transfer-json]').inputValue();await p.keyboard.press('Escape');return JSON.parse(raw);
  }
  const snapshot=async()=>scene(await project());

@@ -20,10 +20,13 @@
 .sp-studio :where(p){color:var(--sp-muted);margin:.4rem 0}
 .sp-studio :where(h1,h2,h3){letter-spacing:normal;color:var(--sp-text);margin:0}
 .sp-studio :where(h2,h3){font-size:0.8125rem;font-weight:650}
-.sp-top,.sp-toolbar,.sp-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:var(--sp-panel);min-width:0;padding:7px 11px}
-.sp-top{min-height:52px;border-bottom:1px solid var(--sp-line);gap:10px}
+.sp-status{display:flex;align-items:center;flex-wrap:wrap;gap:6px;background:var(--sp-panel);min-width:0;padding:7px 11px}
+/* One bar: the document and precision, then Run in the middle, then the panels. */
+.sp-bars{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;padding:5px 10px;min-width:0;background:var(--sp-panel);border-bottom:1px solid var(--sp-line)}
+.sp-top,.sp-toolbar,.sp-panel-tools{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-width:0}
+.sp-panel-tools{margin-inline-start:auto}
 /* The bars keep their height and a long title gives way: Run must never slip under the tools. */
-.sp-top,.sp-toolbar,.sp-status{flex:none}
+.sp-bars,.sp-status{flex:none}
 .sp-name{flex:1 1 112px;min-width:112px}
 .sp-name span{color:var(--sp-blue);font-size:0.8125rem;font-weight:750;letter-spacing:.13em}
 .sp-name h1{font-size:1rem;font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -31,24 +34,32 @@
 .sp-inspector-close{display:none}
 .sp-inspector-title h2:focus-visible{outline:2px solid var(--sp-blue);outline-offset:2px}
 .sp-document,.sp-transport,.sp-toolbar>div,.sp-status>div{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
-.sp-transport{padding-inline-start:8px;border-inline-start:1px solid var(--sp-line)}
+.sp-transport{padding-inline:12px;border-inline:1px solid var(--sp-line)}
 .sp-transport button{display:inline-flex;gap:.32rem;align-items:center}
 .sp-transport button:not(:disabled):first-child{color:var(--b-green-600)}
 .sp-transport-icon{font-size:1rem;line-height:1;flex:none}
-.sp-toolbar{padding:5px 10px;border-bottom:1px solid var(--sp-line);display:flex}
-.sp-toolbar button,.sp-toolbar select,.sp-status button{min-height:36px}
-.sp-toolbar .sp-select{display:flex;gap:5px;align-items:center;margin-inline:3px;color:var(--sp-muted)}
-.sp-view-tools{margin-inline-start:auto}
+.sp-bars :is(button,select),.sp-status button{min-height:36px}
+.sp-toolbar .sp-select{display:flex;align-items:center;color:var(--sp-muted)}
+.sp-shelf{flex:none;width:44px;display:flex;flex-direction:column;overflow:hidden auto;scrollbar-width:none;background:var(--sp-panel);border-inline-end:1px solid var(--sp-line)}
+.sp-shelf>div{display:grid;gap:2px;padding:4px}
+.sp-shelf>div+div{border-block-start:1px solid var(--sp-line)}
+.sp-studio .sp-shelf button{display:grid;place-items:center;width:35px;min-height:34px;padding:0;border-color:transparent;background:none;color:var(--b-n-800)}
+.sp-studio .sp-shelf button:hover:not(:disabled){background:var(--b-n-100)}
+.sp-studio .sp-shelf button:is([aria-pressed=true],[aria-expanded=true]){background:var(--sp-blue-dark);border-color:var(--b-blue-600);color:var(--b-blue-700)}
+.sp-studio .sp-shelf button:focus-visible{outline-offset:-2px}
+.sp-shelf button>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sp-shelf svg{pointer-events:none}
+/* Objects above, their properties below: one column leaves the rest of the window to the scene. */
+.sp-side{flex:none;position:relative;min-width:0;min-height:0;display:flex;flex-direction:column;border-inline-start:1px solid var(--sp-line);background:var(--sp-panel)}
 .sp-work{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;min-height:0}
 .sp-scene-row{display:flex;flex:1 1 auto;min-width:0;min-height:230px;position:relative}
-.sp-outliner{width:clamp(160px,16%,220px);min-width:0;flex:none;display:flex;flex-direction:column;background:var(--sp-panel);border-inline-end:1px solid var(--sp-line)}
-.sp-inspector{flex:none;position:relative;min-width:0;display:flex;flex-direction:column;background:var(--sp-panel);border-inline-start:1px solid var(--sp-line)}
+.sp-outliner,.sp-inspector{position:relative;min-width:0;min-height:0;flex:1 1 auto;display:flex;flex-direction:column;background:var(--sp-panel)}
+.sp-side:has(>.sp-inspector:not([hidden]))>.sp-outliner{flex:none;height:var(--sp-tree);border-block-end:1px solid var(--sp-line)}
+.sp-studio .sp-panel-title [data-sp-multi]{min-height:26px;margin-inline-start:auto;padding:0 8px;font-size:0.8125rem}
 .sp-inspector[hidden]{display:none}
 .sp-panel-title{padding:6px 10px;border-bottom:1px solid var(--sp-line);min-height:30px;background:var(--b-n-50);display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
 .sp-panel-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sp-muted);font-variant-numeric:tabular-nums}
 .sp-tree-scroll,.sp-inspector-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;flex:1 1 auto}
-/* In a low window the buttons scroll away before the list of objects does. */
-.sp-outliner{overflow-y:auto}.sp-tree-scroll{min-height:76px}
 .sp-tree-scroll>p,.sp-inspector-empty>p{padding:6px 10px}
 .sp-tree-scroll ul,.sp-tree-scroll li{padding:0;margin:0;list-style:none}
 .sp-tree-row{display:flex;min-width:0;align-items:center}
@@ -59,9 +70,6 @@
 .sp-tree-row .sp-object[aria-pressed=true]{background:var(--b-blue-50);border-color:var(--b-blue-600)}
 .sp-tree-toggle,.sp-tree-gap{width:20px;flex:none;text-align:center;padding:2px!important;background:none!important}
 .sp-node-symbol{font-size:0.8125rem;margin-inline-end:7px}
-.sp-outline-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:6px;border-top:1px solid var(--sp-line)}
-.sp-outline-actions button{font-size:0.8125rem;padding-inline:3px;overflow-wrap:normal;hyphens:auto}
-.sp-outline-actions button:is(:first-child,:last-child){grid-column:1/-1}
 .sp-view{container:sp-view/inline-size;position:relative;flex:1;min-width:0;min-height:210px;overflow:hidden;background:var(--b-n-50)}
 .sp-graphics{position:absolute;inset:0}
 .sp-graphics canvas{width:100%;height:100%;display:block;touch-action:none}
@@ -156,6 +164,21 @@
 .sp-studio .sp-status [data-sp-problems]{border-color:var(--sp-amber);color:var(--sp-amber)}
 .sp-status{container:sp-status/inline-size}
 @container sp-status (max-width:86rem){.sp-keys{display:none}}
+/* One line, so that a longer save status does not push the scene. The coordinates are in the inspector too. */
+@media(min-width:900px) and (max-width:1179px){
+ .sp-status:not(:has(.sp-notice)){flex-wrap:nowrap}
+ .sp-status:not(:has(.sp-notice))>*{flex:none}
+ .sp-status:not(:has(.sp-notice))>div{flex-wrap:nowrap}
+ .sp-studio .sp-status>div>button{padding-inline:8px;white-space:nowrap}
+ .sp-status:not(:has(.sp-notice))>[data-sp-save-status]{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .sp-status>[data-sp-phase=stopped]{display:none}
+}
+@container sp-status (max-width:67rem){.sp-where{display:none}}
+/* A low column keeps the rows and gives up the search field. */
+@media(min-width:676px){
+ .sp-side>.sp-outliner{container:sp-outliner/size}
+}
+@container sp-outliner (max-height:9rem){.sp-tree-search{display:none}}
 @media(min-width:1180px){
  /* One line: the hint about keys gives way first. A warning may still take a second line. */
  .sp-status:not(:has(.sp-notice)){flex-wrap:nowrap}
@@ -178,14 +201,56 @@
 [data-studio-frame=true][data-view=spatial] .sp-studio{flex:1 1 auto;min-height:0;height:auto;border:0}
 [data-studio-frame=true][data-view=spatial] .v1-main>p[role=status]{margin:8px 12px}
 .sp-studio[data-sp-full=true] .sp-scene-row{flex:1}
-@media(max-width:1060px){
- .sp-toolbar .sp-view-tools{margin-inline-start:0}
- .sp-outliner{width:clamp(138px,19%,200px)}
+@media(max-width:1179px){
+ .sp-transport{padding-inline-end:0;border-inline-end:0}
+}
+@media(min-width:1180px){
+ .sp-transport{flex-wrap:nowrap;margin-inline:auto}
+ .sp-toolbar,.sp-toolbar>div,.sp-panel-tools,.sp-top{flex-wrap:nowrap}
+ .sp-panel-tools{margin-inline-start:0}
+ .sp-studio .sp-bars :is(button,select){white-space:nowrap}
+}
+/* A mouse needs no finger-sized targets: rows and bars get tighter and the scene gets the room. */
+@media(min-width:1180px) and (pointer:fine){
+ .sp-studio .sp-bars :is(button,select){min-height:32px;padding-block:3px}
+ .sp-studio .sp-status{padding-block:2px}
+ .sp-studio .sp-status button{min-height:28px;padding-block:2px}
+ .sp-studio .sp-tree-row button{min-height:28px;padding-block:3px}
+ .sp-studio .sp-tree-search{min-height:30px}
+ .sp-studio .sp-inspector :is(input:not([type=checkbox]),select){min-height:30px;padding-block:2px}
+ .sp-axes .sp-number>span{height:30px}
+ .sp-length-preference{padding-block:4px}
+}
+/* Nothing in the bar may shrink under its neighbour: a smaller laptop gets tighter paddings, and what still does not fit takes a second row. */
+@media(min-width:1180px){
+ .sp-bars{flex-wrap:wrap}
+ .sp-toolbar,.sp-toolbar>*,.sp-top,.sp-top>*,.sp-panel-tools,.sp-bars .studio-command-strip>*{flex:none}
+ .sp-bars .studio-command-strip{flex-wrap:nowrap}
+}
+@media(min-width:1180px) and (max-width:1399px){
+ .sp-bars{gap:5px 6px;padding-inline:8px}
+ .sp-studio .sp-bars button{padding-inline:8px}
+ .sp-studio .sp-bars select{padding-inline:7px 21px;background-position:right 6px center}
+ .sp-studio .sp-transport{padding-inline:6px}
+}
+/* On a laptop Pause, Step, Stop and To start are signs with a tip; the words return with the room for them. */
+@media(min-width:1180px) and (max-width:1599px){
+ .sp-studio .sp-transport button:not(:first-child)>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .sp-studio .sp-transport button:not(:first-child){position:relative;justify-content:center;min-width:36px;padding-inline:6px}
 }
 @media(max-width:675px){
  .sp-studio{height:auto;min-height:0}
- .sp-top,.sp-toolbar,.sp-status{padding:6px}
+ .sp-bars{display:flex;flex-flow:column nowrap;align-items:stretch;gap:6px;padding:6px}
+ .sp-status{padding:6px}
  .sp-top{gap:5px}
+ .sp-transport{order:1}
+ .sp-toolbar{order:2}
+ .sp-panel-tools{order:3;margin:0;flex-wrap:nowrap}
+ .sp-panel-tools>button{flex:1 1 0}
+ /* The scene has to be on the first screen, so the project buttons share one row that scrolls sideways. */
+ .sp-document{flex:1 1 100%;min-width:0;max-width:100%;flex-wrap:nowrap;overflow:auto hidden;scrollbar-width:none}
+ .sp-document>*{flex:none;white-space:nowrap}
+ .sp-studio .sp-transport button{white-space:nowrap;font-size:0.75rem;letter-spacing:-.01em}
  .sp-name{flex:1 0 100%;display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .45rem}
  .sp-name h1{flex:1 1 10rem;min-inline-size:0;white-space:normal;overflow-wrap:break-word}
  .sp-name > span:first-child{flex-basis:100%}
@@ -194,7 +259,7 @@
   color:var(--sp-muted);font:550 .72rem/1.3 var(--bagyt-type);letter-spacing:0;text-align:end
  }
  .sp-transport{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,3.35rem),1fr));
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,3rem),1fr));
   width:100%;border:0;padding:0
  }
  .sp-transport button{
@@ -202,22 +267,29 @@
   min-inline-size:0;padding:.2rem .1rem;font-size:0.8125rem;text-align:center;
   overflow-wrap:break-word;word-break:normal
  }
- .sp-toolbar .sp-select>span{display:none}
  .sp-studio button,.sp-studio select{min-height:var(--bagyt-target,44px)}
  .sp-studio .sp-cube-actions :is(button,select){min-height:var(--bagyt-target,44px)}
  .sp-view:has(.sp-empty) .sp-cube{display:none}
  .sp-axis-entry{bottom:52px}
  .sp-live-badge{top:60px}
- .sp-rate select{width:100%}
+ .sp-studio .sp-rate select{width:100%;padding-inline:7px 19px;background-position:right 5px center}
  .sp-inspector-close{display:inline-grid;place-items:center;min-inline-size:var(--bagyt-target,44px);margin-inline-start:auto;font-size:1.25rem}
  .sp-inspector-title h2{scroll-margin-block-start:.8rem}
  .sp-inspector-title small{flex:0 1 auto}
- .sp-scene-row{display:grid;grid-template-areas:'view' 'tree' 'inspector';grid-template-columns:minmax(0,1fr);min-height:0}
+ .sp-side{display:contents}
+ .sp-scene-row{display:grid;grid-template-areas:'view' 'shelf' 'tree' 'inspector';grid-template-columns:minmax(0,1fr);min-height:0}
  .sp-view{grid-area:view;min-height:325px}
- .sp-outliner{grid-area:tree;width:auto;min-height:90px;border-inline:none}
+ /* The same tools as a row under the scene, with their names: a finger gets no tips. */
+ .sp-shelf{grid-area:shelf;width:auto;flex-direction:row;overflow:auto hidden;scrollbar-width:thin;border-inline:0;border-block:1px solid var(--sp-line)}
+ .sp-shelf>div{display:flex;flex:none}
+ .sp-shelf>div+div{border-block-start:0;border-inline-start:1px solid var(--sp-line)}
+ .sp-studio .sp-shelf button{width:auto;min-width:64px;min-height:54px;padding:4px 6px;gap:3px;align-content:center;font-size:0.75rem;line-height:1.2}
+ .sp-shelf button>span{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
+ .sp-outliner{grid-area:tree;min-height:90px}
+ .sp-studio .sp-side:has(>.sp-inspector:not([hidden]))>.sp-outliner{height:auto}
  .sp-tree-scroll{flex:0 0 auto;max-height:15rem}
- .sp-inspector{grid-area:inspector;width:auto!important;border-inline:none;max-height:410px;border-top:1px solid var(--sp-line)}
- .sp-inspector [role=separator]{display:none}
+ .sp-inspector{grid-area:inspector;max-height:410px;border-top:1px solid var(--sp-line)}
+ .sp-side [role=separator]{display:none}
  .sp-dock{height:auto!important;min-height:195px;max-height:65vh}
  .sp-dock>[role=separator]{display:none}
  .sp-console{grid-template-columns:minmax(0,1fr)}
@@ -257,16 +329,15 @@
 .sp-prefab-properties button{margin-inline-end:.3rem;margin-bottom:.28rem}
 .sp-dialog textarea{width:100%;border:1px solid var(--sp-line);border-radius:var(--b-r-sm);background:var(--b-n-0);color:var(--sp-text);padding:5px 7px}
 .sp-toolbar .sp-more-tools{display:none}
-.sp-transform-options{display:contents}
 .sp-measurements{flex:none;max-height:45%;overflow:auto;padding:6px 10px}
 @media(max-width:675px){
  .sp-toolbar .sp-more-tools{display:inline-flex;align-items:center}
- .sp-toolbar[data-sp-secondary=false] :is(.sp-transform-options,.sp-view-tools){display:none}
- .sp-more-tools,.sp-toolbar .sp-view-tools button{overflow-wrap:normal;word-break:normal}
+ .sp-toolbar[data-sp-secondary=false] .sp-transform-options{display:none}
+ .sp-more-tools{overflow-wrap:normal;word-break:normal}
 }
 .sp-overlap-hint{position:absolute;left:50%;top:9px;transform:translateX(-50%);max-width:calc(100% - 480px);padding:3px 6px;border-radius:var(--b-r-sm);background:var(--b-n-0);color:var(--b-blue-700);font-size:0.8125rem;pointer-events:none}
 /* The tip gives way to the picture; an instruction for the current action does not. */
-@container sp-view (max-width:56rem){.sp-overlap-hint:not([data-marquee]){display:none}}
+@container sp-view (max-width:68rem){.sp-overlap-hint:not([data-marquee]){display:none}}
 .sp-overlap-hint[data-marquee]{top:auto;bottom:44px;width:max-content;max-width:calc(100% - 16px)}
 .sp-command-history{flex:none;padding:6px 10px;max-height:24%;overflow:auto}
 .sp-command-history summary{cursor:pointer}

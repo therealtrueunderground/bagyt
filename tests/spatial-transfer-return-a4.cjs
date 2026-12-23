@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),crypto=require('node:crypto')
 const root=process.env.BAGYT_URL||'http://127.0.0.1:46351/app/'
@@ -33,10 +34,10 @@ const native=process.env.BAGYT_NATIVE_EXPORT||'.cache/qa-1612-a4/native/run.Fxp7
   await q('[data-sp-panel=program]').click()
   assert.match(await q('[data-logic-text]').inputValue(),/TRANSFER := TRUE;/)
   await p.screenshot({path:out+'/web-returned.png'})
-  await q('.sp-document button').filter({hasText:'Экспорт'}).click()
+  await studioMenu(p,'export')
   assert.equal(await capture('web-returned.json',p.locator('dialog').getByRole('button',{name:'Скачать файл'})),original)
   await p.locator('dialog').getByRole('button',{name:'Закрыть',exact:true}).click()
-  await q('[data-sp-projects]').click()
+  await studioMenu(p,'open')
   const future=JSON.parse(original)
   future.id=crypto.randomUUID()
   future.title='Контроль неизвестной версии'

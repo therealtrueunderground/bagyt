@@ -122,10 +122,10 @@ const out=process.env.BAGYT_EVIDENCE;
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),1440);
 
   // A long title and an open library on a small window: Run stays in sight and under the pointer.
-  await q('[data-sp-rename]').click();await q('dialog[open] input').fill('Сортировочная линия для большого склада посылок, второй вариант');await q('dialog[open] button[type=submit]').click();
+  await menu('project','projectSettings');await q('dialog[open] input').fill('Сортировочная линия для большого склада посылок, второй вариант');await q('dialog[open] button[type=submit]').click();
   await p.setViewportSize({width:1280,height:800});await q('[data-sp-panel=library]').click();
   for(const name of ['play','step','save','snap','undo'])await q('[data-sp-'+name+']').first().click({trial:true});
-  const rows=await p.evaluate(()=>['.sp-top','.sp-toolbar','.sp-status'].map(s=>document.querySelector(s).offsetHeight));assert(rows.every(h=>h<60),'one line each: '+rows);
+  const rows=await p.evaluate(()=>['.sp-bars','.sp-status'].map(s=>document.querySelector(s).offsetHeight));assert(rows.every(h=>h<60),'one line each: '+rows);
   assert(await q('[data-sp-save-status]').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth),'the save status is whole');
   await shot('long-title');await p.setViewportSize({width:1440,height:900});await q('[data-sp-panel=library]').click();
 

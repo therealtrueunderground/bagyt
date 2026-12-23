@@ -24,7 +24,7 @@ const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a6/final/architecture'
   await p.goto(new URL('?lang=ru#studio/geometry',base).href)
   await q('[data-geo-workspace]').waitFor()
   await q('[data-studio-module=motion-lab][data-studio-phase=active]').waitFor({state:'attached'})
-  await click('[data-geo-journal] summary')
+  await click('[data-geo-journal] summary:not([data-studio-plot-values])')
   await set('bx',0)
   assert.equal(await q('[data-geo-distance]').innerText(),'5')
   await note('Проекция +3 вдоль X.')
@@ -63,7 +63,7 @@ const out=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a6/final/architecture'
   if(!await q('[data-geo-workspace]').waitFor({timeout:3500}).then(()=>true,()=>false)){retryWithoutReload=false;await p.reload()}
   await q('[data-geo-workspace]').waitFor()
   assert.equal(await q('[data-geo-projection]').innerText(),'-1')
-  await click('[data-geo-journal] summary')
+  await click('[data-geo-journal] summary:not([data-studio-plot-values])')
   assert.equal(await q('[data-studio-notebook-item]').count(),2)
   await shot('03-offline-chunk-then-reopened-unchanged')
   await p.goto(new URL('#studio/intelligence/data',base).href)

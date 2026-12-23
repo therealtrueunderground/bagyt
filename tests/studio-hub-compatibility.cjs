@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -46,7 +47,7 @@ const sceneOf=p=>Object.values(p.extensions).find(ext=>ext?.version===1&&Array.i
     await hub.waitFor();
    }
    async function read(){
-    await stage.locator('.sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+    await studioMenu(stage,'export');
     const result=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());
     await p.keyboard.press('Escape');return result;
    }
@@ -73,7 +74,7 @@ const sceneOf=p=>Object.values(p.extensions).find(ext=>ext?.version===1&&Array.i
     if(await library.getAttribute('aria-expanded')!=='true')await library.click();
     await q('[data-sp-insert=box]').click();
     await enter('[data-sp-field=positionX]',1.75);
-    await q('[data-sp-rename]').click();
+    await studioMenu(p,'projectSettings');
     const naming=q('.sp-dialog[open]');await naming.locator('input').fill(original);
     await naming.locator('.sp-primary').click();await naming.waitFor({state:'detached'});
     await save();

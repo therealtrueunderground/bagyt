@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -25,7 +26,7 @@ const span=c=>c.view==='perspective'?2*norm(offset(c))*Math.tan(Math.PI/8)/c.zoo
  const p=await c.newPage(),q=s=>p.locator(s);p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(e.message));
  const stage=q('[data-sp-studio]'),view=q('[data-sp-view]'),canvas=q('.sp-graphics canvas');
  const record=async()=>{
-  await stage.locator('.sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+  await studioMenu(stage,'export');
   const result=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());
   await p.keyboard.press('Escape');
   return Object.values(result.extensions).find(v=>v?.version===1&&Array.isArray(v.nodes)&&Array.isArray(v.program?.nodes));

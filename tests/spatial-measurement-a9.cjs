@@ -80,12 +80,14 @@ const screenshot=(p,n)=>p.screenshot({path:path.join(out,n+'.png'),animations:'d
   await journal.locator('summary').click()
   await q('[data-sp-insert=sensor]').click()
   await box.first().click({modifiers:['Shift']})
-  await q('[data-sp-extents]').getByText(/специальную деталь/).waitFor()
+  await q('[data-sp-extents]').getByText(/специальной детали/).waitFor()
   assert.equal(await q('[data-sp-extents-value]').count(),0)
   await p.setViewportSize({width:390,height:844})
-  assert.equal(await q('[data-sp-tool=translate]').isVisible(),false)
-  await q('[data-sp-more-tools]').click()
+  // On a phone the tools stay at hand and only the precision settings fold away.
   assert.equal(await q('[data-sp-tool=translate]').isVisible(),true)
+  assert.equal(await q('[data-sp-snap]').isVisible(),false)
+  await q('[data-sp-more-tools]').click()
+  assert.equal(await q('[data-sp-snap]').isVisible(),true)
   assert.equal(await q('[data-sp-inspector]').isVisible(),true)
   await screenshot(p,'04-secondary-visible')
   await fs.writeFile(path.join(out,'result.json'),JSON.stringify({browser:b.version(),build:url.href,

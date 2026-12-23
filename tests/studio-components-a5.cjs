@@ -1,4 +1,5 @@
 // Real production Engineering UI, two clean Chromium profiles and no network accounts.
+const studioMenu=require('./studio-menu.cjs')
 const assert = require('node:assert/strict')
 const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright')
 const fs = require('node:fs/promises')
@@ -93,7 +94,7 @@ const description = 'Локальная учебная сборка с двум�
   const boxRef = await q('[data-sp-insert-component]').filter({hasText:'Учебный груз'}).getAttribute('data-sp-insert-component')
   assert.notEqual(boxRef,ref1);assert.notEqual(boxRef,ref2)
   await save()
-  await click('[data-sp-new]')
+  await studioMenu(page,'new')
   await count('[data-sp-object]',0);await panel()
   await row(ref1).locator('[data-sp-insert-component]').click();await count('[data-sp-object=support]',1)
   await item('group',0).click();assert.match(await q('[data-sp-component-origin]').innerText(),/v1/)

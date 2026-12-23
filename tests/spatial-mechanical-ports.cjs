@@ -1,4 +1,5 @@
 // Runs in isolated synthetic Chromium profiles, using existing Studio import/export and real controls.
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const {Euler,Matrix4,Quaternion,Vector3}=require(path.resolve('packages/workspace/node_modules/three/build/three.cjs'));
@@ -27,7 +28,7 @@ const ext=p=>Object.values(p.extensions).find(v=>v?.version===1&&Array.isArray(v
   const p=await context.newPage(),q=s=>p.locator(s);p.setDefaultTimeout(9500);p.on('pageerror',e=>errors.push(e.message));
   const stage=q('[data-sp-studio]'),shelf=q('[data-sp-panel=library]');
   const doc=async()=>{
-   await stage.locator('.sp-document').getByRole('button',{name:lang==='ru'?'Экспорт':'Экспорт',exact:true}).click();
+   await studioMenu(stage,'export');
    const result=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());await p.keyboard.press('Escape');return result;
   };
   const scene=async()=>ext(await doc());

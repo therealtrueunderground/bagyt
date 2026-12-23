@@ -1,4 +1,5 @@
 // Real Engineering UI, private synthetic persistent profiles and supported component files.
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
 const {createHash}=require('node:crypto');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -41,7 +42,7 @@ const absolute=(n,sign)=>{
   if(await details.getAttribute('aria-expanded')!=='true')await details.click();
  };
  const project=async()=>{
-  await q('[data-sp-studio] .sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+  await studioMenu(p,'export');
   const value=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());await p.keyboard.press('Escape');return value;
  };
  const snapshot=async()=>ext(await project());

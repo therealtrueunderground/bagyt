@@ -1,4 +1,5 @@
 // Ordinary virtual readout only. No external commands, devices or participants.
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const {createHash}=require('node:crypto');
@@ -30,7 +31,7 @@ const lesson='Сравни 0 и 1 в виртуальной пробе, не м�
   if(bit===undefined)assert.equal(await value.getAttribute('data-sp-cue-bit'),null);else assert.equal(await value.getAttribute('data-sp-cue-bit'),String(bit));
  };
  const project=async()=>{
-  await q('[data-sp-studio] .sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+  await studioMenu(p,'export');
   const doc=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());await p.keyboard.press('Escape');return doc;
  };
  const scene=async()=>ext(await project()),step=()=>q('[data-sp-step]').press('Enter'),stop=()=>q('[data-sp-stop]').press('Enter');

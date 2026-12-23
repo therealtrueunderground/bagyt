@@ -81,7 +81,7 @@ try{
  await q('.sp-graphics canvas').waitFor()
  const importMs=performance.now()-start
  await q('[data-sp-object]').first().click()
- if(await q('.sp-inspector').isHidden())await q('.sp-toolbar button[aria-controls]').first().click()
+ if(await q('.sp-inspector').isHidden())await q('[data-sp-inspector]').first().click()
  await q('[data-sp-field=positionX]').fill('0.8');await q('[data-sp-field=positionX]').press('Enter')
  start=performance.now();await q('[data-sp-save]').click()
  await p.waitForFunction(()=>document.querySelector('[data-sp-save-status]')?.textContent==='Сохранено')

@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs')
 const assert=require('node:assert/strict')
 const fs=require('node:fs/promises')
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright')
@@ -132,7 +133,7 @@ const out=process.env.BAGYT_EVIDENCE
   await q('[data-sp-save]').click()
   await p.waitForFunction(()=>document.querySelector('[data-sp-save-status]')?.textContent==='Сохранено')
   const actualUrl=p.url()
-  await q('.sp-document button').filter({hasText:'Экспорт'}).click()
+  await studioMenu(p,'export')
   const raw=await q('dialog [data-transfer-json]').inputValue()
   const author=JSON.parse(raw).extensions['bagyt-spatial-scene-v1']
   assert.equal(author.nodes.length,6)

@@ -1,4 +1,5 @@
 // Synthetic local OBJ & glTF only; no referenced files, remote resources or user profile are read.
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const {createHash}=require('node:crypto');
@@ -43,7 +44,7 @@ const refusal={ru:/Модель не импортирована/,kk:/Үлгі и
  const show=async()=>{const inspector=q('[data-sp-inspector]');if(await inspector.getAttribute('aria-expanded')!=='true')await inspector.click();
   const d=q('[data-sp-asset-panel]');if(await d.getAttribute('open')===null)await d.locator('summary').click();};
  const project=async()=>{
-  await q('[data-sp-studio] .sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+  await studioMenu(p,'export');
   const doc=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());await p.keyboard.press('Escape');return doc;
  };
  const loadMesh=async(name,buffer,lang)=>{

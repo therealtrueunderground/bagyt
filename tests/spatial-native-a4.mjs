@@ -22,6 +22,7 @@ const el=async(selector,index=0)=>{const found=await request('/elements','POST',
 async function wait(fn,desc){const end=Date.now()+12500;while(Date.now()<end){const result=await fn();if(result)return result;await sleep(170)}throw Error('Timed out: '+desc)}
 const get=(q,i=0)=>wait(()=>el(q,i),q)
 async function click(q,i=0){const id=await get(q,i);await js('document.querySelectorAll(arguments[0])[arguments[1]]?.scrollIntoView({block:"center",inline:"nearest"})',q,i);await request('/element/'+id+'/click','POST',{});await sleep(100)}
+const menu=async command=>{await click('[data-studio-menu=file]');await click('[data-studio-command='+command+']')}
 async function shot(name){await writeFile(join(out,name+'.png'),Buffer.from(await request('/screenshot'),'base64'))}
 const events=[]
 const note=(name,data={})=>{events.push({name,...data});console.log(name,data)}
@@ -46,7 +47,7 @@ async function field(key,value){
  const current=await val(q)
  assert.equal(typeof value==='number'?Number(current):current,value,key)
 }
-async function ensureInspector(){if(!await visible('.sp-inspector'))await click('.sp-toolbar button[aria-controls]')}
+async function ensureInspector(){if(!await visible('.sp-inspector'))await click('[data-sp-inspector]')}
 const add=async (kind,fields)=>{await panel('library');await click('[data-sp-insert="'+kind+'"]');await ensureInspector();for(const [k,v] of Object.entries(fields))await field(k,v)}
 async function start(){
  const r=await command('/session','POST',{capabilities:{alwaysMatch:{'webkitgtk:browserOptions':{binary}}}})
@@ -60,9 +61,9 @@ async function start(){
 async function close(){if(session){await request('','DELETE');session=undefined}}
 await wait(()=>command('/status').catch(()=>false),'driver ready')
 const studio='[data-sp-studio]', code='[data-logic-text]'
-const notebookItems=phase==='a5'?'[data-studio-notebook-item]':'[data-sp-trial]'
-const notebookItemAttr=phase==='a5'?'data-studio-notebook-item':'data-sp-trial'
-const notebookReports=phase==='a5'?'.studio-notebook-reports article':'.sp-trial-card'
+const notebookItems='[data-studio-notebook-item]'
+const notebookItemAttr='data-studio-notebook-item'
+const notebookReports='.studio-notebook-reports article'
 const firstPrediction='Быстрая лента увезёт груз дальше.'
 const secondPrediction='При меньшей скорости груз останется ближе.'
 const firstNotes='Быстрый опыт: груз прошёл через датчик.'
@@ -157,7 +158,7 @@ async function checkNativeTransfer(path){
  await add('box',{positionX:2.76})
  await click('[data-sp-save]')
  await wait(async()=>/Сохранено/.test(await text('[data-sp-save-status]')),'reference local project saved')
- await click('[data-sp-projects]')
+ await menu('open')
  await wait(async()=>await count('[data-project-slot]')===1,'baseline shelf')
  const first=await attr('[data-project-slot]','data-project-slot')
  await click('[data-project-slot]')
@@ -187,13 +188,13 @@ async function checkNativeTransfer(path){
    }
  }
  await shot('transfer-native-loaded')
- await click('[data-sp-projects]')
+ await menu('open')
  await wait(async()=>await count('[data-project-slot]')===2,'separate slot created')
  const slots=await js('return [...document.querySelectorAll("[data-project-slot]")].map(e=>e.dataset.projectSlot)')
  assert(slots.includes(first));assert.equal(new Set(slots).size,2)
  await click('[data-project-slot="'+slots.find(s=>s!==first)+'"]')
  await get(studio)
- await click('.sp-document button:nth-child(4)')
+ await menu('export')
  await wait(async()=>Boolean(await val(q)),'UI export text')
  const returned=JSON.parse(await val(q))
  assert.deepEqual(returned.extensions[key],scene,'complete source scene and program preserved')
@@ -313,7 +314,7 @@ try{
  assert.equal(Number(await val(prop('positionZ'))),-.07)
  await click('[data-sp-redo]')
  assert.equal(Number(await val(prop('positionZ'))),-.321)
- const title=await text('.sp-name h1')
+ const title=await text('[data-sp-studio] h1')
  await click('.sp-status button:not([data-sp-panel])')
  const prefs='dialog.preferences-dialog'
  await click(prefs+' [name=web-depth][value=studio]')
@@ -375,7 +376,7 @@ try{
  note('Confirmed separate native process and reopened committed project',{oldPid,newPid,title})
  if(!legacy){
    assert.match(originalSlot??'',/^project:[a-z0-9-]+$/)
-   await click('[data-sp-new]')
+   await menu('new')
    await wait(async()=>await count(studio)===1&&await count('[data-sp-object]')===0,'second empty design')
    await add('plane',{positionX:1.58,positionY:.34,positionZ:-.64,rotationZ:12,sizeX:3,sizeY:.15,sizeZ:1.23})
    await add('box',{positionX:1.3,positionY:1.85,positionZ:-.64,mass:.72})
@@ -383,7 +384,7 @@ try{
    await click('[data-sp-save]')
    await wait(async()=>/Сақталды/.test(await text('[data-sp-save-status]')),'second saved topology')
    await shot('07-independent-project');await sleep(1700)
-   await click('[data-sp-projects]')
+   await menu('open')
    await wait(async()=>await count('[data-project-slot]')>=2,'two distinct slots on shelf')
    await click('[data-project-slot="'+originalSlot+'"]')
    await get(studio)

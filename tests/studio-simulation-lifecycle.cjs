@@ -1,3 +1,4 @@
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs/promises'),path=require('node:path');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
@@ -23,7 +24,6 @@ const isScene=ext=>ext&&ext.version===1&&Array.isArray(ext.nodes)&&Array.isArray
    const root=q('[data-sp-studio]'),tick=q('[data-sp-tick]'),phase=q('[data-sp-phase]'),graph=q('[data-studio-notebook-graph]'),
     run=q('[data-sp-play]'),pause=q('[data-sp-pause]'),stop=q('[data-sp-stop]'),step=q('[data-sp-step]'),reset=q('[data-sp-reset]');
    const box=q('[data-sp-object=box]'),belt=q('[data-sp-object=conveyor]'), height=q('[data-sp-field=positionY]'),speed=q('[data-sp-field=speed]');
-   const caption='Экспорт';
    const countTick=async()=>Number(await tick.getAttribute('data-sp-tick'));
    const waitTick=async(n)=>p.waitForFunction(n=>+(document.querySelector('[data-sp-tick]')?.getAttribute('data-sp-tick')??'-1')>=n,n);
    const enter=async(field,value)=>{await field.fill(String(value));await field.press('Enter');};
@@ -33,7 +33,7 @@ const isScene=ext=>ext&&ext.version===1&&Array.isArray(ext.nodes)&&Array.isArray
    };
    const shot=name=>p.screenshot({path:path.join(out,lang+'-'+name+'.png'),animations:'disabled'});
    const read=async()=>{
-    await root.locator('.sp-document').getByRole('button',{name:caption,exact:true}).click();
+    await studioMenu(p,'export');
     const raw=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());
     await p.keyboard.press('Escape');
     const scene=Object.values(raw.extensions).find(isScene);

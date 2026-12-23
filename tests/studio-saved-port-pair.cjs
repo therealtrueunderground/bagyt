@@ -1,4 +1,5 @@
 // Real editor and package import/export, no physical joints or background movement.
+const studioMenu=require('./studio-menu.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {chromium}=require(process.env.PLAYWRIGHT_PACKAGE||'playwright');
 const {Matrix4,Vector3,Quaternion,Euler}=require(path.resolve('packages/workspace/node_modules/three/build/three.cjs'));
@@ -37,7 +38,7 @@ const gap=(s,a,b)=>point(s,a,a.mechanical.ports[0]).distanceTo(point(s,b,b.mecha
  const state=async s=>{await ready();await open(q('[data-sp-mechanical]'));await q('[data-sp-pair-state='+s+']').waitFor();};
  const commit=async()=>{await q('[data-sp-save]').click();await q('[data-sp-save-status]').getByText(locale==='ru'?'Сохранено':'Сақталды',{exact:true}).waitFor();};
  const project=async()=>{
-  await q('[data-sp-studio] .sp-document').getByRole('button',{name:'Экспорт',exact:true}).click();
+  await studioMenu(p,'export');
   const v=JSON.parse(await q('dialog[open] [data-transfer-json]').inputValue());await p.keyboard.press('Escape');return v;
  };
  const actual=async()=>docScene(await project());
