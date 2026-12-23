@@ -1,4 +1,5 @@
 // Laboratory projects of one pupil on two devices, and two pupils at one computer.
+const studioMenu=require('./studio-menu.cjs');
 const assert = require('node:assert/strict');
 const { mkdirSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -22,7 +23,7 @@ assert(url, 'BAGYT_URL is required');
       await page.click('.sc-main'); if (make) { assert.match(await page.innerText('[data-recovery]'), /^\w{4}-\w{4}-\w{4}$/); await page.click('[data-school] .sc-main'); }
       await page.locator('[data-school-sync=done]').waitFor();
     };
-    page.rename = async title => { await page.locator('[data-sp-rename]').click(); const box = page.locator('dialog[open] input, [data-sp-studio] form input[type=text]').first(); await box.fill(title); const put = page.saved(); await page.keyboard.press('Enter'); await put; };
+    page.rename = async title => { await studioMenu(page,'projectSettings'); const box = page.locator('dialog[open] input, [data-sp-studio] form input[type=text]').first(); await box.fill(title); const put = page.saved(); await page.keyboard.press('Enter'); await put; };
     page.shot = async name => { assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': no sideways scrolling'); if (evidence) await page.screenshot({ path: join(evidence, name + '.png') }); };
     return page;
   };
@@ -41,15 +42,15 @@ assert(url, 'BAGYT_URL is required');
     await tablet.locator('.vp-files [data-project-slot]').first().click(); await tablet.locator('[data-sp-studio]').waitFor();
     await tablet.rename('Линия с планшета');
     await home.waitForTimeout(500); await home.evaluate(() => dispatchEvent(new Event('online')));
-    await home.waitForFunction(() => document.querySelector('.sp-name h1')?.textContent === 'Линия с планшета', null, { timeout: 15000 }); await home.shot('arrived');
+    await home.waitForFunction(() => document.querySelector('[data-studio-project=active]')?.innerText.trim() === 'Линия с планшета', null, { timeout: 15000 }); await home.shot('arrived');
     await home.rename('Линия дома'); // saves on top of what has arrived, without a conflict
     assert.deepEqual(await home.titles(), ['Линия дома']);
 
     // Both change it apart: nobody loses anything.
     await home.locator('.vp-files [data-project-slot]').first().click(); await home.locator('[data-sp-studio]').waitFor();
     await tablet.route('**/api/**', r => r.abort());
-    await tablet.locator('[data-sp-rename]').click(); await tablet.locator('dialog[open] input, [data-sp-studio] form input[type=text]').first().fill('Линия без сети'); await tablet.keyboard.press('Enter');
-    await tablet.waitForFunction(() => document.querySelector('.sp-name h1')?.textContent === 'Линия без сети');
+    await studioMenu(tablet,'projectSettings'); await tablet.locator('dialog[open] input, [data-sp-studio] form input[type=text]').first().fill('Линия без сети'); await tablet.keyboard.press('Enter');
+    await tablet.waitForFunction(() => document.querySelector('[data-studio-project=active]')?.innerText.trim() === 'Линия без сети');
     await home.rename('Линия дома, вторая'); await tablet.waitForTimeout(800); await tablet.unroute('**/api/**');
     const both = tablet.saved(); await tablet.evaluate(() => dispatchEvent(new Event('online'))); await both;
     assert.deepEqual(await tablet.titles(), ['Линия без сети · с этого устройства', 'Линия дома, вторая']); await tablet.shot('both-versions');

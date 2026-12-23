@@ -13,6 +13,10 @@ export type StudioWorkspace = keyof typeof workspaces
 const tabs = Object.keys(workspaces) as StudioWorkspace[]
 type Sheet = 'docs' | 'shortcuts' | 'about' | 'recent'
 type Entry = Command | 'workspaces' | null
+export type OpenProject = {
+  slot: string; title: string; active: boolean; unsaved: boolean; disabled: boolean
+  open: () => void; close: () => void
+}
 export type StudioChromeProps = {
   language: 'ru' | 'kk'
   workspace: StudioWorkspace | 'studio'
@@ -21,6 +25,8 @@ export type StudioChromeProps = {
   onWorkspace: (workspace: StudioWorkspace) => void
   actions: StudioActions
   recentProjects?: readonly { slot: string; title: string; open: () => void }[]
+  // Tabs of the window. The slot never reaches the page.
+  openProjects?: readonly OpenProject[]
   checked?: Partial<Record<Command, boolean>>
   unavailable?: Partial<Record<Command, string>>
   // Keys the open laboratory handles itself, for the shortcut list.
@@ -78,7 +84,7 @@ function notifyGuide() {
 }
 
 export function StudioChrome({
-  language, workspace, title, status, onWorkspace, actions, checked, unavailable, recentProjects = [], sceneKeys = [],
+  language, workspace, title, status, onWorkspace, actions, checked, unavailable, recentProjects = [], openProjects = [], sceneKeys = [],
 }: StudioChromeProps) {
   const ru = language === 'ru'
   const lang = ru ? 0 : 1
@@ -231,7 +237,7 @@ export function StudioChrome({
       </button>)}
     </div>
     const label = id === 'maximize' && checked?.maximize
-      ? (ru ? 'Свернуть сцену' : 'Сахнаны кішірейту') : commands[id][lang]
+      ? (ru ? 'Свернуть сцену' : 'Көріністі кішірейту') : commands[id][lang]
     const enabled = !!effective[id]
     const state = checked?.[id]
     const reason = unavailable?.[id] ?? (id === 'recent'
@@ -310,6 +316,33 @@ export function StudioChrome({
             }}>{workspaces[id][lang]}</button>
         })}
       </div>
+      {openProjects.length > 0 && <nav className="bsc-projects" aria-label={ru ? 'Открытые проекты' : 'Ашық жобалар'}>
+        <ul>{openProjects.map(project => <li key={project.slot} data-active={project.active || undefined}>
+          <button type="button" data-studio-project={project.active ? 'active' : ''} aria-current={project.active ? 'page' : undefined}
+            disabled={project.disabled} aria-keyshortcuts="Delete"
+            title={project.title + (project.active
+              ? (ru ? ' · двойной щелчок меняет название' : ' · қос шерту атауын өзгертеді')
+              : (ru ? ' · открыть' : ' · ашу'))}
+            onClick={() => { if (!project.active) project.open() }}
+            onDoubleClick={() => { if (project.active) actions.projectSettings?.() }}
+            onAuxClick={event => { if (event.button === 1) { event.preventDefault(); project.close() } }}
+            onKeyDown={event => {
+              if (event.key !== 'Delete') return
+              event.preventDefault()
+              event.stopPropagation()
+              project.close()
+            }}>
+            <bdi>{project.title}</bdi>
+            {project.unsaved && <span data-studio-unsaved title={ru ? 'Есть несохранённые правки' : 'Сақталмаған өзгерістер бар'}>
+              <span aria-hidden="true">•</span><span className="visually-hidden">{ru ? 'есть несохранённые правки' : 'сақталмаған өзгерістер бар'}</span></span>}
+          </button>
+          <button type="button" className="bsc-project-close" data-studio-project-close disabled={project.disabled} onClick={project.close}
+            title={ru ? 'Закрыть вкладку. Проект останется в списке.' : 'Қойындыны жабу. Жоба тізімде қалады.'}
+            aria-label={(ru ? 'Закрыть вкладку: ' : 'Қойындыны жабу: ') + project.title}>×</button>
+        </li>)}</ul>
+        {actions.new && <button type="button" className="bsc-project-new" data-studio-project-new onClick={actions.new}
+          title={commands.new[lang]} aria-label={commands.new[lang]}>+</button>}
+      </nav>}
       {status && <span role="status" className="bsc-status" title={status}>{status}</span>}
       <div id="studio-guide-target" ref={notifyGuide} />
     </div>
@@ -342,9 +375,9 @@ export function StudioChrome({
       </>}
       {sheet === 'docs' && <>
         <p>{ru ? 'Выбери вкладку над сценой. В меню «Файл» доступны проекты, а в меню «Правка» можно отменить изменение и открыть настройки.' :
-          'Сахнаның үстінен қойындыны таңда. «Файл» мәзірінде жобалар бар. «Өңдеу» мәзірінен өзгерісті болдырмауға және баптауларды ашуға болады.'}</p>
+          'Көріністің үстінен қойындыны таңда. «Файл» мәзірінде жобалар бар. «Өңдеу» мәзірінен өзгерісті болдырмауға және баптауларды ашуға болады.'}</p>
         <p>{ru ? '«Вид» управляет отображением сцены. Чтобы вернуть панели на прежние места, открой «Окно» и выбери «Восстановить расположение панелей».' :
-          '«Көрініс» мәзірі сахнаның көрсетілуін басқарады. Панельдерді орнына қайтару үшін «Терезе» мәзірінен «Панельдердің орнын қалпына келтіру» пәрменін таңда.'}</p>
+          '«Көрініс» мәзірі нысандардың қалай көрсетілетінін басқарады. Панельдерді орнына қайтару үшін «Терезе» мәзірінен «Панельдердің орнын қалпына келтіру» пәрменін таңда.'}</p>
         <p>{ru ? 'Серые команды зависят от открытой лаборатории, выбранного объекта и состояния проекта. Наведи указатель на команду, чтобы увидеть подсказку.' :
           'Сұр пәрмендер ашық зертханаға, таңдалған нысанға және жоба күйіне байланысты. Кеңесті көру үшін меңзерді пәрменге апар.'}</p>
       </>}

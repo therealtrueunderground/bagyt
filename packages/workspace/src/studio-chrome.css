@@ -82,7 +82,23 @@ header.bsc[data-studio-chrome] {
   background: var(--b-n-100);
   border-bottom: 1px solid var(--bsc-line);
 }
-.bsc[data-studio-chrome] .bsc-tabs { flex: 1; padding-top: 2px }
+.bsc[data-studio-chrome] .bsc-tabs { flex: 0 1 auto; padding-top: 2px }
+.bsc[data-studio-chrome] .bsc-workspaces > .bsc-status { flex: none }
+.bsc[data-studio-chrome] .bsc-workspaces > :not(.bsc-status) + #studio-guide-target { margin-inline-start: auto }
+/* Open projects share the row with the laboratories and shrink before anything else does. */
+.bsc[data-studio-chrome] .bsc-projects { display: flex; align-items: stretch; flex: 1 1 0; min-width: 0; margin-inline-start: 6px; padding: 4px 0 0 8px; border-inline-start: 1px solid var(--bsc-line) }
+.bsc[data-studio-chrome] .bsc-projects ul { display: flex; min-width: 0; margin: 0; padding: 0; list-style: none; overflow: hidden }
+.bsc[data-studio-chrome] .bsc-projects li { display: flex; align-items: stretch; flex: 0 1 190px; min-width: 62px; border: 1px solid transparent; border-block-end: 0; border-radius: 5px 5px 0 0; color: var(--b-n-700) }
+.bsc[data-studio-chrome] .bsc-projects li[data-active] { flex-shrink: .35; background: var(--b-n-0); border-color: var(--bsc-line); color: var(--b-n-900) }
+.bsc[data-studio-chrome] .bsc-projects li:not([data-active]):hover { background: var(--b-n-150) }
+.bsc[data-studio-chrome] .bsc-projects [data-studio-project] { flex: 1 1 auto; justify-content: flex-start; gap: 5px; padding-inline: 9px 2px }
+.bsc[data-studio-chrome] .bsc-projects bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.bsc[data-studio-chrome] .bsc-projects [data-studio-unsaved] { flex: none; color: var(--b-orange-600); font-size: 1rem; line-height: 1 }
+.bsc[data-studio-chrome] .bsc-projects .bsc-project-close { min-width: 24px; padding: 0; font-size: 0.9375rem; color: var(--b-n-600) }
+.bsc[data-studio-chrome] .bsc-projects .bsc-project-close:hover { color: var(--b-n-900); background: var(--b-n-150) }
+.bsc[data-studio-chrome] .bsc-projects .bsc-project-new { min-width: 28px; padding: 0; font-size: 1.0625rem }
+.bsc[data-studio-chrome] .bsc-projects .bsc-project-new:hover { background: var(--b-n-150) }
+.bsc[data-studio-chrome] .bsc-projects button:disabled { cursor: default; opacity: .6 }
 .bsc[data-studio-chrome] .bsc-status { padding-inline: 8px; font-variant-numeric: tabular-nums }
 .bsc[data-studio-chrome] #studio-guide-target {
   display: flex;
@@ -91,7 +107,7 @@ header.bsc[data-studio-chrome] {
   justify-content: flex-end;
 }
 .bsc[data-studio-chrome] #studio-guide-target:empty { display: none }
-.bsc[data-studio-chrome] :is(.bsc-menus, .bsc-tabs, .bsc-popup, .bsc-help) button {
+.bsc[data-studio-chrome] :is(.bsc-menus, .bsc-tabs, .bsc-projects, .bsc-popup, .bsc-help) button {
   appearance: none;
   box-sizing: border-box;
   display: inline-flex;
@@ -139,7 +155,7 @@ header.bsc[data-studio-chrome] {
   background: var(--b-n-0);
   color: var(--b-n-800);
 }
-.bsc[data-studio-chrome] :is(.bsc-menus, .bsc-tabs, .bsc-popup, .bsc-help) button:focus-visible {
+.bsc[data-studio-chrome] :is(.bsc-menus, .bsc-tabs, .bsc-projects, .bsc-popup, .bsc-help) button:focus-visible {
   outline: 2px solid var(--bsc-selected);
   outline-offset: -3px;
 }
@@ -258,6 +274,8 @@ header.bsc[data-studio-chrome] {
   .bsc[data-studio-chrome] .bsc-menus { max-width: 100% }
   .bsc[data-studio-chrome] .bsc-system { padding-inline: 3px }
   .bsc[data-studio-chrome] .bsc-tabs button { padding-inline: 9px }
+  /* No room for a second row of tabs: File → Recent lists the same projects. */
+  .bsc[data-studio-chrome] .bsc-projects { display: none }
 }
 @media (max-width: 720px), (pointer: coarse) {
   header.bsc[data-studio-chrome] { --bsc-menu: 36px; --bsc-workspace: 38px }

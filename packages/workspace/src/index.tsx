@@ -27,6 +27,7 @@ import dataCover from './media/home/stats.webp';
 import {isContestSection,type ContestSection} from './contest-shell';
 import type {GuideContext} from './guide-core';
 import {StudioChrome,type StudioChromeProps} from './studio-chrome';
+import {neighbourProject,readOpenProjects,storeOpenProjects,withOpenProject} from './studio-open-projects';
 import {getStudyPath,sameTarget,studyFor,studyFromHash,type StudyTarget} from './knowledge-core';
 import {KnowledgeHome,KnowledgeReturns,KnowledgeView,StudyContext} from './knowledge-path';
 import {knowledgeAddress,knowledgeLinksFor,knowledgeNode,type ActivityId} from './knowledge-network';
@@ -317,6 +318,9 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const [store,setStore]=useState(baseStore);
  const [activeSlot,setActiveSlot]=useState(shelf?.initialSlot);
  const [recentStudioSlots,setRecentStudioSlots]=useState<string[]>(readRecentStudio);
+ const [openStudioSlots,setOpenStudioSlots]=useState<readonly string[]>(readOpenProjects);
+ // The last tab closes only after the page has really left for the hub: the person may still choose to stay.
+ const closingStudio=useRef<string|undefined>(undefined);
  const [replaySlot,setReplaySlot]=useState(arrival.replay);
  useEffect(()=>{
   if(view!=='explore'){setFreshEntry(false);return;}
@@ -459,8 +463,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    const leaves=next!==view||((view==='learn'||view==='knowledge')&&hash!==activeHash);
    const previous=platform==='web'?lastWebAddress.current:(event as HashChangeEvent|undefined)?.oldURL;
    const restore=()=>window.history.replaceState(window.history.state,'',previous||activeHash||window.location.pathname+window.location.search);
-   if(shelfBusy&&leaves){restore();return;}
-   if(leaves&&(evidenceDirty||titleDirty)&&!window.confirm(nav.leave)){restore();return;}
+   if(shelfBusy&&leaves||leaves&&(evidenceDirty||titleDirty)&&!window.confirm(nav.leave)){closingStudio.current=undefined;restore();return;}
    if(platform==='web'){
     lastWebLight.current=consumeLightLaunch(address,window.history);
     lastWebAddress.current=address.href;setLightDepth(lastWebLight.current);
@@ -1127,17 +1130,39 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    setRecentStudioSlots(next);
    try{localStorage.setItem(recentStudioKey,JSON.stringify(next));}catch{ /* Session recents still work. */ }
   }
+  setOpenStudioSlots(open=>withOpenProject(open,activeSlot));
  },[activeSlot,p,differentWork,requestedWork,readFailed,saveState,recentStudioSlots]);
  const recentStudioProjects=recentStudioSlots.flatMap(slot=>{
   const row=projectLinks?.find(link=>link.slot===slot);
   return row?[row]:[];
  });
+ useEffect(()=>{storeOpenProjects(openStudioSlots);},[openStudioSlots]);
+ const forgetStudioTab=(slot:string)=>setOpenStudioSlots(open=>open.filter(item=>item!==slot));
+ useEffect(()=>{
+  const slot=closingStudio.current;closingStudio.current=undefined;
+  if(slot&&view==='studio')forgetStudioTab(slot);
+ },[view]);
+ const studioTabs=openStudioSlots.flatMap(slot=>{
+  const at=entries?.findIndex(row=>row.slot===slot&&!row.trashed)??-1,title=at<0?undefined:entries![at]!.title;
+  if(!title)return [];
+  const active=slot===activeSlot&&!!p&&!differentWork&&isStudioKind(view);
+  return [{slot,active,title:active?p!.title:title+((titleCounts.get(title)??0)>1?' · #'+(at+1):''),
+   unsaved:active&&(evidenceDirty||!!pending||titleDirty||saveState==='error'||saveState==='storeConflict'),
+   disabled:switchBlocked||shelfBusy,open:()=>void selectProject(slot),close:()=>closeStudioTab(slot,active)}];
+ });
+ function closeStudioTab(slot:string,active:boolean){
+  if(!active){forgetStudioTab(slot);return;}
+  const next=neighbourProject(studioTabs.map(tab=>tab.slot),slot);
+  if(next)void selectProject(next,false,'workshop',undefined,undefined,()=>forgetStudioTab(slot));
+  else{closingStudio.current=slot;open('studio');}
+ }
  const studioChrome:StudioChromeProps|undefined=studioFrame?{
   language,
   title:(view==='lunar'||isStudioKind(view))&&p&&!differentWork?p.title:'BAĞYT Studio',
   workspace:isStudioKind(view)?studioModules[view].manifest.workspace:view==='engineering'||view==='intelligence'?view:view==='lunar'?'space':'studio',
   onWorkspace:startLab,
   recentProjects:recentStudioProjects,
+  openProjects:studioTabs,
   actions:{
    open:()=>open('projects'),
    close:()=>open(view==='studio'?'home':'studio'),
