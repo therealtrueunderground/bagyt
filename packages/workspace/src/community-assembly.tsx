@@ -42,8 +42,8 @@ export function AssemblyEditor({kit,locale,selected,onChange}:{
   }
   return <div className="bc-assembly" data-testid="community-assembly">
     <h3>{t("Сборка в проекте","Жобадағы құрастырма")}</h3>
-    <p className="bc-muted">{t("Задайте расположение и связи. Входы, выходы и действие задаёт тип компонента. Доступны только совместимые пары.",
-      "Орналасуы мен байланыстарын орнатыңыз. Кірістерді, шығыстарды және әрекетті компонент түрі анықтайды. Тек үйлесімді жұптар қолжетімді.")}</p>
+    <p className="bc-muted">{t("Задай расположение и связи. Входы, выходы и действие задаёт тип компонента. Доступны только совместимые пары.",
+      "Орналасуы мен байланыстарын орнат. Кірістерді, шығыстарды және әрекетті компонент түрі анықтайды. Тек үйлесімді жұптар қолжетімді.")}</p>
     <KitPreview kit={kit} locale={locale} interactive/>
     <div className="bc-pair">
       <label>{t("Что добавить","Қосылатын нысан")}
@@ -78,7 +78,7 @@ export function AssemblyEditor({kit,locale,selected,onChange}:{
         if (!canDelete) return;
         update(withoutNodes(layout,new Set([from])));setCursor(0);setPin("");setTarget("");
       }}>{t("Убрать объект","Нысанды алып тастау")}</button>
-      {!canDelete && <span className="bc-meta">{linked ? t("Сначала удалите связи объекта.","Алдымен нысан байланыстарын жойыңыз.") :
+      {!canDelete && <span className="bc-meta">{linked ? t("Сначала удали связи объекта.","Алдымен нысан байланыстарын жой.") :
         t("В сборке нужен хотя бы один объект набора.","Құрастырмада жинақтың кемінде бір нысаны болуы керек.")}</span>}
     </div>
     {output && <>

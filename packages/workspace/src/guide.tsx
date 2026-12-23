@@ -34,8 +34,8 @@ export interface FloatingGuideProps extends Omit<ContestGuideProps, 'active'> {
 
 const labels = {
   ru: {
-    open: 'Открыть BAĞYT Guide', close: 'Свернуть Guide', excerpt: 'Выделено', lesson: 'Урок',
-    localOnly: 'Локальные подсказки · без ИИ-модели', project: 'Проект', resize: 'Ширина Guide',
+    open: 'Открыть Bagyt AI', close: 'Свернуть Bagyt AI', excerpt: 'Выделено', lesson: 'Урок',
+    localOnly: 'Локальные подсказки · без ИИ-модели', project: 'Проект', resize: 'Ширина Bagyt AI',
     consent: 'Разрешить модели выбрать тип подсказки. Передаются только язык, категории темы и вопроса, шаг, признаки выбора и ошибки.',
     lookup: 'Справка', history: 'Предыдущие подсказки', clear: 'Очистить чат',
     checkVoice: 'Проверить голосовой ввод и озвучку', checking: 'Проверяю поддержку голоса…',
@@ -45,7 +45,7 @@ const labels = {
     scope: 'На чём основана подсказка', write: 'Написать вопрос',
     question: 'Твой вопрос', placeholder: 'Что сравнить?', send: 'Спросить',
     step: ['Подсказка', 'Попробуй', 'Проверка'], fallback: 'Модель не ответила. Использую локальную подсказку.',
-    about: 'Вопрос остаётся на устройстве. Guide помогает разобраться, но не решает задания за тебя.',
+    about: 'Вопрос остаётся на устройстве. Bagyt AI помогает разобраться, но не решает задания за тебя.',
     voice: 'Голос на устройстве', mic: 'Продиктовать', stopMic: 'Отменить запись', voiceInput: 'Идёт запись. Текст можно исправить до отправки.',
     read: 'Озвучить', stop: 'Остановить', setup: 'Загрузить языковой пакет', loading: 'Подготовка языкового пакета…',
     noMic: 'Локальная диктовка для этого языка недоступна.', noVoice: 'Локальный голос для этого языка не найден.',
@@ -58,8 +58,8 @@ const labels = {
     transcript: 'Проверь текст и нажми «Спросить».', pending: 'Проверяю доступные подсказки…',
   },
   kk: {
-    open: 'BAĞYT Guide ашу', close: 'Guide терезесін жию', excerpt: 'Белгіленген үзінді', lesson: 'Сабақ',
-    localOnly: 'Жергілікті кеңестер · ЖИ моделі қосылмаған', project: 'Жоба', resize: 'Guide ені',
+    open: 'Bagyt AI ашу', close: 'Bagyt AI терезесін жию', excerpt: 'Белгіленген үзінді', lesson: 'Сабақ',
+    localOnly: 'Жергілікті кеңестер · ЖИ моделі қосылмаған', project: 'Жоба', resize: 'Bagyt AI терезесінің ені',
     consent: 'Модельге кеңес түрін таңдауға рұқсат беру. Тек тіл, тақырып пен сұрақ санаты, қадам, таңдау мен қате бар-жоғы жіберіледі.',
     lookup: 'Анықтама', history: 'Алдыңғы кеңестер', clear: 'Чатты тазалау',
     checkVoice: 'Дауыспен енгізу мен дыбыстауды тексеру', checking: 'Дауыс мүмкіндіктерін тексеріп жатырмын…',
@@ -69,11 +69,11 @@ const labels = {
     scope: 'Кеңес неге сүйенеді', write: 'Сұрақ жазу',
     question: 'Сұрағың', placeholder: 'Нені салыстырайын?', send: 'Сұрау',
     step: ['Кеңес', 'Байқап көр', 'Тексеру'], fallback: 'Модель жауап бермеді. Жергілікті кеңес берілді.',
-    about: 'Сұрағың құрылғыда қалады. Guide тапсырманы түсіндіреді, бірақ сенің орныңа орындамайды.',
+    about: 'Сұрағың құрылғыда қалады. Bagyt AI тапсырманы түсіндіреді, бірақ сенің орныңа орындамайды.',
     voice: 'Құрылғыдағы дауыс', mic: 'Дауыспен енгізу', stopMic: 'Жазуды тоқтату', voiceInput: 'Дауыс жазылып жатыр. Жібермес бұрын мәтінді түзете аласың.',
     read: 'Дауыстап оқу', stop: 'Тоқтату', setup: 'Тіл бумасын жүктеу', loading: 'Тіл бумасы дайындалып жатыр…',
     noMic: 'Бұл тілде жергілікті дауыспен енгізу қолжетімсіз.', noVoice: 'Бұл тілге арналған жергілікті дауыс табылмады.',
-    noSpeech: 'Бұл тілде жергілікті дауыс пен диктовка жоқ. Сұрағыңды жаза аласың.',
+    noSpeech: 'Бұл тілде жергілікті дауыс та, дауыспен енгізу де жоқ. Сұрағыңды жаза аласың.',
     permission: 'Микрофон қолжетімсіз. Браузер рұқсатын тексер немесе сұрағыңды жаз.',
     unavailable: 'Жергілікті дыбыс тану қолжетімсіз. Сұрағыңды жазуыңа болады.',
     empty: 'Сұрақ естілмеді. Қайта айтып көр немесе жаз.',
@@ -376,7 +376,7 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
       }}
       onKeyUp={event => event.stopPropagation()}>
       <header className="bg-floating-guide__head">
-        <h2 id={title}>BAĞYT Guide</h2>
+        <h2 id={title}>Bagyt AI</h2>
         <button type="button" aria-label={t.close} data-testid="guide-close"
           title={t.close} onClick={() => setOpen(false)}>
           <svg aria-hidden="true" width="20" height="20" fill="none" viewBox="0 0 24 24">
@@ -418,7 +418,7 @@ function GuideTabs({ bridge, context }: { bridge: GuideAiBridge; context: Contes
   const ids = useId()
   // Both panels stay mounted so switching never loses a conversation.
   return <div className="bg-guide-shell">
-    <div className="bg-guide-tabs" role="tablist" aria-label="Guide">
+    <div className="bg-guide-tabs" role="tablist" aria-label="Bagyt AI">
       <button type="button" role="tab" id={ids + 'ai'} aria-selected={tab === 'ai'} aria-controls={ids + 'ai-panel'}
         data-testid="guide-tab-ai" onClick={() => setTab('ai')}>Bagyt AI</button>
       <button type="button" role="tab" id={ids + 'hints'} aria-selected={tab === 'hints'} aria-controls={ids + 'hints-panel'}

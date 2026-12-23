@@ -37,7 +37,7 @@ function SampleDistribution({bins,column,count,size,language}:{bins:StudyBin[];c
  const percent=new Intl.NumberFormat(language==='ru'?'ru-RU':'kk-KZ',{style:'percent',maximumFractionDigits:1});
  const groups=[
   {key:'all',name:t('Весь набор','Толық жинақ'),total:count},
-  {key:'sample',name:t('Выборка','Іріктеме'),total:size},
+  {key:'sample',name:t('Выборка','Таңдама'),total:size},
  ] as const;
  return <figure className="int-distribution" data-int-distribution>
   <figcaption>{t('Распределение','Үлестірім')} · {column}</figcaption>
@@ -69,8 +69,8 @@ export function IntelligenceStudy({language,rows,settings,snapshots,change,archi
  const amend=(patch:Partial<Study>)=>change({...s,...patch});
  const f=(x:number)=>fmt(x,language);
  const fields:ReadonlyArray<readonly [StudyField,string,StudyBounds]> = [
-  ['seed',t('Ключ выборки','Іріктеме кілті'),[0,2147483647,true]],
-  ['size',t('Размер выборки','Іріктеме көлемі'),[2,180,true]],
+  ['seed',t('Ключ выборки','Таңдама кілті'),[0,2147483647,true]],
+  ['size',t('Размер выборки','Таңдама көлемі'),[2,180,true]],
   ['hypothesis',s.kind==='mean'?t('Мой прогноз среднего','Орташа мән болжамым'):t('Мой прогноз доли (0–1)','Үлес болжамым (0–1)'),
    s.kind==='rate'?[0,1]:[-1e6,1e6]],
   ['threshold',t('Порог','Шек'),[-1e6,1e6]],
@@ -79,26 +79,26 @@ export function IntelligenceStudy({language,rows,settings,snapshots,change,archi
  const canArchive=Object.keys(invalid).length===0;
  return <div className="int-grid int-study-grid">
   <div className="int-stage" data-int-study>
-   <h2>{t('Один набор, разные выборки','Бір жинақ, әртүрлі іріктемелер')}</h2>
-   <p>{t('Предскажи результат. Измени только ключ случайности и сравни с другой выборкой из твоего набора.','Нәтижені болжа. Кездейсоқтық кілтін ғана өзгертіп, өз жинағыңнан алынған басқа іріктемемен салыстыр.')}</p>
+   <h2>{t('Один набор, разные выборки','Бір жинақ, әртүрлі таңдамалар')}</h2>
+   <p>{t('Предскажи результат. Измени только ключ случайности и сравни с другой выборкой из твоего набора.','Нәтижені болжа. Кездейсоқтық кілтін ғана өзгертіп, өз жинағыңнан алынған басқа таңдамамен салыстыр.')}</p>
    {results?<>
-    <dl className="int-metrics"><div><dt>{t('Выборка','Іріктеме')} (n={results.sample.length})</dt><dd data-int-study-point>{f(results.point)}</dd></div><div><dt>{t('Весь набор','Толық жинақ')} (n={values.length})</dt><dd data-int-study-full={results.full}>{f(results.full)}</dd></div><div><dt>{t('Прибл. 95% интервал','Шамамен 95% аралық')}</dt><dd data-int-study-interval>{f(results.lo)} – {f(results.hi)}</dd></div></dl>
-    <p>{t('Прогноз','Болжам')}: {f(s.hypothesis)} · {t('Разница с выборкой','Іріктемеден айырма')}: {f(results.point-s.hypothesis)}</p>
-    <details><summary>{t('Значения выборки','Іріктеме мәндері')}</summary><p data-int-study-values>{results.sample.map(f).join(' · ')}</p></details>
+    <dl className="int-metrics"><div><dt>{t('Выборка','Таңдама')} (n={results.sample.length})</dt><dd data-int-study-point>{f(results.point)}</dd></div><div><dt>{t('Весь набор','Толық жинақ')} (n={values.length})</dt><dd data-int-study-full={results.full}>{f(results.full)}</dd></div><div><dt>{t('Прибл. 95% интервал','Шамамен 95% аралық')}</dt><dd data-int-study-interval>{f(results.lo)} – {f(results.hi)}</dd></div></dl>
+    <p>{t('Прогноз','Болжам')}: {f(s.hypothesis)} · {t('Разница с выборкой','Таңдамадан айырма')}: {f(results.point-s.hypothesis)}</p>
+    <details><summary>{t('Значения выборки','Таңдама мәндері')}</summary><p data-int-study-values>{results.sample.map(f).join(' · ')}</p></details>
     <SampleDistribution bins={results.bins} count={values.length} size={results.sample.length} column={s.column} language={language}/>
     <p className="int-muted">{t('Данные без единиц. Строки выбираются без возвращения. Для 95% интервала — 300 повторных выборок с возвращением из выбранных строк.',
-     'Деректер өлшемсіз. Жолдар қайтарылмай іріктеледі. 95% аралық үшін таңдалған жолдардан қайтарумен 300 іріктеме алынады.')}</p>
+     'Деректер өлшемсіз. Жолдар қайтарылмай іріктеледі. 95% аралық үшін таңдалған жолдардан қайтарумен 300 таңдама алынады.')}</p>
     <p className="int-muted">{t('Малая или смещённая выборка, зависимые строки и крайние доли делают интервал ненадёжным. Он не доказывает прогноз и не описывает реальных людей. Последний интервал включает правую границу.',
-     'Шағын не біржақты іріктеме, тәуелді жолдар және шеткі үлестер аралықты сенімсіз етуі мүмкін. Ол болжамды дәлелдемейді және нақты адамдарды сипаттамайды. Соңғы аралық оң жақ шекті қамтиды.')}</p>
+     'Шағын не біржақты таңдама, тәуелді жолдар және шеткі үлестер аралықты сенімсіз етуі мүмкін. Ол болжамды дәлелдемейді және нақты адамдарды сипаттамайды. Соңғы аралық оң жақ шекті қамтиды.')}</p>
     {!canArchive&&<p className="int-error" data-int-study-hold>{t('Исправь отмеченные поля, чтобы записать сравнение.','Салыстыруды жазу үшін белгіленген өрістерді түзет.')}</p>}
     <button type="button" data-int-study-snapshot disabled={!canArchive||snapshots.length>=4} onClick={()=>archive({settings:s,values})}>{t('Записать сравнение','Салыстыруды жазу')} ({snapshots.length}/4)</button>
    </>:<div className="studio-feedback" data-int-study-empty>
-    <p role="status">{t('Для выборки нужны хотя бы две синтетические строки.','Іріктемеге кемінде екі синтетикалық жол керек.')}</p>
+    <p role="status">{t('Для выборки нужны хотя бы две синтетические строки.','Таңдамаға кемінде екі синтетикалық жол керек.')}</p>
     <button type="button" onClick={openData}>{t('К данным','Деректерге өту')}</button>
    </div>}
   </div>
-  <aside className="int-panel" aria-label={t('Условия выборки','Іріктеме шарттары')}>
-   <h2>{t('Условия выборки','Іріктеме шарттары')}</h2>
+  <aside className="int-panel" aria-label={t('Условия выборки','Таңдама шарттары')}>
+   <h2>{t('Условия выборки','Таңдама шарттары')}</h2>
    <label>{t('Столбец','Баған')} <select data-int-study-column value={s.column} onChange={e=>amend({column:e.target.value==='y'?'y':'x'})}><option value="x">x</option><option value="y">y</option></select></label>
    <label>{t('Что оцениваем','Нені бағалаймыз')} <select data-int-study-kind value={s.kind} onChange={e=>{
     const kind=e.target.value==='rate'?'rate':'mean';

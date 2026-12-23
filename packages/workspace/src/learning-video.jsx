@@ -220,8 +220,8 @@ export function LessonVideo({ video, locale, platform, headingRef, onContinue })
     {original?<OriginalFilm video={video} locale={locale} desktopFallback={linuxDesktop} onContinue={onContinue}/>:
     linuxDesktop ? <div className="bagyt-learning__player" data-native-media-fallback="linux">
       <p>{locale === 'kk'
-        ? 'Бұл Linux қолданбасында кірістірілген бейне өшірулі. Бейнені көру үшін осы сабақты BAĞYT Web нұсқасында ашыңыз. Мәтін, модель және тапсырмалар осында қолжетімді.'
-        : 'В этом приложении для Linux встроенный плеер отключён. Для просмотра откройте этот урок в BAĞYT Web. Текст, модель и задания доступны здесь.'}</p>
+        ? 'Бұл Linux қолданбасында кірістірілген бейне өшірулі. Бейнені көру үшін осы сабақты BAĞYT Web нұсқасында аш. Мәтін, модель және тапсырмалар осында қолжетімді.'
+        : 'В этом приложении для Linux встроенный плеер отключён. Для просмотра открой этот урок в BAĞYT Web. Текст, модель и задания доступны здесь.'}</p>
       {!moon && <p>{textFor(video.alternative, locale)}</p>}
       <label>{locale === 'kk' ? 'Түпнұсқа мекенжайы' : 'Адрес оригинала'} <input type="url" value={video.source} readOnly onFocus={event=>event.currentTarget.select()}/></label>
     </div> : <Film video={video} locale={locale} web={platform === 'web'} desktop={platform === 'desktop'}/>}

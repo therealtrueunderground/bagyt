@@ -275,15 +275,15 @@ export function IntelligenceWorkspace(props:P){
  const sets=train?train.sets.map(s=>s.length):[];
  const scores=(metric:Metric|undefined)=>metric?fmt(metric.loss,language)+(metric.accuracy===null?'':' · '+fmt(metric.accuracy*100,language)+'%'):'—';
  const errorText:Record<string,string>={
-  FORMAT:t('Неподдерживаемый формат опыта.','Тәжірибе пішімі қолдау таппайды.'), LIMIT:t('Не больше 180 строк и 12 000 символов.','180 жолдан және 12 000 таңбадан аспауы керек.'),
+  FORMAT:t('Неподдерживаемый формат опыта.','Бұл тәжірибе пішіміне қолдау жоқ.'), LIMIT:t('Не больше 180 строк и 12 000 символов.','180 жолдан және 12 000 таңбадан аспауы керек.'),
   MIN_ROWS:t('Для трёх частей набора нужно не менее 8 строк.','Жинақтың үш бөлігі үшін кемінде 8 жол қажет.'),
   LABELS:t('В классификации y должен быть 0 или 1.','Жіктеуде y тек 0 немесе 1 болады.'),
-  TRAIN_LABELS:t('В обучающей части нужен каждый из двух классов. Измени набор или ключ разбиения.','Оқу бөлігінде екі класс та керек. Жинақты не бөлу кілтін өзгертіңіз.'),
+  TRAIN_LABELS:t('В обучающей части нужен каждый из двух классов. Измени набор или ключ разбиения.','Оқу бөлігінде екі класс та керек. Жинақты не бөлу кілтін өзгерт.'),
   CONSTANT:t('Все значения x в обучении одинаковы: наклон определить нельзя.','Оқу бөлігіндегі барлық x бірдей: көлбеуді анықтау мүмкін емес.'),
   PLAYBACK:t('Расчёт прервался. Исходный проект не изменён.','Есептеу үзілді. Бастапқы жоба өзгерген жоқ.'),
   CANCEL:t('Опыт остановлен. Промежуточный результат не сохранён.','Тәжірибе тоқтады. Аралық нәтиже сақталмады.'),
  };
- const code=playback.state.error||error,err=code.startsWith('ROW:')?t('Проверь числовые значения, строка ','Сандарды тексеріңіз, жол ')+code.slice(4):errorText[code]??(code?errorText.PLAYBACK:'');
+ const code=playback.state.error||error,err=code.startsWith('ROW:')?t('Проверь числовые значения, строка ','Сандарды тексер, жол ')+code.slice(4):errorText[code]??(code?errorText.PLAYBACK:'');
  useEffect(()=>{
   const latest=project.attempts.at(-1)
   const records=tab==='study'?guideRecords(project.studySnapshots?.length??0):
@@ -337,7 +337,7 @@ export function IntelligenceWorkspace(props:P){
   ['plot',['График','График'],['Функция, производная и интеграл','Функция, туынды және интеграл']],
   ['circle',['Окружность','Шеңбер'],['Тригонометрия, радианы и градусы','Тригонометрия, радиан мен градус']],
   ['data',['Данные и модель','Деректер мен үлгі'],['Строки CSV, обучение и проверка','CSV жолдары, үйрету және тексеру']],
-  ['study',['Вероятность','Ықтималдық'],['Случайная выборка и распределение','Кездейсоқ іріктеме мен үлестірім']],
+  ['study',['Вероятность','Ықтималдық'],['Случайная выборка и распределение','Кездейсоқ таңдама мен үлестірім']],
   ['algorithms',['Алгоритмы','Алгоритмдер'],['Сравнение шагов работы','Жұмыс қадамдарын салыстыру']],
   ['journal',['Журнал экспериментов','Тәжірибелер журналы'],['Снимки и разница метрик','Көшірмелер мен метрика айырмасы']],
  ] as const;
@@ -400,7 +400,7 @@ export function IntelligenceWorkspace(props:P){
     <p className="int-muted">{t('Безразмерные x и y. Перетащи точку x₀ или задай её числом. Пределы численного метода: пропущенные разрывы и сильные колебания возможны.','x пен y өлшемсіз. x₀ нүктесін сүйре немесе санмен енгіз. Сандық әдіс кей үзілістер мен жиі тербелістерді өткізіп алуы мүмкін.')}</p>
    </div>
    <aside className="int-panel">
-    <h2>{t('Твоя функция','Өзіңіздің функцияңыз')}</h2><label>f(x) <input data-int-expression value={project.plot.formula} onBlur={work.finishGroup} onChange={e=>plot({formula:e.target.value},'int-expression')} maxLength={256} spellCheck={false} autoCapitalize="off"/></label>
+    <h2>{t('Твоя функция','Өзіңнің функцияң')}</h2><label>f(x) <input data-int-expression value={project.plot.formula} onBlur={work.finishGroup} onChange={e=>plot({formula:e.target.value},'int-expression')} maxLength={256} spellCheck={false} autoCapitalize="off"/></label>
     <p className="int-muted">x, a, b, pi, e · + − * / ^ · sin, cos, tan, sqrt, log, exp, abs</p>
     <div className="int-tools">{['a*x^2+b','a*sin(x)+b','sqrt(x)+b'].map(s=><button type="button" key={s} onClick={()=>plot({formula:s})}>{s}</button>)}</div>
     <div className="int-fields">
@@ -450,7 +450,7 @@ export function IntelligenceWorkspace(props:P){
      <div><dt>{t('Обучение','Үйрету')}</dt><dd>{scores(latest.train)}</dd></div><div><dt>{t('Проверка','Валидация')}</dt><dd>{scores(latest.validation)}</dd></div><div><dt>{t('Тест (в конце)','Тест (соңында)')}</dt><dd data-int-test>{scores(report?.test)}</dd></div>
      </dl><Plot series={[{points:history.map(p=>({x:p.epoch,y:p.train.loss??NaN})),color:color.train,line:true,label:t('Обучение','Үйрету')},{points:history.map(p=>({x:p.epoch,y:p.validation.loss??NaN})),color:color.validation,line:true,label:t('Проверка','Валидация')}]} axis={[t('эпоха','дәуір'),'loss']} desc={t('Динамика ошибки обучения и проверки','Үйрету және валидация қателерінің өзгерісі')}/></>}
     <p className="int-muted">{project.data.kind==='regression'?t('Ошибка — средний квадрат отклонения (MSE).','Қате — ауытқу квадратының орташа мәні (MSE).'):project.data.architecture?t('Три скрытых tanh-нейрона и сигмоидальный выход; log loss и точность при пороге 0,5. Малый учебный пример, не прогноз для реальных людей.','Үш жасырын tanh нейроны және сигмоидалы шығыс; log loss және дәлдік шегі 0,5. Шағын оқу мысалы, нақты адамдарға болжам емес.'):t('Потери — log loss; точность при пороге 0,5. Логистическая регрессия — один обучаемый нейрон с сигмоидой, не глубокая сеть.','Шығын — log loss; дәлдік шегі 0,5. Логистикалық регрессия — сигмоидалы бір үйретілетін нейрон, терең желі емес.')}</p>
-    <p className="int-muted">{t('Фиксированная перестановка по ключу, примерно 65/20/15. Нормировка x только по обучению. Итоговые метрики теста до окончания скрыты. Если ошибка обучения падает, а проверки растёт — обсуди обобщение, это ещё не доказательство переобучения.','Кілт бойынша тұрақты араластыру, шамамен 65/20/15. x тек оқу бөлігімен қалыптанады. Тестің қорытынды метрикалары соңына дейін жасырын. Үйрету қатесі азайып, валидация өссе, жалпылауды талқылаңыз: бұл артық үйретудің дәлелі емес.')}</p>
+    <p className="int-muted">{t('Фиксированная перестановка по ключу, примерно 65/20/15. Нормировка x только по обучению. Итоговые метрики теста до окончания скрыты. Если ошибка обучения падает, а проверки растёт — обсуди обобщение, это ещё не доказательство переобучения.','Кілт бойынша тұрақты араластыру, шамамен 65/20/15. x тек оқу бөлігімен қалыптанады. Тестің қорытынды метрикалары соңына дейін жасырын. Үйрету қатесі азайып, валидация өссе, жалпылауды талқыла: бұл артық үйретудің дәлелі емес.')}</p>
     {adv&&train&&<p className="int-muted" data-int-weights>{train.network?'1–3–1: '+train.network.map(v=>fmt(v,language)).join(' · '):'w = '+fmt(train.weights[0],language)+' · b = '+fmt(train.weights[1],language)} · μ = {fmt(train.normalize[0],language)} · σ = {fmt(train.normalize[1],language)}</p>}
     <label>{t('Прогноз до опыта','Тәжірибеге дейінгі болжам')}<textarea data-int-prediction disabled={phase!=='edit'} maxLength={480} value={project.predicted} onBlur={work.finishGroup} onChange={e=>put({...work.value(),predicted:e.target.value},'int-predicted')}/></label>
     <label>{t('Вывод опыта','Тәжірибе қорытындысы')}<textarea data-int-conclusion maxLength={480} value={project.conclusion} onBlur={work.finishGroup} onChange={e=>put({...work.value(),conclusion:e.target.value},'int-conclusion')}/></label>
@@ -488,14 +488,14 @@ export function IntelligenceWorkspace(props:P){
   {tab==='algorithms'&&!work.pending&&<IntelligenceAlgorithms language={language} rows={rows} settings={project.algorithm} change={algorithm=>put({...work.value(),algorithm})}/>}
   {tab==='journal'&&<div className="int-journal" inert={work.pending}>
    <h2>{t('Снимки экспериментов','Тәжірибе көшірмелері')}</h2>
-   {!project.attempts.length&&<p>{t('Выполни опыт в разделе данных и сохрани снимок.','Деректер бөлімінде тәжірибе жүргізіп, көшірмені сақтаңыз.')}</p>}
+   {!project.attempts.length&&<p>{t('Выполни опыт в разделе данных и сохрани снимок.','Деректер бөлімінде тәжірибе жүргізіп, көшірмені сақта.')}</p>}
    <ul>{project.attempts.map((a,i)=><li data-int-attempt key={a.id}><label><input type="checkbox" checked={selected.includes(a.id)} onChange={()=>setSelected(selected.includes(a.id)?selected.filter(v=>v!==a.id):[...selected.slice(-1),a.id])}/> #{i+1} · {a.data.kind==='regression'?t('Регрессия','Регрессия'):t('Классификация','Жіктеу')} · {new Intl.DateTimeFormat(locale(language),{dateStyle:'short',timeStyle:'short'}).format(new Date(a.date))}</label><span>{a.data.rows.length} · seed {a.data.seed} · test {scores(a.score.test)}</span><button type="button" disabled={locked} onClick={()=>copyAttempt(a)}>{t('Продолжить копию','Көшірмені жалғастыру')}</button></li>)}</ul>
    {condition&&<section className="int-controlled" data-int-controlled={condition.ok?'matched':'rejected'}>
     <h3>{t('Сравнение с одинаковым разбиением','Бірдей бөлумен салыстыру')}</h3>
     {condition.ok?<><p>{t('Задача, строки в том же порядке и seed совпадают. Сравнивай прежде всего проверочную часть.','Тапсырма, жолдар реті және seed бірдей. Алдымен валидация бөлігін салыстыр.')}</p>
     <p>{t('Настройки: эпохи','Баптаулар: дәуірлер')} {compare[0]?.data.epochs} → {compare[1]?.data.epochs} · {t('Шаг','Қадам')} {compare[0]?.data.rate} → {compare[1]?.data.rate}</p>
     <dl className="int-metrics"><div><dt>Δ train</dt><dd data-int-delta-train>{fmt(condition.deltaTrain,language)}</dd></div><div><dt>Δ validation</dt><dd data-int-delta-validation>{fmt(condition.deltaValidation,language)}</dd></div></dl>
-    {condition.overfitSignal&&<p role="status" data-int-overfit>{t('Сигнал возможного переобучения: там, где ошибка обучения меньше, ошибка проверки больше. Это не доказательство на малой выборке.','Артық үйретілу белгісі болуы мүмкін: үйрету қатесі азайған жерде валидация қатесі жоғары. Шағын іріктемеде бұл дәлел емес.')}</p>}
+    {condition.overfitSignal&&<p role="status" data-int-overfit>{t('Сигнал возможного переобучения: там, где ошибка обучения меньше, ошибка проверки больше. Это не доказательство на малой выборке.','Артық үйретілу белгісі болуы мүмкін: үйрету қатесі азайған жерде валидация қатесі жоғары. Шағын таңдамада бұл дәлел емес.')}</p>}
     {!condition.differentConfig&&<p>{t('Настройки одинаковые: это проверка воспроизводимости, не эффект изменения модели.','Баптаулар бірдей: бұл қайталануды тексеру, үлгінің өзгеріс әсері емес.')}</p>}
     {condition.shared>0&&<p className="int-error" data-int-split-duplicates>{t('Одинаковые x встречаются в обучении и проверочных частях. Если это повторы одной величины, оценки разделения могут быть завышены.','Бірдей x мәндері үйрету және тексеру бөліктерінде кездеседі. Бұл бір өлшемнің қайталануы болса, бағалар негізсіз жоғары болуы мүмкін.')} ({condition.shared})</p>}
     {compare.every(a=>a.curve?.length)?<>
@@ -506,7 +506,7 @@ export function IntelligenceWorkspace(props:P){
     <p className="int-muted">{t('MSE — средний квадрат ошибки; log loss штрафует уверенный неверный прогноз; accuracy — доля верных решений при пороге 0,5. Меньше loss лучше на том же наборе; отбор конфигурации веди по validation. Test оставь для последней проверки, не тренируй и не подбирай по нему.','MSE — қате квадратының орташа мәні; log loss қате әрі сенімді болжамға үлкен жаза береді; accuracy — 0,5 шегіндегі дұрыс шешімдер үлесі. Бірдей жинақта loss төмен болғаны жақсы; параметрді validation арқылы таңда. Test-ті соңғы тексеруге қалдыр, онымен үйретпе және параметр таңдама.')}</p>
    </section>}
    {!!notebook.length&&<details><summary>{t('Метрики сохранённых опытов и CSV','Сақталған тәжірибе метрикалары және CSV')}</summary>
-    <StudioNotebook language={language} entries={notebook} title={t('Таблица наблюдений без смешивания выборок','Іріктемелерді араластырмай бақылау кестесі')} downloadName="bagyt-ml-observations.csv"/>
+    <StudioNotebook language={language} entries={notebook} title={t('Таблица наблюдений без смешивания выборок','Таңдамаларды араластырмай бақылау кестесі')} downloadName="bagyt-ml-observations.csv"/>
    </details>}
    {compare.length>0&&<div className="int-compare">{compare.map(a=><article key={a.id}><h3>{a.data.kind==='regression'?'MSE':a.data.architecture?'1–3–1 · Log loss':'Log loss'}</h3><p>train {scores(a.score.train)} · val {scores(a.score.validation)} · test {scores(a.score.test)}</p><p>f(x) = {a.plot.formula} · a = {a.plot.a} · b = {a.plot.b}</p><p>{a.predicted}</p><p>{a.conclusion}</p></article>)}</div>}
   </div>}

@@ -18,7 +18,7 @@ const control=(k:LogicKind)=>['INPUT','CONTACT','NC','TRANSITION','STEP','INITIA
 const title:Record<LogicLanguage,string>={ST:'Structured Text',IL:'Instruction List',LD:'Ladder Diagram',FBD:'Function Block Diagram',SFC:'Sequential Function Chart',GATES:'Logic Gates'};
 const shortLanguage:Record<LogicLanguage,[string,string]>={ST:['Текст','Мәтін'],IL:['Команды','Нұсқаулар'],
  LD:['Реле','Реле'],FBD:['Блоки','Блоктар'],SFC:['Шаги','Қадамдар'],GATES:['Логика','Логика']};
-const paletteText={ru:{language:'Язык программы',example:'Загрузить пример',exampleTitle:'Заменить текущую программу?',back:'Отмена',reset:'Загрузить пример',blank:'Пустая программа',add:'Добавить блок',test:'Проверить',one:'Шаг проверки',resetTest:'Сброс проверки',diagnostics:'Диагностика',ok:'Ошибок синтаксиса и схемы нет',program:'Код программы',input:'Входы',output:'Выходы',nodes:'Сигналы блоков',canvas:'Схема программы',cancelWire:'Отмена связи',remove:'Удалить выбранное',selection:'Выделение: Shift + выбор блока',move:'Панорама: потяните фон',zoom:'Масштаб',fit:'Вписать схему',signal:'Сигнал',empty:'Нет назначенных сигналов',preset:'Такты / порог',port:'Вход',out:'Выход',switch:'Источник сигнала',complete:'Дополнение',testMode:'Проверка редактора: не меняет сцену',line:'Строка',select:'Выбрать блок'},kk:{language:'Бағдарлама тілі',example:'Мысалды жүктеу',exampleTitle:'Ағымдағы бағдарлама ауыстырылсын ба?',back:'Бас тарту',reset:'Мысалды жүктеу',blank:'Бос бағдарлама',add:'Блок қосу',test:'Тексеру',one:'Тексеру қадамы',resetTest:'Тексеруді ысыру',diagnostics:'Диагностика',ok:'Синтаксис пен сызбада қате жоқ',program:'Бағдарлама коды',input:'Кірістер',output:'Шығыстар',nodes:'Блок сигналдары',canvas:'Бағдарлама сызбасы',cancelWire:'Байланыстан бас тарту',remove:'Таңдалғанды жою',selection:'Таңдау: Shift + блокты таңдау',move:'Панорама: фонды сүйреңіз',zoom:'Масштаб',fit:'Сызбаны сыйдыру',signal:'Сигнал',empty:'Тағайындалған сигнал жоқ',preset:'Такт / шек',port:'Кіріс',out:'Шығыс',switch:'Сигнал көзі',complete:'Толықтыру',testMode:'Редакторды тексеру: көрініс өзгермейді',line:'Жол',select:'Блокты таңдау'}};
+const paletteText={ru:{language:'Язык программы',example:'Загрузить пример',exampleTitle:'Заменить текущую программу?',back:'Отмена',reset:'Загрузить пример',blank:'Пустая программа',add:'Добавить блок',test:'Проверить',one:'Шаг проверки',resetTest:'Сброс проверки',diagnostics:'Диагностика',ok:'Ошибок синтаксиса и схемы нет',program:'Код программы',input:'Входы',output:'Выходы',nodes:'Сигналы блоков',canvas:'Схема программы',cancelWire:'Отмена связи',remove:'Удалить выбранное',selection:'Выделение: Shift + выбор блока',move:'Панорама: потяни фон',zoom:'Масштаб',fit:'Вписать схему',signal:'Сигнал',empty:'Нет назначенных сигналов',preset:'Такты / порог',port:'Вход',out:'Выход',switch:'Источник сигнала',complete:'Дополнение',testMode:'Проверка редактора: не меняет сцену',line:'Строка',select:'Выбрать блок'},kk:{language:'Бағдарлама тілі',example:'Мысалды жүктеу',exampleTitle:'Ағымдағы бағдарлама ауыстырылсын ба?',back:'Бас тарту',reset:'Мысалды жүктеу',blank:'Бос бағдарлама',add:'Блок қосу',test:'Тексеру',one:'Тексеру қадамы',resetTest:'Тексеруді ысыру',diagnostics:'Диагностика',ok:'Синтаксис пен сызбада қате жоқ',program:'Бағдарлама коды',input:'Кірістер',output:'Шығыстар',nodes:'Блок сигналдары',canvas:'Бағдарлама сызбасы',cancelWire:'Байланыстан бас тарту',remove:'Таңдалғанды жою',selection:'Таңдау: Shift + блокты таңдау',move:'Панорама: фонды сүйре',zoom:'Масштаб',fit:'Сызбаны сыйдыру',signal:'Сигнал',empty:'Тағайындалған сигнал жоқ',preset:'Такт / шек',port:'Кіріс',out:'Шығыс',switch:'Сигнал көзі',complete:'Толықтыру',testMode:'Редакторды тексеру: көрініс өзгермейді',line:'Жол',select:'Блокты таңдау'}};
 const limit=(x:number)=>Math.min(5000,Math.max(-5000,Math.round(x)));
 const unique=(a:string[])=>Array.from(new Set(a));
 const nameRE=/^[A-Z][A-Z0-9_]{0,23}$/;
@@ -214,26 +214,26 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
    'Expression nesting limit (24)':['Глубина выражения больше 24','Өрнек тереңдігі 24-тен артық'],
    'Expected a Boolean value':['Нужно логическое значение','Логикалық мән қажет'],
    'Expected a destination signal':['Нужен сигнал назначения','Мақсатты сигнал қажет'],
-   'Unsupported IL instruction':['Инструкция IL не поддерживается','IL нұсқауы қолдау таппайды'],
+   'Unsupported IL instruction':['Инструкция IL не поддерживается','Бұл IL нұсқауына қолдау жоқ'],
    'NOT has no operand':['У NOT нет операнда','NOT операнд қабылдамайды'],
    'Expected a valid Boolean signal':['Нужен допустимый логический сигнал','Жарамды логикалық сигнал қажет'],
    'Instruction limit (256)':['Лимит инструкций (256)','Нұсқау шегі (256)'],
-   'Signal name required':['Укажите имя сигнала','Сигнал атауын енгізіңіз'],
+   'Signal name required':['Укажи имя сигнала','Сигнал атауын енгіз'],
    'Expected step → transition → step':['Нужно: шаг → переход → шаг','Қажет: қадам → өту → қадам'],
    'Invalid or occupied port':['Порт недоступен или занят','Порт жарамсыз немесе бос емес'],
    'SFC needs one initial step':['Для SFC нужен один начальный шаг','SFC-ке бір бастапқы қадам қажет'],
    'A transition needs one previous and one next step':['Для перехода нужны один предыдущий и один следующий шаг','Өту үшін бір алдыңғы және бір келесі қадам қажет'],
    'Combinational cycle':['Комбинационный цикл без памяти','Жадысыз логикалық цикл'],
-   'Invalid program envelope':['Неподдерживаемая структура программы','Бағдарлама құрылымы қолдау таппайды'],
+   'Invalid program envelope':['Неподдерживаемая структура программы','Бағдарламаның мұндай құрылымына қолдау жоқ'],
    'Invalid logic node':['Некорректное описание блока','Блок сипаттамасы жарамсыз'],
    'Invalid logic edge':['Некорректное соединение блоков','Блок байланысы жарамсыз'],
    'Invalid logic groups':['Некорректные группы','Топтар жарамсыз'],
-   'Unreachable SFC node':['До этого шага или перехода нет пути из начального шага. Проверь направление связей.','Бұл қадамға не өтуге бастапқы қадамнан жол жоқ. Байланыс бағытын тексеріңіз.'],
+   'Unreachable SFC node':['До этого шага или перехода нет пути из начального шага. Проверь направление связей.','Бұл қадамға не өтуге бастапқы қадамнан жол жоқ. Байланыс бағытын тексер.'],
    'Expected':['Ожидается','Күтіледі'],
    'Unsupported block in':['Блок не поддерживается в','Блокқа қолдау жоқ:'],
    'Duplicate output':['Повторный выход','Қайталанған шығыс'],
    'Missing connection at port':['Нет соединения на порте','Портта байланыс жоқ:'],
-   'Use LD or LDN before':['Сначала используйте LD или LDN, потом','Бұның алдында LD не LDN қолданыңыз:'],
+   'Use LD or LDN before':['Сначала используй LD или LDN, потом','Мұның алдында LD не LDN қолдан:'],
   };
   const found=pair[message]??(suffix?pair[suffix[1]!]:undefined);
   return found?found[language==='ru'?0:1]+(suffix&&!pair[message]?' '+suffix[2]:''):message;
@@ -262,7 +262,7 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
    }
   }
  }
- const diagnosticTitle=language==='ru'?'Исправьте программу перед запуском.':'Іске қоспас бұрын бағдарламаны түзетіңіз.';
+ const diagnosticTitle=language==='ru'?'Исправь программу перед запуском.':'Іске қоспас бұрын бағдарламаны түзет.';
  const fromNodes=program.nodes.filter(n=>n.kind!=='OUTPUT'),toNodes=program.nodes.filter(n=>inputCount(n)>0);
  const linkTo=toNodes.find(n=>n.id===linkFields.to),linkFrom=fromNodes.find(n=>n.id===linkFields.from);
  const canLink=!!linkTo&&!!linkFrom&&programEditable;
@@ -413,14 +413,14 @@ export function SpatialLogicEditor({program,onChange,inputs={},outputs={},nodeSi
   {explain&&<p data-logic-explain className="sl-units">{entry?.kind} · {tr(...explain)}</p>}
   {!!truths.length&&<table className="sl-truth" data-logic-truth><caption>{tr('Таблица истинности','Ақиқат кестесі')} · {entry?.kind}</caption><thead><tr><th>A</th>{truths[0]?.[1]!==null&&<th>B</th>}<th>Q</th></tr></thead><tbody>{truths.map(([a,b,q],i)=><tr key={i}><td>{+a}</td>{b!==null&&<td>{+b}</td>}<td>{+q}</td></tr>)}</tbody></table>}
   <p className="sl-units">{tr('Такт виртуальной сцены','Виртуалды көрініс тактісі')} ≈ {seconds(1)} s. TON {tr('считает непрерывные такты 1; CTU — фронты, сброс имеет приоритет.','үздіксіз 1 такттерін санайды; CTU — фронттарды, ысыру басым.')} SR {tr('запоминает установку до сброса.','орнатуды ысыруға дейін сақтайды.')}</p>
-  {!programEditable&&<p className="sl-units">{tr('Для правки останови виртуальную сцену.','Өңдеу үшін виртуалды көріністі тоқтатыңыз.')}</p>}
+  {!programEditable&&<p className="sl-units">{tr('Для правки останови виртуальную сцену.','Өңдеу үшін виртуалды көріністі тоқтат.')}</p>}
   <div className="sl-diagnostics" aria-live="polite" data-logic-diagnostics data-logic-message={flags.diagnostics.length?'error':checked?'checked':undefined}>
    {flags.diagnostics.length?<><strong>{diagnosticTitle}</strong><ul>{flags.diagnostics.slice(0,12).map((d,i)=><li key={i}>{d.line||d.node?<button type="button" onClick={()=>inspect(d)}>{d.line?t.line+' '+d.line+':'+d.column:d.node} · {diagnostic(d.message)}</button>:diagnostic(d.message)}
     {onExplain&&<button type="button" aria-haspopup="dialog" data-sp-study-open="logic"
      onClick={e=>onExplain({...d,message:diagnostic(d.message)},e.currentTarget)}>{tr('Как найти причину?','Себебін қалай табамыз?')}</button>}
    </li>)}</ul></>:checked?t.ok:null}
   </div>
-  {!!warned.length&&<div className="sl-binding-warnings" data-logic-bindings aria-live="polite"><strong>{tr('Проверь привязки виртуальной сцены','Виртуалды көрініс байланыстарын тексеріңіз')}</strong><ul>
+  {!!warned.length&&<div className="sl-binding-warnings" data-logic-bindings aria-live="polite"><strong>{tr('Проверь привязки виртуальной сцены','Виртуалды көрініс байланыстарын тексер')}</strong><ul>
    {warned.map((w,i)=><li key={i}><button type="button" data-logic-warning={w.signal} onClick={()=>inspect(w)}>{w.signal} · {w.line?t.line+' '+w.line+':'+w.column:w.node}</button> {w.kind==='input'?tr('Не назначен. В сцене читается как 0; для проверки можно отдельно подать 1 в учебной панели.','Тағайындалмаған. Көріністе 0 болып оқылады; сынақ тақтасында 1 беруге болады.'):tr('Выход не назначен механизму. Значение видно в логике, но не меняет сцену.','Шығыс механизмге бекітілмеген. Мән логикада көрінеді, бірақ көрініс өзгермейді.')}</li>)}
   </ul></div>}
   <details className="sl-signals" open><summary>{t.input} / {t.output}</summary>
