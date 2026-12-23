@@ -26,8 +26,8 @@ function Lamps({ t, f }) {
   const [parallel, setParallel] = useState(false), [present, setPresent] = useState([true, true]);
   const r = [10, 20], currents = twoLamps(12, r, parallel, present), total = parallel ? currents[0] + currents[1] : currents[0];
   const at = parallel ? [[150, 38], [150, 92]] : [[110, 30], [190, 30]];
-  return <><p>{t('Источник 12 В, лампы 10 и 20 Ом. Вынь одну лампу в каждом соединении.', 'Көз 12 В, шамдар 10 және 20 Ом. Әр қосылыста бір шамды алып көр.')}</p>
-    <div className="em-switch" role="group" aria-label={t('Соединение', 'Қосылыс')}>
+  return <><p>{t('Источник 12 В, лампы 10 и 20 Ом. Вынь одну лампу в каждом соединении.', 'Көз 12 В, шамдар 10 және 20 Ом. Әр қосу тәсілінде бір шамды алып көр.')}</p>
+    <div className="em-switch" role="group" aria-label={t('Соединение', 'Қосу тәсілі')}>
       <button type="button" aria-pressed={!parallel} onClick={() => setParallel(false)}>{t('Последовательно', 'Тізбектей')}</button>
       <button type="button" aria-pressed={parallel} onClick={() => setParallel(true)}>{t('Параллельно', 'Параллель')}</button></div>
     <svg className="em-figure" viewBox="0 0 300 150" role="img" aria-label={t('Схема цепи с двумя лампами', 'Екі шамы бар тізбек сызбасы')}>

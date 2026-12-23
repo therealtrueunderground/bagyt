@@ -78,7 +78,7 @@ export function TogetherScreen({ lang }: { lang: 'ru' | 'kk' }) {
     </aside>
     <section className="tg-line" aria-label={t('Линия сортировки', 'Сұрыптау желісі')}>
       <canvas ref={canvas} role="img" aria-label={t('Коробки едут мимо датчика в два лотка', 'Қораптар датчиктен өтіп, екі науаға түседі')}/>
-      {!scene && <p className="tg-plain">{t('Трёхмерная сцена здесь не открылась. Результаты видны ниже.', 'Мұнда үшөлшемді сахна ашылмады. Нәтижелер төменде.')}</p>}
+      {!scene && <p className="tg-plain">{t('Трёхмерная сцена здесь не открылась. Результаты видны ниже.', 'Мұнда үшөлшемді көрініс ашылмады. Нәтижелер төменде.')}</p>}
       <div className="tg-say"><Bars pose={running ? 'point' : result ? result.hint === null ? 'joy' : 'oops' : 'engineer'} size={190}/><p role="status" data-tone={result ? result.hint === null ? 'ok' : 'no' : undefined}>{says}</p></div>
     </section>
     <section className="tg-tries" aria-label={t('Какой порог пробовали', 'Қандай шекті сынады')}>

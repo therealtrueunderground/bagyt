@@ -32,7 +32,7 @@ function Twice({ t, f }) {
   const [off, setOff] = useState(20), [on, setOn] = useState(20), low = 1000 * (1 - off / 100), end = afterTwo(1000, off, on);
   return <><p>{t('Подбери прибавку, которая вернёт цену 1000 ₸ после скидки 20%.', '20% жеңілдіктен кейін 1000 ₸ бағаны қайтаратын өсімді тап.')}</p>
     <Slider id="off" label={t('Скидка', 'Жеңілдік')} value={off} unit="%" min={0} max={60} step={5} onChange={setOff} f={f}/><Slider id="on" label={t('Потом прибавка', 'Кейін өсім')} value={on} unit="%" min={0} max={150} step={5} onChange={setOn} f={f}/>
-    <Bars f={f} unit="₸" most={2500} rows={[[t('Было', 'Болды'), 1000], [t('После скидки', 'Жеңілдіктен кейін'), low], [t('Стало', 'Енді'), end, Math.abs(end - 1000) < 1 ? 'ok' : 'no']]}/></>;
+    <Bars f={f} unit="₸" most={2500} rows={[[t('Было', 'Бұрын'), 1000], [t('После скидки', 'Жеңілдіктен кейін'), low], [t('Стало', 'Енді'), end, Math.abs(end - 1000) < 1 ? 'ok' : 'no']]}/></>;
 }
 function Coin({ t, f }) {
   const [run, setRun] = useState({ n: 0, heads: 0 }), toss = n => setRun(old => ({ n: old.n + n, heads: old.heads + Array.from({ length: n }, () => Math.random() < .5).filter(Boolean).length })), part = run.n ? run.heads / run.n * 100 : 0;
@@ -143,7 +143,7 @@ const glow = k => { const i = Math.max(0, stops.findIndex(s => s[0] >= k) - 1), 
 function Star({ t, f }) {
   const [k, setK] = useState(5800), nm = peak(k), where = nm > 750 ? t('инфракрасный, глазу не виден', 'инфрақызыл, көзге көрінбейді') : nm > 620 ? t('красный', 'қызыл') : nm > 570 ? t('жёлтый', 'сары') : nm > 495 ? t('зелёный', 'жасыл') : nm > 380 ? t('синий', 'көк') : t('ультрафиолет, глазу не виден', 'ультракүлгін, көзге көрінбейді');
   return <><p>{t('Нагревай звезду от 2500 до 20 000 К.', 'Жұлдызды 2500-ден 20 000 К-ге дейін қыздыр.')}</p><Figure label={t('Звезда выбранной температуры', 'Таңдалған температурадағы жұлдыз')} box="0 0 300 130"><rect className="lm-night" width="300" height="130" rx="6"/><circle cx="150" cy="65" r="44" fill={glow(k)}/></Figure>
-    <Slider id="k" label={t('Температура', 'Температура')} value={k} unit="К" min={2500} max={20000} step={100} onChange={setK} f={f}/><Say>{t('Сильнее всего светит на', 'Ең күшті жарқырауы')} {f(nm, 0)} {t('нм', 'нм')}: {where}. {k > 5000 && k < 6500 && t('Все цвета вместе дают почти белый.', 'Барлық түс бірге дерлік ақ береді.')}</Say></>;
+    <Slider id="k" label={t('Температура', 'Температура')} value={k} unit="К" min={2500} max={20000} step={100} onChange={setK} f={f}/><Say>{t('Сильнее всего светит на', 'Ең күшті жарқырауы')} {f(nm, 0)} {t('нм', 'нм')}: {where}. {k > 5000 && k < 6500 && t('Все цвета вместе дают почти белый.', 'Барлық түс бірігіп, аққа жуық түс береді.')}</Say></>;
 }
 function Transit({ t, f }) {
   const [ratio, setRatio] = useState(.2), [at, setAt] = useState(50), drop = dip(ratio), x = 150 + (at - 50) * 2.6, inside = Math.abs(x - 150), r = 46, cover = Math.min(1, Math.max(0, (r + r * ratio - inside) / (2 * r * ratio))), now = drop * cover, y = v => 122 + v * 5.2, w0 = r + r * ratio, w1 = r - r * ratio;

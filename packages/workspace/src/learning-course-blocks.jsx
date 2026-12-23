@@ -46,8 +46,8 @@ export function SampleStudy({step,locale}){
  return <div className="learning-source-compare">
   <h3>{textFor(step.title,locale)}</h3><p>{textFor(step.prompt,locale)}</p>
   <p>{t('Весь набор','Толық жинақ')}: {step.values.map(fmt).join(' · ')}</p>
-  <button type="button" data-learning-sample-repeat onClick={()=>setSeed(n=>(n+1)%101)}>{t('Другая выборка','Басқа іріктеме')}</button>
-  <p aria-live="polite" data-learning-sample-result>{t('Выборка','Іріктеме')}: {result.sample.map(fmt).join(' · ')} · {t('среднее','орташа мән')} {fmt(result.point)} · seed {seed}</p>
+  <button type="button" data-learning-sample-repeat onClick={()=>setSeed(n=>(n+1)%101)}>{t('Другая выборка','Басқа таңдама')}</button>
+  <p aria-live="polite" data-learning-sample-result>{t('Выборка','Таңдама')}: {result.sample.map(fmt).join(' · ')} · {t('среднее','орташа мән')} {fmt(result.point)} · seed {seed}</p>
   <p>{t('Среднее полного набора','Толық жинақтың орташа мәні')}: {fmt(result.full)}</p>
   <a href={step.href} referrerPolicy="no-referrer">{t('Источник метода (NIST)','Әдіс дереккөзі (NIST)')}</a>
  </div>;

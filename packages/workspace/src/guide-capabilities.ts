@@ -23,7 +23,7 @@ const tools={
  plot:tool('int-research','observation-data','График','График','график функции','функция графигі'),
  circle:tool('int-research','station-scale','Окружность','Шеңбер','тригонометрия'),
  data:tool('int-research','observation-data','Данные и модель','Деректер мен үлгі','вставить csv','импорт csv','csv қою','csv импорты'),
- study:tool('int-research','sample-variation','Вероятность','Ықтималдық','случайная выборка','кездейсоқ іріктеме'),
+ study:tool('int-research','sample-variation','Вероятность','Ықтималдық','случайная выборка','кездейсоқ таңдама','кездейсоқ іріктеме'),
  algorithms:tool('int-research','logic-condition','Алгоритмы','Алгоритмдер','сортировка','сұрыптау'),
  journal:tool('int-research','observation-data','Журнал экспериментов','Тәжірибелер журналы'),
  'source-trace':tool('knowledge-notebook','source-trace','Свидетельства','Дереккөздер','рабочая тетрадь','жұмыс дәптері'),

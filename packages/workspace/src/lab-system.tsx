@@ -253,7 +253,7 @@ function Inspector({ t, p, n, edit, label, history, missing, move, rotate, dupli
     {!advanced&&<p>{explain(t)[n.kind]}</p>}
     <div className="bgl-row">
       <button data-testid="lab-turn" onClick={rotate}>↻ {facing(p,n)*90}° · {t('Поворот','Бұру')}</button>
-      <button data-testid="lab-duplicate" disabled={p.parts.length>=limits.parts} onClick={duplicate}>{t('Дубль','Телнұсқа')}</button>
+      <button data-testid="lab-duplicate" disabled={p.parts.length>=limits.parts} onClick={duplicate}>{t('Дубль','Көшірме')}</button>
     </div>
     {n.kind==='conveyor'&&<label className="bgl-check"><input type="checkbox" data-testid="lab-enabled" checked={n.enabled!==false}
       onChange={e=>update({enabled:e.target.checked})}/>{t('Лента включена','Таспа қосылған')}</label>}
@@ -1032,7 +1032,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
       <button disabled={!canCreate} data-testid="lab-line" onClick={() => create('line')}>+ {t('Линия сортировки', 'Сұрыптау желісі')}</button>
       <button disabled={!canCreate} data-testid="lab-circuit" onClick={() => create('circuit')}>+ {t('Цепь', 'Тізбек')}</button>
       <button disabled={!canCreate} onClick={() => create('copy')}>{t('Копировать', 'Көшіру')}</button>
-      {library.projects.length>=limits.projects && <small>{t('Достигнут предел проектов: 32.', 'Жоба шегіне жеттіңіз: 32.')}</small>}
+      {library.projects.length>=limits.projects && <small>{t('Достигнут предел проектов: 32.', 'Жоба шегіне жеттің: 32.')}</small>}
     </div>
   )
   const journal=<>{history.length>0?<ol start={Math.max(1,progress-59)}>
@@ -1044,7 +1044,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
         <details className="bgl-shortcuts">
           <summary>{t('Управление и ограничения модели','Басқару және модель шектеулері')}</summary>
           <p>{t('Вращение: перетащи свободное поле. Панорама: Shift + перетаскивание. Клавиши на сцене: Alt + стрелки — вид, +/− — масштаб, Home — вся сцена. В Engineering: перетащи узел или перемести стрелками; R — поворот, Ctrl+D — копия, Delete — удалить, Ctrl+Z / Ctrl+Shift+Z — отмена / возврат.',
-            'Бұру: бос алаңды сүйре. Көріністі жылжыту: Shift + сүйреу. Сахнада: Alt + көрсеткілер — көрініс, +/− — масштаб, Home — бүкіл сахна. Engineering: түйінді сүйре не көрсеткілермен жылжыт; R — бұру, Ctrl+D — көшірме, Delete — жою, Ctrl+Z / Ctrl+Shift+Z — болдырмау / қайтару.')}</p>
+            'Бұру: бос алаңды сүйре. Көріністі жылжыту: Shift + сүйреу. Көріністе: Alt + көрсеткілер — көрініс, +/− — масштаб, Home — бүкіл көрініс. Engineering: түйінді сүйре не көрсеткілермен жылжыт; R — бұру, Ctrl+D — көшірме, Delete — жою, Ctrl+Z / Ctrl+Shift+Z — болдырмау / қайтару.')}</p>
           <p>{t('Учебная модель, не расчёт оборудования. Один груз за раз. Виртуальные направляющие соединяют центры; привод ограничивает разгон. По умолчанию лента направлена к выходу. Поворот вручную фиксирует направление. Вся сетка измеряется в условных клетках.',
             'Оқу моделі, жабдық есебі емес. Бір ретте бір жүк. Виртуалды бағыттағыштар орталықтарды қосады; жетек үдеуді шектейді. Таспа әдепкіде шығысқа бағытталған. Қолмен бұру бағытты бекітеді. Тор шартты ұяшықтармен өлшенеді.')}</p>
         </details>
@@ -1145,7 +1145,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
       {label:t('Библиотека компонентов','Компоненттер кітапханасы'),action:()=>showPanel('library')},
       {label:t('Вставить','Қою'),action:actions.paste,shortcut:'Ctrl+V'},
       {label:t('Показать всю сцену','Бүкіл көріністі көрсету'),action:actions.camera,shortcut:'Ctrl+0'},
-      {label:dock.maximized?t('Вернуть панели','Панельдерді қайтару'):t('Развернуть сцену','Сахнаны кеңейту'),action:maximize,shortcut:'Ctrl+Space'},
+      {label:dock.maximized?t('Вернуть панели','Панельдерді қайтару'):t('Развернуть сцену','Көріністі кеңейту'),action:maximize,shortcut:'Ctrl+Space'},
     ]
     const list=projectPanel==='recent'?recent.flatMap(id=>library.projects.filter(item=>item.id===id)):library.projects
     const panelTitles:Record<DockPage,string>={
@@ -1198,7 +1198,7 @@ function Workbench({ locale, studioChrome, storage = local, onNavigate, onGuideC
       </div>
     }
     const rightLabel=right?t('Скрыть панели','Панельдерді жасыру'):t('Показать панели','Панельдерді көрсету')
-    const maximizeLabel=(dock.maximized?t('Вернуть панели','Панельдерді қайтару'):t('Развернуть сцену','Сахнаны кеңейту'))+' · Ctrl+Space'
+    const maximizeLabel=(dock.maximized?t('Вернуть панели','Панельдерді қайтару'):t('Развернуть сцену','Көріністі кеңейту'))+' · Ctrl+Space'
     const heading=t('Объекты','Нысандар')
     const propertyTitle=t('Свойства','Қасиеттер')
     const toggleProgram=()=>{setProgram(!program);dock.showInspector()}
