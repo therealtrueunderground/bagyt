@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import canyon from '../../../ui/media/charyn.jpg'
+import canyon from './media/home/charyn.webp'
 import moon from './media/home/moon.webp'
 import launch from './media/home/launch.webp'
 import rocket from './media/home/rocket.webp'
