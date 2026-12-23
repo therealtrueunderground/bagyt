@@ -8,11 +8,11 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { networkInterfaces } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { createRoom } from '../server/together/room.mjs';
 import { phoneDoor, screenDoor } from '../server/together/http.mjs';
+import { reachable } from '../server/together/network.mjs';
 import { staticFiles } from './serve.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -20,12 +20,6 @@ const { values } = parseArgs({ options: { port: { type: 'string', default: '4190
 const port = Number(values.port);
 if (!Number.isInteger(port) || port < 1024 || port > 65534) throw new Error('--port: число от 1024 до 65534. Телефоны получат следующий порт.');
 
-/** Home and school networks first; virtual machines, containers and private tunnels are not where the phones are. */
-export function reachable(all = networkInterfaces()) {
-  const rows = Object.entries(all).filter(([name]) => !/^(?:lo|docker|br-|veth|virbr|vmnet|vboxnet|tun|tap|wg|tailscale|zt)/.test(name)).flatMap(([name, list]) => list.filter(a => a.family === 'IPv4' && !a.internal).map(a => ({ name, address: a.address })));
-  const rank = ({ name, address }) => (/^(?:wl|wifi|wi-fi|ap)/i.test(name) ? 0 : 2) + (/^(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(address) ? 0 : 1);
-  return rows.filter(({ address }) => !address.startsWith('169.254.')).sort((a, b) => rank(a) - rank(b)).map(row => row.address);
-}
 const addresses = () => (values.address ? [values.address] : reachable()).slice(0, 3).map(address => `http://${address}:${port + 1}/`);
 
 let dir = values.dir && resolve(values.dir);

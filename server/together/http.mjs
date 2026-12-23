@@ -11,23 +11,23 @@ const files = new Map([
   ...['engineer', 'point', 'think', 'joy', 'oops'].map(pose => [`/${pose}.webp`, [join(bars, pose + '.webp'), 'image/webp']]),
   ...['inter', 'montserrat'].map(font => [`/${font}.woff2`, [join(fonts, font + '.woff2'), 'font/woff2']]),
 ]);
-const safety = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
-const send = (res, status, value) => { res.writeHead(status, { ...safety, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(value === undefined ? '' : JSON.stringify(value)); };
+export const safety = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
+export const send = (res, status, value) => { res.writeHead(status, { ...safety, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(value === undefined ? '' : JSON.stringify(value)); };
 
-async function body(req) {
+export async function body(req) {
   if (req.headers['content-type'] !== 'application/json') throw new NotNow('type', 415);
   let text = ''; for await (const chunk of req) { text += chunk; if (text.length > 512) throw new NotNow('size', 413); }
   try { const value = JSON.parse(text); if (value && typeof value === 'object') return value; } catch { /* below */ }
   throw new NotNow('body', 400);
 }
 /** Sends `read()` now and after every change. */
-function follow(room, req, res, read) {
+export function follow(room, req, res, read) {
   res.writeHead(200, { ...safety, 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
   let before = ''; const push = () => { const text = JSON.stringify(read()); if (text !== before) res.write(`data: ${before = text}\n\n`); };
   const stop = room.subscribe(push), pulse = setInterval(() => res.write(': \n\n'), 15000); push();
   req.once('close', () => { stop(); clearInterval(pulse); });
 }
-const guarded = handle => (req, res, next) => handle(req, res, next).catch(error => {
+export const guarded = handle => (req, res, next) => handle(req, res, next).catch(error => {
   if (res.headersSent) return res.destroy();
   if (error instanceof NotNow) return send(res, error.status, { error: error.reason });
   console.error(error); send(res, 500, { error: 'server' });

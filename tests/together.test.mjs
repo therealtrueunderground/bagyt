@@ -29,5 +29,6 @@ test('wrong values, impatient taps and strangers are refused; a new round keeps 
 });
 test('the code has the size of its version and refuses what does not fit', () => {
   assert.equal(qr('http://10.0.0.2').length, 25); assert.equal(qr('http://192.168.100.100:65535/').length, 29); assert.equal(qr('HELLO').length, 21);
-  assert.throws(() => qr('x'.repeat(43)), RangeError);
+  assert.equal(qr('https://four-words-from-tunnel.trycloudflare.com/').length, 33); assert.equal(qr('x'.repeat(84)).length, 37); assert.equal(qr('x'.repeat(106)).length, 41);
+  assert.throws(() => qr('x'.repeat(107)), RangeError);
 });

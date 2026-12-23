@@ -1,5 +1,6 @@
-// QR code for a short address: byte mode, error correction M, versions 1-3 (up to 42 characters).
-const versions = [{ data: 16, ecc: 10, align: 0 }, { data: 28, ecc: 16, align: 18 }, { data: 44, ecc: 26, align: 22 }];
+// QR code for an address: byte mode, error correction M, versions 1-6 (up to 106 characters).
+// `data` and `ecc` are bytes of one block; longer codes are cut into several equal blocks.
+const versions = [{ data: 16, ecc: 10, blocks: 1, align: 0 }, { data: 28, ecc: 16, blocks: 1, align: 18 }, { data: 44, ecc: 26, blocks: 1, align: 22 }, { data: 32, ecc: 18, blocks: 2, align: 26 }, { data: 43, ecc: 24, blocks: 2, align: 30 }, { data: 27, ecc: 16, blocks: 4, align: 34 }];
 const exp = new Uint8Array(512), log = new Uint8Array(256);
 for (let i = 0, x = 1; i < 255; i++) { exp[i] = exp[i + 255] = x; log[x] = i; x = x << 1 ^ (x & 128 ? 0x11d : 0); }
 const times = (a, b) => a && b ? exp[log[a] + log[b]] : 0;
@@ -26,14 +27,17 @@ function penalty(m) {
 
 /** Rows of 0 and 1, without the quiet zone around them. */
 export function qr(text) {
-  const bytes = [...new TextEncoder().encode(text)], version = versions.findIndex(v => bytes.length + 2 <= v.data) + 1;
+  const bytes = [...new TextEncoder().encode(text)], version = versions.findIndex(v => bytes.length + 2 <= v.data * v.blocks) + 1;
   if (!version) throw new RangeError('Address is too long for this code');
-  const { data: capacity, ecc, align } = versions[version - 1], n = 17 + 4 * version;
+  const { data: size, ecc, blocks, align } = versions[version - 1], capacity = size * blocks, n = 17 + 4 * version;
   let bits = '0100' + bytes.length.toString(2).padStart(8, '0') + bytes.map(b => b.toString(2).padStart(8, '0')).join('');
   bits += '0'.repeat(Math.min(4, capacity * 8 - bits.length)); bits = bits.padEnd(Math.ceil(bits.length / 8) * 8, '0');
   const data = bits.match(/.{8}/g).map(b => parseInt(b, 2));
   for (let pad = 0; data.length < capacity; pad++) data.push(pad % 2 ? 0x11 : 0xec);
-  const stream = [...data, ...correction(data, ecc)].map(b => b.toString(2).padStart(8, '0')).join('');
+  const parts = Array.from({ length: blocks }, (_, i) => data.slice(i * size, (i + 1) * size)), checks = parts.map(part => correction(part, ecc));
+  // Blocks are written byte by byte in turn, so a scratch hurts each of them a little.
+  const inTurn = rows => rows[0].flatMap((_, i) => rows.map(row => row[i]));
+  const stream = [...inTurn(parts), ...inTurn(checks)].map(b => b.toString(2).padStart(8, '0')).join('');
 
   const base = Array.from({ length: n }, () => Array(n).fill(null)), put = (r, c, v) => { if (r >= 0 && c >= 0 && r < n && c < n) base[r][c] = v; };
   for (const [r0, c0] of [[0, 0], [0, n - 7], [n - 7, 0]]) for (let r = -1; r < 8; r++) for (let c = -1; c < 8; c++) {
