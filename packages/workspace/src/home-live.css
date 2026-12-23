@@ -32,7 +32,8 @@
   min-block-size: 36.5rem; padding: 3.25rem 0 2.75rem max(1.5rem, calc((100% - 72rem) / 2));
 }
 .hl-hero__text { grid-area: text; }
-.hl-hero h1 { font-size: clamp(2.125rem, 4vw, 3.375rem); font-weight: 750; line-height: 1.08; letter-spacing: -.03em; }
+/* The second limit is for enlarged text on a phone: a long word must stay whole. */
+.hl-hero h1 { font-size: min(clamp(2.125rem, 4vw, 3.375rem), 12vw); font-weight: 750; line-height: 1.08; letter-spacing: -.03em; }
 .hl-hero__text p { max-inline-size: 42ch; margin-block-start: 1.125rem; color: var(--b-n-700); font-size: 1.15625rem; }
 .hl-hero__scene { grid-area: scene; position: relative; min-block-size: 20rem; }
 .hl-hero__scene canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; cursor: grab; touch-action: pan-y; }
@@ -43,7 +44,7 @@
 .hl-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
 
 .hl-section { max-inline-size: 75rem; margin-inline: auto; padding: 5rem 1.5rem 0; }
-.hl-section h2 { font-size: clamp(1.7rem, 3vw, 2.375rem); font-weight: 700; }
+.hl-section h2 { font-size: min(clamp(1.7rem, 3vw, 2.375rem), 10vw); font-weight: 700; }
 .hl-tiles { display: grid; grid-template-columns: 7fr 5fr; gap: 1.25rem; margin-block-start: 2rem; }
 .hl-tile { position: relative; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; border-radius: var(--b-r-lg); color: var(--b-n-0); }
 .hl-tile h3 { font-size: 1.6875rem; font-weight: 700; }
@@ -120,7 +121,7 @@
 
 @media (max-width: 60rem) {
   .hl-hero { display: flex; flex-direction: column; min-block-size: 0; padding: 1.75rem 0 2rem; }
-  .hl-hero__text, .hl-hero__play { inline-size: 100%; max-inline-size: 40rem; padding-inline: 1.25rem; }
+  .hl-hero__text, .hl-hero__play { inline-size: 100%; max-inline-size: 40rem; padding-inline: min(1.25rem, 6vw); }
   .hl-hero__text p { margin-block-start: .75rem; font-size: 1.0625rem; }
   .hl-hero__scene { min-block-size: 0; block-size: clamp(16.5rem, 48vw, 26rem); }
   .hl-hero__play { margin-block-start: .5rem; }

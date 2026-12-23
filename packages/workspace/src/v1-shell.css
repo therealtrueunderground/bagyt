@@ -15,7 +15,7 @@ body:has(.v1-shell) { min-width: 0; }
   line-height: 1.5; overflow-wrap: anywhere; text-rendering: optimizeLegibility;
 }
 .v1-shell :where(h1,h2,h3) { font-weight: 600; letter-spacing: -.01em; }
-.v1-shell :where(h1) { font-size: clamp(1.7rem, 3.5vw, 2.5rem); line-height: 1.16; }
+.v1-shell :where(h1) { font-size: min(clamp(1.7rem, 3.5vw, 2.5rem), 11vw); line-height: 1.16; }
 .v1-shell :where(h2) { font-size: 1.25rem; line-height: 1.26; }
 .v1-shell :where(button,input,select,textarea) { font-family: inherit; }
 .v1-shell :is(button,input,select,textarea,a,summary):focus-visible {
@@ -658,6 +658,12 @@ body:has(.v1-destinations[open]) { overflow: hidden; }
 .v1-touch-nav > button { font-weight: 500; }
 
 .v1-account-name { display: block; max-inline-size: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* With the helper in the header the search keeps its icon only: everything stays in one row. */
+@media (max-width: 42rem) {
+  .v1-top:has(> #compact-guide-target:not(:empty)) { flex-wrap: nowrap; }
+  .v1-top:has(> #compact-guide-target:not(:empty)) .v1-find-name { display: none; }
+  .v1-top:has(> #compact-guide-target:not(:empty)) > button { min-inline-size: 0; white-space: nowrap; }
+}
 /* Three utilities do not fit a phone header; the family view moves into the menu. */
 @media (max-width: 51.999rem) { .v1-shell[data-accounts] .v1-top > [data-v1-utility=family] { display: none; } }
 @media (max-width: 90rem) { .v1-account-name { max-inline-size: 5.5rem; } }

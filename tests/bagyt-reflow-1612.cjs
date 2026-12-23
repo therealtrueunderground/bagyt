@@ -7,7 +7,7 @@ assert.equal(app.hostname,'127.0.0.1');
 const out=process.env.BAGYT_EVIDENCE||'.cache/a11y-1612';
 fs.mkdirSync(out,{recursive:true});
 const cases=[
-  {view:'home',hash:'#home',ready:'[data-entry-art]'},
+  {view:'home',hash:'#home',ready:'[data-home-trial=sorting]'},
   {view:'workshop',hash:'#workshop',ready:'.v1-workshop'},
   {view:'cover',hash:'#create/cover',ready:'[data-print-canvas]'},
   {view:'reader',hash:'#learn/reading',ready:'[data-testid=reading-text]'},
@@ -55,7 +55,7 @@ const cases=[
       assert(f.layout.scrollWidth<=320,f.filename+' overflow: '+f.layout.obstructions.join(', '));
       assert.equal(f.unnamedControls,0,f.filename+' missing accessible name');
       assert(f.layout.nav.every(x=>x.w>=44&&x.h>=44),f.filename+' short navigation target');
-      if(f.filename.endsWith('text200')) assert(f.layout.rows>=2,f.filename+' enlarged nav must wrap');
+      if(f.filename.endsWith('text200')) assert(f.layout.rows>=2||f.layout.nav.length===1&&f.layout.nav[0].id==='more',f.filename+' enlarged nav must wrap or fold');
     }
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
