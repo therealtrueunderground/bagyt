@@ -38,6 +38,9 @@
 .hl-hero__scene { grid-area: scene; position: relative; min-block-size: 20rem; }
 .hl-hero__scene canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; cursor: grab; touch-action: pan-y; }
 .hl-hero__scene canvas:active { cursor: grabbing; }
+.hl-sound { position: absolute; inset: .75rem 1rem auto auto; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border: 1px solid var(--b-n-300); border-radius: 10px; background: var(--b-n-0); color: var(--b-n-700); cursor: pointer; }
+.hl-sound:hover { border-color: var(--b-n-900); color: var(--b-n-900); }
+.hl-sound[aria-pressed="true"] { color: var(--b-blue-600); }
 .hl-hero__scene > p { position: absolute; inset: auto 1.5rem 40%; text-align: center; color: var(--b-n-600); }
 .hl-hero__bars { position: absolute; inset: auto auto 0 -2.25rem; inline-size: clamp(6rem, 14vw, 12.5rem); block-size: auto; }
 .hl-hero__play { grid-area: play; max-inline-size: 27.5rem; margin-block-start: 1.875rem; }
@@ -125,7 +128,12 @@
   .hl-hero__text p { margin-block-start: .75rem; font-size: 1.0625rem; }
   .hl-hero__scene { min-block-size: 0; block-size: clamp(16.5rem, 48vw, 26rem); }
   .hl-hero__play { margin-block-start: .5rem; }
+  .hl-hero__bars { inset-inline-start: .5rem; }
   .hl-actions .hl-btn { flex: 1 1 9rem; padding-inline: .75rem; }
+  /* The round helper floats in this corner: the actions and the answer keep clear of it. */
+  .hl-hero :is(.hl-actions, .hl-note) { padding-inline-end: 4.25rem; }
+  .hl-hero .hl-actions .hl-btn { flex-basis: 7.5rem; }
+  .hl-hero .hl-actions > a.hl-btn { flex-basis: 100%; }
   .hl-tiles { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {

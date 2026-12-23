@@ -9,6 +9,8 @@ import { TodayLink } from './today'
 import { Bars } from './bars'
 import { MOON_SPEED, determinant, speedFor, verdict, type Vec2, type Verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
+import { lineSound, rememberSound, soundWanted, type SwitchableSound } from './line-sound'
+import { waysFor } from './sorting-line-shape'
 import './home-live.css'
 
 type Lang = 'ru' | 'kk'
@@ -23,6 +25,7 @@ const words = {
     threshold: 'Порог датчика', cm: 'см', run: 'Запустить', others: 'Другое задание', lab: 'Открыть лабораторию',
     scene: 'Трёхмерная линия: подача, конвейер, датчик и два лотка. Её можно вращать мышью.',
     noScene: '3D здесь недоступно, но задание работает: меняй порог и запускай.',
+    soundOn: 'Включить звук линии', soundOff: 'Выключить звук линии', limit: 'порог',
     sensed: (cm: number, tray: 'A' | 'B') => `Датчик: ${cm} см, ${tray === 'A' ? 'в зелёный' : 'в оранжевый'}`,
     high: 'Крупные попали в оранжевый. Порог слишком высокий.', low: 'Мелкие попали в зелёный. Порог слишком низкий.',
     score: (right: number, total: number) => `Верно ${right} из ${total}`, works: 'Линия работает', all: 'Все коробки в своих лотках.',
@@ -49,6 +52,7 @@ const words = {
     threshold: 'Датчик шегі', cm: 'см', run: 'Іске қосу', others: 'Басқа тапсырма', lab: 'Зертхананы ашу',
     scene: 'Үшөлшемді желі: бергіш, конвейер, датчик және екі науа. Оны тінтуірмен бұруға болады.',
     noScene: 'Мұнда 3D қолжетімсіз, бірақ тапсырма жұмыс істейді: шекті өзгертіп, іске қос.',
+    soundOn: 'Желінің дыбысын қосу', soundOff: 'Желінің дыбысын өшіру', limit: 'шек',
     sensed: (cm: number, tray: 'A' | 'B') => `Датчик: ${cm} см, ${tray === 'A' ? 'жасылға' : 'қызғылт сарыға'}`,
     high: 'Үлкендері қызғылт сарыға түсті. Шек тым жоғары.', low: 'Кішілері жасылға түсті. Шек тым төмен.',
     score: (right: number, total: number) => `Дұрысы: ${total} ішінен ${right}`, works: 'Желі жұмыс істейді', all: 'Барлық қорап өз науасында.',
@@ -71,6 +75,11 @@ const words = {
   },
 } as const
 
+/** A horn that is open or crossed out. */
+export function SoundMark({ on }: { on: boolean }) {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 9.5v5h3.4L12 18.6V5.4L7.4 9.5z" fill="currentColor"/>{on ? <path d="M15.4 9a4.2 4.2 0 0 1 0 6M18 6.4a8 8 0 0 1 0 11.2"/> : <path d="m16 9.6 4.8 4.8m0-4.8L16 14.4"/>}</svg>
+}
 const Go = () => <span aria-hidden="true">→</span>
 function Message({ note }: { note: Note }) {
   return <p className="hl-note" role="status" data-tone={note.tone}>{note.title && <b>{note.title}</b>}{note.text}</p>
@@ -78,7 +87,7 @@ function Message({ note }: { note: Note }) {
 
 function SortingTrial({ lang }: { lang: Lang }) {
   const t = words[lang]
-  const canvas = useRef<HTMLCanvasElement>(null), line = useRef<SortingLine | null>(null), latest = useRef(t)
+  const canvas = useRef<HTMLCanvasElement>(null), play = useRef<HTMLDivElement>(null), line = useRef<SortingLine | null>(null), latest = useRef(t)
   latest.current = t
   const [threshold, setThreshold] = useState(80), [busy, setBusy] = useState(false), [solved, setSolved] = useState(false)
   const [scene, setScene] = useState<'loading' | 'ready' | 'failed'>('loading')
@@ -89,20 +98,29 @@ function SortingTrial({ lang }: { lang: Lang }) {
     if (!result.hint) setSolved(true)
     setNote(result.hint ? { tone: 'no', title: w.score(result.right, result.total), text: w[result.hint] } : { tone: 'ok', title: w.works, text: w.all })
   })
+  const noise = useRef<SwitchableSound | null>(null), [loud, setLoud] = useState(() => soundWanted(false))
   useEffect(() => {
     let live = true
     void import('./sorting-line').then(({ sortingLine }) => {
       if (!live || !canvas.current) return
+      // The trouble is visible before the first press: every box already lies in the wrong tray.
       line.current = sortingLine(canvas.current, {
-        onSense: (cm, tray) => setNote({ text: latest.current.sensed(cm, tray) }), onDone: result => settle.current(result),
-      })
+        onSense: (cm, tray) => setNote({ text: latest.current.sensed(cm, tray) }), onDone: result => settle.current(result), sound: () => noise.current,
+      }, { before: waysFor(80), limitWord: latest.current.limit })
       setScene('ready')
     }).catch(() => { if (live) setScene('failed') })
-    return () => { live = false; line.current?.dispose(); line.current = null }
+    return () => { live = false; line.current?.dispose(); line.current = null; noise.current?.close(); noise.current = null }
   }, [])
+  function hear(on: boolean) {
+    if (on && !noise.current) noise.current = lineSound()
+    noise.current?.set(on)
+  }
   function run() {
+    // On a phone the answer appears below the button: bring it above the bottom bar, the line stays in sight.
+    play.current?.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' })
     // Without a scene, or with reduced motion, the same rule answers at once.
-    if (!line.current || calm()) { settle.current(verdict(threshold)); return }
+    if (!line.current || calm()) { line.current?.rest(waysFor(threshold), threshold); settle.current(verdict(threshold)); return }
+    if (loud) hear(true)
     setBusy(true); setNote({ text: '' }); line.current.run(threshold)
   }
   return <section className="hl-hero" aria-labelledby="hl-title" data-home-trial="sorting">
@@ -110,9 +128,11 @@ function SortingTrial({ lang }: { lang: Lang }) {
     <div className="hl-hero__scene" data-scene={scene}>
       <canvas ref={canvas} role="img" aria-label={t.scene}/>
       {scene === 'failed' && <p>{t.noScene}</p>}
+      {scene === 'ready' && <button type="button" className="hl-sound" aria-pressed={loud} aria-label={loud ? t.soundOff : t.soundOn} title={loud ? t.soundOff : t.soundOn}
+        onClick={() => { const on = !loud; setLoud(on); rememberSound(on); hear(on) }}><SoundMark on={loud}/></button>}
       <Bars className="hl-hero__bars" size={208} pose={note.tone === 'ok' ? 'joy' : note.tone === 'no' ? 'oops' : 'engineer'}/>
     </div>
-    <div className="hl-hero__play">
+    <div className="hl-hero__play" ref={play}>
       <label className="hl-slider" htmlFor="hl-threshold">{t.threshold}<output>{threshold} {t.cm}</output></label>
       <input id="hl-threshold" type="range" min={20} max={80} step={5} value={threshold} disabled={busy}
         aria-valuetext={`${threshold} ${t.cm}`} onChange={e => setThreshold(+e.currentTarget.value)}/>

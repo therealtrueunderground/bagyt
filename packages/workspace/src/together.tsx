@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Bars } from './bars'
 import { verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
+import { lineSound, rememberSound, soundWanted, type SwitchableSound } from './line-sound'
+import { waysFor } from './sorting-line-shape'
 import './together.css'
 
 type Name = { ru: string; kk: string }
@@ -26,6 +28,8 @@ export function TogetherScreen({ lang }: { lang: 'ru' | 'kk' }) {
   const [state, setState] = useState<State | null>(null), [offline, setOffline] = useState(false), [at, setAt] = useState(0)
   const [shown, setShown] = useState<{ name: Name; threshold: number } | null>(null), [scene, setScene] = useState(true)
   const canvas = useRef<HTMLCanvasElement>(null), line = useRef<SortingLine | null>(null), run = useRef<State['running']>(null)
+  const noise = useRef<SwitchableSound | null>(null), [loud, setLoud] = useState(() => soundWanted(true))
+  const hear = (on: boolean) => { if (on && !noise.current) noise.current = lineSound(); noise.current?.set(on) }
   const finish = useRef(() => {
     const now = run.current
     if (!now) return
@@ -35,13 +39,21 @@ export function TogetherScreen({ lang }: { lang: 'ru' | 'kk' }) {
   })
   useEffect(() => {
     let open = true
-    void import('./sorting-line').then(({ sortingLine }) => { if (open && canvas.current) line.current = sortingLine(canvas.current, { onDone: () => finish.current() }) })
+    void import('./sorting-line').then(({ sortingLine }) => { if (open && canvas.current) line.current = sortingLine(canvas.current, { onDone: () => finish.current(), sound: () => noise.current }, { cinema: !(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false), before: waysFor(80), limitWord: lang === 'kk' ? 'шек' : 'порог' }) })
       .catch(() => { if (open) setScene(false) })
     const events = new EventSource('/api/together')
     events.onmessage = event => { setState(JSON.parse(event.data) as State); setOffline(false) }
     events.onerror = () => setOffline(true)
-    return () => { open = false; events.close(); line.current?.dispose(); line.current = null }
+    return () => { open = false; events.close(); line.current?.dispose(); line.current = null; noise.current?.close(); noise.current = null }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the scene is built once
   }, [])
+  // Browsers allow sound only after a press, so the first press anywhere on the screen switches it on.
+  useEffect(() => {
+    if (!loud) return
+    const first = () => hear(true)
+    window.addEventListener('pointerdown', first, { once: true }); window.addEventListener('keydown', first, { once: true })
+    return () => { window.removeEventListener('pointerdown', first); window.removeEventListener('keydown', first) }
+  }, [loud])
   const running = state?.running, key = running?.key
   useEffect(() => {
     if (!running || run.current?.key === running.key) return
@@ -88,6 +100,7 @@ export function TogetherScreen({ lang }: { lang: 'ru' | 'kk' }) {
     </section>
     <footer><p>{state?.solved.length ? t('Починили: ', 'Жөндегендер: ') + state.solved.slice(-8).map(name => name[lang]).join(', ') : ''}</p>
       <button type="button" data-together-again onClick={() => void post('again')}>{t('Начать заново', 'Қайта бастау')}</button>
+      <button type="button" aria-pressed={loud} data-together-sound onClick={() => { const on = !loud; setLoud(on); rememberSound(on); hear(on) }}>{loud ? t('Звук включён', 'Дыбыс қосулы') : t('Звук выключен', 'Дыбыс өшірулі')}</button>
       <button type="button" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => undefined)}>{t('Во весь экран', 'Толық экран')}</button></footer>
     {offline && <p className="tg-lost" role="alert">{t('Программа на компьютере остановлена. Запусти её снова.', 'Компьютердегі бағдарлама тоқтады. Оны қайта қос.')}</p>}
   </main>
