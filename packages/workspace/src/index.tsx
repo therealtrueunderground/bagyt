@@ -526,6 +526,15 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const labBlocked=!!shelf&&(switchBlocked||shelfBusy);
  const forkLabel=language==='ru'?'Сохранить правки как отдельный проект':'Өзгерістерді бөлек жобаға сақтау';
  const forkHint=language==='ru'?'Другая версия останется на месте.':'Басқа нұсқа өзгеріссіз қалады.';
+ // A press right after the page opens, while the last project is still being read, waits for it instead of getting lost.
+ const settling=saveState==='loading'||saveState==='saving';
+ const asked=useRef<{at:string;again:()=>void;drop?:()=>void}|undefined>(undefined);
+ function shelfReady(again?:()=>void,drop?:()=>void){
+  if(shelf&&!switchBlocked&&!shelfBusy&&!shelfOp.current)return true;
+  if(shelf&&again&&settling&&!shelfBusy&&!shelfOp.current){asked.current?.drop?.();asked.current={at:window.location.hash,again,...(drop?{drop}:{})};}
+  else{drop?.();if(shelf&&switchBlocked&&!settling)setMessage(st.blocked);}
+  return false;
+ }
  const canFork=!!p&&!pending&&!readFailed&&!titleDirty&&(saveState==='storeConflict'||saveState==='error');
  function detach(){
   setHistory(null);historyRef.current=null;setSaveState('local');
@@ -937,13 +946,13 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  },[activeHash]);
  const chooseLesson=(id:string)=>{if(/^[a-z][a-z-]{0,45}$/.test(id))goHash('#learn/'+id);};
  const startSpatial=(sample=false,fromLesson=false)=>{
-  if(!shelf||switchBlocked||shelfBusy||shelfOp.current)return;
+  if(!shelfReady(view==='spatial'?undefined:()=>starters.current.spatial(sample,fromLesson)))return;
   const title=sample?(english?'Лаборатория конвейеров':'Конвейерлер зертханасы'):nav.spatial;
   const draft=newToolProject(title,{[kindKey]:'spatial',[SPATIAL_KEY]:sample?sampleSpatial(language):emptySpatial()});
   void selectProject(undefined,false,'spatial',undefined,draft,()=>setSceneLessonSlot(fromLesson));
  };
  const startResearch=(kind:ResearchKind,forceNew=false)=>{
-  if(!shelf||switchBlocked||shelfBusy||shelfOp.current)return;
+  if(!shelfReady(forceNew?undefined:()=>starters.current.research(kind)))return;
   if(currentWork===kind&&!forceNew){open(kind);return;}
   void selectProject(undefined,false,kind);
  };
@@ -1004,9 +1013,11 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
     return next.slot===slot&&next.document===document&&next.kind===kind&&next.lesson===lesson;
    }},id,conclusion);
  }
- async function openLearningLab(id:LabTrack,result?:LabTrackReport){
+ async function openLearningLab(id:LabTrack,result?:LabTrackReport):Promise<boolean>{
   const spec=labTracks[id];
-  if(!spec||!shelf||switchBlocked||shelfBusy||shelfOp.current||!studioModules[spec.kind].manifest.platforms.includes(platform))return false;
+  if(!spec||!shelf||!studioModules[spec.kind].manifest.platforms.includes(platform))return false;
+  if(settling&&!shelfBusy&&!shelfOp.current)return new Promise<boolean>(done=>{shelfReady(()=>done(starters.current.learning(id,result)),()=>done(false));});
+  if(switchBlocked||shelfBusy||shelfOp.current)return false;
   const {kind,final}=spec;
   const handoff=()=>{setFormulaVisit(undefined);setReturnLesson(final);setLessonInstrument(id==='space'?{lesson:final,tool:'photometry'}:undefined);};
   if(result){
@@ -1025,7 +1036,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  const study=studyFromHash(activeHash);
  const knowledgeRoute=knowledgeAddress(activeHash);
  function openKnowledgeNotebook(id?:ActivityId){
-  if(!shelf||switchBlocked||shelfBusy||shelfOp.current)return;
+  if(!shelfReady(()=>starters.current.notebook(id)))return;
   const kind='knowledge-notebook',module=studioModules[kind];
   const saved=p?.extensions?.[module.manifest.documentKey];
   setStudyTrail(knowledgeRoute&&knowledgeRoute!=='index'?knowledgeRoute:undefined);
@@ -1035,6 +1046,14 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   void selectProject(undefined,false,kind,undefined,notebook);
   setNotebookFocus({project:notebook.id,activity:id});
  }
+ const starters=useRef({spatial:startSpatial,research:startResearch,learning:openLearningLab,notebook:openKnowledgeNotebook});
+ useLayoutEffect(()=>{starters.current={spatial:startSpatial,research:startResearch,learning:openLearningLab,notebook:openKnowledgeNotebook};});
+ useEffect(()=>{
+  const next=asked.current;
+  if(!next||settling||shelfBusy||shelfOp.current)return;
+  asked.current=undefined;
+  if(next.at===window.location.hash)next.again();else next.drop?.();
+ });
  const studyTarget:StudyTarget|undefined=isStudioKind(view)&&view!=='knowledge-notebook'?{kind:'tool',id:view}:view==='learn'&&lessonFromHash?{kind:'lesson',id:lessonFromHash}:
   view==='reading'?{kind:'reading'}:view==='cover'?{kind:'cover'}:
   view==='explore'&&v1Node(atlasNode,language)?{kind:'atlas',id:atlasNode as Extract<StudyTarget,{kind:'atlas'}>['id']}:undefined;
