@@ -86,8 +86,9 @@ function readRecentStudio(){
 const creativeKinds = ['light','guide','nature','print'] as const;
 type CreativeKind = typeof creativeKinds[number];
 type WorkKind = 'workshop' | 'lunar' | CreativeKind | StudioKind;
-type View = 'explore' | 'evidence' | 'library' | WorkKind | ContestSection | 'projects' | 'preserved' | 'settings' | 'home' | 'path' | 'family' | 'learn' | 'studio' | 'cover' | 'knowledge' | 'account' | 'together';
+type View = 'explore' | 'evidence' | 'library' | WorkKind | ContestSection | 'projects' | 'preserved' | 'settings' | 'home' | 'path' | 'family' | 'learn' | 'studio' | 'cover' | 'knowledge' | 'account' | 'together' | 'shift';
 type Mode = 'guided' | 'compare' | 'studio';
+const ShiftView=lazy(()=>import('./shift').then(m=>({default:m.ShiftView})));
 const TogetherScreen=lazy(()=>import('./together').then(m=>({default:m.TogetherScreen})));
 const LightStudio=lazy(()=>import('./light-studio').then(m=>({default:m.LightStudio})));
 const V1Atlas=lazy(()=>import('@bagyt/journeys/atlas').then(m=>({default:m.V1Atlas})));
@@ -176,6 +177,7 @@ const viewOf=(shelf:GuestShelf|undefined,platform:Platform):View=>{
  if(key==='create/cover'||key==='create/cover/swapped')return 'cover';
  if(key==='account'&&platform==='web')return 'account';
  if(key==='together'&&platform==='web')return 'together';
+ if(/^shift(\/[a-z]{1,12})?$/.test(key))return 'shift';
  if(key==='learn/reading')return 'reading';
  if(key==='path/question'||key==='path/interest')return 'path';
  if(key==='knowledge'||/^knowledge\/[a-z-]{1,50}$/.test(key))return 'knowledge';
@@ -935,7 +937,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
   if(!updatePath(value=>({...value,pins:inPath?value.pins.filter(id=>id!==slot):[...new Set([...value.pins,slot])]}))){setMessage(st.failed);return;}
   if(inPath)void removeV1Thumbnail(slot);else void storeV1Thumbnail(slot,tool);
  }
- const section:V1Section|'settings'|'family'|'learn'|'studio'|'community'|'account'=view==='account'?'account':view==='home'||view==='cover'?'home':view==='explore'||view==='knowledge'?'atlas':view==='projects'?'projects':view==='path'?'path':view==='settings'?'settings':view==='family'?'family':view==='learn'||view==='reading'?'learn':view==='community'?'community':view==='studio'||view==='engineering'||view==='intelligence'||view==='lunar'||isStudioKind(view)?'studio':'workshop';
+ const section:V1Section|'settings'|'family'|'learn'|'studio'|'community'|'account'=view==='account'?'account':view==='home'||view==='cover'||view==='shift'?'home':view==='explore'||view==='knowledge'?'atlas':view==='projects'?'projects':view==='path'?'path':view==='settings'?'settings':view==='family'?'family':view==='learn'||view==='reading'?'learn':view==='community'?'community':view==='studio'||view==='engineering'||view==='intelligence'||view==='lunar'||isStudioKind(view)?'studio':'workshop';
  const english=language==='ru';
  // "Continue" returns to the exact step; an ordinary lesson link starts at its first screen.
  const [continued,setContinued]=useState<{lesson:string;point:string}>();
@@ -1254,7 +1256,8 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    <details className="v1-local hl-projects"><summary>{english?'Другие способы начать и недавние проекты':'Басқа бастау жолдары және соңғы жобалар'}</summary>
     <Home lang={language} mode={mode} navigate={navigate} recent={projectLinks?.filter(item=>item.slot!==activeSlot)} onSelectNode={openNode} onStart={startV1} resume={savedResume} disabled={switchBlocked||shelfBusy}/></details>
    </LiveHome>
-   </>:view==='knowledge'?<KnowledgeView lang={language} path={knowledgeRoute} onOpen={openStudyAction} {...(shelf?{onNotebook:openKnowledgeNotebook}:{})}/>:view==='learn'&&activeHash==='#learn/today'?<TodayPage key={'today'+account.version} locale={language}/>
+   </>:view==='shift'?<Suspense fallback={<p role="status">{t.loading}</p>}><ShiftView lang={language} route={activeHash.slice(1)}/></Suspense>
+   :view==='knowledge'?<KnowledgeView lang={language} path={knowledgeRoute} onOpen={openStudyAction} {...(shelf?{onNotebook:openKnowledgeNotebook}:{})}/>:view==='learn'&&activeHash==='#learn/today'?<TodayPage key={'today'+account.version} locale={language}/>
    :view==='account'?<SchoolPage locale={language}/>
    :view==='learn'&&activeHash==='#learn'?<CourseCatalog key={'courses'+account.version} lang={language} page onContinue={continueLesson}/>
    :view==='learn'?<ToolScreen lang={language}><Suspense fallback={<p role="status">{t.loading}</p>}><Learning key={'lesson'+account.version} platform={platform} locale={language} lessonId={lessonFromHash} onLesson={chooseLesson} onPractice={practice}

@@ -6,6 +6,7 @@ import rocket from './media/home/rocket.webp'
 import book from './media/home/book.webp'
 import { CourseCatalog } from './course-catalog'
 import { TodayLink } from './today'
+import { ShiftBoard } from './shift'
 import { Bars } from './bars'
 import { MOON_SPEED, determinant, speedFor, verdict, type Vec2, type Verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
@@ -22,7 +23,7 @@ const words = {
   ru: {
     heading: 'Почини линию сортировки',
     lead: 'Крупные коробки должны ехать в зелёный лоток, а падают в оранжевый. Найди верный порог датчика.',
-    threshold: 'Порог датчика', cm: 'см', run: 'Запустить', others: 'Другое задание', lab: 'Открыть лабораторию',
+    threshold: 'Порог датчика', cm: 'см', run: 'Запустить', others: 'Другое задание', lab: 'Выйти на смену наладчиком',
     scene: 'Трёхмерная линия: подача, конвейер, датчик и два лотка. Её можно вращать мышью.',
     noScene: '3D здесь недоступно, но задание работает: меняй порог и запускай.',
     soundOn: 'Включить звук линии', soundOff: 'Выключить звук линии', limit: 'порог',
@@ -49,7 +50,7 @@ const words = {
   kk: {
     heading: 'Сұрыптау желісін жөнде',
     lead: 'Үлкен қораптар жасыл науаға түсуі керек, бірақ қызғылт сарыға түсіп жатыр. Датчиктің дұрыс шегін тап.',
-    threshold: 'Датчик шегі', cm: 'см', run: 'Іске қосу', others: 'Басқа тапсырма', lab: 'Зертхананы ашу',
+    threshold: 'Датчик шегі', cm: 'см', run: 'Іске қосу', others: 'Басқа тапсырма', lab: 'Баптаушы ауысымына шығу',
     scene: 'Үшөлшемді желі: бергіш, конвейер, датчик және екі науа. Оны тінтуірмен бұруға болады.',
     noScene: 'Мұнда 3D қолжетімсіз, бірақ тапсырма жұмыс істейді: шекті өзгертіп, іске қос.',
     soundOn: 'Желінің дыбысын қосу', soundOff: 'Желінің дыбысын өшіру', limit: 'шек',
@@ -138,7 +139,7 @@ function SortingTrial({ lang }: { lang: Lang }) {
         aria-valuetext={`${threshold} ${t.cm}`} onChange={e => setThreshold(+e.currentTarget.value)}/>
       <div className="hl-actions">
         <button type="button" className={solved ? 'hl-btn hl-btn--quiet' : 'hl-btn'} disabled={busy} data-home-run onClick={run}>{t.run}</button>
-        {solved ? <a className="hl-btn" href="#studio/engineering" data-home-lab>{t.lab}</a>
+        {solved ? <a className="hl-btn" href="#shift/line" data-home-lab>{t.lab}</a>
           : <button type="button" className="hl-btn hl-btn--quiet" onClick={() => document.getElementById('hl-trials')?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })}>{t.others}</button>}
       </div>
       <Message note={note}/>
@@ -281,6 +282,7 @@ export function LiveHome({ lang, platform, onExplore, onContinue, resume, pathRe
     </nav>}
     <SortingTrial lang={lang}/>
     <TodayLink locale={lang}/>
+    <ShiftBoard lang={lang}/>
     <section className="hl-section" id="hl-trials" aria-labelledby="hl-trials-title"><h2 id="hl-trials-title">{t.trials}</h2>
       <div className="hl-tiles">
         <FlightTrial lang={lang}/>

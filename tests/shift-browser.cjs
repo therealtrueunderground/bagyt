@@ -1,0 +1,148 @@
+// Five working shifts from the board to the diary: right and wrong decisions, lateness, both languages,
+// a narrow phone, enlarged text, a device without 3D and a person who asked for less motion.
+const assert = require('node:assert/strict');
+const { mkdirSync } = require('node:fs');
+const { join } = require('node:path');
+const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
+
+const base = process.env.BAGYT_URL, evidence = process.env.BAGYT_EVIDENCE || '';
+assert(base, 'BAGYT_URL is required');
+if (evidence) mkdirSync(evidence, { recursive: true });
+const errors = [];
+let browser;
+
+async function visit(options = {}) {
+  const { lang = 'ru', width = 1280, height = 800, calm = true, flat = false } = options;
+  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: calm ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
+  // Without WebGL every shift must still be playable from start to finish.
+  if (flat) await context.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return String(kind).startsWith('webgl') ? null : real.call(this, kind, ...rest); }; });
+  const page = await context.newPage();
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/WebGL|404/i.test(m.text())) errors.push(m.text()); });
+  await page.goto(new URL('?lang=' + lang + '#shift', base).href);
+  await page.locator('[data-shift-board] [data-shift]').first().waitFor();
+  return page;
+}
+const text = (page, selector) => page.locator(selector).innerText();
+const left = async page => +await page.getAttribute('.sh-clock', 'data-left');
+async function fits(page, name) {
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': страница шире экрана');
+  // Words of the interface stay whole and inside their buttons.
+  const cut = await page.evaluate(() => [...document.querySelectorAll('.sh button, .sh a, .sb a')].filter(e => e.offsetParent && !e.classList.contains('sl-pin') && e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 40)));
+  assert.deepEqual(cut, [], name + ': текст не помещается');
+  const low = await page.evaluate(() => [...document.querySelectorAll('.sh button, .sh a')].filter(e => { const r = e.getBoundingClientRect(); return e.offsetParent && r.height && r.height < 43.5 && !e.closest('p') }).map(e => e.innerText.slice(0, 30)));
+  assert.deepEqual(low, [], name + ': мелкие кнопки');
+  if (evidence) await page.screenshot({ path: join(evidence, name + '.png'), fullPage: true });
+}
+async function start(page, id) {
+  await page.evaluate(next => { location.hash = '#shift/' + next; }, id);
+  await page.locator(`[data-shift-page="${id}"][data-stage="brief"] [data-shift-start]`).click();
+  await page.locator(`[data-shift-page="${id}"][data-stage="work"]`).waitFor();
+}
+const after = page => page.locator('[data-shift-after]').waitFor({ timeout: 60000 });
+const ready = page => page.waitForFunction(() => { const e = document.querySelector('[data-line-shift]'); return e && !('busy' in e.dataset); }, null, { timeout: 60000 });
+const slide = (page, value) => page.locator('#sm-height').fill(String(value));
+
+/** Finds the broken part the way a person would: by the readings, without knowing the answer. */
+async function solveLine(page, order) {
+  await ready(page);
+  for (const part of order) {
+    await page.locator(`.sl-chain [data-part="${part}"]`).click(); await page.locator('[data-measure]').click();
+    if (await page.locator(`.sl-chain [data-part="${part}"][data-read="bad"]`).count()) { await page.locator('[data-repair]').click(); break; }
+  }
+  await after(page);
+}
+const chain = ['battery', 'switch', 'motor', 'belt', 'sensor', 'rule', 'sorter'];
+
+(async () => {
+  browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  try {
+    /* 1. The whole board in Russian, with every decision right. */
+    let page = await visit(); await fits(page, 'board-ru');
+    assert.equal(await page.locator('[data-shift]').count(), 5);
+    assert.equal(await page.locator('.sb-state[data-done]').count(), 0);
+    await page.locator('[data-shift="line"]').click(); await page.locator('[data-shift-start]').click(); await ready(page);
+    assert.match(await text(page, '.sl-seen'), /падают с конца линии на пол/);
+    await solveLine(page, ['rule', 'sorter']);
+    assert.equal(await left(page), 18); assert.match(await text(page, '.sh-order'), /Машина ушла вовремя[\s\S]*плита/);
+    assert.match(await text(page, '.sh-trick'), /за 2 замера/); await fits(page, 'line-after-ru');
+    await page.locator('[data-feel=more]').click(); await page.locator('#sh-note').fill('Плита не поворачивалась, проверил порог и плиту.'); await page.locator('#sh-note').blur();
+    // The same shift again brings another fault, and measuring the wrong half of the chain is noticed.
+    await page.locator('[data-shift-again]').click(); await ready(page);
+    assert.match(await text(page, '.sl-seen'), /Линия стоит/); await solveLine(page, ['sensor', ...chain.slice(0, 4)]);
+    assert.match(await text(page, '.sh-trick'), /лишних замеров 1/); assert.equal(await page.locator('.sh-next a[target=_blank]').count(), 3);
+
+    await start(page, 'moon'); await slide(page, 890); await page.locator('[data-moon-try]').click();
+    await page.locator('.sm-log [data-end=soft]').waitFor(); assert.equal(await left(page), 7);
+    // 890 metres is enough on the simulator and not enough for the real altimeter.
+    await page.locator('[data-moon-land]').click(); await after(page);
+    assert.match(await text(page, '.sh-order'), /Авария[\s\S]*Удар о поверхность/); assert.match(await text(page, '.sh-trick'), /без запаса/); await fits(page, 'moon-crash-ru');
+    await page.locator('[data-shift-again]').click(); await slide(page, 920); await page.locator('[data-moon-land]').click(); await after(page);
+    assert.match(await text(page, '.sh-order'), /Принято[\s\S]*Есть посадка/); assert.match(await text(page, '.sh-trick'), /запас/);
+    await page.locator('[data-shift-again]').click(); await slide(page, 1300); await page.locator('[data-moon-land]').click(); await after(page); assert.match(await text(page, '.sh-order'), /Топливо кончилось/);
+
+    await start(page, 'apples'); assert.equal(await page.getAttribute('[data-apples-shift]', 'data-apples-shift'), '7');
+    const wrong = page.locator('.sa-crate [data-wrong]'); assert.equal(await wrong.count(), 5);
+    // Every mistake leads to the photographs behind it.
+    await wrong.first().click(); assert.equal(await page.locator('.sa-album [data-near]').count(), 3); assert.match(await text(page, '.sl-say'), /Ошибка/); await fits(page, 'apples-ru');
+    for (const id of ['p3', 'p6', 'p7']) { await page.locator(`[data-photo="${id}"]`).click(); await page.locator('[data-apple-check]').click(); assert.match(await text(page, '.sl-say'), /исправлена/); }
+    await page.locator('[data-apple-train]').click(); await page.waitForFunction(() => document.querySelector('[data-apples-shift]')?.dataset.applesShift === '9');
+    assert.equal(await page.locator('.sa-crate [data-wrong]').count(), 3); await page.locator('[data-crate-add=yellow]').click(); await page.locator('[data-apple-train]').click(); await after(page);
+    assert.match(await text(page, '.sh-order'), /стало 12 из 12/);
+
+    await start(page, 'news'); assert(await page.locator('[data-news-publish]').isDisabled());
+    await page.locator('[data-paper=blog]').click(); for (const c of ['park', 'heritage', 'summer', 'deeper']) await page.locator(`[data-claim=${c}] [data-set=keep]`).click();
+    await page.locator('[data-news-publish]').click(); await after(page); assert.match(await text(page, '.sh-order'), /Нужна поправка[\s\S]*Всемирного наследия[\s\S]*2019/); assert.match(await text(page, '.sh-trick'), /ничего не доказал/);
+    await page.locator('[data-shift-again]').click(); for (const id of ['decree', 'unesco', 'photo', 'depth']) await page.locator(`[data-paper=${id}]`).click();
+    assert.equal(await left(page), 2); await page.locator('[data-claim=park] [data-set=keep]').click(); for (const c of ['heritage', 'summer', 'deeper']) await page.locator(`[data-claim=${c}] [data-set=fix]`).click();
+    assert.match(await text(page, '[data-claim=heritage]'), /биосферных резерватов/); await fits(page, 'news-ru'); await page.locator('[data-news-publish]').click(); await after(page); assert.match(await text(page, '.sh-order'), /без ошибок/);
+    // Right by luck: the editor still asks where it comes from.
+    await page.locator('[data-shift-again]').click(); await page.locator('[data-claim=park] [data-set=keep]').click(); for (const c of ['heritage', 'summer', 'deeper']) await page.locator(`[data-claim=${c}] [data-set=cut]`).click();
+    await page.locator('[data-news-publish]').click(); await after(page); assert.match(await text(page, '.sh-order'), /Без источника/);
+
+    await start(page, 'robot'); await page.locator('[data-robot-run]').click(); await page.waitForFunction(() => /Мимо|Взял/.test(document.querySelector('.sl-say').innerText));
+    await page.locator('[data-axis=y] [data-way="0"]').click(); assert(await page.locator('[data-robot-run]').isDisabled(), 'две стрелки на одной линии'); assert.match(await text(page, '.sl-say'), /полоску/);
+    await page.locator('[data-axis=x] [data-way="1"]').click(); await page.locator('[data-axis=y] [data-way="2"]').click(); assert.equal((await text(page, '.sr-matrix')).replace(/\s+/g, ' '), '0 −1 1 0'); await fits(page, 'robot-ru');
+    await page.locator('[data-robot-run]').click(); await after(page); assert.match(await text(page, '.sh-order'), /снова берёт детали/); await page.locator('[data-feel=no]').click();
+
+    /* 2. The diary keeps the person's own words after a reload. */
+    await page.evaluate(() => { location.hash = '#shift/diary'; }); await page.reload(); await page.locator('[data-shift-diary] li').first().waitFor();
+    assert.equal(await page.locator('[data-shift-diary] li').count(), 5); const diary = await text(page, '[data-shift-diary]');
+    assert.match(diary, /Хочется ещё: наладчик/); assert.match(diary, /Не моё: программист робота/); assert.match(diary, /Плита не поворачивалась/); await fits(page, 'diary-ru');
+    await page.evaluate(() => { location.hash = '#shift'; }); await page.locator('.sb-state[data-done]').first().waitFor(); assert.equal(await page.locator('.sb-state[data-done]').count(), 5);
+    await page.evaluate(() => { location.hash = '#home'; }); await page.locator('.hl [data-shift-board]').waitFor(); await page.context().close();
+
+    /* 3. Kazakh on a narrow phone, without 3D: nothing is lost except the picture. */
+    page = await visit({ lang: 'kk', width: 320, height: 640, flat: true }); await fits(page, 'board-kk');
+    const russian = async name => { const said = await page.locator('.sh, .sb').last().innerText(), found = said.match(/[А-Яа-яё]*(?:ыйся|ться|щий|ждёт|смен[аыу]|осталось|Выбери|Нажми)[а-яё]*/g); assert.equal(found, null, name + ': русские слова в казахском тексте'); };
+    await start(page, 'line'); await fits(page, 'line-kk'); await russian('line'); await solveLine(page, ['rule', 'sorter']); await fits(page, 'line-after-kk'); await russian('line-after');
+    await start(page, 'moon'); await slide(page, 920); await page.locator('[data-moon-land]').click(); await after(page); await fits(page, 'moon-after-kk'); await russian('moon');
+    await start(page, 'apples'); await fits(page, 'apples-kk'); await russian('apples');
+    // Time runs out: repeating the same training teaches nothing new, checking everything takes too long.
+    for (const id of ['p1', 'p2', 'p4', 'p5', 'p8', 'p9', 'p10', 'p11', 'p12', 'p3', 'p6']) { await page.locator(`[data-photo="${id}"]`).click(); await page.locator('[data-apple-check]').click(); }
+    await page.locator('[data-crate-add=red]').click(); await page.locator('[data-apple-train]').click(); await after(page); assert.equal(await page.getAttribute('[data-shift-after]', 'data-shift-after'), 'late'); assert.match(await text(page, '.sh-order'), /Дайын емес/);
+    await start(page, 'news'); await fits(page, 'news-kk'); await russian('news');
+    await start(page, 'robot'); await fits(page, 'robot-kk'); await russian('robot'); await page.context().close();
+
+    /* 4. The truck leaves without the boxes when parts are replaced at random. */
+    page = await visit({ width: 390, height: 844 }); await start(page, 'line'); await ready(page);
+    for (const part of ['battery', 'switch', 'motor', 'belt', 'sensor']) { await page.locator(`.sl-chain [data-part="${part}"]`).click(); await page.locator('[data-repair]').click(); await page.waitForFunction(() => /Не помогло/.test(document.querySelector('.sl-say').innerText)); }
+    await page.locator('.sl-chain [data-part=sorter]').click(); await page.locator('[data-repair]').click(); await after(page);
+    assert.equal(await left(page), -6); assert.match(await text(page, '.sh-order'), /С опозданием[\s\S]*машина уже ушла/); assert.match(await text(page, '.sh-trick'), /наугад/); assert.match(await text(page, '.sh-clock'), /опоздали на 6 мин/); await fits(page, 'line-late-ru');
+
+    /* 5. Text enlarged twice on a phone: nothing is wider than the screen and every button answers for itself. */
+    await page.addStyleTag({ content: 'html{font-size:200%!important}' });
+    const large = async name => { await page.waitForTimeout(250); assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'увеличенный текст раздвинул: ' + name); };
+    await large('наряд'); await page.evaluate(() => { location.hash = '#shift'; }); await page.locator('.sb [data-shift]').first().waitFor(); await large('табло');
+    for (const id of ['moon', 'apples', 'news', 'robot']) { await start(page, id); await large(id); }
+    for (const [axis, way] of [['x', 1], ['y', 2]]) { const button = page.locator(`[data-axis=${axis}] [data-way="${way}"]`); await button.click(); assert.equal(await button.getAttribute('aria-pressed'), 'true', 'нажалась соседняя стрелка'); }
+    await page.locator('[data-robot-run]').click(); await after(page); await large('наряд робота'); await page.context().close();
+
+    /* 6. The 3D line really runs: parts can be chosen on it and the right repair ends the shift. */
+    page = await visit({ calm: false, width: 900, height: 620 }); await start(page, 'line'); await page.locator('.sl-pin[data-pin=sorter]:not(:disabled)').waitFor({ timeout: 90000 });
+    await page.locator('.sl-pin[data-pin=sorter]').click(); await page.locator('[data-measure]').click(); assert.match(await text(page, '.sl-say'), /колёса не повернулись/); await page.locator('[data-repair]').click(); await page.locator('[data-shift-after=intime]').waitFor({ timeout: 90000 }); await page.context().close();
+
+    assert.deepEqual([...new Set(errors)], []);
+    console.log('Смены: табло, пять рабочих мест, дневник, два языка, без 3D и с крупным текстом.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });
