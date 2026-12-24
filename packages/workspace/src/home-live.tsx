@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import canyon from './media/home/charyn.webp'
-import moon from './media/home/moon.webp'
-import launch from './media/home/launch.webp'
-import rocket from './media/home/rocket.webp'
 import book from './media/home/book.webp'
 import { CourseCatalog } from './course-catalog'
 import { TodayLink } from './today'
 import { ShiftBoard } from './shift-board'
 import { Bars } from './bars'
-import { MOON_SPEED, determinant, speedFor, verdict, type Vec2, type Verdict } from './home-puzzles'
+import { FlightTrial } from './home-flight'
+import { determinant, verdict, type Vec2, type Verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
 import { lineSound, rememberSound, soundWanted, type SwitchableSound } from './line-sound'
 import { waysFor } from './sorting-line-shape'
@@ -32,9 +30,6 @@ const words = {
     high: 'Крупные попали в оранжевый. Порог слишком высокий.', low: 'Мелкие попали в зелёный. Порог слишком низкий.',
     score: (right: number, total: number) => `Верно ${right} из ${total}`, works: 'Линия работает', all: 'Все коробки в своих лотках.',
     trials: 'Попробуй прямо здесь', lesson: 'Открыть урок', open: 'Открыть лабораторию матриц', source: 'Проверить источники',
-    space: 'Космос', fuelQuestion: 'Сколько топлива нужно до Луны?', fuel: 'Топливо от массы ракеты', go: 'Пуск',
-    need: 'До Луны нужна скорость 12,5 км/с.', flying: 'Летим…', speed: (v: string) => `${v} км/с, нужно 12,5`,
-    arrived: 'Долетели. Почти вся ракета это топливо, поэтому её делят на ступени.', short: 'Не хватило. Добавь топлива.',
     algebra: 'Линейная алгебра', drag: 'Потяни за конец любой стрелки.', matrix: 'Матрица', area: 'Площадь',
     arrow: 'Стрелка', keys: 'Двигай стрелками на клавиатуре',
     reading: 'Чтение', quote: 'Спор закончился молчанием: каждый считал, что уступил первым.', which: 'Какой пересказ сохранил смысл?',
@@ -43,7 +38,7 @@ const words = {
     editor: 'Редактор музея', caption: 'Какая подпись к фото не требует проверки рекордов?',
     captions: ['Самый древний каньон мира', 'Глубже Гранд-Каньона', 'Каньон реки Чарын, Казахстан'],
     captionNo: 'Рекорд нужно доказать источником.', captionYes: 'Да. Место проверяется по карте, а рекорды нет.',
-    canyon: 'Чарынский каньон, фотография', moon: 'Луна', rocket: 'Ракета на стартовом столе',
+    canyon: 'Чарынский каньон, фотография',
     resume: 'Продолжить проект', question: 'К последнему вопросу', interest: 'К последнему интересу', mine: 'Мои записи',
     more: 'Ещё можно', cover: 'Сделать обложку', year: 'Какую дату написать на табличке Чарына?', phases: 'Почему Луна меняет форму?',
     roles: 'Посмотреть профессии', topics: 'Выбрать тему в Атласе', workshop: 'Начать свою работу',
@@ -59,9 +54,6 @@ const words = {
     high: 'Үлкендері қызғылт сарыға түсті. Шек тым жоғары.', low: 'Кішілері жасылға түсті. Шек тым төмен.',
     score: (right: number, total: number) => `Дұрысы: ${total} ішінен ${right}`, works: 'Желі жұмыс істейді', all: 'Барлық қорап өз науасында.',
     trials: 'Осы жерде байқап көр', lesson: 'Сабақты ашу', open: 'Матрица зертханасын ашу', source: 'Дереккөздерді тексеру',
-    space: 'Ғарыш', fuelQuestion: 'Айға жету үшін қанша отын керек?', fuel: 'Зымыран массасындағы отын', go: 'Ұшыру',
-    need: 'Айға жету үшін 12,5 км/с жылдамдық керек.', flying: 'Ұшып барамыз…', speed: (v: string) => `${v} км/с, керегі 12,5`,
-    arrived: 'Жеттік. Зымыранның басым бөлігі отын, сондықтан оны сатыларға бөледі.', short: 'Жетпей қалды. Отын қос.',
     algebra: 'Сызықтық алгебра', drag: 'Кез келген жебенің ұшынан тарт.', matrix: 'Матрица', area: 'Аудан',
     arrow: 'Жебе', keys: 'Пернетақтадағы көрсеткілермен жылжыт',
     reading: 'Оқу', quote: 'Дау үнсіздікпен аяқталды: әрқайсысы алдымен өзі көнді деп ойлады.', which: 'Қай мазмұндама мағынаны сақтады?',
@@ -70,7 +62,7 @@ const words = {
     editor: 'Музей редакторы', caption: 'Суреттің қай жазуы рекордты тексеруді қажет етпейді?',
     captions: ['Әлемдегі ең көне шатқал', 'Гранд-Каньоннан терең', 'Шарын өзенінің шатқалы, Қазақстан'],
     captionNo: 'Рекордты дереккөзбен дәлелдеу керек.', captionYes: 'Иә. Орнын картадан тексеруге болады, ал рекордты олай тексере алмайсың.',
-    canyon: 'Шарын шатқалының фотосуреті', moon: 'Ай', rocket: 'Ұшыру алаңындағы зымыран',
+    canyon: 'Шарын шатқалының фотосуреті',
     resume: 'Жобаны жалғастыру', question: 'Соңғы сұрағыма оралу', interest: 'Соңғы қызыққан тақырыбыма оралу', mine: 'Менің жазбаларым',
     more: 'Тағы не істеуге болады', cover: 'Мұқаба жасау', year: 'Шарын тақтайшасына қай жылды жазамыз?', phases: 'Айдың пішіні неге өзгереді?',
     roles: 'Мамандықтарды қарау', topics: 'Атластан тақырып таңдау', workshop: 'Өз жұмысыңды бастау',
@@ -147,54 +139,6 @@ function SortingTrial({ lang }: { lang: Lang }) {
       <Message note={note}/>
     </div>
   </section>
-}
-
-function FlightTrial({ lang }: { lang: Lang }) {
-  const t = words[lang]
-  const sky = useRef<HTMLDivElement>(null), ship = useRef<HTMLDivElement>(null), frame = useRef(0)
-  const [fuel, setFuel] = useState(85), [busy, setBusy] = useState(false), [note, setNote] = useState<Note | null>(null)
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
-  function fly() {
-    const body = ship.current, target = sky.current?.querySelector('[data-moon]')
-    const speed = speedFor(fuel), won = speed >= MOON_SPEED
-    const finish = () => {
-      setBusy(false)
-      setNote({ tone: won ? 'ok' : 'no', title: t.speed(decimal(speed)), text: won ? t.arrived : t.short })
-    }
-    if (!body || !target || calm()) { finish(); return }
-    body.style.transform = ''
-    const from = body.getBoundingClientRect(), to = target.getBoundingClientRect()
-    const dx = to.left + to.width / 2 - from.left - from.width / 2, dy = to.top + to.height / 2 - from.top - from.height / 2
-    // A short burn climbs in proportion to its speed, then falls back to the pad.
-    const reach = won ? 1 : Math.min(.8, speed / MOON_SPEED * .78), length = won ? 2600 : 2900, begin = performance.now()
-    setBusy(true); setNote({ text: t.flying })
-    const step = (now: number) => {
-      const k = Math.min(1, Math.max(0, (now - begin) / length))
-      const rise = won ? k * k * (3 - 2 * k) : k < .55 ? Math.sin(k / .55 * Math.PI / 2) : Math.cos((k - .55) / .45 * Math.PI / 2)
-      const q = rise * reach, angle = won ? Math.min(38, q * 52) : k > .55 ? (k - .55) * (1 - k) * 180 : 0
-      body.style.transform = `translate(${dx * q * q}px, ${dy * q}px) rotate(${angle}deg) scale(${won ? 1 - .86 * q : 1 - .3 * q})`
-      body.dataset.burn = String(won ? k < .96 : k < .5)
-      if (k < 1) { frame.current = requestAnimationFrame(step); return }
-      finish()
-      if (won) frame.current = window.setTimeout(() => { body.style.transform = '' }, 1800)
-    }
-    frame.current = requestAnimationFrame(step)
-  }
-  return <article className="hl-tile hl-space" data-home-trial="flight">
-    <div className="hl-sky" ref={sky}>
-      <img className="hl-sky__ground" src={launch} alt="" loading="lazy"/>
-      <div className="hl-sky__title"><h3>{t.space}</h3><p>{t.fuelQuestion}</p></div>
-      <img className="hl-sky__moon" data-moon src={moon} alt={t.moon} loading="lazy"/>
-      <div className="hl-sky__ship" ref={ship}><i aria-hidden="true"/><img src={rocket} alt={t.rocket} loading="lazy"/></div>
-    </div>
-    <div className="hl-tile__body">
-      <label className="hl-slider" htmlFor="hl-fuel">{t.fuel}<output>{fuel}%</output></label>
-      <input id="hl-fuel" type="range" min={70} max={97} value={fuel} disabled={busy} aria-valuetext={`${fuel}%`} onChange={e => setFuel(+e.currentTarget.value)}/>
-      <div className="hl-launch"><button type="button" className="hl-btn hl-btn--light" disabled={busy} data-home-launch onClick={fly}>{t.go}</button>
-        <Message note={note ?? { text: t.need }}/></div>
-      <a className="hl-more" href="#learn/moon-phases">{t.lesson} <Go/></a>
-    </div>
-  </article>
 }
 
 const bounds = (x: number, y: number): Vec2 => [Math.max(-2.4, Math.min(2.4, x)), Math.max(-1.1, Math.min(2.6, y))]

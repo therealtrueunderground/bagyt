@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { MOON_SPEED, QUEUE, determinant, speedFor, trayFor, verdict } from '../src/home-puzzles.ts'
+import { MOON_SPEED, QUEUE, determinant, flightEnd, speedFor, trayFor, verdict } from '../src/home-puzzles.ts'
 
 test('the sorting puzzle starts broken, explains the direction and has a solution', () => {
   assert.deepEqual(verdict(80), { right: 3, total: 6, hint: 'high' })
@@ -15,6 +15,7 @@ test('the sorting puzzle starts broken, explains the direction and has a solutio
 test('the flight puzzle follows the rocket equation', () => {
   assert.ok(speedFor(94) < MOON_SPEED && speedFor(95) >= MOON_SPEED)
   assert.ok(Math.abs(speedFor(85) - 8.347) < .01)
+  assert.deepEqual([70, 88, 89, 94, 95, 97].map(fuel => flightEnd(speedFor(fuel))), ['fall', 'fall', 'orbit', 'orbit', 'moon', 'moon'])
 })
 
 test('the matrix tile reports the determinant with orientation', () => {

@@ -13,8 +13,12 @@ export function verdict(threshold: number): Verdict {
 /** Ideal rocket equation for one stage with a hydrogen engine (exhaust speed 4.4 km/s). */
 const EXHAUST = 4.4
 /** About 9.4 km/s to low Earth orbit and 3.1 km/s more to reach the Moon. */
+export const ORBIT_SPEED = 9.4
 export const MOON_SPEED = 12.5
 export const speedFor = (fuelPercent: number) => -EXHAUST * Math.log(1 - fuelPercent / 100)
+
+/** Where the rocket gets with this speed: back to the ground, round the Earth or to the Moon. */
+export const flightEnd = (speed: number): 'fall' | 'orbit' | 'moon' => speed >= MOON_SPEED ? 'moon' : speed >= ORBIT_SPEED ? 'orbit' : 'fall'
 
 export type Vec2 = readonly [number, number]
 /** Signed area of the cell spanned by the two arrows: the determinant of [a b]. */

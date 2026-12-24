@@ -23,7 +23,7 @@ SHA‑256: `b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109`.
 
 ### Шар Луны
 
-[CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/), карта 2025 года `lroc_color_2k.jpg` и высоты `ldem_16_uint.tif`. Склоны на шаре усилены в 3,2 раза, чтобы кратеры читались на маленьком экране.
+[CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/), карта 2025 года `lroc_color_2k.jpg` и высоты `ldem_16_uint.tif`. Файлы: [`globe-colour.webp`, `globe-slopes.webp`](packages/workspace/src/media/moon), заставка [`media/home/moon.webp`](packages/workspace/src/media/home/moon.webp) снята с этого же шара. Склоны на шаре усилены в 3,2 раза, чтобы кратеры читались на маленьком экране.
 
 ## Марс
 
