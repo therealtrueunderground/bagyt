@@ -1,4 +1,4 @@
-// Every screen of the native application, then one complete Studio project: build, place without a grid,
+// Every screen of the native application, the winter look, five working shifts, then one complete Studio project: build, place without a grid,
 // measure, turn the view, group, keep as a component, program, run, reset, export, import, switch
 // language and mode, restart the process and find everything where it was. See the .sh file.
 import assert from 'node:assert/strict'
@@ -103,6 +103,31 @@ try{
    await go(hash);await see(ready);await sleep(350);await fits();await whole('.bg-floating-guide__trigger')
    await shot('screen-'+hash.slice(1).replace('/','-'))
   }
+ })
+ await step('winter look',async()=>{
+  const winter=()=>js('return document.documentElement.hasAttribute("data-winter")')
+  await go('#settings');await see('[data-winter-switch]');const was=await winter()
+  for(const on of [!was,was]){await click('[data-winter-switch]');await wait(async()=>await winter()===on,'the winter look changed');await fits();await shot('winter-'+(on?'on':'off'))}
+ })
+ await step('five shifts',async()=>{
+  const start=async id=>{await go('#shift/'+id);await click('[data-shift-page='+id+'] [data-shift-start]');await see('[data-shift-page='+id+'][data-stage=work]')}
+  const done=async id=>{
+   await wait(()=>find('[data-shift-after]'),'the end of the shift '+id,600);await fits();await shot('shift-'+id+'-after')
+   assert.equal(await attr('[data-shift-after]','data-shift-after'),'intime',id);await click('[data-feel=more]')
+  }
+  const idle=()=>wait(()=>js('const e=document.querySelector("[data-line-shift]");return !!e&&!("busy" in e.dataset)'),'the line has stopped',600)
+  await go('#shift');await see('[data-shift-board] [data-shift]');assert.equal(await count('[data-shift]'),5);await fits();await shot('shift-board')
+  await start('line');await idle();await shot('shift-line');const fault=await attr('[data-line-shift]','data-line-shift')
+  await click('.sl-chain [data-part='+fault+']');await click('[data-measure]');await click('[data-repair]');await done('line')
+  await start('moon');await js('const e=arguments[0];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,"920");e.dispatchEvent(new Event("input",{bubbles:true}))',await see('#sm-height'))
+  await shot('shift-moon');await click('[data-moon-land]');await done('moon')
+  await start('apples');for(const id of ['p3','p6','p7']){await click('[data-photo='+id+']');await click('[data-apple-check]')}
+  await click('[data-apple-train]');await wait(async()=>await attr('[data-apples-shift]','data-apples-shift')==='9','the camera has learned')
+  await shot('shift-apples');await click('[data-crate-add=yellow]');await click('[data-apple-train]');await done('apples')
+  await start('news');for(const id of ['decree','unesco','photo','depth'])await click('[data-paper='+id+']')
+  await click('[data-claim=park] [data-set=keep]');for(const id of ['heritage','summer','deeper'])await click('[data-claim='+id+'] [data-set=fix]')
+  await shot('shift-news');await click('[data-news-publish]');await done('news')
+  await start('robot');await click('[data-axis=x] [data-way="1"]');await click('[data-axis=y] [data-way="2"]');await shot('shift-robot');await click('[data-robot-run]');await done('robot')
  })
  await step('build and place freely',async()=>{
   await go('#studio');await click('[data-hub-action=engineering-empty]');await see('.sp-graphics canvas')
@@ -215,6 +240,9 @@ try{
   // Leaving with an unsaved edit asks first; the saved project is left without a question.
   await go('#studio');await wait(()=>req('/alert/text').catch(()=>null),'the question about unsaved work');await req('/alert/dismiss','POST',{})
   await see('[data-sp-studio]');await click('[data-sp-save]');await wait(async()=>/^Сохранено$/.test(await text('[data-sp-save-status]')),'saved')
+ })
+ await step('diary after the restart',async()=>{
+  await go('#shift/diary');await see('[data-shift-diary] li');assert.equal(await count('[data-shift-diary] li'),5);await fits();await shot('shift-diary')
  })
  await step('other laboratories',async()=>{
   for(const id of ['space','intelligence']){
