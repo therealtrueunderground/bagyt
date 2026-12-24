@@ -509,6 +509,16 @@ async function check(browser, lang, mode, width, height) {
     await q('.tool-file summary').tap();
     await q('[data-v1-pin-project]').waitFor();
   }
+  // Back on the phone: every panel closes first, and with none open the button is left to Android.
+  const phoneBack = () => page.evaluate(() => window.bagytBack());
+  await page.goto(base + '#home');
+  for (const [open, panel] of [['[data-testid=guide-toggle]','[data-testid=guide-panel]'],['.v1-find','dialog.v1-search'],['[data-v1-more]','#v1-more-dialog']]) {
+    await q(open).tap();
+    await q(panel).waitFor();
+    assert.equal(await phoneBack(), true, panel);
+    await q(panel).waitFor({state:'hidden'});
+    assert.equal(await phoneBack(), false, panel);
+  }
   assert.deepEqual(errors, []);
   console.log({lang,mode,width,height,ctaBottom:cta.y+cta.height,navTop:nav.y,projectCount:rows.size});
   await page.close();
