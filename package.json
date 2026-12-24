@@ -8,6 +8,7 @@
   },
   "scripts": {
     "start": "node scripts/launch.mjs",
+    "laptop": "node scripts/laptop.mjs",
     "dev": "pnpm --filter @bagyt/web dev",
     "site": "pnpm --filter @bagyt/site dev",
     "build": "pnpm -r --if-present build",

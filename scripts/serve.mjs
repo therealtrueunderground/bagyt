@@ -98,7 +98,7 @@ export function publicOrigin(value) {
   return url.origin;
 }
 
-async function build(out) {
+export async function build(out) {
   const vite = async (app, args, env) => {
     const child = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'build', 'apps/' + app, ...args], { cwd: root, stdio: 'inherit', env: { ...process.env, NODE_ENV: 'production', VITE_BAGYT_SYNTHETIC_ACCOUNTS: '0', ...env } });
     const [code] = await once(child, 'exit'); if (code !== 0) throw new Error('Сборка остановилась: ' + app);
@@ -108,24 +108,31 @@ async function build(out) {
   await vite('web', ['--outDir', join(out, 'app'), '--emptyOutDir', '--base', '/app/'], {});
 }
 
+/** Site, Web, accounts and Bagyt AI in one server. `origins` may grow later: the list is read on every request. */
+export async function openPublic({ origins, out, data = dataFile(), trustProxy = false, first = (_req, _res, next) => next() }) {
+  loadOpenAiKey(root);
+  const [{ openSchool }, { schoolMiddleware }] = await Promise.all([import('../server/school/store.mjs'), import('../server/school/api.mjs')]);
+  const total = Number(process.env.BAGYT_AI_DAILY ?? 1500);
+  if (!Number.isSafeInteger(total) || total < 0) throw new Error('BAGYT_AI_DAILY: нужно целое число.');
+  const store = openSchool(data), files = staticFiles(out, { https: origins.every(origin => origin.startsWith('https:')) });
+  const school = schoolMiddleware(store, { origins, trustProxy, ai: { perUser: 40, total } });
+  const server = createServer({ requestTimeout: 30000, headersTimeout: 10000, maxHeaderSize: 16384 }, (req, res) => {
+    if (req.url === '/healthz') { res.writeHead(204, { 'cache-control': 'no-store' }); return res.end(); }
+    first(req, res, () => school(req, res, () => files(req, res)).catch(error => { console.error(error); res.destroy(); }));
+  });
+  const close = () => new Promise(done => { server.close(() => { store.close(); done(); }); server.closeIdleConnections(); setTimeout(() => server.closeAllConnections(), 5000).unref(); });
+  return { server, store, close };
+}
+
 async function main() {
   const origin = publicOrigin(process.env.BAGYT_ORIGIN), out = join(root, 'dist', 'public');
   if (process.argv.includes('--build')) await build(out);
   await stat(join(out, 'app', 'index.html')).catch(() => { throw new Error('Нет готовой сборки. Запусти с --build.'); });
-  loadOpenAiKey(root);
-  const [{ openSchool }, { schoolMiddleware }] = await Promise.all([import('../server/school/store.mjs'), import('../server/school/api.mjs')]);
-  const store = openSchool(dataFile()), files = staticFiles(out, { https: origin.startsWith('https:') });
-  const total = Number(process.env.BAGYT_AI_DAILY ?? 1500);
-  if (!Number.isSafeInteger(total) || total < 0) throw new Error('BAGYT_AI_DAILY: нужно целое число.');
-  const school = schoolMiddleware(store, { origins: [origin], trustProxy: process.env.BAGYT_TRUST_PROXY === '1', ai: { perUser: 40, total } });
-  const server = createServer({ requestTimeout: 30000, headersTimeout: 10000, maxHeaderSize: 16384 }, (req, res) => {
-    if (req.url === '/healthz') { res.writeHead(204, { 'cache-control': 'no-store' }); return res.end(); }
-    school(req, res, () => files(req, res)).catch(error => { console.error(error); res.destroy(); });
-  });
+  const { server, close } = await openPublic({ origins: [origin], out, trustProxy: process.env.BAGYT_TRUST_PROXY === '1' });
   server.listen(Number(process.env.PORT ?? 8080), process.env.BAGYT_HOST ?? '127.0.0.1');
   await once(server, 'listening');
   console.log(`BAĞYT: ${origin}/ · слушает ${process.env.BAGYT_HOST ?? '127.0.0.1'}:${server.address().port} · данные ${dataFile()}`);
-  const stop = () => { server.close(() => { store.close(); process.exit(0); }); server.closeIdleConnections(); setTimeout(() => server.closeAllConnections(), 5000).unref(); };
+  const stop = () => close().then(() => process.exit(0));
   process.once('SIGTERM', stop); process.once('SIGINT', stop);
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main().catch(error => { console.error(error.message); process.exitCode = 1; });

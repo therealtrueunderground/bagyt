@@ -30,14 +30,15 @@ function body(req, limit) {
  *   When empty the server is a local one and only loopback hosts are accepted.
  */
 export function schoolMiddleware(store, { origins = [], trustProxy = false, ai = { perUser: 40, total: 1500 }, ask = askOpenAi, key = currentKey, limit = createLimiter() } = {}) {
-  const secure = origins.some(o => o.startsWith('https://'));
+  // One server may answer on two addresses: plain on this computer and encrypted for the phone.
+  const secure = req => originOf(req)?.startsWith('https://') ?? false;
   const originOf = req => {
     const host = req.headers.host ?? '';
     if (origins.length) return origins.find(o => new URL(o).host === host) ?? null;
     return /^(127\.0\.0\.1|localhost):\d{2,5}$/.test(host) ? 'http://' + host : null;
   };
-  const cookie = (token, age) => `${cookieName(secure)}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure ? '; Secure' : ''}`;
-  const tokenOf = req => (req.headers.cookie ?? '').split(/;\s*/).find(c => c.startsWith(cookieName(secure) + '='))?.slice(cookieName(secure).length + 1);
+  const cookie = (req, token, age) => `${cookieName(secure(req))}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure(req) ? '; Secure' : ''}`;
+  const tokenOf = req => (req.headers.cookie ?? '').split(/;\s*/).find(c => c.startsWith(cookieName(secure(req)) + '='))?.slice(cookieName(secure(req)).length + 1);
   const ipOf = req => (trustProxy && String(req.headers['x-forwarded-for'] ?? '').split(',').at(-1).trim()) || req.socket.remoteAddress || '';
 
   return async (req, res, next) => {
@@ -45,7 +46,7 @@ export function schoolMiddleware(store, { origins = [], trustProxy = false, ai =
     const path = (req.url ?? '/').split('?')[0], method = req.method ?? 'GET';
     if (!path.startsWith('/api/') && !path.startsWith('/__bagyt/ai/')) return next();
     const send = (status, data, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers }); res.end(JSON.stringify(data)); };
-    const enter = ({ token, recovery }, status = 200) => send(status, { ...store.me(store.session(token)), ...(recovery ? { recovery } : {}) }, { 'set-cookie': cookie(token, sessionDays * 86400) });
+    const enter = ({ token, recovery }, status = 200) => send(status, { ...store.me(store.session(token)), ...(recovery ? { recovery } : {}) }, { 'set-cookie': cookie(req, token, sessionDays * 86400) });
     try {
       const origin = originOf(req);
       if (!origin) throw new Refused('origin', 403);
@@ -65,8 +66,8 @@ export function schoolMiddleware(store, { origins = [], trustProxy = false, ai =
       if (route === 'POST /__bagyt/ai/status') return send(200, { configured: Boolean(user && key()), model: MODEL });
       if (!user) throw new Refused('session', 401);
       if (route === 'POST /__bagyt/ai/ask') { limit('ai:' + user.id, 8, 1); store.takeAi(user, ai); return send(200, { text: await ask(input) }); }
-      if (route === 'POST /api/logout') { store.logout(token); return send(200, { user: null }, { 'set-cookie': cookie('', 0) }); }
-      if (route === 'DELETE /api/me') { limit('sure:' + user.id, 10, 10); await store.remove(user, input.password); return send(200, { user: null }, { 'set-cookie': cookie('', 0) }); }
+      if (route === 'POST /api/logout') { store.logout(token); return send(200, { user: null }, { 'set-cookie': cookie(req, '', 0) }); }
+      if (route === 'DELETE /api/me') { limit('sure:' + user.id, 10, 10); await store.remove(user, input.password); return send(200, { user: null }, { 'set-cookie': cookie(req, '', 0) }); }
       if (route === 'POST /api/password') { limit('sure:' + user.id, 10, 10); return enter(await store.changePassword(user, input)); }
       if (route === 'GET /api/progress') return send(200, store.progress(user));
       if (route === 'PUT /api/progress') return send(200, store.saveProgress(user, input));

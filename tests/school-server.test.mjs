@@ -118,6 +118,18 @@ test('a public server marks the cookie secure and answers only on its own addres
   } finally { s.close(); }
 });
 
+test('one server on two addresses: the cookie is secure only on the encrypted one', async () => {
+  const origins = ['https://laptop.example:8443'], store = openSchool(':memory:'), handle = schoolMiddleware(store, { origins }), server = createServer((req, res) => handle(req, res, () => res.end()));
+  await new Promise(done => server.listen(0, '127.0.0.1', done)); const port = server.address().port; origins.push('http://127.0.0.1:' + port);
+  const post = (host, path, data) => new Promise((resolve, reject) => { const ask = request({ port, host: '127.0.0.1', path, method: 'POST', headers: { host, 'content-type': 'application/json' } }, res => { res.resume(); res.on('end', () => resolve({ status: res.statusCode, cookie: res.headers['set-cookie']?.[0] ?? '' })); }); ask.on('error', reject); ask.end(JSON.stringify(data)); });
+  try {
+    const here = await post('127.0.0.1:' + port, '/api/register', { role: 'student', login: 'aida', name: 'Аида', password: 'password-1' }), phone = await post('laptop.example:8443', '/api/login', { login: 'aida', password: 'password-1' });
+    assert.equal(here.status, 201); assert.match(here.cookie, /^bagyt-school=/); assert(!here.cookie.includes('Secure'));
+    assert.equal(phone.status, 200); assert.match(phone.cookie, /^__Host-bagyt-school=.*; Secure$/);
+    assert.equal((await post('other.example', '/api/login', { login: 'aida', password: 'password-1' })).status, 403);
+  } finally { server.close(); server.closeAllConnections(); store.close(); }
+});
+
 test('laboratory projects follow the learner, keep both sides of a conflict and stay private', async () => {
   const s = await school(); try {
     const home = s.person(), phone = s.person(), other = s.person(), teacher = s.person();
