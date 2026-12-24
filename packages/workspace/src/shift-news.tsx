@@ -3,8 +3,10 @@ import { useState } from 'react'
 import canyon from './media/home/charyn.webp'
 import { NEWS, claims, papers, printed, ruling, type Claim, type Mark, type Paper } from './shift-model'
 import type { WorkProps } from './shift'
+import { coachNews } from './shift-coach'
+import { Coach } from './shift-kit'
 
-export function NewsShift({ lang, left, spend, onEnd }: WorkProps) {
+export function NewsShift({ lang, goal, left, spend, onEnd }: WorkProps) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru
   const [read, setRead] = useState<readonly Paper[]>([]), [open, setOpen] = useState<Paper | null>(null), [marks, setMarks] = useState<Partial<Record<Claim, Mark>>>({}), [at, setAt] = useState<Claim>('park')
   const said: Record<Claim, string> = {
@@ -40,9 +42,11 @@ export function NewsShift({ lang, left, spend, onEnd }: WorkProps) {
   }
   const paper = open && docs[open]
   return <div className="sl sn" data-news-shift>
+    <Coach kk={lang === 'kk'} goal={goal} tip={coachNews(t, { read, marks, left, cost: NEWS.read })}/>
     <article className="sn-proof" aria-label={t('Черновик заметки', 'Мақаланың нобайы')}>
       <p className="sn-line">{t('Черновик, выходит в 19:00', 'Нобай, 19:00-де шығады')}</p><h2>{t('Чарын удивит каждого', 'Шарын кез келгенді таңғалдырады')}</h2><img src={canyon} alt={t('Красные скалы Чарынского каньона', 'Шарын шатқалының қызыл жартастары')} loading="lazy"/>
       {claims.map((c, i) => <div key={c} className="sn-claim" data-claim={c} data-mark={marks[c]} data-at={at === c || undefined}><p><sup>{i + 1}</sup> <span>{text(c)}</span></p>
+        {read.includes(ruling[c].paper) && <p className="sn-found"><b>{docs[ruling[c].paper].name}</b> {docs[ruling[c].paper].text}</p>}
         <div role="group" aria-label={t(`Решение по утверждению ${i + 1}`, `${i + 1}-тұжырым бойынша шешім`)}>{(['keep', 'fix', 'cut'] as const).map(m => <button key={m} type="button" data-set={m} aria-pressed={marks[c] === m} onClick={() => { setAt(c); setMarks({ ...marks, [c]: m }) }}>{act[m]}</button>)}</div></div>)}
       <button type="button" className="sh-main" data-news-publish disabled={!full} onClick={publish}>{full ? t('Отправить в печать', 'Басуға жіберу') : t('Реши по каждому утверждению', 'Әр тұжырым бойынша шеш')}</button>
     </article>

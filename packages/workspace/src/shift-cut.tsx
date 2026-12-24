@@ -1,12 +1,13 @@
 /** The programmer in a metal workshop: the cutting program needs five bars and the store has four. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { SoundButton, calm, comma, many, useAlive, useSound } from './shift-kit'
+import { coachCut } from './shift-coach'
+import { Coach, SoundButton, calm, comma, many, useAlive, useSound } from './shift-kit'
 import type { WorkProps } from './shift'
 import type { CutScene } from './cut-scene'
 import { CUT, exchange, free, orders, pack, paintOf, piecesOf, placings, reviewCut, saw, type Order, type Place, type Plan } from './cut-model'
 
 const metres = (mm: number) => comma(mm / 1000, 1)
-export function CutShift({ lang, round, left, spend, onEnd }: WorkProps) {
+export function CutShift({ lang, goal, round, left, spend, onEnd }: WorkProps) {
   const kk = lang === 'kk', t = (ru: string, kz: string) => kk ? kz : ru, min = t('мин', 'мин'), pieces = piecesOf(round)
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<CutScene | null>(null), { alive, after } = useAlive(), sound = useSound(), over = useRef(false)
   const [has3d, setHas3d] = useState(true), [busy, setBusy] = useState(true), [order, setOrder] = useState<Order>('list'), [place, setPlace] = useState<Place>('last'), [kerf, setKerf] = useState(0), [tested, setTested] = useState(false)
@@ -57,6 +58,7 @@ export function CutShift({ lang, round, left, spend, onEnd }: WorkProps) {
   const queue = order === 'list' ? pieces : [...pieces].sort((a, b) => order === 'long' ? b.mm - a.mm || a.id - b.id : a.mm - b.mm || a.id - b.id), shown = new Set(queue.slice(0, used).map(p => p.id)), rows = Math.max(CUT.stock, plan.length)
   const orderName: Record<Order, string> = { list: t('по списку', 'тізім бойынша'), long: t('длинные первыми', 'ұзындары алдымен'), short: t('короткие первыми', 'қысқалары алдымен') }, placeName: Record<Place, string> = { last: t('только в последний пруток', 'тек соңғы шыбыққа'), first: t('в первый, где помещается', 'сыятын бірінші шыбыққа'), tight: t('где останется меньше места', 'орын ең аз қалатын жерге') }
   return <div className="sl ct" data-cut-shift data-busy={busy || undefined} data-cutting={cutting || undefined} data-bars={plan.length || undefined}>
+    <Coach kk={kk} goal={goal} tip={busy || cutting ? null : coachCut(t, { tested, kerf, order, place, plan, stale, held, metres })}/>
     <div className="sl-scene ct-scene"><canvas ref={canvas} role="img" aria-label={t('Цех. Стальной пруток лежит на роликах перед отрезной пилой.', 'Цех. Болат шыбық кескіш араның алдында роликтерде жатыр.')}/>
       {!has3d && <p>{t('3D здесь недоступно. План раскроя виден на схеме.', 'Мұнда 3D қолжетімсіз. Пішу жоспары сызбада көрінеді.')}</p>}<SoundButton kk={kk} loud={sound.loud} flip={sound.flip}/></div>
     <div className="sl-desk">

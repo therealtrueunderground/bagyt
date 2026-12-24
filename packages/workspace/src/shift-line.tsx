@@ -5,12 +5,14 @@ import { SoundMark } from './home-live'
 import { lineSound, rememberSound, soundWanted, type SwitchableSound } from './line-sound'
 import { LINE, lineShow, lineTask, parts, reviewSearch, troubleOf, type Part } from './shift-model'
 import type { WorkProps } from './shift'
+import { coachLine, suspects } from './shift-coach'
+import { Coach } from './shift-kit'
 import type { SortingLine } from './sorting-line'
 
 const calm = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 const number = (n: number) => String(n).replace('.', ',')
 
-export function LineShift({ lang, round, left, spend, onEnd }: WorkProps) {
+export function LineShift({ lang, goal, round, left, spend, onEnd }: WorkProps) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru
   const task = useMemo(() => lineTask(round), [round]), trouble = troubleOf(task.fault)
   const canvas = useRef<HTMLCanvasElement>(null), line = useRef<SortingLine | null>(null), noise = useRef<SwitchableSound | null>(null), pins = useRef<Partial<Record<Part, HTMLButtonElement | null>>>({})
@@ -20,8 +22,8 @@ export function LineShift({ lang, round, left, spend, onEnd }: WorkProps) {
 
   const names: Record<Part, string> = { battery: t('Батарея', 'Батарея'), switch: t('Ключ', 'Қосқыш'), motor: t('Мотор', 'Мотор'), belt: t('Лента', 'Таспа'), sensor: t('Датчик', 'Датчик'), rule: t('Порог', 'Шек'), sorter: t('Плита', 'Плита') }
   const jobs: Record<Part, string> = {
-    battery: t('Питает всю линию.', 'Бүкіл желіні қуаттайды.'), switch: t('Пропускает ток к мотору.', 'Мотор тогын өткізеді.'), motor: t('Крутит ленту.', 'Таспаны айналдырады.'), belt: t('Везёт коробки.', 'Қораптарды тасиды.'),
-    sensor: t('Измеряет высоту коробки.', 'Қораптың биіктігін өлшейді.'), rule: t('Решает, какая коробка крупная.', 'Қай қораптың үлкен екенін шешеді.'), sorter: t('Колёса поворачивают коробку к лотку.', 'Дөңгелектер қорапты науаға бұрады.'),
+    battery: t('Даёт ток всей линии', 'Бүкіл желіге ток береді'), switch: t('Пропускает ток к мотору', 'Токты моторға өткізеді'), motor: t('Крутит ленту', 'Таспаны айналдырады'), belt: t('Везёт коробки', 'Қораптарды тасиды'),
+    sensor: t('Измеряет высоту коробки', 'Қорап биіктігін өлшейді'), rule: t('Решает, крупная ли коробка', 'Қорап үлкен бе, соны шешеді'), sorter: t('Поворачивает коробку в лоток', 'Қорапты науаға бұрады'),
   }
   const repairs: Record<Part, string> = {
     battery: t('Поставить новую батарею', 'Жаңа батарея қою'), switch: t('Заменить ключ', 'Қосқышты ауыстыру'), motor: t('Заменить мотор', 'Моторды ауыстыру'), belt: t('Натянуть ленту', 'Таспаны тарту'),
@@ -72,6 +74,12 @@ export function LineShift({ lang, round, left, spend, onEnd }: WorkProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- one scene for one shift
   }, [])
 
+  /** On a small scene the round targets overlap: the finger means the number closest to it, not the button that lies on top. */
+  function nearest(part: Part, e: { detail: number; clientX: number; clientY: number }): Part {
+    if (!e.detail) return part
+    const far = (p: Part) => { const r = pins.current[p]?.getBoundingClientRect(); return r?.width ? Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY) : Infinity }
+    return parts.reduce((best, p) => far(p) < far(best) ? p : best, part)
+  }
   function choose(part: Part) { setAt(part); setSay(''); if (!busy) line.current?.look(part) }
   function measure(part: Part) { spend(LINE.measure); setRead([...read, part]); setSay(reading(part).full) }
   function repair(part: Part) {
@@ -95,18 +103,20 @@ export function LineShift({ lang, round, left, spend, onEnd }: WorkProps) {
       })
     })
   }
+  const bad = Object.fromEntries(read.map(part => [part, reading(part).bad])), under = suspects(trouble, bad, swapped), free = under.length > 0 && !fixed
   const shown = at && read.includes(at) ? reading(at) : null
   return <div className="sl" data-line-shift={task.fault} data-busy={busy || undefined} data-fixed={fixed || undefined}>
+    <Coach kk={lang === 'kk'} goal={goal} tip={busy || !free ? null : coachLine(t, { trouble, left: under, read, at, names })}/>
     <div className="sl-scene"><canvas ref={canvas} role="img" aria-label={t('Линия сортировки в 3D. Её можно поворачивать.', 'Сұрыптау желісі 3D-де. Оны бұруға болады.')}/>
-      {scene ? parts.map(part => <button key={part} ref={node => { pins.current[part] = node }} type="button" className="sl-pin" aria-label={names[part]} aria-pressed={at === part} data-pin={part} disabled={busy}
-        data-read={read.includes(part) ? reading(part).bad ? 'bad' : 'ok' : undefined} onClick={() => choose(part)}/>) : <p>{t('3D здесь недоступно. Выбирай детали в цепи ниже.', 'Мұнда 3D қолжетімсіз. Бөлшектерді төмендегі тізбектен таңда.')}</p>}
+      {scene ? parts.map(part => <button key={part} ref={node => { pins.current[part] = node }} type="button" className="sl-pin" data-n={parts.indexOf(part) + 1} data-out={free && !under.includes(part) || undefined} aria-label={names[part]} aria-pressed={at === part} data-pin={part} disabled={busy}
+        data-read={read.includes(part) ? reading(part).bad ? 'bad' : 'ok' : undefined} onClick={e => choose(nearest(part, e))}/>) : <p>{t('3D здесь недоступно. Выбирай детали в цепи ниже.', 'Мұнда 3D қолжетімсіз. Бөлшектерді төмендегі тізбектен таңда.')}</p>}
       <button type="button" className="hl-sound" aria-pressed={loud} aria-label={loud ? t('Выключить звук линии', 'Желінің дыбысын өшіру') : t('Включить звук линии', 'Желінің дыбысын қосу')}
         onClick={() => { const on = !loud; setLoud(on); rememberSound(on); if (on && !noise.current) noise.current = lineSound(); noise.current?.set(on) }}><SoundMark on={loud}/></button></div>
     <div className="sl-desk">
       <p className="sl-seen">{seen}</p>
       <ol className="sl-chain" aria-label={t('Цепь линии от питания до лотков', 'Қуаттан науаға дейінгі желі тізбегі')}>{parts.map(part => { const known = read.includes(part) ? reading(part) : null; return <li key={part}>
-        <button type="button" data-part={part} aria-pressed={at === part} data-read={known ? known.bad ? 'bad' : 'ok' : undefined} disabled={busy} onClick={() => choose(part)}><span>{names[part]}</span><b>{known ? known.short : '?'}</b></button></li> })}</ol>
-      <div className="sl-tool">{at ? <><h2>{names[at]}</h2><p>{jobs[at]}</p>
+        <button type="button" data-part={part} data-out={free && !under.includes(part) || undefined} aria-pressed={at === part} data-read={known ? known.bad ? 'bad' : 'ok' : undefined} disabled={busy} onClick={() => choose(part)}><i aria-hidden="true">{parts.indexOf(part) + 1}</i><span>{names[part]}</span>{known && <b>{known.short}</b>}<small>{jobs[part]}</small></button></li> })}</ol>
+      <div className="sl-tool">{at ? <><h2>{names[at]}</h2>
         <div><button type="button" className="sh-main" data-measure disabled={busy || read.includes(at)} onClick={() => measure(at)}>{read.includes(at) ? t('Уже измерено', 'Өлшенді') : t('Измерить', 'Өлшеу')} <small>{LINE.measure} {t('мин', 'мин')}</small></button>
           <button type="button" data-repair disabled={busy || swapped.includes(at)} onClick={() => repair(at)}>{repairs[at]} <small>{LINE.repair} {t('мин', 'мин')}</small></button></div></>
         : <p>{busy ? t('Смотри, что происходит на линии.', 'Желіде не болып жатқанын қара.') : t('Выбери деталь на линии или в цепи.', 'Желіден не тізбектен бөлшекті таңда.')}</p>}

@@ -1,6 +1,7 @@
 /** The trainer's shift: the robot worked yesterday in another hall and drives off the ring today. The program and the load are in your hands. */
 import { useEffect, useRef, useState } from 'react'
-import { SoundButton, calm, comma, useAlive, useSound } from './shift-kit'
+import { coachSumo } from './shift-coach'
+import { Coach, SoundButton, calm, comma, useAlive, useSound } from './shift-kit'
 import type { WorkProps } from './shift'
 import type { SumoScene } from './sumo-scene'
 import { RING, RULES, SUMO, bout, hallOf, ourPush, reviewSumo, rivalOf, rivalPush, seats, stock, stopping, surfaces, tour, weightOf, type Bout, type Setup, type Surface } from './sumo-model'
@@ -25,11 +26,11 @@ function Program({ data, at, setup, kk }: { data: Bout; at: number | null; setup
   return <ol className="so-program" aria-label={kk ? 'Робот бағдарламасы' : 'Программа робота'}>{rules.map(([when, then], i) => <li key={i} data-now={now === i || undefined}><span>{when}</span><b>{then}</b></li>)}</ol>
 }
 
-export function SumoShift({ lang, round, left, spend, onEnd }: WorkProps) {
+export function SumoShift({ lang, goal, round, left, spend, onEnd }: WorkProps) {
   const kk = lang === 'kk', t = (ru: string, kz: string) => kk ? kz : ru, hall = hallOf(round), rival = rivalOf(round), names = { berkut: t('Беркут', 'Бүркіт'), tulpar: t('Тулпар', 'Тұлпар'), qulan: t('Кулан', 'Құлан') }, foe = names[rival.name]
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<SumoScene | null>(null), { alive, after } = useAlive(), sound = useSound(), over = useRef(false)
   const [has3d, setHas3d] = useState(true), [setup, setSetup] = useState<Setup>(() => stock(round)), [read, setRead] = useState<readonly Surface[]>([]), [busy, setBusy] = useState(true), [trials, setTrials] = useState(0)
-  const [last, setLast] = useState<{ bout: Bout; limit: number } | null>(null), [at, setAt] = useState<number | null>(null), [count, setCount] = useState(0), [score, setScore] = useState<readonly [number, number] | null>(null), [say, setSay] = useState<{ text: string; tone?: 'ok' | 'no' }>({ text: '' })
+  const [last, setLast] = useState<{ bout: Bout; limit: number; setup: Setup } | null>(null), [at, setAt] = useState<number | null>(null), [count, setCount] = useState(0), [score, setScore] = useState<readonly [number, number] | null>(null), [say, setSay] = useState<{ text: string; tone?: 'ok' | 'no' }>({ text: '' })
   useEffect(() => {
     void import('./sumo-scene').then(({ sumoScene }) => { if (!alive.current || !canvas.current) return; scene.current = sumoScene(canvas.current, calm(), sound.play); scene.current.fit(stock(round)); setBusy(false) }).catch(() => { if (alive.current) { setHas3d(false); setBusy(false) } })
     return () => { scene.current?.dispose(); scene.current = null }
@@ -44,7 +45,7 @@ export function SumoShift({ lang, round, left, spend, onEnd }: WorkProps) {
     if (scene.current) scene.current.look(surface, then); else after(250, then)
   }
   function fight(data: Bout, then: () => void) {
-    setLast({ bout: data, limit: setup.limit }); setAt(0); canvas.current?.closest('.sl')?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' })
+    setLast({ bout: data, limit: setup.limit, setup }); setAt(0); canvas.current?.closest('.sl')?.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' })
     const done = () => { if (over.current) return; setAt(null); setCount(0); then() }
     if (!scene.current) { after(500, done); return }
     let shown = 0; scene.current.fight(data, { count: setCount, at: now => { if (now - shown > .06 || now < shown) { shown = now; setAt(now) } }, then: done })
@@ -94,6 +95,7 @@ export function SumoShift({ lang, round, left, spend, onEnd }: WorkProps) {
   }
   const min = t('мин', 'мин'), grams = weightOf(setup), mark = (n: number) => ({ insetInlineStart: n / TOP * 100 + '%' }), playing = score !== null, turn = setup.turn * Math.PI / 180, arrow = [Math.sin(turn), -Math.cos(turn)] as const
   return <div className="sl so" data-sumo-shift={rival.name} data-busy={busy || undefined} data-playing={playing || undefined}>
+    <Coach kk={kk} goal={goal} tip={busy || playing ? null : coachSumo(t, { read, hall, setup, last: last && { bout: last.bout, same: last.setup === setup }, push: rivalPush(rival) })}/>
     <div className="sl-scene so-scene"><canvas ref={canvas} role="img" aria-label={t('Чёрный круглый ринг на столе. На нём два маленьких робота, вокруг школьники.', 'Үстел үстіндегі дөңгелек қара ринг. Онда екі шағын робот, айналасында оқушылар.')}/>
       {!has3d && <p>{t('3D здесь недоступно. Бой виден по графику датчика.', 'Мұнда 3D қолжетімсіз. Жекпе-жекті датчик графигінен көруге болады.')}</p>}
       <p className="so-score"><b>{t('Барс', 'Барс')}</b><output>{score ? `${score[0]} : ${score[1]}` : t('проба', 'сынақ')}</output><b>{foe}</b></p>
@@ -104,16 +106,18 @@ export function SumoShift({ lang, round, left, spend, onEnd }: WorkProps) {
       {last && <Trace data={last.bout} limit={last.limit} at={at} kk={kk} label={t('Что видел датчик линии', 'Сызық датчигі не көрді')}/>}
       {(at !== null || playing) && last && <Program data={last.bout} at={at} setup={setup} kk={kk}/>}
       {!playing && at === null && <>
-        <fieldset className="so-rule" disabled={busy}><legend>{t('Датчик меньше', 'Датчик мәні')} <output>{setup.limit}</output>{t(': это край', '-ден кіші болса: бұл шет')}</legend>
+        <fieldset className="so-rule" data-rule="limit" disabled={busy}><legend>{t('Датчик меньше', 'Датчик мәні')} <output>{setup.limit}</output>{t(': это край', '-ден кіші болса: бұл шет')}</legend>
           <div className="so-scale" aria-hidden="true">{surfaces.filter(x => read.includes(x)).map(x => <i key={x} data-surface={x} style={mark(hall[x])}><b>{hall[x]}</b></i>)}<u style={mark(setup.limit)}/></div>
           <input type="range" data-sumo="limit" aria-label={t('Порог датчика линии', 'Сызық датчигінің шегі')} min={0} max={TOP} step={10} value={setup.limit} onChange={e => change({ limit: e.currentTarget.valueAsNumber })}/>
           <div className="so-reads">{surfaces.map(x => <button key={x} type="button" data-sumo-read={x} disabled={read.includes(x)} onClick={() => look(x)}><i data-surface={x} aria-hidden="true"/>{read.includes(x) ? `${names3[x]}: ${hall[x]}` : names3[x]} {!read.includes(x) && <small>{SUMO.read} {min}</small>}</button>)}</div></fieldset>
-        <fieldset className="so-rule so-turn" disabled={busy}><legend>{t('Увидел край: назад и поворот на', 'Шетті көрсе: кері шегініп, бұрылу:')} <output>{setup.turn}°</output></legend>
+        <fieldset className="so-rule so-turn" data-rule="turn" disabled={busy}><legend>{t('Увидел край: назад и поворот на', 'Шетті көрсе: кері шегініп, бұрылу:')} <output>{setup.turn}°</output></legend>
           <svg viewBox="-34 -22 68 62" aria-hidden="true"><path className="so-edge" d="M-34 -4A60 60 0 0 1 34 -4"/><rect x="-7" y="1" width="14" height="14" rx="2.5"/><path className="so-way" d={`M0 8L${arrow[0] * 21} ${8 + arrow[1] * 21}`}/><circle cx={arrow[0] * 21} cy={8 + arrow[1] * 21} r="3.4"/></svg>
           <input type="range" data-sumo="turn" aria-label={t('Угол поворота от края', 'Шеттен бұрылу бұрышы')} min={15} max={180} step={15} value={setup.turn} onChange={e => change({ turn: e.currentTarget.valueAsNumber })}/></fieldset>
-        <fieldset className="so-rule" disabled={busy}><legend>{t('Скорость', 'Жылдамдық')} <output>{comma(setup.speed)} {t('м/с', 'м/с')}</output></legend>
+        <fieldset className="so-rule" data-rule="speed" disabled={busy}><legend>{t('Скорость', 'Жылдамдық')} <output>{comma(setup.speed)} {t('м/с', 'м/с')}</output></legend>
+          <p className="so-fact" data-over={stopping(setup.speed) >= RING.line || undefined}>{t(`Тормозит за ${comma(stopping(setup.speed) * 100, 1)} см. Белая линия шириной ${comma(RING.line * 100, 1)} см.`, `${comma(stopping(setup.speed) * 100, 1)} см-де тоқтайды. Ақ сызықтың ені ${comma(RING.line * 100, 1)} см.`)}</p>
           <input type="range" data-sumo="speed" aria-label={t('Скорость робота', 'Робот жылдамдығы')} min={.2} max={.9} step={.05} value={setup.speed} onChange={e => change({ speed: +e.currentTarget.valueAsNumber.toFixed(2) })}/></fieldset>
-        <fieldset className="so-rule" disabled={busy}><legend>{t('Груз', 'Жүк')} <output>{setup.ballast} г</output>, {t('робот весит', 'робот салмағы')} <output data-over={grams > RULES.grams || undefined}>{grams} г</output></legend>
+        <fieldset className="so-rule" data-rule="ballast" disabled={busy}><legend>{t('Груз', 'Жүк')} <output>{setup.ballast} г</output>, {t('робот весит', 'робот салмағы')} <output data-over={grams > RULES.grams || undefined}>{grams} г</output></legend>
+          <p className="so-fact" data-over={ourPush(setup) <= rivalPush(rival) || undefined}>{t(`Барс толкает на ${comma(ourPush(setup), 1)} Н, ${foe} на ${comma(rivalPush(rival), 1)} Н. Можно до ${RULES.grams} г.`, `Барс ${comma(ourPush(setup), 1)} Н, ${foe} ${comma(rivalPush(rival), 1)} Н күшпен итереді. ${RULES.grams} грамға дейін болады.`)}</p>
           <input type="range" data-sumo="ballast" aria-label={t('Груз в граммах', 'Жүк, грамм')} min={0} max={100} step={10} value={setup.ballast} onChange={e => change({ ballast: e.currentTarget.valueAsNumber })}/>
           <div className="so-seats" role="group" aria-label={t('Где стоит груз', 'Жүк қайда тұр')}>{seats.map(x => <button key={x} type="button" data-sumo-seat={x} aria-pressed={setup.seat === x} onClick={() => change({ seat: x })}>{x === 'nose' ? t('Спереди', 'Алдында') : x === 'wheels' ? t('Над колёсами', 'Дөңгелек үстінде') : t('Сзади', 'Артында')}</button>)}</div></fieldset>
         <div className="so-go"><button type="button" data-sumo-trial disabled={busy} onClick={trial}>{t('Проба на ринге', 'Рингте сынау')} <small>{SUMO.trial} {min}</small></button><button type="button" className="sh-main" data-sumo-fight disabled={busy} onClick={hand}>{t('Сдать робота и выйти на бой', 'Роботты тапсырып, жекпе-жекке шығу')}</button></div>

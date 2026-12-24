@@ -38,13 +38,24 @@
 /* Nothing floats over the desk while the clock runs. */
 .app-frame:has(.sh[data-stage="work"]) :is(.bg-floating-guide, .v1-touch-nav) { display: none; }
 
+/* The strip that says what to do now. The controls of this step carry an orange frame on the desk. */
+.sc { grid-column: 1 / -1; inline-size: auto; max-inline-size: none; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem 1.5rem; padding: .75rem 1rem .875rem; border-radius: var(--b-r); background: var(--b-n-900); color: var(--b-n-0); }
+.sc-goal { grid-column: 1 / -1; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; } .sc-goal b { margin-inline-end: .25rem; color: var(--b-orange-600); }
+.sc-now { min-inline-size: 0; } .sc-now strong { display: block; font: 700 1.25rem/1.25 var(--bagyt-head); } .sc-n { color: #ffc46b; font-size: .875rem; font-weight: 650; } .sc-why { display: block; margin-block-start: .125rem; max-inline-size: 78ch; font-size: 1rem; line-height: 1.4; }
+.sc-go { display: flex; flex-wrap: wrap; gap: .5rem; } .sh .sc button { min-block-size: 44px; padding: .375rem .875rem; border-color: #ffc46b; background: #ffc46b; color: #2b1400; font-size: .9375rem; } .sh .sc .sc-flip { border-color: #ffffff70; background: none; color: var(--b-n-0); } .sh .sc button:hover { border-color: var(--b-n-0); } .sc :focus-visible { outline-color: #ffc46b; }
+.sc[data-coach="off"] { grid-template-columns: auto; justify-content: end; padding-block: .375rem; } .sc[data-coach="off"] .sc-now { display: none; }
+.sh [data-next] { outline: 3px solid var(--b-orange-500); outline-offset: 2px; } .sh :is(fieldset, ul, ol, div)[data-next] { outline-offset: 6px; border-radius: 6px; } .sh [data-next]:focus-visible { outline-color: var(--b-blue-600); }
+/* What cannot be taken back is not the loudest button while the tip leads elsewhere. */
+.sh [data-coached] :is([data-moon-land], [data-sumo-fight], [data-leak-open], [data-cut-launch]):not([data-next], :disabled) { border-color: var(--b-n-400); background: var(--b-n-0); color: var(--b-n-900); }
+.sh-goal { padding-inline-start: 0; font-weight: 600; } .sh-goal b { color: var(--b-orange-600); }
+
 /* The working place: the scene and the desk next to it. */
 .sl { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr); gap: 1.5rem 2rem; align-items: start; }
-.sl-scene { position: relative; block-size: clamp(22rem, calc(100dvh - 12rem), 44rem); overflow: hidden; border-radius: var(--b-r); background: var(--b-n-50); }
+.sl-scene { position: relative; block-size: clamp(22rem, calc(100dvh - 18.5rem), 44rem); overflow: hidden; border-radius: var(--b-r); background: var(--b-n-50); }
 .sl-scene canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; cursor: grab; touch-action: pan-y; }
 .sl-scene > p { position: absolute; inset: 40% 1.5rem auto; text-align: center; color: var(--b-n-700); }
 .sh .sl-pin { position: absolute; inset: 0 auto auto 0; inline-size: 44px; min-block-size: 44px; block-size: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0; background: none; }
-.sl-pin::before { content: ""; inline-size: 20px; block-size: 20px; border: 3px solid var(--b-n-0); border-radius: 50%; background: var(--b-n-900); box-shadow: 0 1px 5px #0c1a3080; transition: scale .15s; }
+.sl-pin::before { content: attr(data-n); display: grid; place-items: center; color: var(--b-n-0); font: 750 .8125rem/1 var(--bagyt-head); inline-size: 26px; block-size: 26px; border: 3px solid var(--b-n-0); border-radius: 50%; background: var(--b-n-900); box-shadow: 0 1px 5px #0c1a3080; transition: scale .15s; }
 .sl-pin:hover::before, .sl-pin[aria-pressed="true"]::before { scale: 1.35; }
 .sl-pin[aria-pressed="true"]::before { background: var(--b-blue-600); }
 .sl-pin[data-read="ok"]::before { background: var(--b-green-600); }
@@ -54,12 +65,12 @@
 .sl-desk { display: grid; gap: 1.125rem; min-inline-size: 0; }
 .sl-desk h2 { font-size: 1.25rem; font-weight: 700; }
 .sl-seen { font: 650 1.1875rem/1.4 var(--bagyt-type); }
-.sl-chain { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem 1rem; }
-.sl-chain li { position: relative; }
-.sl-chain li:not(:last-child)::after { content: ""; position: absolute; inset: 50% -1rem auto auto; inline-size: 1rem; border-block-start: 2px solid var(--b-n-400); }
-.sl-chain li:nth-child(4)::after { display: none; }
-.sh .sl-chain button { flex-direction: column; gap: .125rem; inline-size: 100%; min-block-size: 3.75rem; padding: .375rem .25rem; }
-.sl-chain span { font-size: .9375rem; } .sl-chain b { color: var(--b-n-600); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.sl-chain { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.25rem), 1fr)); gap: .5rem; } .sl-chain li { display: grid; }
+/* The number is the number on the scene, the small words say what the part is for. */
+.sh .sl-chain button { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-content: start; align-items: center; gap: .125rem .5rem; inline-size: 100%; padding: .5rem .625rem; text-align: start; }
+.sl-chain i { display: grid; place-items: center; inline-size: 1.375rem; block-size: 1.375rem; border-radius: 50%; background: var(--b-n-900); color: var(--b-n-0); font: 750 .8125rem/1 var(--bagyt-head); } .sh .sl-chain small { grid-column: 1 / -1; white-space: normal; line-height: 1.25; }
+.sh .sl-chain [data-out]:not([data-read]) { border-color: var(--b-n-150); background: var(--b-n-50); } .sl-chain [data-out]:not([data-read]) i { background: var(--b-n-500); } .sl-pin[data-out]:not([data-read])::before { background: var(--b-n-500); opacity: .6; }
+.sl-chain b { color: var(--b-n-600); font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .sh .sl-chain button[aria-pressed="true"] { border-color: var(--b-blue-600); box-shadow: inset 0 0 0 1.5px var(--b-blue-600); }
 .sl-chain [data-read="ok"] b { color: var(--b-green-600); } .sl-chain [data-read="bad"] b { color: var(--b-red-600); }
 .sh .sl-chain [data-read="bad"] { background: var(--b-red-50); } .sh .sl-chain [data-read="ok"] { background: var(--b-green-50); }
@@ -73,6 +84,9 @@
 .sm-place { font-size: 1rem; line-height: 1.45; color: var(--b-n-700); }
 .sm-scene dl { position: absolute; inset: auto 0 0; display: flex; gap: 1.75rem; padding: .625rem 1rem .75rem !important; background: #04070dd9; color: var(--b-n-0); }
 .sm-scene dt { font-size: .9375rem; color: #c9d4de; } .sm-scene dd { font: 750 clamp(1.125rem, 2.2vw, 1.75rem)/1.15 var(--bagyt-head); font-variant-numeric: tabular-nums; }
+.sm-marks { position: relative; block-size: 1.125rem; margin-inline: 8px; } .sm-marks i { position: absolute; inset-block-start: 0; inline-size: .75rem; block-size: .75rem; margin-inline-start: -.375rem; border-radius: 50%; }
+.sm-step { display: flex; align-items: center; justify-content: space-between; gap: .5rem; } .sh .sm-step button { min-block-size: 44px; padding-inline: .875rem; white-space: nowrap; } .sm-step p { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .75rem; font-size: .9375rem; } .sm-step span::before { content: ""; display: inline-block; inline-size: .625rem; block-size: .625rem; margin-inline-end: .3125rem; border-radius: 50%; }
+:is(.sm-marks i, .sm-step span::before) { background: var(--b-n-500); } .sm-marks [data-end="hard"], .sm-step [data-end="hard"]::before { background: var(--b-red-600); } .sm-marks [data-end="soft"], .sm-step [data-end="soft"]::before { background: var(--b-green-600); } .sm-marks [data-end="dry"], .sm-step [data-end="dry"]::before { background: var(--b-orange-500); }
 .sm-log { inline-size: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .sm-log caption { padding-block-end: .375rem; text-align: start; font: 700 1.0625rem/1.3 var(--bagyt-head); }
 .sm-log :is(th, td) { padding: .5rem .5rem .5rem 0; border-block-start: 1px solid var(--b-n-150); text-align: start; font-weight: 400; } .sm-log th { font-weight: 700; }
@@ -107,6 +121,7 @@
 .sh .sn-claim button[aria-pressed="true"] { z-index: 1; border-color: var(--b-n-900); background: var(--b-n-900); color: var(--b-n-0); }
 .sn-claim[data-mark="cut"] p span { text-decoration: line-through; text-decoration-color: var(--b-red-600); text-decoration-thickness: 2px; color: var(--b-n-600); }
 .sn-claim[data-mark="fix"] p span { background: linear-gradient(transparent 62%, var(--b-orange-200) 0); }
+.sn-claim .sn-found { grid-column: 1 / -1; order: 1; padding: .625rem .75rem; border-radius: 8px; background: var(--b-blue-50); font-size: 1rem; line-height: 1.45; } .sn-found b { display: block; color: var(--b-blue-700); }
 .sn-proof > .sh-main { margin-block-start: 1.25rem; }
 .sn-desk li + li { margin-block-start: .5rem; }
 .sh .sn-desk li > button { justify-content: space-between; inline-size: 100%; text-align: start; }
@@ -134,6 +149,7 @@
 .sg-plan [data-read="ok"] b { background: var(--b-green-600); } .sh .sg-plan [data-read="ok"] { border-color: var(--b-green-600); } .sh .sg-plan [data-read="no"] { border-color: var(--b-red-600); }
 .sh .sg-plan [data-new] { background: var(--b-orange-50); } .sh .sg-plan button[aria-pressed="true"] { border-color: var(--b-blue-600); box-shadow: 0 0 0 3px var(--b-blue-600); }
 .sh .sg[data-lit] .sg-plan button { border-color: var(--b-orange-500); background: #ffe3a3; color: #5a3204; }
+.sh .sg-plan [data-out]:not([data-read]) { border-color: var(--b-n-150); background: var(--b-n-50); color: var(--b-n-600); }
 .sg-hint { color: var(--b-n-700); } .sg .sl-tool { min-block-size: 10.5rem; }
 
 /* The robot trainer: the program reads as sentences, the numbers in them move. */
@@ -147,10 +163,11 @@
 .so-rule { position: relative; border: 0; min-inline-size: 0; padding-block-start: .75rem !important; border-block-start: 1px solid var(--b-n-150); } .so-rule legend { float: inline-start; inline-size: 100%; padding: 0; font-weight: 600; } .so-rule legend + * { clear: both; }
 .so-rule legend output { color: var(--b-blue-700); font: 750 1.1875rem/1 var(--bagyt-head); font-variant-numeric: tabular-nums; white-space: nowrap; } .so-rule output[data-over] { color: var(--b-red-600); }
 .so-scale { position: relative; block-size: 2.25rem; margin: .625rem 8px -.375rem; border-block-end: .625rem solid; border-image: linear-gradient(90deg, #fff, #8b7a6c 55%, #17191c) 1; }
-.so-scale i { position: absolute; inset-block-end: 0; inline-size: 3px; block-size: .75rem; margin-inline-start: -1.5px; background: var(--b-n-900); } .so-scale b { position: absolute; inset: auto auto .75rem 50%; font: 650 .9375rem/1.1 var(--bagyt-type); font-variant-numeric: tabular-nums; transform: translateX(-50%); } .so-scale u { position: absolute; inset-block: .25rem -.625rem; inline-size: 2px; margin-inline-start: -1px; background: var(--b-red-600); }
+.so-scale i { position: absolute; inset-block-end: 0; inline-size: 3px; block-size: .75rem; margin-inline-start: -1.5px; background: var(--b-n-900); } .so-scale b { position: absolute; inset: auto auto .75rem 50%; font: 650 .9375rem/1.1 var(--bagyt-type); font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateX(-50%); } .so-scale u { position: absolute; inset-block: .25rem -.625rem; inline-size: 2px; margin-inline-start: -1px; background: var(--b-red-600); }
 .so-reads, .so-seats { display: flex; flex-wrap: wrap; gap: .5rem; } .sh .so-reads button { flex: 1 1 auto; min-block-size: 44px; padding: .375rem .625rem; font-size: .9375rem; } .so-reads i, .so-scale i { --s: #17191c; } [data-surface="strip"] { --s: #5a3d2a !important; } [data-surface="white"] { --s: #fff !important; } .so-reads i { flex: none; inline-size: 1.125rem; block-size: 1.125rem; border: 1.5px solid var(--b-n-600); border-radius: 50%; background: var(--s); }
 .so-seats { gap: 0; margin-block-start: .25rem; } .sh .so-seats button { flex: 1 1 auto; min-block-size: 44px; padding: .375rem .625rem; border-radius: 0; margin-inline-start: -1.5px; font-size: .9375rem; } .sh .so-seats button:first-child { border-radius: 8px 0 0 8px; } .sh .so-seats button:last-child { border-radius: 0 8px 8px 0; } .sh .so-seats button[aria-pressed="true"] { z-index: 1; border-color: var(--b-n-900); background: var(--b-n-900); color: var(--b-n-0); }
 .so-turn { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; column-gap: 1rem; } .so-turn legend { grid-column: 1 / -1; } .so-turn svg { inline-size: 100%; } .so-turn .so-edge { fill: none; stroke: var(--b-n-900); stroke-width: 3; } .so-turn rect { fill: var(--b-n-300); } .so-turn .so-way { stroke: var(--b-blue-600); stroke-width: 3; } .so-turn circle { fill: var(--b-blue-600); }
+.so-fact { font-size: .9375rem; line-height: 1.4; color: var(--b-green-600); font-weight: 600; } .so-fact[data-over] { color: var(--b-red-600); }
 .so-go { display: flex; flex-wrap: wrap; gap: .625rem; } .so-go button { flex: 1 1 auto; }
 @media (min-width: 60rem) { .so-go { position: sticky; inset-block-end: 0; z-index: 2; margin-inline: -3px; padding: .75rem 3px; background: var(--b-n-0); } }
 .so, .se, .sq, .ct { scroll-margin-block-start: 5.5rem; }
@@ -205,7 +222,7 @@
 
 /* The arrows never get narrower than a finger: the picture moves above them first. */
 .sr-work { display: flex; flex-wrap: wrap; gap: 1.125rem; align-items: start; }
-.sr-work > figure { flex: 1 1 8rem; max-inline-size: 16rem; } .sr-work > div { flex: 1.6 1 12.5rem; min-inline-size: min(100%, 12.5rem); }
+.sr-work > figure { flex: 1 1 8rem; max-inline-size: 14rem; } .sr-work > div { flex: 1.6 1 12.5rem; min-inline-size: min(100%, 12.5rem); }
 .sr-work svg { display: block; inline-size: 100%; border-radius: 8px; } .sr-work figcaption { margin-block-start: .375rem; color: var(--b-n-700); }
 .sr-axis { border: 0; min-inline-size: 0; } .sr-axis + .sr-axis { margin-block-start: .75rem; }
 .sr-axis legend { padding: 0 0 .375rem; font-weight: 650; } .sr-axis[data-axis="x"] legend { color: var(--b-blue-600); } .sr-axis[data-axis="y"] legend { color: var(--b-orange-600); }
@@ -260,7 +277,17 @@
   /* The scene stays in sight while the desk below it scrolls. */
   /* The tester answers above the buttons: below them its words would be under the edge of a phone. */
   .sg .sl-tool { display: flex; flex-direction: column; } .sg .sl-say { order: -1; min-block-size: 4.5rem; }
-  .sl > .sl-scene { position: sticky; inset-block-start: 0; z-index: 3; block-size: clamp(min(14rem, 38dvh), 38dvh, 24rem); }
+  .sl { --pin: clamp(min(10rem, 28dvh), 28dvh, 20rem); }
+  .sl > .sl-scene { order: -2; position: sticky; inset-block-start: 0; z-index: 3; block-size: var(--pin); }
+  /* The step stays in sight under the scene; where there is no scene to watch, it stays at the top. */
+  .sc-goal { order: -3; font-size: 1rem; }
+  .sc { order: -1; position: sticky; inset-block-start: var(--pin); z-index: 4; max-block-size: 45vh; overflow-y: auto; margin-inline: calc(-1 * min(1.5rem, 5vw)); padding: .375rem min(1.5rem, 5vw) .625rem; border-radius: 0; gap: 0 .5rem; }
+  .sl > .sc { margin-block-start: -1.125rem; }
+  .sn > .sc, .sa > .sc, .sq > .sc { order: -2; inset-block-start: 0; margin-block-start: 0; }
+  /* The plan of the table and the arrows are watched together here, so the arm scrolls away. */
+  .sr > .sl-scene { position: relative; } .sr > .sc { inset-block-start: 0; }
+  /* The number of the step and the two buttons share one row, the words take the whole width below. */
+  .sc-now { display: contents; } .sc-n { grid-area: 1 / 1; white-space: nowrap; } .sc-now strong { grid-column: 1 / -1; font-size: 1.125rem; } .sc-why { grid-column: 1 / -1; font-size: .9375rem; } .sc-go { grid-area: 1 / 2; justify-content: end; flex-wrap: nowrap; } .sh .sc button { padding-inline: clamp(.5rem, 3vw, .75rem); font-size: .875rem; white-space: nowrap; }
   /* The tester's phone is used with a finger and is taller than half a screen: pinned, it would cover the buttons. */
   .sl > .sq-scene { position: relative; z-index: 0; block-size: auto; } .sq .sl-desk { display: contents; } .sq-claim { order: -1; }
 }
@@ -269,7 +296,6 @@
 @media (max-width: 40rem) {
   .sh-head > p span { display: none; } .sh-brief { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding-block: .5rem 1rem; } .sh-brief .bars { inline-size: 9.5rem; }
   .sh-brief p { font-size: 1.0625rem; } .sh-brief .sh-main { inline-size: 100%; } .sl-tool > div > button { flex: 1 1 100%; }
-  .sl-chain { gap: .5rem .75rem; } .sl-chain li:not(:last-child)::after { inset-inline-end: -.75rem; inline-size: .75rem; }
   .sa-belt { grid-template-columns: minmax(0, 1fr); padding: 1rem 0; background: none; } .sn-claim { grid-template-columns: minmax(0, 1fr); } .sh .sn-claim button { flex: 1; padding-inline: .25rem; white-space: nowrap; }
   .sh-order .sh-stamp { position: static; justify-self: start; inline-size: max-content; max-inline-size: 100%; margin-block-end: 1.25rem; rotate: -3deg; } .sh-trick { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding-block-start: 1.75rem; } .sh-trick .bars { inline-size: 6rem; block-size: auto; }
   .sm-scene dl { gap: 1.125rem; } .sh-go > * { inline-size: 100%; } .sh .sh-feel button { flex: 1 1 100%; }

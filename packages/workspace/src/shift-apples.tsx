@@ -2,10 +2,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { APPLES, belt, crates, judge, neighbours, photos, right, type Apple, type Crate, type Kind, type Photo } from './shift-model'
 import type { WorkProps } from './shift'
+import { coachApples } from './shift-coach'
+import { Coach } from './shift-kit'
 
 const every: readonly Apple[] = [...photos, ...Object.values(crates).flat(), ...belt]
 
-export function ApplesShift({ lang, left, spend, onEnd }: WorkProps) {
+export function ApplesShift({ lang, goal, left, spend, onEnd }: WorkProps) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru
   const [pictures, setPictures] = useState<ReadonlyMap<string, string>>(new Map()), [album, setAlbum] = useState<readonly Photo[]>(photos), [model, setModel] = useState<readonly Photo[]>(photos)
   const [checked, setChecked] = useState<readonly string[]>([]), [added, setAdded] = useState<readonly Crate[]>([]), [open, setOpen] = useState<string | null>(null), [asked, setAsked] = useState<string | null>(null), [say, setSay] = useState(''), [busy, setBusy] = useState(false)
@@ -49,6 +51,7 @@ export function ApplesShift({ lang, left, spend, onEnd }: WorkProps) {
   const crate = (k: Kind) => <div className="sa-crate" data-crate={k}><h3>{k === 'ripe' ? t('В магазин', 'Дүкенге') : t('В отход', 'Қалдыққа')}</h3><ul>{belt.filter(a => judge(model, a) === k).map(a => <li key={a.id}><button type="button" data-apple={a.id} data-wrong={a.truth !== k || undefined} aria-pressed={asked === a.id} disabled={busy} onClick={() => ask(a)}
     aria-label={t(`${kind(a.truth)} яблоко, ${a.truth === k ? 'верно' : 'ошибка'}`, `${kind(a.truth)} алма, ${a.truth === k ? 'дұрыс' : 'қате'}`)}>{picture(a, 56)}</button></li>)}</ul></div>
   return <div className="sl sa" data-apples-shift={score} data-busy={busy || undefined}>
+    <Coach kk={lang === 'kk'} goal={goal} tip={busy || score >= APPLES.goal || left <= 0 ? null : coachApples(t, { model, album, checked, asked, open, own: id => photos.some(p => p.id === id), goal: APPLES.goal })}/>
     <div className="sa-belt"><p className="sl-seen">{t(`Камера верно решила ${score} из ${belt.length}. Нужно ${APPLES.goal}.`, `Камера ${belt.length} алманың ${score}-ін дұрыс шешті. ${APPLES.goal} керек.`)}</p>{crate('ripe')}{crate('green')}</div>
     <div className="sl-desk">
       <h2>{t('Фото, на которых училась камера', 'Камера үйренген фотолар')}</h2>

@@ -5,12 +5,14 @@ import type { LampsScene } from './lamps-scene'
 import { lampAt, lampNumbers } from './lamps-shape'
 import { WIRE, burntLamp, reviewWire } from './shift-model'
 import type { WorkProps } from './shift'
+import { coachLamps } from './shift-coach'
+import { Coach } from './shift-kit'
 
 const calm = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 /** The wire of the plan runs through the middle of every cell, the way it runs over the stage. */
 const snake = 'M0 .5H3.5Q3.9 .5 3.9 1T3.5 1.5H.5Q.1 1.5 .1 2T.5 2.5H3.5Q3.9 2.5 3.9 3T3.5 3.5H.5'
 
-export function LampsShift({ lang, round, left, spend, onEnd }: WorkProps) {
+export function LampsShift({ lang, goal, round, left, spend, onEnd }: WorkProps) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru, burnt = burntLamp(round), minutes = (n: number) => `${n} ${t('мин', 'мин')}`
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<LampsScene | null>(null), alive = useRef(true), pick = useRef<(lamp: number) => void>(() => undefined)
   const [has3d, setHas3d] = useState(true), [at, setAt] = useState<number | null>(null), [measured, setMeasured] = useState<readonly number[]>([]), [swapped, setSwapped] = useState<readonly number[]>([])
@@ -70,7 +72,9 @@ export function LampsShift({ lang, round, left, spend, onEnd }: WorkProps) {
     })
   }
   const last = measured.at(-1), volts = lit ? `${WIRE.volts} В` : !live ? '0 В' : last === undefined ? '– – –' : reaches(burnt, last) ? `${WIRE.volts} В` : '0 В'
+  const span = search(burnt, measured)
   return <div className="sl sg" data-lamps-shift={burnt} data-live={live || undefined} data-lit={lit || undefined} data-busy={busy || undefined}>
+    <Coach kk={lang === 'kk'} goal={goal} tip={busy || lit ? null : coachLamps(t, { burnt, measured, swapped, live, at })}/>
     <div className="sl-scene sg-scene"><canvas ref={canvas} role="img" aria-label={t('Сцена в парке вечером. Над ней гирлянда из 16 ламп, рядом подъёмник с электриком.', 'Кешкі саябақтағы сахна. Үстінде 16 шамнан тұратын гирлянда, жанында электрик тұрған көтергіш.')}/>
       {!has3d && <p>{t('3D здесь недоступно. Вся гирлянда есть на схеме ниже.', 'Мұнда 3D қолжетімсіз. Бүкіл гирлянда төмендегі сызбада бар.')}</p>}</div>
     <div className="sl-desk">
@@ -79,7 +83,7 @@ export function LampsShift({ lang, round, left, spend, onEnd }: WorkProps) {
         <button type="button" className="sg-switch" data-lamps-power={live ? 'on' : 'off'} disabled={busy || lit} onClick={toggle}><i aria-hidden="true"/><span><b>{live ? t('Автомат включён', 'Автомат қосулы') : t('Автомат выключен', 'Автомат өшірулі')}</b><span>{live ? t('Выключить и повесить плакат', 'Өшіріп, плакат ілу') : t('Снять плакат и включить', 'Плакатты алып, қосу')} <small>{minutes(live ? WIRE.off : WIRE.on)}</small></span></span></button></div>
       <div className="sg-plan"><svg viewBox="0 0 4 4" preserveAspectRatio="none" aria-hidden="true"><path d={snake}/></svg>
         <ol aria-label={t('Гирлянда по порядку от автомата', 'Автоматтан бастап ретімен гирлянда')}>{lampNumbers.map(n => { const { row, way } = lampAt(n), known = measured.includes(n), yes = reaches(burnt, n); return <li key={n} style={{ gridRow: row + 1, gridColumn: way > 0 ? (n - 1) % 4 + 1 : 4 - (n - 1) % 4 }} data-way={way}>
-          <button type="button" data-lamp={n} aria-pressed={at === n} data-read={known ? yes ? 'ok' : 'no' : undefined} data-new={swapped.includes(n) || undefined} disabled={busy || lit} onClick={() => choose(n)}
+          <button type="button" data-lamp={n} data-out={!lit && (n < span.from || n > span.to) || undefined} aria-pressed={at === n} data-read={known ? yes ? 'ok' : 'no' : undefined} data-new={swapped.includes(n) || undefined} disabled={busy || lit} onClick={() => choose(n)}
             aria-label={t(`Лампа ${n}`, `${n}-шам`) + (known ? t(`, за ней ${yes ? WIRE.volts : 0} В`, `, одан кейін ${yes ? WIRE.volts : 0} В`) : '') + (swapped.includes(n) ? t(', новая', ', жаңа') : '')}><i aria-hidden="true"/><span>{n}</span>{known && <b>{yes ? WIRE.volts : 0} В</b>}</button></li> })}</ol></div>
       <div className="sl-tool">{at && !lit ? <><h2>{t(`Лампа ${at}`, `${at}-шам`)}</h2>
         <div><button type="button" className="sh-main" data-lamps-measure disabled={busy || !live || measured.includes(at)} onClick={() => measure(at)}>{measured.includes(at) ? t('Уже измерено', 'Өлшенді') : t('Измерить', 'Өлшеу')} <small>{minutes(WIRE.measure)}</small></button>

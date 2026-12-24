@@ -3,13 +3,15 @@ import { useEffect, useRef, useState } from 'react'
 import type { MoonScene } from './moon-scene'
 import { MOON, descent, type Descent } from './shift-model'
 import type { WorkProps } from './shift'
+import { coachMoon } from './shift-coach'
+import { Coach } from './shift-kit'
 
 const calm = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 const heights = Array.from({ length: 81 }, (_, i) => 600 + i * 10)
 /** The lowest height that works when every instrument is exact. */
 const edge = heights.find(h => descent(h).end === 'soft')!
 
-export function MoonShift({ lang, left, spend, onEnd }: WorkProps) {
+export function MoonShift({ lang, goal, left, spend, onEnd }: WorkProps) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru, one = (n: number) => n.toFixed(1).replace('.', ',')
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<MoonScene | null>(null), dials = useRef<HTMLDListElement>(null)
   const [ignite, setIgnite] = useState(700), [busy, setBusy] = useState<'try' | 'real' | null>(null), [tries, setTries] = useState<{ h: number; flight: Descent }[]>([]), [has3d, setHas3d] = useState(true)
@@ -45,18 +47,21 @@ export function MoonShift({ lang, left, spend, onEnd }: WorkProps) {
   }
   const told = (f: Descent) => f.end === 'soft' ? t(`сели, ${one(f.speed)} м/с`, `қондық, ${one(f.speed)} м/с`) : f.end === 'dry' ? t('кончилось топливо', 'отын таусылды') : t(`удар ${one(f.speed)} м/с`, `соғылу ${one(f.speed)} м/с`)
   return <div className="sl sm" data-moon-shift data-busy={busy ?? undefined}>
+    <Coach kk={lang === 'kk'} goal={goal} tip={busy ? null : coachMoon(t, { tries: tries.map(x => ({ h: x.h, end: x.flight.end })), ignite, left })}/>
     <div className="sl-scene sm-scene"><canvas ref={canvas} role="img" aria-label={t('Посадочный корабль над поверхностью Луны', 'Ай бетінің үстіндегі қону кемесі')}/>
       {!has3d && <p>{t('3D здесь недоступно. Результат каждой попытки появится в журнале.', 'Мұнда 3D қолжетімсіз. Әр әрекеттің нәтижесі журналда шығады.')}</p>}
       <dl ref={dials} aria-hidden="true"><div><dt>{t('Высота', 'Биіктік')}</dt><dd>{MOON.height} м</dd></div><div><dt>{t('Скорость', 'Жылдамдық')}</dt><dd>{MOON.speed},0 м/с</dd></div><div><dt>{t('Топливо', 'Отын')}</dt><dd>{MOON.fuel} с</dd></div></dl></div>
     <div className="sl-desk">
-      {has3d && <p className="sm-place">{t('Долина Таурус-Литтров. Рельеф построен по измерениям NASA, Земля показана вдвое крупнее, чем видна оттуда.', 'Таурус-Литтров аңғары. Бедері NASA өлшемдері бойынша жасалған, Жер ол жақтан көрінетінінен екі есе үлкен көрсетілген.')}</p>}
       <p className="sl-seen">{t(`Симулятор считает высотомер точным. Настоящий может ошибиться на ${MOON.error} м.`, `Симулятор биіктік өлшегішті дәл деп есептейді. Нағызы ${MOON.error} м қателесуі мүмкін.`)}</p>
-      <label className="hl-slider" htmlFor="sm-height">{t('Включить двигатель на высоте', 'Қозғалтқышты мына биіктікте қосу')}<output>{ignite} м</output></label>
+      <div className="sm-choose"><label className="hl-slider" htmlFor="sm-height">{t('Включить двигатель на высоте', 'Қозғалтқышты мына биіктікте қосу')}<output>{ignite} м</output></label>
       <input id="sm-height" type="range" min={600} max={1400} step={10} value={ignite} disabled={!!busy} aria-valuetext={`${ignite} м`} onChange={e => setIgnite(+e.currentTarget.value)}/>
+        <div className="sm-marks" aria-hidden="true">{tries.map((row, i) => <i key={tries.length - i} data-end={row.flight.end} style={{ insetInlineStart: `${(row.h - 600) / 8}%` }}/>)}</div>
+        <div className="sm-step"><button type="button" data-moon-step="-10" disabled={!!busy || ignite <= 600} aria-label={t('Ниже на 10 метров', '10 метрге төмен')} onClick={() => setIgnite(ignite - 10)}>−10 м</button><p><span data-end="hard">{t('удар', 'соққы')}</span><span data-end="soft">{t('сели', 'қондық')}</span><span data-end="dry">{t('нет топлива', 'отын жоқ')}</span></p><button type="button" data-moon-step="10" disabled={!!busy || ignite >= 1400} aria-label={t('Выше на 10 метров', '10 метрге жоғары')} onClick={() => setIgnite(ignite + 10)}>+10 м</button></div></div>
       <div className="sl-tool"><div><button type="button" data-moon-try disabled={!!busy || left < MOON.rehearse} onClick={() => fly(false)}>{t('Проверить на симуляторе', 'Симуляторда тексеру')} <small>{MOON.rehearse} {t('мин', 'мин')}</small></button>
         <button type="button" className="sh-main" data-moon-land disabled={!!busy} onClick={() => fly(true)}>{t('Сажать по-настоящему', 'Шынымен қондыру')}</button></div>
         <p className="sl-say" role="status">{busy === 'try' ? t('Идёт репетиция…', 'Дайындық жүріп жатыр…') : busy === 'real' ? t('Настоящая посадка. Второй попытки не будет.', 'Нағыз қону. Екінші мүмкіндік болмайды.') : left < MOON.rehearse ? t('Время репетиций вышло. Пора садиться.', 'Дайындық уақыты бітті. Қонатын кез келді.') : ''}</p></div>
       {tries.length > 0 && <table className="sm-log"><caption>{t('Журнал репетиций', 'Дайындық журналы')}</caption><tbody>{tries.map((row, i) => <tr key={tries.length - i} data-end={row.flight.end}><th scope="row">{row.h} м</th><td>{told(row.flight)}</td><td>{row.flight.end === 'soft' ? t(`топлива ${Math.round(row.flight.fuel)} с`, `отын ${Math.round(row.flight.fuel)} с`) : ''}</td></tr>)}</tbody></table>}
+      {has3d && <p className="sm-place">{t('Долина Таурус-Литтров. Рельеф построен по измерениям NASA, Земля показана вдвое крупнее, чем видна оттуда.', 'Таурус-Литтров аңғары. Бедері NASA өлшемдері бойынша жасалған, Жер ол жақтан көрінетінінен екі есе үлкен көрсетілген.')}</p>}
     </div>
   </div>
 }

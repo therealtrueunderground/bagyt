@@ -1,6 +1,7 @@
 /** The tester's shift: a passenger is angry, the developer sees nothing. Find the way to the mistake and describe it so that somebody else can walk it. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { SoundButton, calm, many, useAlive, useSound } from './shift-kit'
+import { coachBug } from './shift-coach'
+import { Coach, SoundButton, calm, many, useAlive, useSound } from './shift-kit'
 import { w, type Both } from './shift-list'
 import type { WorkProps } from './shift'
 import { BUG, broken, can, charged, fair, faultOf, fresh, press, replay, repeats, reviewBug, type Fault, type Phone, type Say, type Step } from './bug-model'
@@ -39,11 +40,11 @@ function TicketPhone({ phone, kk, onPress, ghost, dev }: { phone: Phone; kk: boo
   </div></div>
 }
 
-export function BugShift({ lang, round, left, spend, onEnd }: WorkProps) {
+export function BugShift({ lang, goal, round, left, spend, onEnd }: WorkProps) {
   const kk = lang === 'kk', t = (ru: string, kz: string) => kk ? kz : ru, min = t('мин', 'мин'), fault = faultOf(round), claim = said[fault]
   const { after } = useAlive(), sound = useSound(), over = useRef(false), room = useRef<HTMLDivElement>(null)
   const [phone, setPhone] = useState<Phone>(fresh), [tape, setTape] = useState<readonly Step[]>([]), [stage, setStage] = useState<'hunt' | 'report' | 'play'>('hunt'), [off, setOff] = useState<readonly number[]>([]), [want, setWant] = useState<Say | null>(null), [got, setGot] = useState<Say | null>(null)
-  const [demo, setDemo] = useState<{ list: readonly Step[]; at: number; send: boolean } | null>(null), [runs, setRuns] = useState(1), [checks, setChecks] = useState(0), [say, setSay] = useState<{ text: string; tone?: 'ok' | 'no' }>({ text: '' })
+  const [demo, setDemo] = useState<{ list: readonly Step[]; at: number; send: boolean } | null>(null), [runs, setRuns] = useState(1), [checks, setChecks] = useState(0), [proved, setProved] = useState(''), [say, setSay] = useState<{ text: string; tone?: 'ok' | 'no' }>({ text: '' })
   const list = tape.filter((_, i) => !off.includes(i)), facts = { sum: tenge(fair(phone)), took: tenge(charged(phone)) }, byHour = phone.real !== phone.late
   const wants: Record<Say, string> = byHour ? { fact: t(`Билет на ${hour(phone.late)}`, `${hour(phone.late)}-қа билет`), swapped: t(`Билет на ${hour(phone.real)}`, `${hour(phone.real)}-ға билет`), vague: t('Чтобы билет был нормальный', 'Билет дұрыс болуы керек') } : { fact: t(`Списать ${facts.sum}`, `${facts.sum} алынуы керек`), swapped: t(`Списать ${facts.took}`, `${facts.took} алынуы керек`), vague: t('Чтобы деньги брали правильно', 'Ақша дұрыс алынуы керек') }
   const gots: Record<Say, string> = byHour ? { fact: t(`В билете ${hour(phone.real)}`, `Билетте ${hour(phone.real)} тұр`), swapped: t(`В билете ${hour(phone.late)}`, `Билетте ${hour(phone.late)} тұр`), vague: t('Ничего не работает!', 'Ештеңе істемейді!') } : { fact: t(`Списано ${facts.took}`, `${facts.took} алынды`), swapped: t(`Списано ${facts.sum}`, `${facts.sum} алынды`), vague: t('Ничего не работает!', 'Ештеңе істемейді!') }
@@ -66,7 +67,7 @@ export function BugShift({ lang, round, left, spend, onEnd }: WorkProps) {
     after(still ? 60 : 1100, () => {
       const good = repeats(fault, demo.list), end = run.phones[last]!; if (good) sound.play()?.alarm(); else sound.play()?.bad()
       const text = run.stuck !== null ? t(`Стоп на шаге ${run.stuck + 1}: такой кнопки на экране нет. Повторить нельзя.`, `${run.stuck + 1}-қадамда тоқтады: экранда ондай батырма жоқ. Қайталау мүмкін емес.`) : good ? t('Ошибка повторилась на чистом телефоне.', 'Қате таза телефонда қайталанды.') : end.screen !== 'done' ? t('Запись кончилась, а билета ещё нет. Ошибки не видно.', 'Жазба бітті, ал билет әлі жоқ. Қате көрінбейді.') : t('Билет вышел правильный. Ошибка не повторилась: в записи не хватает важного шага.', 'Билет дұрыс шықты. Қате қайталанбады: жазбада маңызды қадам жетіспейді.')
-      setSay({ tone: good ? 'ok' : 'no', text })
+      setSay({ tone: good ? 'ok' : 'no', text }); if (good) setProved(demo.list.join())
       if (demo.send) after(still ? 200 : 1700, finish); else after(still ? 200 : 1500, () => { setDemo(null); setStage('report') })
     })
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the replay moves by its own steps
@@ -90,6 +91,7 @@ export function BugShift({ lang, round, left, spend, onEnd }: WorkProps) {
   }
   const shown = demo && run ? run.phones[Math.min(demo.at, run.phones.length - 1)]! : phone, ghost = demo && run && demo.at < run.phones.length ? demo.list[demo.at] : undefined
   return <div className="sl sq" data-bug-shift data-stage={stage} data-busy={stage === 'play' || undefined}>
+    <Coach kk={kk} goal={goal} tip={stage === 'play' ? null : coachBug(t, { fault, phone, stage, list, runs, said: !!want && !!got, proved: list.length > 0 && proved === list.join() })}/>
     <div className="sl-scene sq-scene" ref={room}><div className="sq-mug" aria-hidden="true"/><div className="sq-note" aria-hidden="true"><i/><i/><i/></div>
       <TicketPhone key={demo ? 'dev' : 'own' + runs} phone={shown} kk={kk} {...(stage === 'hunt' && { onPress: tap })} ghost={ghost} dev={demo?.send ?? false}/>
       <SoundButton kk={kk} loud={sound.loud} flip={sound.flip}/></div>

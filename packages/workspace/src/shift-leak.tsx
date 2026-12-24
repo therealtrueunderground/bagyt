@@ -1,11 +1,12 @@
 /** The security shift: the diary opens at eight, an AI helper wrote it overnight, and somebody has to try the doors before strangers do. */
 import { useEffect, useRef, useState } from 'react'
-import { SoundButton, calm, many, useAlive, useSound } from './shift-kit'
+import { coachLeak } from './shift-coach'
+import { Coach, SoundButton, calm, many, useAlive, useSound } from './shift-kit'
 import type { WorkProps } from './shift'
 import type { LeakScene } from './leak-scene'
 import { LEAK, blank, fixOrder, holds, reviewLeak, spotText, spots, type Fix, type Spot } from './leak-model'
 
-export function LeakShift({ lang, round, left, spend, onEnd }: WorkProps) {
+export function LeakShift({ lang, goal, round, left, spend, onEnd }: WorkProps) {
   const kk = lang === 'kk', t = (ru: string, kz: string) => kk ? kz : ru, min = t('мин', 'мин')
   const canvas = useRef<HTMLCanvasElement>(null), scene = useRef<LeakScene | null>(null), { alive, after } = useAlive(), sound = useSound(), over = useRef(false)
   const [has3d, setHas3d] = useState(true), [busy, setBusy] = useState(true), [work, setWork] = useState(blank), [spot, setSpot] = useState<Spot>('marks'), [typed, setTyped] = useState(false), [open, setOpen] = useState(false)
@@ -46,6 +47,7 @@ export function LeakShift({ lang, round, left, spend, onEnd }: WorkProps) {
   const mark = (s: Spot) => work[s].seen === 'open' ? 'open' : work[s].seen === 'shut' ? 'shut' : work[s].fix ? 'fixed' : undefined
   const state = (s: Spot) => ({ open: t('дыра', 'осал'), shut: t('держит', 'берік'), fixed: t('не проверено', 'тексерілмеді') })[mark(s)!] ?? t('не смотрели', 'қаралмады')
   return <div className="sl se" data-leak-shift data-busy={busy || undefined} data-spot={spot}>
+    <Coach kk={kk} goal={goal} tip={busy ? null : coachLeak(t, { list: spots, work, spot })}/>
     <div className="sl-scene se-scene"><canvas ref={canvas} role="img" aria-label={t('Архив с ящиками. За стойкой робот, который выполняет команды буквально.', 'Жәшіктері бар мұрағат. Үстел артында бұйрықты сөзбе-сөз орындайтын робот тұр.')}/>
       {!has3d && <p>{t('3D здесь недоступно. Всё, что видит посетитель, показано в окне браузера.', 'Мұнда 3D қолжетімсіз. Келуші көретіннің бәрі браузер терезесінде берілген.')}</p>}
       <SoundButton kk={kk} loud={sound.loud} flip={sound.flip}/></div>
