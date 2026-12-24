@@ -80,8 +80,9 @@ jobs:
           cp target/release/bundle/deb/*.deb "$deb"
           cp target/release/bundle/appimage/*.AppImage "$image"
           chmod +x "$image"
+          # The window is found by its class and size: xwininfo cannot always read the letter Ğ in the title.
           look() { # name, command
-            xvfb-run -a -s '-screen 0 1366x768x24' bash -c "$2 & app=\$!; sleep 25; kill -0 \$app || exit 9; xwininfo -root -tree | grep -q 'BAĞYT' || exit 8; import -window root out/$1.png; kill \$app"
+            xvfb-run -a -s '-screen 0 1366x768x24' bash -c "$2 & app=\$!; sleep 25; kill -0 \$app || exit 9; import -window root out/$1.png; xwininfo -root -tree | tee out/$1.txt | grep -qE '\"bagyt-desktop\".* [0-9]{3,}x[0-9]{3,}\+' || { cat out/$1.txt; exit 8; }; kill \$app"
           }
           sudo apt-get install -y "./$deb"
           look deb bagyt-desktop
