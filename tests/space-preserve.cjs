@@ -92,8 +92,10 @@ assert.match(origin,/^http:\/\/127\.0\.0\.1:\d+$/)
         assert.deepEqual(errors,[])
         console.log(lang,'observatory: 4 to 21 (+17), no page errors')
       }catch(e){
-        if(shots)await p.screenshot({path:join(shots,'preserved-'+lang+'-failed.png')})
-        console.log(lang,errors,(await p.locator('body').innerText()).slice(-500))
+        // The picture is for later; when it fails too, the reason itself must still be seen.
+        console.log(lang,errors,String(e).slice(0,600))
+        if(shots)await p.screenshot({path:join(shots,'preserved-'+lang+'-failed.png')}).catch(()=>{})
+        console.log((await p.locator('body').innerText()).slice(-500))
         throw e
       }finally{await ctx.close()}
     }
