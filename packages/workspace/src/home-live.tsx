@@ -278,7 +278,7 @@ export function LiveHome({ lang, platform, onExplore, onContinue, resume, pathRe
   const t = words[lang]
   return <div className="hl" data-platform={platform}>
     {(resume || pathResume?.question || pathResume?.interest) && <nav className="hl-resume" aria-label={t.mine}>
-      {resume && <button type="button" onClick={resume.open}>{t.resume}: <bdi>{resume.title}</bdi> <Go/></button>}
+      {resume && <button type="button" onClick={resume.open}><span>{t.resume}: <bdi>{resume.title}</bdi></span> <Go/></button>}
       {pathResume?.question && <a href="#path/question" data-home-path-resume="question">{t.question} <Go/></a>}
       {pathResume?.interest && <a href="#path/interest" data-home-path-resume="interest">{t.interest} <Go/></a>}
     </nav>}

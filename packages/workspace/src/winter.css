@@ -45,6 +45,9 @@
 
 /* First screen of the application */
 [data-winter] .hl .hl-hero.wn-night { padding-block: 4.5rem 5.25rem; }
+/* With saved work its line comes first, and the wire hangs over that line instead of the night. */
+[data-winter] .hl > .hl-resume { padding-block-start: 3.75rem; }
+[data-winter] .hl > .hl-resume + .hl-hero.wn-night { padding-block-start: 2.5rem; }
 [data-winter] .hl-hero.wn-night > .wn-snow { grid-area: 1 / 1 / -1 / -1; }
 [data-winter] .hl-hero :is(.hl-hero__text p, .hl-hero__scene > p) { color: #dbe6f4; }
 [data-winter] .hl-hero .hl-btn--quiet { border-color: #ffffff94; color: var(--b-n-0); } [data-winter] .hl-hero .hl-btn--quiet:hover { border-color: var(--b-n-0); background: #ffffff24; color: var(--b-n-0); }

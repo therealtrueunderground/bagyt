@@ -59,6 +59,15 @@ const resume='[data-home-path-resume]',target='[data-path-resume-target]',row='[
   await visit(a,'ru','home');await q(resume).first().waitFor();assert.equal(await q(resume).count(),2);await noPrivate(a);
   assert.deepEqual(await q(resume).evaluateAll(all=>all.map(e=>e.getAttribute('href'))),['#path/question','#path/interest']);
   await snap(a,'01-home-return-without-private-text','.hl');
+  // The winter wire hangs over the first line of the page: the way back to one's work stays readable under it.
+  const cold=await own.newPage();await cold.addInitScript(()=>localStorage.setItem('bagyt-winter','on'));
+  for(const width of [1440,390,320]){
+   await cold.setViewportSize({width,height:800});await visit(cold,'ru','home');await cold.reload();await cold.locator('.hl-resume button').waitFor();
+   const room=await cold.evaluate(()=>{const box=s=>document.querySelector(s).getBoundingClientRect();return {wire:box('.wn-garland').bottom,line:box('.hl-resume button').top,wide:document.documentElement.scrollWidth};});
+   assert(room.wire>0&&room.line>=room.wire-6,JSON.stringify({width,...room}));assert.equal(room.wide,width);
+   await cold.screenshot({path:path.join(out,'winter-'+width+'.png')});
+  }
+  await cold.evaluate(()=>localStorage.removeItem('bagyt-winter'));await cold.close();
   await open(a,'question');await focused(a,privateTexts[1],'#path/question');
   assert(!decodeURI(a.url()).includes(privateTexts[1]));
   await a.goBack();await q('.hl').waitFor();await noPrivate(a);
