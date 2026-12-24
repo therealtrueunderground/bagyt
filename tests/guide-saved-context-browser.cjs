@@ -24,7 +24,7 @@ async function open(profile,locale,width,href){
  await p.goto(new URL('?lang='+locale+'#'+href,web).href);browser??=await p.evaluate(()=>navigator.userAgent);
 }
 async function guideText(tool,start=true){
- await guide('toggle').press('Enter');await guide('local-only').waitFor();
+ await guide('toggle').press('Enter');await p.getByTestId('contest-guide').waitFor();
  assert.equal(await p.getByTestId('contest-guide').getAttribute('data-guide-registry'),'2');
  await q('[data-guide-tool='+tool+']').waitFor();
  if(!start){assert.equal(await guide('reply').count(),0);return;}

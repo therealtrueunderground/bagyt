@@ -23,7 +23,7 @@ async function run(browser,lang,width,[id,screen,route,tools]){
  const check={lang,width,id,lookups:[],context:[]},ru=lang==='ru'
  const hide=async()=>{await p.keyboard.press('Escape');await by('guide-panel').waitFor({state:'hidden'})}
  const show=async()=>{
-  await enter(by('guide-toggle'));await by('guide-local-only').waitFor()
+  await enter(by('guide-toggle'));await by('contest-guide').waitFor()
   assert.equal(await by('contest-guide').getAttribute('data-guide-registry'),'2')
   assert.equal(await by('contest-guide').getAttribute('data-guide-client'),'web')
   assert.equal(await by('contest-guide').getAttribute('lang'),lang)

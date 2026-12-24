@@ -67,7 +67,7 @@ async function run(stage,u,[lang,w,h,text,forcedColors]){
    }
    if(page==='floating-guide'){
     await activate(p.getByTestId('guide-toggle'));
-    await p.getByTestId('guide-local-only').waitFor();
+    await p.getByTestId('contest-guide').waitFor();
    }
    if(page==='settings')await q('[data-offline-readiness=not-ready]').waitFor();
    assert.equal(await q('html').getAttribute('lang'),lang);
@@ -157,7 +157,7 @@ async function run(stage,u,[lang,w,h,text,forcedColors]){
   await activate(p.getByTestId('community-back'));await focus(kit);
   await go('studio');
   const guideToggle=p.getByTestId('guide-toggle'),panel=p.getByTestId('guide-panel'),input=p.getByTestId('guide-input');
-  await activate(guideToggle);await p.getByTestId('guide-local-only').waitFor();
+  await activate(guideToggle);await p.getByTestId('contest-guide').waitFor();
   const writeGuide=p.getByTestId('guide-write');
   const writer=await writeGuide.evaluate(hitInViewport);
   row.measurements.guideWrite=writer;

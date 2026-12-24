@@ -37,16 +37,16 @@ export interface FloatingGuideProps extends Omit<ContestGuideProps, 'active'> {
 const labels = {
   ru: {
     open: 'Открыть Bagyt AI', close: 'Свернуть Bagyt AI', excerpt: 'Выделено', lesson: 'Урок',
-    localOnly: 'Локальные подсказки · без ИИ-модели', project: 'Проект', resize: 'Ширина Bagyt AI',
+    project: 'Проект', resize: 'Ширина Bagyt AI',
     consent: 'Разрешить модели выбрать тип подсказки. Передаются только язык, категории темы и вопроса, шаг, признаки выбора и ошибки.',
     lookup: 'Справка', history: 'Предыдущие подсказки', clear: 'Очистить чат',
     checkVoice: 'Проверить голосовой ввод и озвучку', checking: 'Проверяю поддержку голоса…',
-    mode: 'Локальные подсказки', model: 'Тип подсказки выбран моделью', selected: 'Выбрано', goal: 'Цель', tools: 'Инструменты',
+    model: 'Тип подсказки выбран моделью', selected: 'Выбрано', goal: 'Цель', tools: 'Инструменты',
     start: 'С чего начать?', problem: 'Не получается', purpose: 'Зачем это?', check: 'Как проверить?',
     hint: 'Ещё подсказка', verify: 'Как проверить себя', reset: 'Задать другой вопрос',
     scope: 'На чём основана подсказка', write: 'Написать вопрос',
     question: 'Твой вопрос', placeholder: 'Что сравнить?', send: 'Спросить',
-    step: ['Подсказка', 'Попробуй', 'Проверка'], fallback: 'Модель не ответила. Использую локальную подсказку.',
+    step: ['Подсказка', 'Попробуй', 'Проверка'], fallback: 'Модель не ответила. Вот готовая подсказка.',
     about: 'Вопрос остаётся на устройстве. Bagyt AI помогает разобраться, но не решает задания за тебя.',
     voice: 'Голос на устройстве', mic: 'Продиктовать', stopMic: 'Отменить запись', voiceInput: 'Идёт запись. Текст можно исправить до отправки.',
     read: 'Озвучить', stop: 'Остановить', setup: 'Загрузить языковой пакет', loading: 'Подготовка языкового пакета…',
@@ -61,16 +61,16 @@ const labels = {
   },
   kk: {
     open: 'Bagyt AI ашу', close: 'Bagyt AI терезесін жию', excerpt: 'Белгіленген үзінді', lesson: 'Сабақ',
-    localOnly: 'Жергілікті кеңестер · ЖИ моделі қосылмаған', project: 'Жоба', resize: 'Bagyt AI терезесінің ені',
+    project: 'Жоба', resize: 'Bagyt AI терезесінің ені',
     consent: 'Модельге кеңес түрін таңдауға рұқсат беру. Тек тіл, тақырып пен сұрақ санаты, қадам, таңдау мен қате бар-жоғы жіберіледі.',
     lookup: 'Анықтама', history: 'Алдыңғы кеңестер', clear: 'Чатты тазалау',
     checkVoice: 'Дауыспен енгізу мен дыбыстауды тексеру', checking: 'Дауыс мүмкіндіктерін тексеріп жатырмын…',
-    mode: 'Жергілікті кеңестер', model: 'Кеңес түрін модель таңдады', selected: 'Таңдалғаны', goal: 'Мақсат', tools: 'Құралдар',
+    model: 'Кеңес түрін модель таңдады', selected: 'Таңдалғаны', goal: 'Мақсат', tools: 'Құралдар',
     start: 'Неден бастаймын?', problem: 'Шықпай жатыр', purpose: 'Не үшін керек?', check: 'Қалай тексеремін?',
     hint: 'Тағы бір кеңес', verify: 'Өзіңді тексеру', reset: 'Басқа сұрақ қою',
     scope: 'Кеңес неге сүйенеді', write: 'Сұрақ жазу',
     question: 'Сұрағың', placeholder: 'Нені салыстырайын?', send: 'Сұрау',
-    step: ['Кеңес', 'Байқап көр', 'Тексеру'], fallback: 'Модель жауап бермеді. Жергілікті кеңес берілді.',
+    step: ['Кеңес', 'Байқап көр', 'Тексеру'], fallback: 'Модель жауап бермеді. Дайын кеңес берілді.',
     about: 'Сұрағың құрылғыда қалады. Bagyt AI тапсырманы түсіндіреді, бірақ сенің орныңа орындамайды.',
     voice: 'Құрылғыдағы дауыс', mic: 'Дауыспен енгізу', stopMic: 'Жазуды тоқтату', voiceInput: 'Дауыс жазылып жатыр. Жібермес бұрын мәтінді түзете аласың.',
     read: 'Дауыстап оқу', stop: 'Тоқтату', setup: 'Тіл бумасын жүктеу', loading: 'Тіл бумасы дайындалып жатыр…',
@@ -550,9 +550,7 @@ function GuideSession(context: ContestGuideProps) {
     <section className="bg-guide" lang={context.locale} aria-labelledby={heading} data-testid="contest-guide"
       data-guide-registry={context.registry?researchGuideVersion:undefined} data-guide-client={context.client}>
       <div className="bg-guide__context" data-testid="guide-context">
-        {context.adapter
-          ? <span className="bg-guide__mode">{modelState === 'ready' ? t.model : t.mode}</span>
-          : <small data-testid="guide-local-only">{t.localOnly}</small>}
+        {modelState === 'ready' && <span className="bg-guide__mode">{t.model}</span>}
         <h3 id={heading}>{context.lesson ? t.lesson + ': ' + context.lesson : guideTitle(context)}</h3>
         {active && <p data-testid="guide-active" data-guide-tool={active.id}>{active.label[context.locale]}</p>}
         {context.project && <p data-testid="guide-project"><strong>{t.project}:</strong> <bdi>{context.project}</bdi></p>}
