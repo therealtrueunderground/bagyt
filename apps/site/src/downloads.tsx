@@ -1,6 +1,7 @@
 /** Where BAĞYT can be installed: a package for this very device first, everything else in one table below. */
 import { useEffect, useState, type ReactNode } from 'react'
 import { Bars } from '../../../packages/workspace/src/bars'
+import { dayName } from '../../../packages/workspace/src/day-name'
 import type { Language } from './links'
 import { address, notes, packages, packagesFor, size, systemFrom, type Package, type System } from './releases'
 import { focusSiteSection } from './site-section-focus'
@@ -58,7 +59,7 @@ const words = {
 } as const
 
 const mine = () => systemFrom(navigator.userAgent, navigator.maxTouchPoints)
-const day = (date: string, lang: Language) => new Date(date).toLocaleDateString(lang === 'kk' ? 'kk-KZ' : 'ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const day = (date: string, lang: Language) => dayName(new Date(date), lang, true)
 const row: Record<Package['kind'], string> = { exe: 'Windows', apk: 'Android', deb: 'Linux, .deb', appimage: 'Linux, AppImage' }
 const Get = ({ item, children, quiet }: { item: Package; children: ReactNode; quiet?: boolean }) =>
   <a className={quiet ? 'dl-get' : 'action'} href={address(item)} referrerPolicy="no-referrer" data-download={item.kind}>{children} <small>{size(item.bytes)}</small></a>

@@ -22,6 +22,7 @@ import {StudioChrome} from './studio-chrome'
 import {ProjectTransfer} from './project-transfer'
 import type {ResearchWorkspaceProps} from './research-workspace-contract'
 import {astronomyProperties} from './studio-properties'
+import {dayName} from './day-name'
 import './astronomy-workspace.css'
 
 const phases:Record<MoonPhase,[string,string]>={
@@ -249,7 +250,7 @@ export function AstronomyWorkspace(props:ResearchWorkspaceProps<AstronomyProject
  const locale=kk?'kk-KZ':'ru-RU'
  const percent=(fraction:number)=>new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:advanced?2:0}).format(fraction)
  const angle=(value:number)=>new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(value)+'°'
- const date=(input:string)=>new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'}).format(new Date(input))+' UTC'
+ const date=(input:string)=>dayName(new Date(input),kk?'kk':'ru',true)+', '+new Date(input).toISOString().slice(11,16)+' UTC'
  const phase=(value:MoonPhase)=>phases[value][kk?1:0]
  const timeKind=t('Условный угол Луны на орбите','Айдың орбитадағы шартты бұрышы')
  const activeJournal=tool==='moon'?project.records:tool==='station'?project.station?.journal:
