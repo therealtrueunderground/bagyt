@@ -25,6 +25,12 @@ SHA‑256: `b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109`.
 
 [CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/), карта 2025 года `lroc_color_2k.jpg` и высоты `ldem_16_uint.tif`. Файлы: [`globe-colour.webp`, `globe-slopes.webp`](packages/workspace/src/media/moon), заставка [`media/home/moon.webp`](packages/workspace/src/media/home/moon.webp) снята с этого же шара. Склоны на шаре усилены в 3,2 раза, чтобы кратеры читались на маленьком экране.
 
+## Карта Казахстана в сменах
+
+Границы областей: [Kazakhstan - Subnational Administrative Boundaries](https://data.humdata.org/dataset/afb05759-c3da-44f4-93a1-6bd2d8bcd431), UNHCR и OCHA по данным OpenStreetMap, 20 областей и городов по делению 2022 года, лицензия [CC BY-IGO](https://creativecommons.org/licenses/by/3.0/igo/).
+Каспий, озёра и реки: [Natural Earth](https://www.naturalearthdata.com/), общественное достояние. Линии упрощены, море вычтено из контура областей.
+Файл: [`kz-map-shape.ts`](packages/workspace/src/kz-map-shape.ts), его собирает [`scripts/map/bake.py`](scripts/map/bake.py). Карта учебная, для определения границ не годится. Огни городов нарисованы.
+
 ## Марс
 
 [Карта Марса · NASA/JPL-Caltech](https://science.nasa.gov/3d-resources/mars/), снимки Viking, обработка USGS. [Оригинал `Mars.jpg`](https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/image/mars/Mars.jpg), в проекте копия 1024 × 512 с сервера NASA без правок: [`mars-viking-nasa.jpg`](packages/journeys/src/media/mars-viking-nasa.jpg).

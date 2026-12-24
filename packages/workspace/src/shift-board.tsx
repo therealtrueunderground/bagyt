@@ -14,15 +14,15 @@ function Flaps({ time, row }: { time: string; row: number }) {
   return <time dateTime={time} aria-label={time}>{[...time].map((sign, i) => <i key={i} aria-hidden="true" data-dot={sign === ':' || undefined} style={{ '--turn': row * 3 + i } as CSSProperties}>{sign}</i>)}</time>
 }
 
-export function ShiftBoard({ lang, page = false, title, lead, aside, link = id => '#shift/' + id }: {
-  lang: Lang; page?: boolean; title?: string; lead?: string; aside?: ReactNode; link?: (to: ShiftId | 'diary') => string
+export function ShiftBoard({ lang, page = false, title, lead, aside, map, link = id => '#shift/' + id }: {
+  lang: Lang; page?: boolean; title?: string; lead?: string; aside?: ReactNode; map?: ReactNode; link?: (to: ShiftId | 'diary') => string
 }) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru
   const records = useMemo(() => store().read(), []), Title = page ? 'h1' : 'h2', done = shiftIds.filter(id => records[id]).length
   return <section className="sb wn-night" aria-labelledby="sb-title" data-shift-board><SnowField drift/>
     <div className="sb-inner">
       <header><div><Title id="sb-title">{title ?? t('Выйди на смену', 'Ауысымға шық')}</Title>
-        <p>{lead ?? t(`${places.ru}, и везде что-то уже случилось. Попробуй несколько минут чужой работы и пойми, твоё это или нет.`, `${places.kk}, әрқайсысында бірдеңе болып қойған. Басқаның жұмысын бірнеше минут істеп көр де, саған келе ме, жоқ па, түсін.`)}</p></div>{aside}</header>
+        <p>{lead ?? t(`${places.ru}, и везде что-то уже случилось. Попробуй несколько минут чужой работы и пойми, твоё это или нет.`, `${places.kk}, әрқайсысында бірдеңе болып қойған. Басқаның жұмысын бірнеше минут істеп көр де, саған келе ме, жоқ па, түсін.`)}</p></div>{aside}</header>{map}
       <ol>{shiftIds.map((id, i) => { const s = rows[id], record = records[id]; return <li key={id}><a href={link(id)} data-shift={id}>
         <Flaps time={hm(s.from)} row={i}/><span className="sb-what"><strong>{s.news[lang]}</strong><span>{s.place[lang]}</span></span><span className="sb-role">{s.role[lang]}</span>
         <span className="sb-state" data-done={record ? '' : undefined}>{record ? record.feel ? feelings[record.feel][lang] : t('Смена сдана', 'Ауысым тапсырылды') : t('Ждёт тебя', 'Сені күтіп тұр')}</span></a></li> })}</ol>

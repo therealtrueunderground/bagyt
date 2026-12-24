@@ -1,4 +1,8 @@
 /** A shift: three minutes of somebody's real working day. Something has already gone wrong, the clock runs, and the decision is yours. */
+import { dayName } from './day-name'
+import { CityLit, CityMap } from './kz-map'
+import { ParentCard } from './shift-card'
+import { cityOf } from './kz-map-model'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { Bars } from './bars'
 import { dayNumber } from './engineering-model.mjs'
@@ -111,6 +115,8 @@ function Clock({ shift, left, lang }: { shift: Shift; left: number; lang: Lang }
 function After({ id, lang, report, left, onAgain }: { id: ShiftId; lang: Lang; report: Report; left: number; onAgain: () => void }) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru, shift = shifts[id], kept = store().read()[id], lesson = lessons[report.lesson]
   const [feel, setFeel] = useState<Feel | undefined>(undefined), [note, setNote] = useState(kept?.note ?? ''), [saved, setSaved] = useState<boolean | null>(null)
+  // The first shift of a city lights it; the second one finds the lights on.
+  const [lights] = useState(() => { const all = store().read(); return all[id]?.times === 1 && !shiftIds.some(other => other !== id && cityOf[other] === cityOf[id] && all[other]) })
   const heading = useRef<HTMLHeadingElement>(null), records = store().read(), next = shiftIds.find(other => other !== id && !records[other]) ?? shiftIds[(shiftIds.indexOf(id) + 1) % shiftIds.length]!
   useEffect(() => { heading.current?.focus({ preventScroll: true }); heading.current?.closest('.sh')?.scrollIntoView({ block: 'start' }) }, [])
   return <div className="sh-after" data-shift-after={report.intime ? 'intime' : 'late'}>
@@ -119,6 +125,7 @@ function After({ id, lang, report, left, onAgain }: { id: ShiftId; lang: Lang; r
       <h1 ref={heading} tabIndex={-1}>{report.title}</h1><p>{report.story}</p>
       <dl>{report.facts.map(fact => <div key={fact.what}><dt>{fact.what}</dt><dd>{fact.much}</dd></div>)}</dl>
     </article>
+    {lights && <CityLit id={id} lang={lang}/>}
     <section className="sh-trick"><Bars pose={report.intime ? 'joy' : 'think'} size={132}/><div><h2>{t('Как делают профи', 'Маман қалай істейді')}</h2><p>{report.trick}</p><p className="sh-who">{shift.who[lang]}</p></div></section>
     <section className="sh-lesson" aria-labelledby="sh-lesson"><h2 id="sh-lesson">{'further' in lesson ? t('Что узнать дальше', 'Енді не білуге болады') : t('Урок по этой ошибке', 'Осы қате туралы сабақ')}</h2>
       <a href={'#learn/' + lesson.id} data-shift-lesson={report.lesson}><strong>{lesson.title[lang]}</strong><span>{lesson.why[lang]}</span><i aria-hidden="true">→</i></a></section>
@@ -131,7 +138,7 @@ function After({ id, lang, report, left, onAgain }: { id: ShiftId; lang: Lang; r
     <section className="sh-next" aria-labelledby="sh-next"><h2 id="sh-next">{t('Куда с этим идти', 'Осымен қайда баруға болады')}</h2>
       <ul>{shift.next.map(item => { const inside = item.href.startsWith('#'); return <li key={item.name.ru}><a href={item.href} {...(!inside && { target: '_blank', rel: 'noreferrer' })}><strong>{item.name[lang]}</strong><span>{item.note[lang]}</span><i aria-hidden="true">{inside ? '→' : '↗'}</i></a></li> })}</ul></section>
     <nav className="sh-go"><a className="sh-main" href={'#shift/' + next} data-shift-next>{t('Следующая смена', 'Келесі ауысым')}: {shifts[next].role[lang]}</a>
-      <button type="button" onClick={onAgain} data-shift-again>{id === 'line' ? t('Ещё раз, с другой поломкой', 'Тағы бір рет, басқа ақаумен') : t('Пройти ещё раз', 'Қайта өту')}</button><a href="#shift">{t('Все смены', 'Барлық ауысым')}</a></nav>
+      <button type="button" onClick={onAgain} data-shift-again>{id === 'line' ? t('Ещё раз, с другой поломкой', 'Тағы бір рет, басқа ақаумен') : t('Пройти ещё раз', 'Қайта өту')}</button><a href="#shift/diary">{t('Показать дома', 'Үйдегілерге көрсету')}</a><a href="#shift">{t('Все смены', 'Барлық ауысым')}</a></nav>
   </div>
 }
 
@@ -155,17 +162,20 @@ function OneShift({ id, lang }: { id: ShiftId; lang: Lang }) {
   </main>
 }
 
+/** The Android web view has no printing. */
+const canPrint = !('bagytShare' in globalThis)
 /** What a person has tried and what they said about it: something to show at home or to a school adviser. */
 function Diary({ lang }: { lang: Lang }) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru, records = useMemo(() => store().read(), []), tried = shiftIds.flatMap(id => records[id] ? [[id, records[id]] as const] : [])
-  const date = (row: ShiftRecord) => new Date(row.day * 86400000).toLocaleDateString(lang === 'kk' ? 'kk-KZ' : 'ru-KZ', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  const date = (row: ShiftRecord) => dayName(new Date(row.day * 86400000), lang)
   const liked = tried.filter(([, row]) => row.feel === 'more').map(([id]) => shifts[id].role[lang].toLowerCase()), not = tried.filter(([, row]) => row.feel === 'no').map(([id]) => shifts[id].role[lang].toLowerCase())
   return <main className="sh sh-diary" lang={lang} data-shift-diary><header className="sh-head"><a href="#shift">{t('Смены', 'Ауысымдар')}</a></header>
     <h1>{t('Дневник проб', 'Сынақ күнделігі')}</h1>
     {!tried.length ? <p>{t('Здесь появятся смены, которые ты попробуешь.', 'Байқап көрген ауысымдарың осында шығады.')} <a href="#shift">{t('Выбрать первую', 'Біріншісін таңдау')}</a></p> : <>
       <p className="sh-sum">{liked.length ? t(`Хочется ещё: ${liked.join(', ')}.`, `Тағы істегім келеді: ${liked.join(', ')}.`) : t('Пока ничего не зацепило. Попробуй ещё одну смену.', 'Әзірге ештеңе қызықтырмады. Тағы бір ауысымды байқап көр.')} {not.length > 0 && t(`Не моё: ${not.join(', ')}.`, `Маған емес: ${not.join(', ')}.`)}</p>
+      <ParentCard lang={lang} records={records}/>
       <ul>{tried.map(([id, row]) => <li key={id}><div><b>{shifts[id].role[lang]}</b><span>{date(row)}</span></div><p>{row.intime ? t('Справился вовремя', 'Уақытында үлгерді') : t('Закончил с опозданием', 'Кешігіп аяқтады')}{row.feel && !row.before && <>. {feelings[row.feel][lang]}</>}.</p>{row.feel && row.before && <Turned lang={lang} before={row.before} feel={row.feel}/>}{row.note && <blockquote>{row.note}</blockquote>}<a href={'#shift/' + id}>{t('Открыть смену', 'Ауысымды ашу')}</a></li>)}</ul>
-      <button type="button" className="sh-main" onClick={() => window.print()}>{t('Распечатать для родителей', 'Ата-анаға басып шығару')}</button>
+      {canPrint && <button type="button" className="sh-print" onClick={() => window.print()}>{t('Распечатать дневник', 'Күнделікті басып шығару')}</button>}
       <p className="sh-small">{t('Дневник хранится только в этом браузере. Это твои пробы и твои слова, а не оценка способностей.', 'Күнделік тек осы браузерде сақталады. Бұл сенің сынақтарың мен өз сөзің, қабілетіңе қойылған баға емес.')}</p></>}
   </main>
 }
@@ -174,5 +184,5 @@ export function ShiftView({ lang, route }: { lang: Lang; route: string }) {
   const id = route.split('/')[1]
   useEffect(() => { window.scrollTo(0, 0) }, [route])
   if (id === 'diary') return <Diary lang={lang}/>
-  return isShift(id) ? <OneShift key={id} id={id} lang={lang}/> : <ShiftBoard lang={lang} page/>
+  return isShift(id) ? <OneShift key={id} id={id} lang={lang}/> : <ShiftBoard lang={lang} page map={<CityMap lang={lang}/>}/>
 }

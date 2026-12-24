@@ -241,12 +241,18 @@
 .sh-next ul { margin-block-start: .75rem; border-block-start: 2px solid var(--b-n-900); }
 .sh-next a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; padding: .875rem .25rem; border-block-end: 1px solid var(--b-n-150); color: inherit; text-decoration: none; }
 .sh-next a:hover strong { text-decoration: underline; text-underline-offset: .22em; } .sh-next strong { color: var(--b-blue-600); font-size: 1.125rem; } .sh-next span { grid-row: 2; color: var(--b-n-700); } .sh-next i { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-size: 1.25rem; }
-.sh-go { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-block-start: 2.25rem; } .sh-go > a:last-child { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
+.sh-go { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-block-start: 2.25rem; } .sh-go > a:not(.sh-main) { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; }
 
 .sh-diary { max-inline-size: 60rem; } .sh-diary h1 { font-size: min(clamp(2rem, 4.6vw, 3.25rem), 11vw); font-weight: 750; } .sh-sum { margin-block: 1rem 1.5rem !important; font-size: 1.25rem; }
-.sh-diary li { padding-block: 1.125rem; border-block-start: 1px solid var(--b-n-300); } .sh-diary li div { display: flex; justify-content: space-between; gap: 1rem; } .sh-diary li b { font: 700 1.25rem/1.3 var(--bagyt-head); } .sh-diary li span, .sh-small { color: var(--b-n-700); }
+.sh-diary li { padding-block: 1.125rem; border-block-start: 1px solid var(--b-n-300); } .sh-diary li div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; } .sh-diary li div > span { white-space: nowrap; } .sh-diary li b { font: 700 1.25rem/1.3 var(--bagyt-head); } .sh-diary li span, .sh-small { color: var(--b-n-700); }
 .sh-diary blockquote { margin-block: .5rem; padding-inline-start: 1rem; border-inline-start: 0; font-size: 1.125rem; font-style: normal; } .sh-diary blockquote::before { content: "«"; } .sh-diary blockquote::after { content: "»"; }
-.sh-diary li a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; } .sh-diary .sh-main { margin-block: 1.25rem 1rem; }
+.sh-diary li a { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; } .sh-diary :is(.sh-main, .sh-print) { margin-block: 1.25rem 1rem; }
+
+/* The card for parents. */
+.shc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: start; gap: 1.5rem clamp(1.5rem, 5vw, 4rem); margin-block: 2rem; padding-block-start: 1.75rem; border-block-start: 2px solid var(--b-n-900); }
+.shc h2 { font-size: 1.75rem; font-weight: 700; } .shc-side > p { margin-block: .625rem 1.25rem; font-size: 1.0625rem; } .shc canvas { display: block; inline-size: 100%; block-size: auto; border-radius: 14px; background: #0a1626; box-shadow: 0 18px 44px -22px #12202f80; }
+.shc fieldset { min-inline-size: 0; margin: 0 0 1.25rem; padding: 0; border: 0; } .shc legend { padding: 0; font-weight: 650; } .shc label { display: flex; align-items: center; gap: .75rem; min-block-size: 44px; cursor: pointer; } .shc input { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin: 0; accent-color: var(--b-blue-600); } .shc label:has(:disabled) { color: var(--b-n-600); cursor: default; }
+.shc-lang { display: flex; flex-wrap: wrap; column-gap: 1.75rem; } .shc-lang legend { inline-size: 100%; } .shc-go { display: flex; flex-wrap: wrap; gap: .75rem; } .sh-diary .shc-go .sh-main { margin: 0; } .shc .shc-said { min-block-size: 1.5em; margin-block: .75rem 0; font-weight: 600; }
 
 @media (max-width: 60rem) {
   .sl, .sn { grid-template-columns: minmax(0, 1fr); gap: 1.125rem; } .sl-scene { margin-inline: calc(-1 * min(1.5rem, 5vw)); border-radius: 0; }
@@ -259,6 +265,7 @@
   .sl > .sq-scene { position: relative; z-index: 0; block-size: auto; } .sq .sl-desk { display: contents; } .sq-claim { order: -1; }
 }
 @media (max-width: 24rem) { .sh-head { grid-template-columns: minmax(0, 1fr); gap: 0 1rem; } .sh-head > p { text-align: start; } .sh .se-spots button { padding-inline: .375rem; } .se-spots b { font-size: .875rem; } }
+@media (max-width: 48rem) { .shc { grid-template-columns: minmax(0, 1fr); } .shc canvas { max-inline-size: 26rem; } }
 @media (max-width: 40rem) {
   .sh-head > p span { display: none; } .sh-brief { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding-block: .5rem 1rem; } .sh-brief .bars { inline-size: 9.5rem; }
   .sh-brief p { font-size: 1.0625rem; } .sh-brief .sh-main { inline-size: 100%; } .sl-tool > div > button { flex: 1 1 100%; }
@@ -269,4 +276,4 @@
   .sh .sh-before .sh-answers button { flex: 1 1 auto; padding-inline: .625rem; } .sg-tools { gap: .5rem; } .sg-meter { flex-basis: 6.5rem; } .sh .sg-switch { padding-inline: .625rem; gap: .625rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sh-clock b, .sh-stamp { animation: none; } .sh-ticks i, .sl-pin::before, .sg-switch i::before { transition: none; } .so-count, .se-window, .se-code li, .sq-phone, .sq-bus, .sq-sms, .sq-ticket, .ct-bar button { animation: none !important; } .sq-finger { transition: none; } }
-@media print { body:has(.sh-diary) :is(header:not(.sh-head), nav, footer, .sh-head, .sh-main, .sh-diary li a) { display: none !important; } .sh-diary { padding: 0; } }
+@media print { body:has(.sh-diary) :is(header:not(.sh-head), nav, footer, .sh-head, .sh-main, .sh-diary li a, .shc) { display: none !important; } .sh-diary { padding: 0; } }

@@ -1,0 +1,36 @@
+/* Kazakhstan at night, on the board of shifts and after a shift. */
+.km, .km * { box-sizing: border-box; }
+.km { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(15rem, 1fr); align-items: center; gap: 1rem clamp(1.25rem, 3vw, 2.75rem); margin-block-start: 1.75rem; color: var(--b-n-0); }
+.km-map { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; } .km-map svg { display: block; inline-size: 100%; block-size: auto; overflow: visible; }
+.km-land { fill: #1b304a; } .km-regions { fill: none; stroke: #45607f; stroke-width: 1; stroke-linejoin: round; } .km-water { fill: #0d2039; } .km-rivers { fill: none; stroke: #2f5f91; stroke-width: 1.6; stroke-linecap: round; }
+.km-edge { fill: none; stroke: #7f9cbd; stroke-width: 1.8; stroke-linejoin: round; }
+.km-flight { fill: none; stroke: #8fa9c6; stroke-width: 2; stroke-dasharray: 2 8; stroke-linecap: round; } .km-flight[data-on] { stroke: #ffc46b; }
+.km-lamp { fill: #ffe9bd; }
+.km-map button { position: absolute; display: block; inline-size: 0; block-size: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: 600 1rem/1.2 var(--bagyt-type); pointer-events: none; }
+.km-map button i { position: absolute; inset: -6px auto auto -6px; inline-size: 12px; block-size: 12px; border: 2px solid #b9cbe0; border-radius: 50%; background: #0a1626; }
+.km-map button[data-lit] i { border-color: #fff3d6; background: #ffc46b; }
+.km-map button[aria-pressed="true"] i { inset: -9px auto auto -9px; inline-size: 18px; block-size: 18px; border: 3px solid #fff; }
+.km-map button:focus-visible { outline: 0; } .km-map button:focus-visible i { outline: 3px solid var(--b-orange-300); outline-offset: 3px; }
+.km-map button span { position: absolute; inline-size: max-content; text-shadow: 0 0 4px #0a1626, 0 0 4px #0a1626, 0 1px 8px #0a1626; }
+/* A name hangs from its city by the same share of its width as the city stands at, so it never leaves the map. */
+.km-map [data-side="e"] span { inset: -.6em auto auto 16px; } .km-map [data-side="w"] span { inset: -.6em 16px auto auto; } .km-map [data-side="n"] span { inset: auto auto 13px 0; translate: calc(var(--x) * -1%); } .km-map [data-side="s"] span { inset: 13px auto auto 0; translate: calc(var(--x) * -1%); }
+.km-map button[aria-pressed="true"] span { font-weight: 750; }
+.km-panel h2 { margin: 0; font: 700 clamp(1.375rem, 2.4vw, 1.875rem)/1.15 var(--bagyt-head); letter-spacing: -.02em; } .km .km-panel p { margin: .5rem 0 0; color: var(--b-n-300); font: 400 1.0625rem/1.5 var(--bagyt-type); }
+.sb .km ul { margin: 1rem 0 0; padding: 0; border: 0; list-style: none; } .sb .km li { border: 0; } .sb .km li + li { margin-block-start: .625rem; }
+.sb .km li a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .125rem 1rem; min-block-size: 0; padding: .875rem 1.125rem; border-radius: 12px; background: #ffffff14; color: inherit; text-decoration: none; }
+.sb .km li a:hover { background: #ffffff24; } .km li strong { font: 650 1.125rem/1.3 var(--bagyt-head); } .km li span { grid-row: 2; color: var(--b-n-300); font: 400 1rem/1.4 var(--bagyt-type); } .km li i { grid-area: 1 / 2 / 3; align-self: center; color: var(--b-orange-300); font-size: 1.375rem; font-style: normal; }
+.km .km-panel .km-count { margin-block-start: 1rem; color: var(--b-orange-300); font-weight: 600; font-variant-numeric: tabular-nums; }
+.km-new { margin-block-start: 1.5rem; padding: clamp(1rem, 3vw, 2rem); border-radius: 16px; background: var(--b-n-950); } .km-new .km-map { cursor: default; } .sh .km-new a { display: inline-flex; align-items: center; min-block-size: 44px; margin-block-start: .5rem; color: #fff; font-weight: 600; text-underline-offset: .25em; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The city wakes up street by street. */
+  .km-lit[data-fresh] .km-glow { animation: km-glow 1.5s .9s ease-out backwards; } .km-lit[data-fresh] .km-lamp { animation: km-lamp .3s calc(.5s + var(--i) * 45ms) backwards; }
+}
+@keyframes km-glow { from { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.35); } }
+@keyframes km-lamp { from { opacity: 0; } }
+@media (max-width: 60rem) {
+  .km { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 40rem) {
+  /* The names do not fit next to each other: only the chosen city keeps its name, the panel says the rest. */
+  .km-map button:not([aria-pressed="true"]) span { display: none; } .km:not(.km-new) .km-map { margin-inline: -.5rem; }
+}
