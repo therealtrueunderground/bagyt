@@ -7,7 +7,7 @@ test('all 6 editors: interacting with the rendered workspace',async ()=>{
  const {createServer}=await import('vite');
  const folder=process.env.BAGYT_EVIDENCE||'.cache/qa-1612-a3/logic';
  await fs.mkdir(folder,{recursive:true});
- const server=await createServer({configFile:false,root:path.resolve(__dirname,'..'),cacheDir:path.resolve(folder,'vite-cache'),esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,hmr:false},plugins:[{
+ const server=await createServer({configFile:false,root:path.resolve(__dirname,'..'),cacheDir:path.resolve(folder,'vite-cache'),esbuild:{jsx:'automatic'},server:{host:'127.0.0.1',port:0,hmr:false,watch:null},plugins:[{
   name:'spatial-logic-test-fixture', configureServer(vite){vite.middlewares.use('/__logic-qa',(_,response)=>{response.setHeader('Content-Type','text/html; charset=utf-8');response.end('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><div id=root></div><script type=module src="/tests/spatial-logic-fixture.tsx"></script>');});}
  }]});
  let browser;

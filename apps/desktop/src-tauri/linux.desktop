@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=BAĞYT
+Comment=Попробуй профессию на деле
+Comment[kk]=Мамандықты іс жүзінде байқап көр
+Categories={{categories}}
+Exec={{exec}}
+Icon={{icon}}
+Terminal=false
+StartupWMClass={{exec}}

@@ -9,7 +9,7 @@ assert(out.startsWith(path.resolve('.cache')+path.sep));
 const sections={
  'how-it-works':['learning-route'],features:['topics'],apps:['platforms','workspaces'],
  parents:['conversation-options','family-privacy'],support:['support-answers'],
- about:['about-notes'],legal:['legal-notes'],downloads:['browser-availability','platform-choice'],
+ about:['about-notes'],legal:['legal-notes'],downloads:['platform-choice','all-devices'],
 };
 const configs=[['ru',1440,900,100],['kk',390,844,100],['ru',320,700,200],['kk',320,700,200]];
 const profiles=[],errors=[],outside=[];
@@ -90,13 +90,18 @@ async function run(b,stage,base,[lang,w,h,text]){
     await q('#support-answers summary').first().press('Enter');
     assert.equal(await q('#support-answers details[open]').count(),1);
    }else if(page==='downloads'){
-    await q('[data-download-platform]').selectOption('all');
-    assert.equal(await q('[data-release-status=unavailable]').count(),5);
-    assert.equal(await q('main a[download]').count(),0);
-    assert.equal(await q('[data-download-product=web] a[data-site-web-action]').count(),1);
+    // Whatever the device, there is a way in right now and three steps to follow; a file only ever comes from our releases.
+    for(const system of ['android','ios','windows','macos','linux','chromeos']){
+     await q('[data-download-platform]').selectOption(system);assert.equal(await q('[data-system]').getAttribute('data-system'),system);
+     assert.equal(await q('#platform-choice a[data-site-web-action]').count(),1);assert.equal(await q('#platform-choice ol li').count(),3);await fit();
+    }
+    for(const href of await q('[data-download]').evaluateAll(all=>all.map(a=>a.href)))
+     assert.match(href,/^https:\/\/github\.com\/therealtrueunderground\/bagyt\/releases\/download\/v[\d.]+\/bagyt-[\w.-]+$/);
+    assert.equal(await q('#all-devices li').count(),3+new Set(await q('#all-devices [data-download]').evaluateAll(all=>all.map(a=>a.dataset.download))).size);
+    await q('#all-devices li button').first().press('Enter');await waitFocus('platform-choice');assert.equal(await q('[data-system]').getAttribute('data-system'),'ios');
     // A lazy Downloads route must also focus a fragment on a completely fresh document.
-    await p.goto(new URL('downloads/?lang='+lang+'#browser-availability',base).href);
-    await waitFocus('browser-availability');
+    await p.goto(new URL('downloads/?lang='+lang+'#all-devices',base).href);
+    await waitFocus('all-devices');
    }
    ran.realActions=true;
   }

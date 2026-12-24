@@ -1,0 +1,35 @@
+# Puts the site and the application on GitHub Pages: by itself after a green check of main, or by hand.
+name: pages
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [check]
+    branches: [main]
+    types: [completed]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install --global pnpm@10.30.3
+      - run: pnpm install --frozen-lockfile
+      - run: node scripts/pages.mjs --base /${{ github.event.repository.name }}/ --origin https://${{ github.repository_owner }}.github.io
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: .cache/pages }
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -12,6 +12,8 @@ const selector={
  '#workshop':'[data-v1-start-tool=light]', '#projects':'[data-shelf-import]', '#path':'[data-v1-path] #v1-path-note',
  '#lunar':'[data-space-studio],[data-start-work=lunar]', '#settings':'.web-settings .preference-language select', '#learn/conveyor-motion':'[data-lesson=conveyor-motion]',
  '#learn':'main a[href^="#learn/"]', '#learn/stellar-distance':'[data-lesson=stellar-distance]', '#create/cover':'[data-cover-play] [data-cover-title]', '#studio/engineering/scene':'[data-sp-studio],[data-start-work=spatial]',
+ // The board on the first page leads to a real shift, not to a description of one.
+ ...Object.fromEntries(['line','moon','apples','news','robot'].map(id=>['#shift/'+id,'[data-shift-page='+id+']'])),
 };
 const appLink='a[href*="/app/?"]';
 const verifyHistory=process.env.BAGYT_PROVE_HISTORY==='1';
@@ -79,11 +81,6 @@ const shot=(p,name,sel)=>p.locator(sel).screenshot({path:path.join(out,name+'.pn
    for(const part of paths){
     await visit(part);
     if(part==='home'){
-     await q('#earth').scrollIntoViewIfNeeded();
-     for(const id of ['reading','orbit','sky','year']){
-      await q('[aria-controls=answer-'+id+']').press('Enter');await readLinks('earth-'+id,'#answer-'+id);
-     }
-     await q('[data-earth-view=photo]').press('Enter');await readLinks('earth-archive','.earth-routes');
      await readLinks('home-header','.header');
      const enter=q('[data-optics-continue] a.action').first(),target=new URL(await enter.getAttribute('href'),web);
      await enter.press('Enter');await locate(target,p);
@@ -101,17 +98,23 @@ const shot=(p,name,sel)=>p.locator(sel).screenshot({path:path.join(out,name+'.pn
      await lunarStudio.locator('[data-space-tab=research][aria-pressed=true]').waitFor();
      assert.equal(await space.evaluate(()=>localStorage.getItem('bagyt-active-guest-project')),null);
      realLunarOpened=true;await space.close();await readLinks('distinct-lunar-action','[data-site-story=lunar]');
-     for(const id of ['guide','nature','print']){
-      const index=['guide','nature','print'].indexOf(id);
-      await q('.study .choices button').nth(index).press('Enter');
-      await readLinks('canyon-'+id,'#decision');
-     }
     }
     if(part==='how-it-works'){
      await q('.reader .choices button').nth(1).press('Enter');
      await readLinks('how-it-works-translation','#route');
     }
     if(part==='features'){
+     // Longer things to look into stand below the list of topics.
+     await q('#earth').scrollIntoViewIfNeeded();
+     for(const id of ['reading','orbit','sky','year']){
+      await q('[aria-controls=answer-'+id+']').press('Enter');await readLinks('earth-'+id,'#answer-'+id);
+     }
+     await q('[data-earth-view=photo]').press('Enter');await readLinks('earth-archive','.earth-routes');
+     for(const id of ['guide','nature','print']){
+      const index=['guide','nature','print'].indexOf(id);
+      await q('.study .choices button').nth(index).press('Enter');
+      await readLinks('canyon-'+id,'#decision');
+     }
      assert.equal(await q('#matching [data-topic]').count(),13);
      assert.equal((await readLinks('all-thirteen-topics','#matching')).length,13);
      await q('#find-topic').fill('— not-a-published-topic —');
@@ -139,17 +142,15 @@ const shot=(p,name,sel)=>p.locator(sel).screenshot({path:path.join(out,name+'.pn
      assert.deepEqual(appTags,sections);
     }
     if(part==='downloads'){
-     const select=q('[data-download-platform]');await select.selectOption('all');
-     assert.equal(await q('[data-native-release-state=unavailable]').count(),1);
+     // Every device gets a way in that works today: the page opens in a browser, and a file only ever comes from our own releases.
+     const select=q('[data-download-platform]');
      for(const k of filterOptions){
-      await select.selectOption(k);
-      const t=q('[data-download-target='+k+']');assert.equal(await t.getAttribute('data-release-status'),'unavailable');native.add(k);
+      await select.selectOption(k);await q('#platform-choice[data-system='+k+']').waitFor();
+      assert.equal(await q('#platform-choice a[data-site-web-action]').count(),1);assert.equal(await q('#platform-choice ol li').count(),3);native.add(k);
      }
-     await select.selectOption('all');
-     assert.equal(await q('[data-download-target][data-release-status=unavailable]').count(),5);
-     assert.equal(await q('[data-download-target][data-release-status=verified],main a[download]').count(),0);
-     await shot(p,lang+'-no-pretend-installer','.availability');
-     const launch=q('[data-download-product=web] a'),target=new URL(await launch.getAttribute('href'),web);
+     for(const href of await q('[data-download]').evaluateAll(all=>all.map(a=>a.href)))assert(href.startsWith('https://github.com/therealtrueunderground/bagyt/releases/download/v'),href);
+     await shot(p,lang+'-install','.availability');
+     const launch=q('#platform-choice a[data-site-web-action]'),target=new URL(await launch.getAttribute('href'),web);
      await launch.press('Enter');await locate(target,p);await p.goBack();await q('[data-download-platform]').waitFor();
     }
    }

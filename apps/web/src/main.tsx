@@ -6,6 +6,7 @@ import charynImage from '../../../ui/media/charyn.jpg';
 import './compact-entry.css';
 import {OfflineStatus} from './offline-status';
 import {webGuideAi} from './guide-ai';
+import {InstallApp,catchInstallOffer} from './install';
 
 const rememberedKey=()=>'bagyt-active-guest-project'+(school.owner()?':'+school.owner():'');
 const AccountPanel = import.meta.env.VITE_BAGYT_SYNTHETIC_ACCOUNTS==='1' &&
@@ -26,7 +27,7 @@ const shelf:GuestShelf={
 };
 function render(start:ReturnType<typeof startingProject>){
  root.render(<Workspace key={school.owner()??''} platform="web" store={start.store} shelf={{...shelf,initialSlot:start.slot}} sourceImage={charynImage} guideAi={webGuideAi}
-  settingsExtra={lang=><><OfflineStatus lang={lang}/>{AccountPanel&&<Suspense fallback={null}><AccountPanel lang={lang}/></Suspense>}</>}/>);
+  settingsExtra={lang=><><InstallApp lang={lang}/><OfflineStatus lang={lang}/>{AccountPanel&&<Suspense fallback={null}><AccountPanel lang={lang}/></Suspense>}</>}/>);
 }
 // Workspace handles a missing or trashed last selection without accidentally
 // opening an unrelated legacy project or issuing two separate reads.
@@ -38,6 +39,7 @@ school.subscribe(()=>{if(person===school.owner())return;person=school.owner();re
 // Accounts appear only where the server offers them; a static copy stays account-free.
 school.start();
 
+catchInstallOffer();
 // Registration is Web-only and does not replace an active editing session.
 if(import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
  window.addEventListener('load',()=>{void navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js').catch(()=>{});},{once:true});

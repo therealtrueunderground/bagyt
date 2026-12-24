@@ -5,8 +5,9 @@ import { lightDistances, type LightDistance } from '@bagyt/journeys/light-launch
 import type { EarthState } from '@bagyt/journeys/earth-model';
 import { readEarthLaunch } from '@bagyt/journeys/earth-launch';
 import { focusSiteReturn, rememberSiteAction, siteActionFor } from './action-return';
-import { copy } from './content';
-import { editorBase, editorLink, pageFrom, pageLink, preferences, projects, sections, type Destination, type Language, type Page, type Project } from './links';
+import { copy, counts } from './content';
+import { OneShift, RoadOn, Shifts } from './home';
+import { editorBase, editorLink, pageFrom, pageLink, preferences, projects, root, sections, type Destination, type Language, type Page, type Project } from './links';
 import { directory, families, ages, type Family } from './directory';
 import { chapters, destination, tour } from './tour';
 import { ConveyorExhibit } from './conveyor-exhibit';
@@ -26,7 +27,7 @@ import './site-interior.css';
 const initial = preferences(location.search);
 const page = pageFrom(location.pathname);
 const configuredEditor = import.meta.env.VITE_BAGYT_WEB_URL;
-const previewOrigin = import.meta.env.VITE_BAGYT_PREVIEW_WEB_ORIGIN;
+const previewOrigin = configuredEditor === './app/' ? location.origin : import.meta.env.VITE_BAGYT_PREVIEW_WEB_ORIGIN;
 // A deployed shell without both build pins must not open localhost on a child's
 // device. URL credentials or hints are never copied from location.
 const editor = editorBase(location.hostname, configuredEditor, previewOrigin, location.origin);
@@ -130,7 +131,7 @@ function ProductTour({lang}: {lang: Language}) {
   const [depth, setDepth] = useState<LightDistance>(()=>returned&&new URL(returned.href,location.origin).searchParams.get('depth')==='40'?40:60);
   const [name, title, body, alt, action] = t.steps[choice];
   const closer = choice === 'light' && depth === 40;
-  const url = '/workspaces/' + lang + '-' + (closer ? 'near' : choice) + '.png';
+  const url = root + 'workspaces/' + lang + '-' + (closer ? 'near' : choice) + '.png';
   return <section className="tour" id="workspaces" data-site-action-scope="tour" data-site-action-view={choice} data-visual-anchor="TOUR-001 WEB-TRAILER-001" tabIndex={-1} aria-labelledby="tour-title">
     <h2 id="tour-title">{t.title}</h2>
     <div className="tour-launch" role="group" aria-label={t.jump}>
@@ -263,16 +264,33 @@ function Devices({lang,href}:{lang:Language;href:Inside}) {
       {native ? <a className="plain-link" href={href('downloads')}>{t.downloads} →</a>
         : <WebAction lang={lang} route={narrow?'projects':'plan'} label={tour[lang].steps[narrow?'projects':'plan'][4]} plain/>}
     </div>
-    <Capture lang={lang} name={name} src={'/workspaces/'+file+'.png'} alt={alt}
+    <Capture lang={lang} name={name} src={root+'workspaces/'+file+'.png'} alt={alt}
       caption={native ? 'Arch Linux · RU · 1280 × 800' : narrow ? 'Web · 390 × 844' : 'Web · 1280 × 900'}
       width={narrow ? 390 : 1280} height={native ? 800 : narrow ? 844 : 900}/>
   </section>;
 }
 
-function Home({ lang, project, choose, href }: { lang: Language; project: Project; choose: (value: Project) => void; href: Inside }) {
+function Home({ lang, href }: { lang: Language; href: Inside }) {
   const t = copy[lang];
+  const go = (route: Destination) => editorLink(editor, lang, route, false, undefined, undefined, previewOrigin);
   return (
     <>
+      <Shifts lang={lang} go={go}/>
+      <OneShift lang={lang} go={go}/>
+      <RoadOn lang={lang}/>
+      <section className="frame site-product-path editorial-path" data-visual-anchor="WEB-HERO-001 MOTION-001" aria-labelledby="site-paths">
+        <div>
+          <h2 id="site-paths">{lang==='ru'?'Зацепило? Разберись, как это устроено':'Қызықтырды ма? Қалай жұмыс істейтінін түсін'}</h2>
+          <p>{lang==='ru'?`${counts.courses} курсов, ${counts.lessons} коротких урока, ${counts.tasks} задание. Модели можно крутить и ломать, ответ проверяется сразу.`:`${counts.courses} курс, ${counts.lessons} қысқа сабақ, ${counts.tasks} тапсырма. Модельдерді бұрап, бүлдіріп көруге болады, жауап бірден тексеріледі.`}</p>
+        </div>
+        <ol>
+          <li><img src={lessonsCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Разберись в принципе':'Қағиданы түсін'}</b><WebAction lang={lang} route="learn" label={lang==='ru'?'Уроки':'Сабақтар'} plain/></li>
+          <li><img src={atlasCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Проверь идею на модели':'Идеяны модельде тексер'}</b><WebAction lang={lang} route="atlas" label={lang==='ru'?'Атлас':'Атлас'} plain/></li>
+          <li><img src={workshopCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Собери и сохрани проект':'Жоба құрастыр және сақта'}</b><WebAction lang={lang} route="workshop" label={lang==='ru'?'Мастерская':'Шеберхана'} plain/></li>
+        </ol>
+      </section>
+      <header className="frame hands-on"><h2>{lang==='ru'?'Попробуй прямо здесь':'Осы жерде байқап көр'}</h2>
+        <p>{lang==='ru'?'Два опыта из уроков. Сначала угадай, что получится, потом двигай.':'Сабақтардан екі тәжірибе. Алдымен не болатынын болжа, содан кейін жылжыт.'}</p></header>
       <LightExhibit lang={lang} action={<WebAction lang={lang} route="learn/stellar-distance"
         label={lang==='ru'?'Открыть урок':'Сабақты ашу'}/>}/>
       <section className="site-hero site-mechanics" data-site-editorial="exhibit" aria-label={lang==='ru'?'Следующий зал: механика':'Келесі зал: механика'}>
@@ -281,17 +299,6 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
           <WebAction lang={lang} route="learn/conveyor-motion" label={lang==='ru'?'Урок о движении':'Қозғалыс туралы сабақ'} plain/>
           <WebAction lang={lang} route="create/cover" label={lang==='ru'?'Сделать обложку':'Мұқаба жасау'} plain/>
         </div>
-      </section>
-      <section className="frame site-product-path editorial-path" data-visual-anchor="WEB-HERO-001 MOTION-001" aria-labelledby="site-paths">
-        <div>
-          <h2 id="site-paths">{lang==='ru'?'Выбери, откуда начать':'Қайдан бастайтыныңды таңда'}</h2>
-          <p>{lang==='ru'?'Можно перейти к своей работе сразу. Урок и модель остаются под рукой.':'Бірден өз жұмысыңа кірісе аласың. Сабақ пен модель әрдайым қолжетімді.'}</p>
-        </div>
-        <ol>
-          <li><img src={lessonsCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Разберись в принципе':'Қағиданы түсін'}</b><WebAction lang={lang} route="learn" label={lang==='ru'?'Уроки':'Сабақтар'} plain/></li>
-          <li><img src={atlasCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Проверь идею на модели':'Идеяны модельде тексер'}</b><WebAction lang={lang} route="atlas" label={lang==='ru'?'Атлас':'Атлас'} plain/></li>
-          <li><img src={workshopCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Собери и сохрани проект':'Жоба құрастыр және сақта'}</b><WebAction lang={lang} route="workshop" label={lang==='ru'?'Мастерская':'Шеберхана'} plain/></li>
-        </ol>
       </section>
       <section id="studio-preview" className="frame site-studio-section" aria-labelledby="site-studio-title">
         <div>
@@ -304,7 +311,7 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
           <p className="site-studio-notice">{lang==='ru'?'Сцена откроется в браузере. Для редактирования удобнее большой экран.':'Көрініс браузерде ашылады. Үлкен экранда өңдеу ыңғайлы.'} <a href={href('downloads')}>{lang==='ru'?'Установка Studio':'Studio орнату'}</a></p>
         </div>
         <figure className="site-hero-figure">
-          <img src={`/workspaces/${lang}-engineering.webp`} loading="lazy" decoding="async" width="1440" height="900"
+          <img src={`${root}workspaces/${lang}-engineering.webp`} loading="lazy" decoding="async" width="1440" height="900"
             alt={lang==='ru'?'Два конвейера, датчик и приёмник в рабочей сцене с деревом объектов и инспектором':'Нысандар ағашы мен инспекторы бар жұмыс көрінісіндегі екі конвейер, датчик және қабылдағыш'}/>
           <figcaption><b>{lang==='ru'?'Пример из урока о движении':'Қозғалыс сабағындағы мысал'}</b><span>BAĞYT Studio · Web</span></figcaption>
         </figure>
@@ -314,36 +321,18 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
         <div className="story-entries">
             <div data-site-story="flagship"><WebAction lang={lang} route="space"
               label={lang==='ru'?'Космос: от вопроса к наблюдению':'Ғарыш: сұрақтан бақылауға дейін'} plain/></div>
-            <a className="plain-link" data-site-story="earth" href="#earth">{t.daylight}<span aria-hidden="true">↓</span></a>
+            <a className="plain-link" data-site-story="earth" href={href('features') + '#earth'}>{t.daylight}<span aria-hidden="true">→</span></a>
             <div data-site-story="charyn"><WebAction lang={lang} route="charyn" label={t.verify} plain/></div>
             <div data-site-story="lunar"><WebAction lang={lang} route="lunar"
               label={lang==='ru'?'Лунная лаборатория':'Ай зертханасы'} plain/></div>
         </div>
       </section>
-      <div className="other-paths">
-        <EarthStudy lang={lang}/>
-        <div className="frame">
-          <h2 id="more">{t.more}</h2>
-          <ul className="openings" aria-labelledby="more">
-            {(['robot','algorithms','contrast','illustrator','timetable'] as const).map((route,index) => {
-              const [name,action] = t.modes[index]!;
-              return <li key={route}><span>{name}</span><WebAction lang={lang} route={route} label={action!} plain/></li>;
-            })}
-          </ul>
-          <div className="entry">
-            <WebAction lang={lang} route="atlas" label={t.explore}/>
-            <a className="plain-link" href={href('features')}>{label(lang,'features')} →</a>
-          </div>
-        </div>
-      </div>
-      <FieldStudy lang={lang} project={project} choose={choose}/>
-      <div className="frame"><ProductTour lang={lang}/></div>
       <section id="family" className="frame split" aria-labelledby="family-title" tabIndex={-1}>
         <div>
           <p className="field-name">{t.family}</p>
           <h2 id="family-title">{t.familyTitle}</h2>
           <p>{t.familyBody}</p>
-          <p><a className="preview-note" href={href('legal')}>{t.guest}. {t.notice}</a></p>
+          <p><a className="preview-note" href={href('legal')}>{t.guest}. {t.privacy}</a></p>
           <a className="plain-link" href={href('parents')}>{label(lang,'parents')} →</a>
         </div>
         <div className="answers">
@@ -352,15 +341,13 @@ function Home({ lang, project, choose, href }: { lang: Language; project: Projec
           )}
         </div>
       </section>
-      <section className="frame site-access-strip" aria-label={lang==='ru'?'Как открыть BAĞYT':'BAĞYT-ты қалай ашуға болады'}>
-        <p>{lang==='ru'?'BAĞYT Web работает в браузере. Статус установки Studio и Mobile указан отдельно.':'BAĞYT Web браузерде жұмыс істейді. Studio және Mobile орнату күйі бөлек көрсетіледі.'}</p>
-        <a className="plain-link site-install-link" href={href('downloads')}>{lang==='ru'?'Приложения и установка':'Қолданбалар және орнату'} <span aria-hidden="true">→</span></a>
-      </section>
+      <Suspense fallback={null}><InstallStrip lang={lang} href={href('downloads')}/></Suspense>
     </>
   );
 }
 
 const Downloads = lazy(() => import('./downloads'));
+const InstallStrip = lazy(() => import('./downloads').then(m => ({ default: m.InstallStrip })));
 
 type Inside = (page: Page) => string;
 type DetailPage = Exclude<ReturnType<typeof pageFrom>, 'home' | 'downloads'>;
@@ -461,7 +448,7 @@ function Together({lang}: {lang: Language}) {
         <WebAction lang={lang} route="shadows" label={t.open}/>
       </div>
     </div>
-    <div className="notes family-note" id="family-privacy" data-section-focus tabIndex={-1}><h2>{t.legal[2]![0]}</h2><p>{t.legal[2]![1]}</p></div>
+    <div className="notes family-note" id="family-privacy" data-section-focus tabIndex={-1}><h2>{t.legal[3]![0]}</h2><p>{t.legal[3]![1]}</p></div>
   </>;
 }
 
@@ -475,13 +462,37 @@ const localIndex: Partial<Record<DetailPage,readonly (readonly [id:string,ru:str
   legal: [['legal-notes','Условия и права','Шарттар мен құқықтар']],
 };
 
-function Detail({lang, page, href}: {lang: Language; page: DetailPage; href: Inside}) {
+/** Longer things to look into, below the list of topics. */
+function MoreToTry({ lang, project, choose }: { lang: Language; project: Project; choose: (value: Project) => void }) {
+  const t = copy[lang];
+  return <>
+      <div className="other-paths">
+        <EarthStudy lang={lang}/>
+        <div className="frame">
+          <h2 id="more">{t.more}</h2>
+          <ul className="openings" aria-labelledby="more">
+            {(['robot','algorithms','contrast','illustrator','timetable'] as const).map((route,index) => {
+              const [name,action] = t.modes[index]!;
+              return <li key={route}><span>{name}</span><WebAction lang={lang} route={route} label={action!} plain/></li>;
+            })}
+          </ul>
+          <div className="entry">
+            <WebAction lang={lang} route="atlas" label={t.explore}/>
+          </div>
+        </div>
+      </div>
+      <FieldStudy lang={lang} project={project} choose={choose}/>
+      <div className="frame"><ProductTour lang={lang}/></div>
+  </>;
+}
+
+function Detail({lang, page, href, project, choose}: {lang: Language; page: DetailPage; href: Inside; project: Project; choose: (value: Project) => void}) {
   const t = directory[lang];
   const [eyebrow, title, deck] = t.intro[page];
   const next: Record<DetailPage, Page> = {'how-it-works':'features', features:'apps', apps:'downloads',
     parents:'legal', support:'downloads', about:'how-it-works', legal:'support', missing:'home'};
   const items=localIndex[page];
-  return <section className="frame detail" data-page={page}>
+  return <><section className="frame detail" data-page={page}>
     <SiteSectionMast lang={lang} eyebrow={eyebrow} title={title} deck={deck}
       destinations={items?.map(([id,ru,kk])=>({id,label:lang==='ru'?ru:kk}))}/>
     {page === 'features' && <Activities lang={lang}/>}
@@ -507,11 +518,12 @@ function Detail({lang, page, href}: {lang: Language; page: DetailPage; href: Ins
     {(page === 'legal' || page === 'about') && <div id={page+'-notes'} data-section-focus tabIndex={-1}>
       {t[page].map(([heading,body])=><section className="notes" key={heading}><h2>{heading}</h2><p>{body}</p></section>)}
     </div>}
-    {page === 'legal' && <a className="plain-link" href="/credits.txt">{copy[lang].credits}</a>}
+    {page === 'legal' && <a className="plain-link" href={root + 'credits.txt'}>{copy[lang].credits}</a>}
     <div className="next-page">
       <a href={href(next[page])}>{label(lang, next[page])} <span aria-hidden="true">→</span></a>
     </div>
-  </section>;
+  </section>
+  {page === 'features' && <MoreToTry lang={lang} project={project} choose={choose}/>}</>;
 }
 
 function Footer({lang, href}: {lang: Language, href: Inside}) {
@@ -531,9 +543,9 @@ function Footer({lang, href}: {lang: Language, href: Inside}) {
       {(['parents','support','about','legal'] as const).map(key => <a key={key} href={href(key)}>{label(lang,key)}</a>)}
     </div>
     <div className="foot-legal">
-      <a href={href('home') + '#idea'}>{d.example}</a>
+      <a href={href('features') + '#idea'}>{d.example}</a>
       <a href={href('home') + '#family'}>{t.family}</a>
-      <a href="/credits.txt">{t.credits}</a>
+      <a href={root + 'credits.txt'}>{t.credits}</a>
     </div>
   </footer>;
 }
@@ -574,10 +586,10 @@ function Site() {
       <Header lang={lang} change={setLang} href={href} />
       <main id="content" data-editorial-home={page==='home'?true:undefined} tabIndex={-1}>
         {page === 'downloads' ? <Suspense fallback={<p className="frame" role="status">{t.availability}…</p>}>
-          <Downloads lang={lang} home={href('home')} web={editorLink(editor, lang, 'home', false, undefined, undefined, previewOrigin)}/>
+          <Downloads lang={lang} web={editorLink(editor, lang, 'home', false, undefined, undefined, previewOrigin)}/>
         </Suspense>
-          : page === 'home' ? <Home lang={lang} project={project} choose={setProject} href={href} />
-          : <Detail page={page} lang={lang} href={href} />}
+          : page === 'home' ? <Home lang={lang} href={href} />
+          : <Detail page={page} lang={lang} href={href} project={project} choose={setProject} />}
       </main>
       <Footer lang={lang} href={href}/>
     </div>

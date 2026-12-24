@@ -6,7 +6,7 @@ import rocket from './media/home/rocket.webp'
 import book from './media/home/book.webp'
 import { CourseCatalog } from './course-catalog'
 import { TodayLink } from './today'
-import { ShiftBoard } from './shift'
+import { ShiftBoard } from './shift-board'
 import { Bars } from './bars'
 import { MOON_SPEED, determinant, speedFor, verdict, type Vec2, type Verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
@@ -112,6 +112,7 @@ function SortingTrial({ lang }: { lang: Lang }) {
     }).catch(() => { if (live) setScene('failed') })
     return () => { live = false; line.current?.dispose(); line.current = null; noise.current?.close(); noise.current = null }
   }, [])
+  useEffect(() => { line.current?.tell(threshold) }, [threshold, scene])
   function hear(on: boolean) {
     if (on && !noise.current) noise.current = lineSound()
     noise.current?.set(on)

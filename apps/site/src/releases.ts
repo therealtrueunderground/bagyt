@@ -1,68 +1,40 @@
-import {isLoopback} from './links.ts'
+/** Packages that anybody can download. The files themselves live in GitHub Releases, the list is written by scripts/release.mjs. */
+import { published } from './published.ts'
 
-export type ReleasePlatform='linux'|'android'|'windows'|'macos'|'ios'
-type Both<T>={ru:T;kk:T}
-export type Release={
-  platform:ReleasePlatform
-  version:string
-  date:string
-  filename:string
-  url:string
-  bytes:number
-  sha256:string
-  requirements:Both<string>
-  install:Both<string>
-  changes:Both<string[]>
-}
+export const kinds = ['exe', 'apk', 'deb', 'appimage'] as const
+export type Kind = typeof kinds[number]
+export type System = 'windows' | 'android' | 'linux' | 'macos' | 'ios' | 'chromeos'
+export type Package = { kind: Kind; version: string; date: string; file: string; bytes: number; sha256: string }
 
-// Only package formats for which the host has implemented independent checks.
-// The UI still lists other platforms with no download action.
-export function releaseFilename(platform:ReleasePlatform,version:string) {
-  if(!/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version))return
-  if(platform==='android')return 'bagyt-mobile-'+version+'-arm64.apk'
-  if(platform==='linux')return 'bagyt-studio-'+version+'-amd64.deb'
-}
+export const repository = 'https://github.com/therealtrueunderground/bagyt'
+export const systemOf: Record<Kind, System> = { exe: 'windows', apk: 'android', deb: 'linux', appimage: 'linux' }
+const names: Record<Kind, string> = { exe: 'windows-x64.exe', apk: 'android.apk', deb: 'linux-amd64.deb', appimage: 'linux-x86_64.AppImage' }
+/** One name for one kind and version: a link can only lead to a file of ours. */
+export const fileName = (kind: Kind, version: string) => `bagyt-${version}-${names[kind]}`
+export const address = (item: Package) => `${repository}/releases/download/v${item.version}/${item.file}`
+export const notes = (version: string) => `${repository}/releases/tag/v${version}`
 
-function fields(x:unknown,names:string[]):x is Record<string,unknown>{
-  return !!x&&typeof x==='object'&&Object.getPrototypeOf(x)===Object.prototype&&
-    Object.keys(x).length===names.length&&names.every(k=>Object.hasOwn(x,k))
+export function isPackage(x: unknown): x is Package {
+  if (!x || typeof x !== 'object' || Object.keys(x).sort().join() !== 'bytes,date,file,kind,sha256,version') return false
+  const { kind, version, date, file, bytes, sha256 } = x as Package
+  if (!kinds.includes(kind) || typeof version !== 'string' || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version) || file !== fileName(kind, version)) return false
+  if (typeof date !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(date)) return false
+  const day = Date.parse(date)
+  return Number.isFinite(day) && new Date(day).toISOString().startsWith(date) && Number.isSafeInteger(bytes) && bytes > 100_000 && bytes < 512 * 1024 ** 2 &&
+    typeof sha256 === 'string' && /^[0-9a-f]{64}$/.test(sha256)
 }
-function phrase(s:unknown) {
-  return typeof s==='string'&&s.length<=1000&&s.trim().length>0&&!/[\u0000-\u001f\u007f]/u.test(s)
-}
-function bilingual(value:unknown,valid:(x:unknown)=>boolean) {
-  return fields(value,['ru','kk'])&&valid(value.ru)&&valid(value.kk)
-}
-export function isRelease(x:unknown):x is Release {
-  if(!fields(x,['platform','version','date','filename','url','bytes','sha256','requirements','install','changes']))return false
-  if(typeof x.version!=='string'||typeof x.date!=='string'||!/^20\d\d-\d\d-\d\d$/.test(x.date))return false
-  const time=Date.parse(x.date)
-  if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==x.date||time>Date.now())return false
-  const file=releaseFilename(x.platform as ReleasePlatform,x.version)
-  return !!file&&x.filename===file&&x.url==='/downloads/'+file&&
-    typeof x.bytes==='number'&&Number.isSafeInteger(x.bytes)&&x.bytes>0&&x.bytes<=512*1024**2&&
-    typeof x.sha256==='string'&&/^[0-9a-f]{64}$/.test(x.sha256)&&
-    bilingual(x.requirements,phrase)&&bilingual(x.install,phrase)&&
-    bilingual(x.changes,v=>Array.isArray(v)&&v.length>0&&v.length<=40&&Array.from(v).every(phrase))
-}
+export const packages: readonly Package[] = (published as readonly unknown[]).filter(isPackage)
+export const packagesFor = (system: System | undefined) => packages.filter(item => systemOf[item.kind] === system)
+/** Megabytes the way a person sees them next to a download. */
+export const size = (bytes: number) => `${Math.max(1, Math.round(bytes / 1e6))} МБ`
 
-// Vite replaces these only in a deliberately enabled, loopback-only server.
-// Never trust a query, browser global, runtime JSON fetch or user-agent alone.
-declare const __BAGYT_PRIVATE_RELEASES__:unknown
-declare const __BAGYT_RELEASE_ORIGIN__:string
-export function privateCatalogue(input:unknown,approvedOrigin:string,actualOrigin:string):readonly Release[]{
-  let origin:URL
-  try{origin=new URL(actualOrigin)}catch{return []}
-  if(origin.origin!==actualOrigin||approvedOrigin!==actualOrigin||!isLoopback(origin.hostname)||
-    !['http:','https:'].includes(origin.protocol)||!Array.isArray(input)||input.length>2||!Array.from(input).every(isRelease)||
-    new Set(input.map(r=>r.platform)).size!==input.length)return []
-  return input
-}
-export const releases:readonly Release[]=privateCatalogue(
-  typeof __BAGYT_PRIVATE_RELEASES__==='undefined'?[]:__BAGYT_PRIVATE_RELEASES__,
-  typeof __BAGYT_RELEASE_ORIGIN__==='undefined'?'':__BAGYT_RELEASE_ORIGIN__,
-  typeof location==='undefined'?'':location.origin)
-export function releaseFor(platform:ReleasePlatform,origin:string):Release|undefined {
-  if(typeof location==='undefined'||origin!==location.origin)return
-  return releases.find(r=>r.platform===platform)
+/** A hint for the page, never a reason to refuse: every other package stays one line below. */
+export function systemFrom(agent: string, touchPoints = 0): System | undefined {
+  if (/Windows Phone/i.test(agent)) return undefined
+  if (/CrOS/i.test(agent)) return 'chromeos'
+  if (/Android/i.test(agent)) return 'android'
+  if (/iPhone|iPad|iPod/i.test(agent) || (/Macintosh/i.test(agent) && touchPoints > 1)) return 'ios'
+  if (/Windows NT/i.test(agent)) return 'windows'
+  if (/Macintosh|Mac OS X/i.test(agent)) return 'macos'
+  return /Linux/i.test(agent) ? 'linux' : undefined
 }

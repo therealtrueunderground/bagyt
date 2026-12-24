@@ -1,30 +1,6 @@
-/* Shifts. Two materials: a night departures board, and a paper work order that gets a stamp at the end. */
-.sb { background: var(--b-n-950); color: var(--b-n-0); }
-.sb-inner { max-inline-size: 75rem; margin-inline: auto; padding: clamp(2.5rem, 6vw, 4.5rem) min(1.5rem, 5vw); }
-.sb :is(h1, h2) { margin: 0; font: 750 min(clamp(2rem, 4.2vw, 3.375rem), 11vw)/1.05 var(--bagyt-head); letter-spacing: -.03em; }
-.sb header p { max-inline-size: 58ch; margin: .875rem 0 0; color: var(--b-n-300); font: 400 1.0625rem/1.55 var(--bagyt-type); }
-.sb ol { margin: 2rem 0 0; padding: 0; list-style: none; border-block-start: 2px solid var(--b-n-0); }
-.sb li { border-block-end: 1px solid #ffffff2e; }
-.sb li a { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) minmax(9rem, 14rem) 10rem; align-items: center; gap: .25rem 1.5rem; min-block-size: 5rem; padding: .875rem .5rem; color: inherit; text-decoration: none; }
-.sb li a:hover { background: #ffffff12; }
-.sb li a:hover .sb-what strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
-.sb :focus-visible { outline: 3px solid var(--b-orange-300); outline-offset: 2px; }
-.sb time { color: var(--b-orange-300); font: 750 clamp(1.5rem, 2.6vw, 2.25rem)/1 var(--bagyt-head); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.sb-what strong { display: block; font: 650 clamp(1.125rem, 1.8vw, 1.5rem)/1.25 var(--bagyt-head); letter-spacing: -.01em; }
-.sb-what span, .sb-role { color: var(--b-n-300); font: 400 1rem/1.45 var(--bagyt-type); }
-.sb-role { color: var(--b-n-0); font-weight: 550; }
-.sb-state { justify-self: end; color: var(--b-orange-300); font: 600 1rem/1.3 var(--bagyt-type); }
-.sb-state[data-done] { color: #7fd8b4; }
-.sb-diary { margin: 1.25rem 0 0; }
-.sb-diary a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--b-n-0); font: 600 1rem/1.3 var(--bagyt-type); text-underline-offset: .25em; }
-@media (max-width: 46rem) {
-  .sb li a { grid-template-columns: 4.75rem minmax(0, 1fr); gap: .125rem .75rem; align-items: start; padding-block: 1rem; }
-  .sb time { padding-block-start: .125rem; font-size: 1.375rem; }
-  .sb-role { grid-column: 2; } .sb-state { grid-column: 2; justify-self: start; }
-}
-
+/* Shifts: a working place with a clock, and a paper work order that gets a stamp at the end. The board has a file of its own. */
 .sh { max-inline-size: 82rem; margin-inline: auto; padding: 0 min(1.5rem, 5vw) 4rem; color: var(--b-n-900); font: 400 1.0625rem/1.55 var(--bagyt-type); }
-.sh *, .sb * { box-sizing: border-box; }
+.sh * { box-sizing: border-box; }
 .sh :is(h1, h2, h3, p, dl, dd, ul, ol, table, fieldset, figure, blockquote) { margin: 0; padding: 0; }
 .sh :is(ul, ol) { list-style: none; }
 .sh :is(h1, h2, h3) { font-family: var(--bagyt-head); letter-spacing: -.02em; line-height: 1.12; text-wrap: balance; }

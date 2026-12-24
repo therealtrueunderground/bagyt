@@ -1,0 +1,38 @@
+/* A station board at night. Shared by the application and the public site. */
+.sb, .sb * { box-sizing: border-box; }
+/* The board measures itself, not the window: with a large text it changes its layout as a narrow phone does. */
+.sb { container-type: inline-size; background: var(--b-n-950); color: var(--b-n-0); }
+.sb-inner { max-inline-size: 75rem; margin-inline: auto; padding: clamp(2.5rem, 6vw, 4.5rem) min(1.5rem, 5vw); }
+.sb :is(h1, h2) { margin: 0; font: 750 min(clamp(2rem, 4.2vw, 3.375rem), 11vw)/1.05 var(--bagyt-head); letter-spacing: -.03em; }
+.sb header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
+.sb header > div { flex: 1 1 min(10rem, 100%); min-inline-size: 0; overflow-wrap: break-word; }
+.sb header p { max-inline-size: 58ch; margin: .875rem 0 0; color: var(--b-n-300); font: 400 1.0625rem/1.55 var(--bagyt-type); }
+.sb ol { margin: 2rem 0 0; padding: 0; list-style: none; border-block-start: 2px solid var(--b-n-0); }
+.sb li { border-block-end: 1px solid #ffffff2e; }
+.sb li a { display: grid; grid-template-columns: 9rem minmax(0, 1fr) minmax(9rem, 14rem) 10rem; align-items: center; gap: .25rem 1.5rem; min-block-size: 5rem; padding: .875rem .5rem; color: inherit; text-decoration: none; }
+.sb li a:hover { background: #ffffff12; }
+.sb li a:hover .sb-what strong { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+.sb :focus-visible { outline: 3px solid var(--b-orange-300); outline-offset: 2px; }
+.sb time { display: inline-flex; align-items: center; gap: 2px; color: var(--b-orange-300); font: 700 clamp(1.375rem, 2.1vw, 1.75rem)/1 var(--bagyt-head); font-variant-numeric: tabular-nums; }
+/* One flap: two halves with a gap between them. It falls into place once, when the board appears. */
+.sb time i { display: grid; place-items: center; inline-size: 1em; block-size: 1.5em; border-radius: 4px; background: linear-gradient(#24374f calc(50% - 1px), var(--b-n-950) 0 calc(50% + 1px), #1a2b41 0); font-style: normal; animation: sb-flap .42s calc(var(--turn) * 45ms) cubic-bezier(.3, .8, .4, 1) backwards; }
+.sb time i[data-dot] { inline-size: .34em; background: none; animation: none; }
+@keyframes sb-flap { from { transform: perspective(9em) rotateX(-92deg); } 70% { transform: perspective(9em) rotateX(12deg); } }
+.sb-what strong { display: block; font: 650 clamp(1.125rem, 1.8vw, 1.5rem)/1.25 var(--bagyt-head); letter-spacing: -.01em; }
+.sb-what span, .sb-role { color: var(--b-n-300); font: 400 1rem/1.45 var(--bagyt-type); }
+.sb-role { color: var(--b-n-0); font-weight: 550; }
+.sb-state { justify-self: end; color: var(--b-orange-300); font: 600 1rem/1.3 var(--bagyt-type); }
+.sb-state[data-done] { color: #7fd8b4; }
+.sb-diary { margin: 1.25rem 0 0; }
+.sb-diary a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--b-n-0); font: 600 1rem/1.3 var(--bagyt-type); text-underline-offset: .25em; }
+@container (max-width: 46rem) {
+  .sb li a { grid-template-columns: 5.5rem minmax(0, 1fr); gap: .125rem .75rem; align-items: start; padding-block: 1rem; }
+  .sb time { font-size: 1.125rem; }
+  .sb-role { grid-column: 2; } .sb-state { grid-column: 2; justify-self: start; }
+}
+@container (max-width: 15rem) {
+  .sb li a { grid-template-columns: minmax(0, 1fr); padding-inline: 0; } .sb-role, .sb-state { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .sb time i { animation: none; } }
+/* As a page of its own the board fills the window down to the lower edge. */
+.v1-main:has(> .sb) { display: grid; padding: 0; background: var(--b-n-950); }

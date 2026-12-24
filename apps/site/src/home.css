@@ -1,0 +1,48 @@
+/* The first page: a board, a shift told by its clock, road signs. The board brings its own styles. */
+[data-editorial-home] .sb .bars { inline-size: clamp(7rem, 15vw, 13rem); block-size: auto; margin-block: -1rem -2rem; }
+[data-editorial-home] .sb h1 { max-inline-size: 19ch; color: inherit; text-wrap: balance; }
+/* The same left and right edges as the rest of the site. */
+[data-editorial-home] .sb-inner { inline-size: min(89%, 82rem); max-inline-size: none; padding-inline: 0; padding-block: clamp(2rem, 4.2vw, 3.5rem) clamp(2.5rem, 5vw, 4rem); }
+
+.hs { padding-block: clamp(3.5rem, 7vw, 6.5rem) clamp(3rem, 5vw, 5rem); }
+.hs h2, .hr h2 { font-size: min(clamp(1.875rem, 3.6vw, 3rem), 10vw); font-weight: 750; line-height: 1.08; letter-spacing: -.03em; }
+.hs > header p { margin-block-start: .75rem; font-size: 1.125rem; }
+.hs ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem 1.5rem; margin: 2.25rem 0; padding: 0; list-style: none; }
+.hs-time { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; color: var(--b-n-700); font-variant-numeric: tabular-nums; }
+.hs-time time { color: var(--b-n-900); font: 750 1.75rem/1.2 var(--bagyt-head); letter-spacing: -.02em; }
+.hs-scale { display: flex; gap: 2px; block-size: .875rem; margin-block: .5rem .875rem; }
+.hs-scale i { flex: 1; min-inline-size: 1px; background: var(--b-orange-500); } .hs-scale i[data-gone] { background: var(--b-n-150); transform: scaleY(.45); transform-origin: bottom; }
+.hs img { display: block; inline-size: 100%; block-size: auto; border-radius: var(--b-r); background: var(--b-n-50); }
+.hs h3 { margin-block: 1.125rem .375rem; font-size: 1.375rem; font-weight: 700; line-height: 1.2; letter-spacing: -.015em; } .hs li > p:last-child { font-size: 1.0625rem; }
+
+.hr { background: var(--b-n-50); overflow: clip; }
+.hr > .frame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: end; gap: 3rem 5%; padding-block-start: clamp(3rem, 6vw, 5.5rem); }
+.hr-text { align-self: center; padding-block-end: clamp(3rem, 6vw, 5.5rem); }
+.hr-text p { max-inline-size: 48ch; margin-block-start: 1rem; color: var(--b-n-700); font-size: 1.125rem; }
+.hr-text .hr-name { color: var(--b-blue-600); font: 700 1.25rem/1.35 var(--bagyt-head); }
+.hr-post { position: relative; padding-block-end: 9.75rem; }
+/* The post itself stands behind the signs and goes into the ground at the lower edge of the section. */
+.hr-post::before { content: ""; position: absolute; inset-block: -1.25rem 0; inset-inline-start: calc(50% - .5rem); inline-size: 1rem; border-radius: .5rem .5rem 0 0; background: linear-gradient(90deg, #7d8c98, #c8d2d9 40%, #6d7c88); }
+.hr-post ul { position: relative; display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.hr-post li { --arrow: polygon(0 0, calc(100% - 2.25rem) 0, 100% 50%, calc(100% - 2.25rem) 100%, 0 100%); inline-size: 92%; margin-inline-start: 8%; background: var(--b-n-0); clip-path: var(--arrow); transition: translate .18s; }
+.hr-post li[data-left] { --arrow: polygon(2.25rem 0, 100% 0, 100% 100%, 2.25rem 100%, 0 50%); margin-inline: 0 8%; }
+.hr-post a { display: grid; gap: .125rem; margin: 4px 7px 4px 4px; padding: 1rem 3rem 1.0625rem 1.375rem; background: var(--b-blue-600); clip-path: var(--arrow); color: var(--b-n-0); }
+.hr-post li[data-left] a { margin: 4px 4px 4px 7px; padding-inline: 3rem 1.375rem; }
+.hr-post strong { font: 700 1.1875rem/1.25 var(--bagyt-head); } .hr-post a span { color: #dce8fd; font-size: 1rem; line-height: 1.4; }
+.hr-post li:hover { translate: .375rem 0; } .hr-post li[data-left]:hover { translate: -.375rem 0; } .hr-post a:hover strong { text-decoration: underline; text-underline-offset: .22em; }
+.hr-post li:has(:focus-visible) { background: var(--b-orange-300); } .hr-post a:focus-visible { outline: 0; }
+.hr-post .bars { position: absolute; inset: auto 8% 0 auto; block-size: auto; inline-size: 9.5rem; scale: -1 1; }
+
+.hands-on { padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 2.5vw, 2.25rem); }
+.hands-on h2 { font-size: min(clamp(1.875rem, 3.6vw, 3rem), 10vw); font-weight: 750; } .hands-on p { margin-block-start: .75rem; font-size: 1.125rem; }
+
+@media (max-width: 60rem) {
+  .hr > .frame { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; } .hr-text { padding-block-end: 0; }
+}
+@media (max-width: 46rem) {
+  [data-editorial-home] .sb header { align-items: start; gap: .5rem; } [data-editorial-home] .sb .bars { inline-size: 6.25rem; margin: 0 -.5rem 0 0; }
+  .hs ol { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; } .hs .action { inline-size: 100%; }
+  .hr-post li, .hr-post li[data-left] { inline-size: 100%; margin-inline: 0; } .hr-post a { padding-inline: 1rem 2.5rem; } .hr-post li[data-left] a { padding-inline: 2.75rem 1rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hr-post li { transition: none; } .hr-post li:hover, .hr-post li[data-left]:hover { translate: none; } }
+@media (forced-colors: active) { .hr-post li, .hr-post a { clip-path: none; border: 1px solid; } }

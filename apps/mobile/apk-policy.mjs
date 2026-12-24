@@ -151,20 +151,22 @@ export function requireUnsigned(result) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const unsigned = process.argv.length === 6 && process.argv[3] === 'aarch64' && process.argv[5] === '--unsigned-release'
-  if (process.argv.length < 3 || (process.argv.length > 5 && !unsigned)) {
-    throw new Error('Usage: node apk-policy.mjs path/to/mobile.apk [aarch64|x86_64 [expected SHA-256 [--unsigned-release (aarch64 only)]]]')
+  const kind = process.argv.length === 6 && process.argv[3] === 'aarch64' ? process.argv[5] : ''
+  const unsigned = kind === '--unsigned-release', signedRelease = kind === '--signed-release'
+  if (process.argv.length < 3 || (process.argv.length > 5 && !unsigned && !signedRelease)) {
+    throw new Error('Usage: node apk-policy.mjs path/to/mobile.apk [aarch64|x86_64 [expected SHA-256 [--unsigned-release | --signed-release (aarch64 only)]]]')
   }
   const apk = resolve(process.argv[2])
   const digest = await sha256(apk)
   checkApkDigest(digest, process.argv[4])
   if (unsigned) {
     requireUnsigned(spawnSync(join(tools, 'apksigner'), ['verify', apk], { encoding: 'utf8' }))
-    checkReleaseDex(execFileSync('unzip', ['-p', apk, 'classes.dex'], { maxBuffer: 32 * 1024 ** 2 }))
   } else {
     execFileSync(join(tools, 'apksigner'), ['verify', apk], { stdio: 'inherit' })
   }
-  checkPackagedPrivacy(apk, { release: unsigned })
+  const release = unsigned || signedRelease
+  if (release) checkReleaseDex(execFileSync('unzip', ['-p', apk, 'classes.dex'], { maxBuffer: 32 * 1024 ** 2 }))
+  checkPackagedPrivacy(apk, { release })
   if (process.argv[3]) {
     const target = process.argv[3]
     assert.ok(process.env.NDK_HOME, 'Set NDK_HOME for the ELF check')

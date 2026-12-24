@@ -28,14 +28,14 @@ root=$PWD/.cache/android
 scope=/sys/fs/cgroup$(awk -F: '$1==0 {print $3}' /proc/self/cgroup)
 if [[ $scope != */bagyt-android.scope ]]; then
   exec systemd-run --user --scope --expand-environment=no --unit=bagyt-android.scope \
-    -p MemoryHigh=1152M -p MemoryMax=1280M -p MemorySwapMax=0 \
+    -p MemoryHigh=1792M -p MemoryMax=2048M -p MemorySwapMax=0 \
     timeout -k 8 600 nice -n 12 bash "$PWD/scripts/android-build.sh" "$@"
 fi
-[[ $(<"$scope/memory.high") == 1207959552 && $(<"$scope/memory.max") == 1342177280 &&
+[[ $(<"$scope/memory.high") == 1879048192 && $(<"$scope/memory.max") == 2147483648 &&
    $(<"$scope/memory.swap.max") == 0 ]] || { echo 'Unknown scope limits' >&2; exit 75; }
 trap 'echo "peak=$(cat "$scope/memory.peak")"; cat "$scope/memory.events.local"' EXIT
 awk '/^MemAvailable:/ {mem=$2/1024} /^full/ {psi=$2}
-  END {print "start",mem,psi; if (mem < 2400 || psi != "avg10=0.00") exit 75}' /proc/meminfo /proc/pressure/memory
+  END {print "start",mem,psi; if (mem < 3200 || psi != "avg10=0.00") exit 75}' /proc/meminfo /proc/pressure/memory
 
 export ANDROID_HOME="$root/sdk" ANDROID_USER_HOME="$root/user" JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 unset ANDROID_SDK_ROOT

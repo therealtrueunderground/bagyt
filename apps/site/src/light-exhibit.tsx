@@ -52,7 +52,7 @@ export function LightExhibit({lang,action}:{lang:Language;action:ReactNode}){
   <div className="frame optics-grid">
    <header className="optics-intro">
     <p className="optics-eyebrow">{t.plate} <span>{t.field}</span></p>
-    <h1 id="mission">{t.title}</h1>
+    <h2 id="mission">{t.title}</h2>
     <p className="optics-lede">{t.promise}</p>
    </header>
    <figure className="optics-plate">

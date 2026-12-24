@@ -29,6 +29,8 @@ type Options = {
 type Lamp = 'red' | 'amber' | 'green' | null
 export type SortingLine = {
   run: (threshold: number) => void
+  /** The display follows the slider while the line stands. */
+  tell: (threshold: number) => void
   /** Any picture of the recording; `null` is a line without power: nothing moves. `limit` is what the display compares with,
    *  `seen` is what a faulty sensor makes of the real size. */
   play: (ways: string | null, limit?: number, seen?: (cm: number) => number) => void
@@ -269,6 +271,7 @@ export function sortingLine(canvas: HTMLCanvasElement, hooks: Hooks, options: Op
   void document.fonts?.ready.then(() => { sign(); dirty = true; if (!running) { written = ''; blank() } })
   return {
     run(next) { if (running && !told) return; limit = next; seenAs = cm => cm; start(waysFor(next)) },
+    tell(next) { if ((running && !told) || limit === next) return; limit = next; blank() },
     play(next, rule, seen) { limit = rule ?? limit; seenAs = seen ?? (cm => cm); start(next) },
     rest(next, rule) { limit = rule ?? limit; ways = next; time = STILL; running = powered = false; told = true; lit = next === waysFor(limit) && verdict(limit).hint === null ? 'green' : 'red'; blank(); dirty = true },
     look(place) { near = place; dirty = true },

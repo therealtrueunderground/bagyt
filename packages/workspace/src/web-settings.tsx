@@ -1,9 +1,6 @@
 /// <reference types="vite/client" />
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
-import radixLicense from '../../../ui/radix-primitives.LICENSE.txt?raw';
-import threeLicense from '../../../ui/three.LICENSE.txt?raw';
-import cannonLicense from '../../../ui/cannon-es.LICENSE.txt?raw';
 
 const modes = ['guided', 'studio'] as const;
 type HelpMode = typeof modes[number];
@@ -46,7 +43,7 @@ const labels = {
     help: {guided: 'Сначала основные инструменты и подсказки по шагам.', studio: 'Сразу доступны дополнительные инструменты и параметры.'},
     intro: 'Выбор сохраняется на этом устройстве и не меняет проекты.',
     temporary: 'Не удалось сохранить режим на устройстве. Сейчас он действует только до перезагрузки.',
-    data: 'Мои проекты и экспорт', licenses: 'Лицензии компонентов', close: 'Готово',
+    data: 'Мои проекты и экспорт', licenses: 'Источники и лицензии', close: 'Готово',
   },
   kk: {
     title: 'Баптаулар', local: 'Осы құрылғыда', controls: 'Интерфейс', storage: 'Жұмыстар мен файлдар',
@@ -55,7 +52,7 @@ const labels = {
     help: {guided: 'Алдымен негізгі құралдар мен қадамдық кеңестер көрсетіледі.', studio: 'Қосымша құралдар мен параметрлер бірден қолжетімді.'},
     intro: 'Таңдау осы құрылғыда сақталады. Жобалар өзгермейді.',
     temporary: 'Режимді құрылғыда сақтау мүмкін болмады. Ол қолданбаны қайта жүктегенге дейін ғана жұмыс істейді.',
-    data: 'Менің жобаларым және экспорт', licenses: 'Компонент лицензиялары', close: 'Дайын',
+    data: 'Менің жобаларым және экспорт', licenses: 'Дереккөздер мен лицензиялар', close: 'Дайын',
   },
 } as const;
 
@@ -82,11 +79,13 @@ function PreferenceFields({lang, mode, setLanguage, setMode, modeStored}: Prefer
 
 export function WebSettings({shelf, orientation, extras, ...settings}: Preferences & {shelf: boolean; orientation: ReactNode; extras?: ReactNode}) {
   const t = labels[settings.lang];
-  const credits=<details className="component-credits">
+  // Written by scripts/licenses.mjs. Long, so it is loaded only when somebody opens it.
+  const [licenses, setLicenses] = useState('');
+  const credits=<details className="component-credits" onToggle={event => {
+    if (event.currentTarget.open && !licenses) void import('../../../ui/licenses.txt?raw').then(file => setLicenses(file.default), () => undefined);
+  }}>
     <summary>{t.licenses}</summary>
-    <p>Radix UI Tabs · MIT</p><pre lang="en">{radixLicense}</pre>
-    <p>Three.js 0.162.0 · MIT</p><pre lang="en">{threeLicense}</pre>
-    <p>cannon-es 0.20.0 · MIT</p><pre lang="en">{cannonLicense}</pre>
+    {licenses && <pre lang="en" data-licenses>{licenses}</pre>}
   </details>;
   const projects=shelf && <a href="#projects" data-settings-projects>{t.data} <span aria-hidden="true">→</span></a>;
   const i18n=settings.lang === 'kk' ? 'kk_review_pending' : undefined;

@@ -1,0 +1,27 @@
+/* Installing: the device in hand first, then a plain table of all the others. */
+.dl-mine { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem 4rem; padding-block: .5rem 3rem; scroll-margin-block-start: 1rem; }
+.dl-mine h2, #all-devices h2 { font-size: min(clamp(1.625rem, 3vw, 2.375rem), 9vw); font-weight: 750; line-height: 1.12; }
+.dl-mine label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-block: 1.75rem 0; color: var(--b-n-700); font-size: 1rem; }
+.dl-mine select { min-block-size: 44px; padding: .375rem .75rem; border: 1.5px solid var(--b-n-400); border-radius: 10px; background: var(--b-n-0); color: var(--b-n-900); font: 600 1rem/1.25 var(--bagyt-type); }
+.dl-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-block-start: 1.25rem; } .dl-row .action { min-block-size: 56px; padding-inline: 1.5rem; font-size: 1.0625rem; }
+.action small, .dl-get small { font: 500 .9375rem/1 var(--bagyt-type); opacity: .85; white-space: nowrap; }
+.dl-needs { margin-block-start: .75rem; font-size: 1rem; }
+.dl-mine h3 { font-size: 1.25rem; font-weight: 700; } .dl-mine ol { display: grid; gap: .75rem; margin: .875rem 0 0; padding: 0; list-style: none; counter-reset: step; }
+.dl-mine li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .75rem; color: var(--b-n-800); font-size: 1.0625rem; counter-increment: step; }
+.dl-mine li > span { min-inline-size: 0; overflow-wrap: anywhere; }
+.dl-mine li::before { content: counter(step); display: grid; place-items: center; block-size: 2rem; border: 2px solid var(--b-blue-600); border-radius: 50%; color: var(--b-blue-600); font: 700 1rem/1 var(--bagyt-head); }
+.dl-all { margin: 1.25rem 0 0; padding: 0; list-style: none; border-block-start: 2px solid var(--b-n-900); }
+.dl-all li { display: grid; grid-template-columns: minmax(10rem, .6fr) minmax(0, 1fr) auto; align-items: center; gap: .125rem 1.5rem; min-block-size: 4rem; padding-block: .5rem; border-block-end: 1px solid var(--b-n-150); }
+.dl-all b { font: 650 1.125rem/1.3 var(--bagyt-head); } .dl-all span { color: var(--b-n-600); }
+.dl-get { display: inline-flex; align-items: center; justify-content: flex-end; gap: .625rem; min-block-size: 44px; color: var(--b-blue-600); font: 650 1rem/1.25 var(--bagyt-type); text-decoration: underline; text-underline-offset: .25em; }
+.dl-version { margin-block-start: 1rem; } .dl-version a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--b-blue-600); font-weight: 600; }
+.dl-notes { margin-block-start: 2.5rem; } .dl-notes code { font-size: .9375rem; overflow-wrap: anywhere; } .dl-notes dl { margin: 1rem 0; } .dl-notes dt { font-weight: 600; } .dl-notes dd { margin: 0 0 .75rem; color: var(--b-n-700); }
+
+.dl-strip { margin-block-start: clamp(3rem, 6vw, 5rem); background: var(--b-blue-600); color: var(--b-n-0); }
+.dl-strip > .frame { display: flex; align-items: end; justify-content: space-between; gap: 1rem 3rem; } .dl-strip > .frame > div { padding-block: clamp(2.5rem, 5vw, 4rem); }
+.dl-strip h2 { max-inline-size: 18ch; font-size: min(clamp(1.75rem, 3.6vw, 2.875rem), 10vw); font-weight: 750; line-height: 1.08; } .dl-strip p { margin-block-start: .875rem; color: #dce8fd; font-size: 1.125rem; }
+.dl-strip .action { background: var(--b-n-0); color: var(--b-blue-700); } .dl-strip .action:hover { background: var(--b-blue-50); } .dl-strip .plain-link { color: var(--b-n-0); text-decoration: underline; text-underline-offset: .25em; }
+.dl-strip :focus-visible { outline-color: var(--b-orange-300); } .dl-strip .bars { inline-size: clamp(7rem, 17vw, 13rem); block-size: auto; }
+
+@media (max-width: 52rem) { .dl-mine { grid-template-columns: minmax(0, 1fr); } .dl-all li { grid-template-columns: minmax(0, 1fr) auto; padding-block: .75rem; } .dl-all b { grid-column: 1; } .dl-all span { grid-column: 1; grid-row: 2; } .dl-get { grid-column: 2; grid-row: 1 / 3; } }
+@media (max-width: 34rem) { .dl-row .action { inline-size: 100%; } .dl-strip > .frame { display: block; } .dl-strip > .frame > div { padding-block-end: 0; } .dl-strip .bars { margin-inline-start: auto; } .dl-all li { grid-template-columns: minmax(0, 1fr); } .dl-get { grid-column: 1; grid-row: 3; justify-content: flex-start; } }

@@ -6,7 +6,6 @@ publish.workspace = true
 
 [build-dependencies]
 tauri-build.workspace = true
-png = "0.18"
 
 [dependencies]
 tauri.workspace = true

@@ -57,7 +57,7 @@ const save=(name,data)=>fs.writeFile(path.join(out,name+'.json'),JSON.stringify(
    await p.goForward();await topic('interest:space');assert.equal(p.url(),spaceAddress);
    assert.equal(url().searchParams.has('earth'),false);
    await p.goBack();await topic(seasons);await p.goBack();
-   assert.equal(p.url(),siteAddress);await q('[data-site-story=earth]').waitFor();
+   assert.equal(p.url(),siteAddress);await q('#earth [data-earth=motion]').waitFor();
    await p.goForward();await topic(seasons);assert.deepEqual(await view(),fromSite);
    await shot('02-from-site-back-forward');
    // An editable work is created only via the real capture command, and stores an authored value.

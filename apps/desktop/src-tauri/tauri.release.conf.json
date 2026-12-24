@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "category": "Education",
+    "publisher": "BAĞYT",
+    "homepage": "https://therealtrueunderground.github.io/bagyt/",
+    "shortDescription": "Попробуй профессию на деле",
+    "longDescription": "Рабочие смены, уроки, 3D-мастерская и лаборатории для школьников. На русском и казахском, работает без интернета.",
+    "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper" },
+      "nsis": { "installMode": "currentUser", "installerIcon": "icons/app.ico", "languages": ["Russian", "English"] }
+    },
+    "linux": {
+      "deb": { "section": "education", "desktopTemplate": "linux.desktop" }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 // Only public controls that were used to open a real Web action are remembered,
 // on that browser history entry. This does not store user work or query text.
+import {editorPath} from './links.ts'
+
 const key='bagytSiteActionV1'
 type SiteAction={href:string;scope:string;view:string;choice:string}
 function read():SiteAction|undefined{
@@ -8,8 +10,7 @@ function read():SiteAction|undefined{
     ![stored.scope,stored.view,stored.choice].every(v=>typeof v==='string'&&/^[a-z0-9–-]{0,24}$/.test(v)))return
   try {
     const url=new URL(stored.href)
-    if(!['http:','https:'].includes(url.protocol)||url.username||url.password||
-      (url.pathname!=='/'&&url.pathname!=='/app/'))return
+    if(!['http:','https:'].includes(url.protocol)||url.username||url.password||!editorPath.test(url.pathname))return
   }catch{return}
   return stored
 }

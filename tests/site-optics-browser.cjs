@@ -58,7 +58,9 @@ async function run(browser,stage,u,lang,w,h,{motion='reduce',zoom=false,poor=fal
    encodedResourceBytes:performance.getEntriesByType('resource').reduce((sum,r)=>sum+r.encodedBodySize,0),
   }));
 
-  result.hero=await geometry(q('main h1'));result.slider=await geometry(rail);result.cta=await geometry(q(cta));
+  // The exhibit stands below the shifts: once it is reached, everything needed to use it is on one screen.
+  await q('[data-optics-scene]').evaluate(e=>e.scrollIntoView({behavior:'instant'}));
+  result.slider=await geometry(rail);result.cta=await geometry(q(cta));
   if(!zoom){
    assert(result.slider.y+result.slider.h<=h,'first control is below the fold');
    assert(result.cta.y+44<=h,'lesson entry is below the fold');

@@ -20,7 +20,7 @@
  margin:0 0 clamp(.65rem,1.5vw,1.25rem); color:var(--optic-active); font-size:0.8125rem; font-weight:780; letter-spacing:.055em;
 }
 .optics-eyebrow span {border-inline-start:1px solid var(--optic-line); padding-inline-start:.7rem; font-weight:580; letter-spacing:0;}
-.optics-grid .optics-intro h1 {
+.optics-grid .optics-intro h2 {
  font-size:clamp(2.7rem,4.7vw,5.2rem); font-weight:730; line-height:.99; letter-spacing:-.047em;
  max-inline-size:14ch; text-wrap:balance; overflow-wrap:break-word; margin:0; color:var(--optic-ink);
 }
@@ -95,13 +95,13 @@
 @media (max-width:850px) {
  .optics-grid {grid-template-columns:minmax(0,1fr); grid-template-areas:"intro" "plate" "console" "proof";
   padding-block:.87rem .72rem; row-gap:.72rem;}
- .optics-grid .optics-intro h1 {max-inline-size:20ch;font-size:clamp(1.9rem,8vw,3.25rem);line-height:1.03;text-wrap:pretty;}
+ .optics-grid .optics-intro h2 {max-inline-size:20ch;font-size:clamp(1.9rem,8vw,3.25rem);line-height:1.03;text-wrap:pretty;}
  .optics-intro .optics-eyebrow {margin-bottom:.42rem;}
  .optics-intro .optics-lede {margin-top:.45rem; font-size:0.9375rem; line-height:1.38;}
  /* Let the actual text size determine whether the measurement fits beside
     the slider. At large text it belongs on its own line, never on the track. */
  .optics-console {margin:0; padding-top:.43rem;
-  grid-template-columns:repeat(auto-fit,minmax(min(100%,9.25rem),1fr));}
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));}
  .optics-proof {margin:0;}
  .optics-plate figcaption {font-size:0.8125rem; padding:.34rem .48rem;}
  .optics-scale text,.optics-plate-label {font-size:2rem;}
@@ -110,7 +110,7 @@
  .optics-actions {gap:0 .45rem;}
 }
 @media (max-width:340px) {
- .optics-grid .optics-intro h1 {font-size:clamp(1.7rem,8vw,2.75rem);}
+ .optics-grid .optics-intro h2 {font-size:clamp(1.7rem,8vw,2.75rem);}
  .optics-next .action {padding-inline:.42rem;}
 }
 @media(prefers-reduced-motion:reduce) {
