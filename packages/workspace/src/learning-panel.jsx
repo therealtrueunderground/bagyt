@@ -84,6 +84,9 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
   const idx = Math.max(index,0);
   const here=flat[idx];
   const {course,lesson,direction}=here;
+  // A step belongs to its lesson: with the old one kept until the effect below, a wrong screen flashed and swallowed a press.
+  const [pointLesson,setPointLesson]=useState(lesson.id);
+  if(pointLesson!==lesson.id){setPointLesson(lesson.id);setPoint('theory');}
   const labTrack=labTrackForLesson(lesson.id);
   const studyExample=lesson.check&&lesson.steps?.every(s=>!s.inquiry&&['table','sequence'].includes(s.kind));
   const references=store.savedReferences(missing?lessonId:lesson.id);

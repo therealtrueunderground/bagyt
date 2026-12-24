@@ -91,6 +91,13 @@ async function realRoute(c){
   assert.equal(await raw(back),before);
   await back.goto(address(web,c.lang,'learn/'+c.id));await back.locator('[data-learning-resume-step]').press('Enter');await focus(back,c.position);
   assert.equal(await raw(back),before);
+  // The next lesson opens on its own first step: the step of the lesson just left must not appear even for one frame.
+  const seen=await back.evaluate(async id=>{
+   const lesson=document.querySelector('[data-lesson]'),link=[...document.querySelectorAll('.bagyt-learning__outline a[href^="#learn/"]')].find(a=>!a.hash.endsWith('/'+id));
+   const positions=[],watch=new MutationObserver(()=>{if(lesson.dataset.lesson!==id)positions.push(lesson.dataset.learningPosition);});
+   watch.observe(lesson,{attributes:true});link.click();await new Promise(r=>setTimeout(r,600));watch.disconnect();return positions;
+  },c.id);
+  assert(seen.length>0);assert.deepEqual([...new Set(seen)],['theory']);
   return {lang:c.lang,width:c.width,lesson:c.id,position:c.position,afterColdProcess:true,wrongLinkLeavesProgress:true,
    rawProgressSha256:h(before),explicitDirectContinue:true,noSilentIndexFallback:true};
  }finally{if(ctx)await ctx.close();await fs.rm(temp,{recursive:true,force:true});}
