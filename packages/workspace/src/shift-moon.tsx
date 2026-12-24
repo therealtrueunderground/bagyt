@@ -49,6 +49,7 @@ export function MoonShift({ lang, left, spend, onEnd }: WorkProps) {
       {!has3d && <p>{t('3D здесь недоступно. Результат каждой попытки появится в журнале.', 'Мұнда 3D қолжетімсіз. Әр әрекеттің нәтижесі журналда шығады.')}</p>}
       <dl ref={dials} aria-hidden="true"><div><dt>{t('Высота', 'Биіктік')}</dt><dd>{MOON.height} м</dd></div><div><dt>{t('Скорость', 'Жылдамдық')}</dt><dd>{MOON.speed},0 м/с</dd></div><div><dt>{t('Топливо', 'Отын')}</dt><dd>{MOON.fuel} с</dd></div></dl></div>
     <div className="sl-desk">
+      {has3d && <p className="sm-place">{t('Долина Таурус-Литтров. Рельеф построен по измерениям NASA, Земля показана вдвое крупнее, чем видна оттуда.', 'Таурус-Литтров аңғары. Бедері NASA өлшемдері бойынша жасалған, Жер ол жақтан көрінетінінен екі есе үлкен көрсетілген.')}</p>}
       <p className="sl-seen">{t(`Симулятор считает высотомер точным. Настоящий может ошибиться на ${MOON.error} м.`, `Симулятор биіктік өлшегішті дәл деп есептейді. Нағызы ${MOON.error} м қателесуі мүмкін.`)}</p>
       <label className="hl-slider" htmlFor="sm-height">{t('Включить двигатель на высоте', 'Қозғалтқышты мына биіктікте қосу')}<output>{ignite} м</output></label>
       <input id="sm-height" type="range" min={600} max={1400} step={10} value={ignite} disabled={!!busy} aria-valuetext={`${ignite} м`} onChange={e => setIgnite(+e.currentTarget.value)}/>

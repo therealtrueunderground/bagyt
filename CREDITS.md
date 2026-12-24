@@ -16,6 +16,15 @@ SHA‑256: `b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109`.
 
 Учебное использование по [правилам NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/). Лицензия земной карты на лунную не распространяется. Указание источника не означает одобрения BAĞYT со стороны NASA.
 
+### Место посадки в смене «Посадка на Луну»
+
+Долина Таурус-Литтров, 20,14° с. ш., 30,81° в. д. Высоты с шагом 5 м: [`NAC_DTM_APOLLO17`](https://pds.lroc.im-ldi.com/data/LRO-L-LROC-5-RDR-V1.0/LROLRC_2001/DATA/SDP/NAC_DTM/APOLLO17/NAC_DTM_APOLLO17.TIF), NASA/GSFC/Arizona State University, камера LROC NAC. Общая яркость грунта: [мозаика LROC WAC, 100 м](https://planetarymaps.usgs.gov/mosaic/Lunar_LRO_LROC-WAC_Mosaic_global_100m_June2013.tif), NASA/GSFC/Arizona State University, публикация USGS.
+Из них [`scripts/moon/bake.py`](scripts/moon/bake.py) считает сетку высот, освещение склонов и тени гор: [`media/moon`](packages/workspace/src/media/moon). Участки без съёмки на юге долины сглажены. Камни, песок и кратеры меньше нескольких метров нарисованы программой, это не снимок.
+
+### Шар Луны
+
+[CGI Moon Kit](https://science.nasa.gov/svs/cgi-moon-kit/), карта 2025 года `lroc_color_2k.jpg` и высоты `ldem_16_uint.tif`. Склоны на шаре усилены в 3,2 раза, чтобы кратеры читались на маленьком экране.
+
 ## Марс
 
 [Карта Марса · NASA/JPL-Caltech](https://science.nasa.gov/3d-resources/mars/), снимки Viking, обработка USGS. [Оригинал `Mars.jpg`](https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/image/mars/Mars.jpg), в проекте копия 1024 × 512 с сервера NASA без правок: [`mars-viking-nasa.jpg`](packages/journeys/src/media/mars-viking-nasa.jpg).
