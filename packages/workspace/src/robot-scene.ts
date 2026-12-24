@@ -69,7 +69,7 @@ export function robotScene(canvas: HTMLCanvasElement): RobotScene {
     }
     if (dirty) { dirty = false; pose(); gl.render(scene, cam) }
   }
-  const resized = new ResizeObserver(size), seen = new IntersectionObserver(e => { visible = e[0]!.isIntersecting; dirty = true }); resized.observe(canvas); seen.observe(canvas); Object.assign(joints, reach(3.2, 2.2)); size(); frame = requestAnimationFrame(loop)
+  const resized = new ResizeObserver(size), seen = new IntersectionObserver(e => { visible = e[e.length - 1]!.isIntersecting; dirty = true }); resized.observe(canvas); seen.observe(canvas); Object.assign(joints, reach(3.2, 2.2)); size(); frame = requestAnimationFrame(loop)
   return {
     aim(x, y) { [x, y].forEach(([u, v], i) => { arrows[i as 0 | 1].rotation.y = Math.atan2(v, u) }); dirty = true },
     reset(next) { places = [...next]; held = -1; queue = []; spent = 0; ring.visible = false; next.forEach(([x, y], i) => { nuts[i]!.position.set(x, 0, -y); nuts[i]!.rotation.y = i * .7 + .3 }); joints = { ...reach(3.2, 2.2), h: HIGH, grip: .46 }; dirty = true },

@@ -97,7 +97,7 @@ export function moonScene(canvas: HTMLCanvasElement): MoonScene {
     cam.position.set(Math.sin(turn) * far, height + 6.2 + Math.min(15, height * .03), Math.cos(turn) * far); cam.lookAt(0, height + 3.2 - look * .5, 0); gl.render(scene, cam)
   }
   const loop = (now: number) => { frame = requestAnimationFrame(loop); const dt = Math.min(.1, (now - last) / 1000); last = now; if (!visible) return; if (!flight && puff < 0 && Math.abs(leanTo - lean) < .002 && !dirty && matchMedia('(prefers-reduced-motion: reduce)').matches) return; dirty = false; draw(dt) }
-  const resized = new ResizeObserver(size), seen = new IntersectionObserver(e => { visible = e[0]!.isIntersecting; dirty = true }); resized.observe(canvas); seen.observe(canvas); size(); frame = requestAnimationFrame(loop)
+  const resized = new ResizeObserver(size), seen = new IntersectionObserver(e => { visible = e[e.length - 1]!.isIntersecting; dirty = true }); resized.observe(canvas); seen.observe(canvas); size(); frame = requestAnimationFrame(loop)
   return {
     fly(next, seconds, onStep, onEnd) { flight = next; clock = 0; lean = leanTo = 0; puff = -1; cloud.opacity = 0; rate = next.track.at(-1)!.t / seconds; step = onStep; end = onEnd },
     idle() { flight = null; height = 1500; lean = leanTo = 0; puff = -1; cloud.opacity = 0; dirty = true },

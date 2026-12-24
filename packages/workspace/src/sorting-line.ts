@@ -258,7 +258,7 @@ export function sortingLine(canvas: HTMLCanvasElement, hooks: Hooks, options: Op
     for (let left = passed * pace; left > 0; left -= .05) step(Math.min(.05, left))
     show(); dirty = camera(Math.max(passed, 1 / 120)); gl.render(scene, cam); report()
   }
-  const resized = new ResizeObserver(size), seen = new IntersectionObserver(e => { visible = e[0]!.isIntersecting; dirty = true })
+  const resized = new ResizeObserver(size), seen = new IntersectionObserver(e => { visible = e[e.length - 1]!.isIntersecting; dirty = true })
   resized.observe(canvas); seen.observe(canvas)
   let grab: number | null = null
   const down = (e: PointerEvent) => { grab = e.clientX; canvas.setPointerCapture(e.pointerId) }

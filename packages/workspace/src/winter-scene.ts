@@ -19,7 +19,7 @@ function living(canvas: HTMLCanvasElement, size: (width: number, height: number)
   const wake = () => { if (calm || handle || !seen || document.hidden) return; clearTimeout(rest); rest = undefined; handle = requestAnimationFrame(tick) }
   const fit = () => { const box = canvas.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); if (Math.abs(box.width - width) < .5 && Math.abs(box.height - height) < .5) return; width = box.width; height = box.height; canvas.width = Math.round(width * k); canvas.height = Math.round(height * k); size(width, height); if (width && height) paint(0, calm ? 3.2 : performance.now() / 1000) }
   // An old browser may have neither observer: then the picture follows the window and is always drawn.
-  const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : undefined, shown = typeof IntersectionObserver === 'function' ? new IntersectionObserver(([entry]) => { seen = !!entry?.isIntersecting; wake() }) : undefined
+  const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : undefined, shown = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => { seen = !!entries[entries.length - 1]?.isIntersecting; wake() }) : undefined
   grown?.observe(canvas); if (!grown) addEventListener('resize', fit); shown?.observe(canvas); document.addEventListener('visibilitychange', wake); fit(); wake()
   return { wake, stop: () => { cancelAnimationFrame(handle); clearTimeout(rest); grown?.disconnect(); removeEventListener('resize', fit); shown?.disconnect(); document.removeEventListener('visibilitychange', wake) } }
 }
