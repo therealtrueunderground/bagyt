@@ -25,6 +25,8 @@ export interface GuideContext {
   excerpt?: string | undefined
   assessed?: boolean | undefined
   lesson?: string | undefined
+  /** What the lesson on screen has besides its text: a model to try or a worked example. */
+  lessonModel?: 'model' | 'example' | undefined
   diagnostic?: string | undefined
   attempts?: number | undefined
   /** The task on screen and what the learner has done with it. Sent only with a question to Bagyt AI. */

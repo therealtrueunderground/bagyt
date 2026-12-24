@@ -1,13 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Bars } from './bars'
 import { SnowField } from './winter'
-import { useSchool } from './school-client.mjs'
+import { useGuideChat } from './guide-chat'
 import { answerFor, initialTurn } from './guide-core'
 import type { GuideContext } from './guide-core'
-import { aiConversation, aiFailure, aiInstructions, aiPresets, aiTopic } from './guide-ai-core'
-import type { AiMessage, AiStatus, GuideAiBridge } from './guide-ai-core'
-
-type Bubble = AiMessage & { id: number; local?: boolean }
+import { aiPresets, aiTopic } from './guide-ai-core'
+import type { GuideAiBridge } from './guide-ai-core'
 
 const labels = {
   ru: {
@@ -24,64 +22,25 @@ const labels = {
   },
 }
 
-/** Model replies are shown as plain text; drop the most common Markdown marks. */
-const plain = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^#+\s*/gm, '')
-  .replace(/\\[()[\]]/g, '').replace(/\\(?:cdot|times)/g, '×').replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1 / $2').replace(/\\text\{([^{}]*)\}/g, '$1').trim()
-
 export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; context: GuideContext }) {
   const t = labels[context.locale]
   const inputId = useId()
-  const [status, setStatus] = useState<AiStatus | undefined>()
-  const [messages, setMessages] = useState<Bubble[]>([])
   const [draft, setDraft] = useState('')
-  const [pending, setPending] = useState(false)
-  const alive = useRef(true)
-  const nextId = useRef(1)
   const log = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLTextAreaElement>(null)
   const topic = aiTopic(context.section, typeof window === 'undefined' ? '' : window.location.hash)
   const presets = aiPresets(context.locale, topic, context.work)
 
-  const login = useSchool().user?.login
-  useEffect(() => {
-    alive.current = true
-    bridge.status().then(next => { if (alive.current) setStatus(next) },
-      () => { if (alive.current) setStatus({ configured: false, model: '' }) })
-    return () => { alive.current = false }
-    // On a shared server the helper opens with an account, so ask again after signing in.
-  }, [bridge, login])
+  const { status, messages, pending, ask: send, clear } = useGuideChat(bridge, context, topic)
   useEffect(() => {
     const el = log.current
     if (el) el.scrollTop = el.scrollHeight
   }, [messages, pending])
 
-  // Without a key or connection the chat still answers with the built-in guide hint.
-  // The reason is logged for the person running the app, not shown to the learner.
-  const localHint = (question: string) => context.work?.slip ?? answerFor(context, initialTurn(context, question))
-
   async function ask(question: string) {
-    const text = question.trim().slice(0, 500)
-    if (!text || pending) return
-    const history: AiMessage[] = messages.filter(m => !m.local).map(({ role, text }) => ({ role, text }))
-    setMessages(list => [...list, { id: nextId.current++, role: 'user', text }])
+    if (!question.trim() || pending) return
     setDraft('')
-    setPending(true)
-    let reply = ''
-    if (status?.configured) {
-      try {
-        reply = plain(await bridge.ask({ instructions: aiInstructions(context, topic), messages: aiConversation(history, text) }))
-      } catch (error) {
-        console.warn('Bagyt AI: OpenAI недоступен (' + aiFailure(error) + '), ответ из локальных подсказок.')
-      }
-    } else {
-      console.warn('Bagyt AI: нет OPENAI_API_KEY в .env, ответ из локальных подсказок.')
-      await new Promise(resolve => setTimeout(resolve, 450))
-    }
-    if (!alive.current) return
-    setPending(false)
-    setMessages(list => [...list, reply
-      ? { id: nextId.current++, role: 'assistant', text: reply }
-      : { id: nextId.current++, role: 'assistant', text: localHint(text), local: true }])
+    await send(question, text => ({ text: context.work?.slip ?? answerFor(context, initialTurn(context, text)) }))
   }
 
   const asked = new Set(messages.filter(m => m.role === 'user').map(m => m.text))
@@ -95,7 +54,7 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
       </div>
       {messages.length > 0 && <div className="bg-ai__head-actions">
         <button type="button" onClick={() => {
-          setMessages([])
+          clear()
           // This button disappears with the messages; keep the keyboard inside the chat.
           composer.current?.focus()
         }} data-testid="guide-ai-clear" aria-label={t.clear} title={t.clear}>

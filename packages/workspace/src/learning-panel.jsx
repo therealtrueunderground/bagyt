@@ -138,8 +138,8 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
   const isLast=at===steps.length-1;
   const onScreen=id=>activeStep===id;
   const taskNow=steps[at].task,recordNow=taskNow&&snapshot.lessons[lesson.id]?.tasks[taskNow.id];
-  useEffect(() => { if(!missing)onContext?.({ lesson: textFor(lesson.title,locale), taskId:lesson.id, assessed:true, attempts:totalAttempts,
-    work:taskNow?learnerWork(taskNow,recordNow,recordNow?.draft??'',locale):undefined }); }, [lesson,locale,onContext,totalAttempts,missing,taskNow,recordNow]);
+  useEffect(() => { if(!missing)onContext?.({ lesson: textFor(lesson.title,locale), taskId:lesson.id, assessed:true, attempts:totalAttempts, lessonModel:studyExample?'example':'model',
+    work:taskNow?learnerWork(taskNow,recordNow,recordNow?.draft??'',locale):undefined }); }, [lesson,locale,onContext,totalAttempts,missing,taskNow,recordNow,studyExample]);
   const bookmark=learningPosition(lesson,snapshot);
   const remember=id=>{
     setPoint(id);store.rememberStep(lesson.id,id);
@@ -157,6 +157,13 @@ export function LearningPanel({ locale = 'ru', platform, lessonId, onLesson, onP
   const toStep=(step,target)=>{pendingFocus.current=target??(()=>findPoint(step.point));remember(step.point);if(step.point===point)settleFocus();};
   function settleFocus(){const find=pendingFocus.current;pendingFocus.current=null;if(find)focusSection(find());}
   useLayoutEffect(settleFocus,[point]);
+  // Bagyt AI sends the learner to the model of this lesson.
+  const showModel=useRef(null);showModel.current=()=>toStep(steps.find(step=>step.id==='observe'));
+  useEffect(()=>{
+    if(missing)return;
+    const show=()=>showModel.current();
+    window.addEventListener('bagyt:lesson-model',show);return ()=>window.removeEventListener('bagyt:lesson-model',show);
+  },[missing]);
   useLayoutEffect(()=>{
     if(!missing&&focusLesson.current===lesson.id){
       focusLesson.current=null;focusSection(heading.current);

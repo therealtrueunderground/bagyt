@@ -72,7 +72,8 @@ async function main(){
    await page.locator('.bagyt-learning form:has(input[type=radio]) button[type=submit]').first().click();
    await shown(page.locator('[data-status="correct"]'));
    assert.deepEqual(extreq,[],'films wait for a deliberate press; see lesson-media');
-   await id('guide-toggle').click();await id('guide-start').click();await shown(id('guide-reply'));
+   // In a lesson on a phone the helper takes the whole screen and has buttons of its own.
+   await id('guide-toggle').click();await id(isMobile?'guide-ai-preset-1':'guide-start').click();await shown(id(isMobile?'guide-ai-reply':'guide-reply'));
    await page.keyboard.press('Escape');await id('guide-panel').waitFor({state:'hidden'});
    await shot('lesson');
    return 'home→lesson, incorrect→correct, hint, nothing requested from outside';

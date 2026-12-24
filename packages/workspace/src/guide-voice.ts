@@ -7,7 +7,7 @@ interface LocalRecognition {
   processLocally: boolean
   continuous: boolean
   interimResults: boolean
-  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null
   onerror: ((event: { error: string }) => void) | null
   onend: (() => void) | null
   start(): void
@@ -66,6 +66,8 @@ export type SpeechFailure = 'permission' | 'unavailable' | 'empty' | 'failed'
 export function dictate(
   engine: RecognitionEngine | undefined, language: GuideSpeechLanguage,
   accept: (transcript: string) => void, fail: (reason: SpeechFailure) => void,
+  /** Words that are still being recognised, for a field that fills up while the learner speaks. */
+  partial?: (transcript: string) => void,
 ): () => void {
   if (!engine || !('processLocally' in engine.prototype)) {
     fail('unavailable')
@@ -80,8 +82,8 @@ export function dictate(
       return () => {}
     }
     speech.continuous = false
-    speech.interimResults = false
-    let live = true
+    speech.interimResults = !!partial
+    let live = true, heard = ''
     const finish = () => {
       if (!live) return
       live = false
@@ -90,7 +92,12 @@ export function dictate(
     }
     speech.onresult = event => {
       if (!live) return
-      const text = event.results[0]?.[0]?.transcript?.trim()
+      const text = (partial ? Array.from(event.results, row => row[0]?.transcript ?? '').join(' ').replace(/\s+/g, ' ') : event.results[0]?.[0]?.transcript)?.trim()
+      if (partial && !event.results[event.results.length - 1]?.isFinal) {
+        heard = (text ?? '').slice(0, 500)
+        if (heard) partial(heard)
+        return
+      }
       finish()
       if (text) accept(text.slice(0, 500))
       else fail('empty')
@@ -106,7 +113,8 @@ export function dictate(
     speech.onend = () => {
       if (!live) return
       finish()
-      fail('empty')
+      if (heard) accept(heard)
+      else fail('empty')
     }
     try {
       speech.start()

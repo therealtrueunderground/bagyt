@@ -16,6 +16,7 @@ import './contest-guide.css'
 import { GuideAiChat } from './guide-ai'
 import type { GuideAiBridge } from './guide-ai-core'
 import './guide-ai.css'
+import { GuidePhone } from './guide-phone'
 
 export interface ContestGuideProps extends GuideContext {
   hasShelf?: boolean
@@ -25,9 +26,11 @@ export interface ContestGuideProps extends GuideContext {
   active?: boolean | undefined
   /** Bagyt AI bridge (Desktop host or local Web launcher); absent on Mobile. */
   ai?: GuideAiBridge | undefined
+  /** The whole screen of a phone, with a header of its own. */
+  phone?: { titleId: string; short: boolean; large: boolean; onClose: () => void } | undefined
 }
 
-export interface FloatingGuideProps extends Omit<ContestGuideProps, 'active'> {
+export interface FloatingGuideProps extends Omit<ContestGuideProps, 'active' | 'phone'> {
   /** On a phone and in a desktop document the launcher stands in the header: there it cannot cover the work. */
   surface?: 'web' | 'studio' | 'mobile' | 'document' | undefined
   /** Set --bagyt-guide-dock on the existing Studio layout, in pixels. */
@@ -211,6 +214,9 @@ function viewport() {
   }
 }
 
+/** The address names the lesson before its text is loaded. */
+const lessonInAddress = () => typeof window === 'undefined' ? undefined : /^#learn\/([^/?]+)/.exec(window.location.hash)?.[1]
+
 export function FloatingGuide({ onDockChange, surface = 'web', ...context }: FloatingGuideProps) {
   const t = labels[context.locale]
   const [open, setOpen] = useState(false)
@@ -235,6 +241,8 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
   // If the host cannot provide a column, use a dismissible dialog instead.
   const winter = useWinter(), small = view.width < 832
   const compact = view.width < 760 || view.height < 540 || (studioMode && !docked)
+  // Lessons are the first place with the phone look; the other screens keep the panel until it is approved.
+  const phone = !studioMode && context.section === 'lesson' && !!(context.lesson || lessonInAddress()) && (view.width < 760 || view.height < 540)
   const gap = docked ? 0 : view.width < 400 || view.height < 540 ? 8 : 16
   const width = Math.max(1, Math.min(view.width - 2 * gap, docked ? reserve : 352))
   const maxHeight = Math.max(1, view.height - gap * 2 - (docked ? dockTop : 0))
@@ -244,6 +252,8 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
     '--guide-height': maxHeight + 'px',
     '--guide-bottom': (view.height + view.top - gap) + 'px',
     '--guide-right': (view.width + view.left - gap) + 'px',
+    '--guide-view-top': view.top + 'px', '--guide-view-left': view.left + 'px',
+    '--guide-view-width': view.width + 'px', '--guide-view-height': view.height + 'px',
   } as CSSProperties
 
   // Chrome may mount after this lazy widget. Listen only to its initial
@@ -368,7 +378,7 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
         event.preventDefault()
       }} />}
     <dialog ref={panel} id={dialogId} className="bg-floating-guide__panel"
-      aria-labelledby={title} data-testid="guide-panel"
+      aria-labelledby={title} data-testid="guide-panel" data-phone={phone || undefined}
       onCancel={event => { event.preventDefault(); setOpen(false) }}
       onKeyDown={event => {
         event.stopPropagation()
@@ -378,7 +388,7 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
         }
       }}
       onKeyUp={event => event.stopPropagation()}>
-      <header className="bg-floating-guide__head" data-night={!context.ai && !studioMode || undefined}>
+      {!phone && <header className="bg-floating-guide__head" data-night={!context.ai && !studioMode || undefined}>
         {!context.ai && !studioMode && <SnowField most={22}/>}
         <h2 id={title}>Bagyt AI</h2>
         <button type="button" aria-label={t.close} data-testid="guide-close"
@@ -387,8 +397,9 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
             <path d="m5 9 7 7 7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
-      </header>
-      <ContestGuide {...context} active={open} onFollowLocalLink={()=>setOpen(false)} />
+      </header>}
+      <ContestGuide {...context} active={open} onFollowLocalLink={()=>setOpen(false)}
+        phone={phone ? { titleId: title, short: view.height < 560, large: view.width < 17 * parseFloat(getComputedStyle(document.documentElement).fontSize), onClose: () => setOpen(false) } : undefined} />
     </dialog>
   </div>
 }
@@ -412,6 +423,8 @@ export function ContestGuide(props: ContestGuideProps) {
   // Never carry a draft, selection, previous turn or voice between projects.
   const key = JSON.stringify([context.locale, context.section, context.projectId, context.localSlot, context.taskId,
     context.lesson, context.assessed, context.client, context.hasShelf])
+  // Opened early, the helper must not lose a half-written question when the lesson arrives.
+  if (props.phone) return <GuidePhone key={context.locale + (lessonInAddress() ?? context.taskId)} context={context} bridge={props.ai} active={props.active !== false} {...props.phone} />
   if (!props.ai) return <GuideSession key={key} {...context} />
   return <GuideTabs key={key} bridge={props.ai} context={context} />
 }
