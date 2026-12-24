@@ -5,7 +5,7 @@ import {
   nextTurn, recommend, topicFor,
 } from '../packages/workspace/src/guide-core.ts'
 import {
-  dictate, dictationStatus, localVoice, prepareDictation,
+  androidWebView, browserRecognition, dictate, dictationStatus, localVoice, prepareDictation,
 } from '../packages/workspace/src/guide-voice.ts'
 
 import { courses } from '../packages/workspace/src/learning-catalog.mjs'
@@ -338,4 +338,25 @@ test('Guide: optional provider failure produces no external recommendation and r
   const failed=await recommend(host,turn,createGuideAdapter(async()=>{throw new Error('OFFLINE_TEST')}),new AbortController().signal)
   assert.equal(failed,undefined)
   assert.equal(answerFor(host,turn,failed),original)
+})
+
+test('an Android WebView is never asked about speech: the question closes the application', () => {
+  const chrome = 'Mozilla/5.0 (Linux; Android 16; V2352) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36'
+  const inside = 'Mozilla/5.0 (Linux; Android 16; V2352 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/159.0.8154.107 Mobile Safari/537.36'
+  assert.equal(androidWebView(inside), true)
+  assert.equal(androidWebView(inside.replace('; wv', '')), true)
+  assert.equal(androidWebView(chrome), false)
+  assert.equal(androidWebView('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/19.0 Safari/605.1.15'), false)
+  class Engine {}
+  const before = ['window', 'navigator'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)])
+  const enter = agent => {
+    Object.defineProperty(globalThis, 'window', { configurable: true, value: { isSecureContext: true, SpeechRecognition: Engine } })
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { userAgent: agent } })
+  }
+  try {
+    enter(inside); assert.equal(browserRecognition(), undefined)
+    enter(chrome); assert.equal(browserRecognition(), Engine)
+  } finally {
+    for (const [name, was] of before) if (was) Object.defineProperty(globalThis, name, was); else delete globalThis[name]
+  }
 })
