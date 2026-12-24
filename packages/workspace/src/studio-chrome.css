@@ -51,17 +51,6 @@ header.bsc[data-studio-chrome] {
   overscroll-behavior-x: contain;
 }
 .bsc[data-studio-chrome] :is(.bsc-menus, .bsc-tabs)::-webkit-scrollbar { display: none }
-.bsc[data-studio-chrome] .bsc-brand {
-  flex: none;
-  align-self: center;
-  margin-inline: 6px 4px;
-  padding-inline-end: 11px;
-  border-right: 1px solid var(--bsc-line);
-  color: var(--b-n-800);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 16px;
-}
 .bsc[data-studio-chrome] :is(.bsc-title, .bsc-status) {
   align-self: center;
   min-width: 0;
@@ -270,7 +259,7 @@ header.bsc[data-studio-chrome] {
 }
 .bsc[data-studio-chrome] .bsc-help li button:hover { background: var(--bsc-tint) }
 @media (max-width: 820px) {
-  .bsc[data-studio-chrome] :is(.bsc-brand, .bsc-title, .bsc-status) { display: none }
+  .bsc[data-studio-chrome] :is(.bsc-title, .bsc-status) { display: none }
   .bsc[data-studio-chrome] .bsc-menus { max-width: 100% }
   .bsc[data-studio-chrome] .bsc-system { padding-inline: 3px }
   .bsc[data-studio-chrome] .bsc-tabs button { padding-inline: 9px }

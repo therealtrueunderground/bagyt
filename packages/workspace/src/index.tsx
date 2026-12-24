@@ -1180,7 +1180,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
  }
  const studioChrome:StudioChromeProps|undefined=studioFrame?{
   language,
-  title:(view==='lunar'||isStudioKind(view))&&p&&!differentWork?p.title:'BAĞYT Studio',
+  title:(view==='lunar'||isStudioKind(view))&&p&&!differentWork?p.title:'',
   workspace:isStudioKind(view)?studioModules[view].manifest.workspace:view==='engineering'||view==='intelligence'?view:view==='lunar'?'space':'studio',
   onWorkspace:startLab,
   recentProjects:recentStudioProjects,
@@ -1278,7 +1278,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
     {platform==='desktop'&&<div className="wn-line"><Garland/></div>}
     <header className="studio-hub-head wn-night"><SnowField most={60}/>
      <div>
-      <h1 id="studio-title">{platform==='desktop'?'BAĞYT Studio':english?'Лаборатории':'Зертханалар'}</h1>
+      <h1 id="studio-title">{english?'Лаборатории':'Зертханалар'}</h1>
       <p className="studio-hub-intro">{english?'Выбери лабораторию, проверь свою идею на модели и сохрани результат.':
        'Зертхана таңда, ойыңды модельде тексер де, нәтижесін сақта.'}</p>
      </div>
@@ -1343,7 +1343,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
       <StudioManifestDiscovery language={language} platform={platform}/>
       <button type="button" data-hub-action="earth" onClick={()=>openNode('phenomenon:space-earth')}>{english?'Земля в Атласе':'Атластағы Жер'}</button>
       <button type="button" data-hub-action="tools" onClick={()=>open('library')}>{english?'Другие инструменты мастерской':'Шеберхананың басқа құралдары'}</button>
-      {platform!=='desktop'&&<p>{english?'Здесь доступны модели и небольшие проекты. Для полной мастерской открой приложение BAĞYT Studio.':'Мұнда модельдер мен шағын жобалар бар. Толық шеберхананы BAĞYT Studio қолданбасынан аш.'}</p>}
+      {platform!=='desktop'&&<p>{english?'Здесь доступны модели и небольшие проекты. Полная мастерская есть в приложении для компьютера.':'Мұнда модельдер мен шағын жобалар бар. Толық шеберхана компьютерге арналған қолданбада бар.'}</p>}
      </aside>
     </div>
    </section>:isContestSection(view)?<ToolScreen key={view} lang={language}><Suspense fallback={<p role="status">{t.loading}</p>}><ContestRoute key={view} locale={language} section={view} onNavigate={open} onExplore={catalog=>openNode('catalog:'+catalog)} onGuideContext={onGuideContext} complexity={mode==='studio'?'advanced':'simple'} onOpenLesson={chooseLesson} directReading={activeHash==='#learn/reading'} studioChrome={studioChrome} onReadingDirty={setEvidenceDirty}/></Suspense></ToolScreen>

@@ -315,7 +315,7 @@ function Home({ lang, href }: { lang: Language; href: Inside }) {
         <figure className="site-hero-figure">
           <img src={`${root}workspaces/${lang}-engineering.webp`} loading="lazy" decoding="async" width="1440" height="900"
             alt={lang==='ru'?'Два конвейера, датчик и приёмник в рабочей сцене с деревом объектов и инспектором':'Нысандар ағашы мен инспекторы бар жұмыс көрінісіндегі екі конвейер, датчик және қабылдағыш'}/>
-          <figcaption><b>{lang==='ru'?'Пример из урока о движении':'Қозғалыс сабағындағы мысал'}</b><span>BAĞYT Studio · Web</span></figcaption>
+          <figcaption><b>{lang==='ru'?'Пример из урока о движении':'Қозғалыс сабағындағы мысал'}</b><span>{lang==='ru'?'Снято в BAĞYT':'BAĞYT ішінен алынған'}</span></figcaption>
         </figure>
       </section>
       <section className="frame entry-examples" aria-labelledby="site-examples">

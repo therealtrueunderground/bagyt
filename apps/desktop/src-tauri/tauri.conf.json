@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "BAĞYT",
+        "title": "BAĞYT Studio",
         "create": false,
         "useHttpsScheme": true,
         "dragDropEnabled": false,

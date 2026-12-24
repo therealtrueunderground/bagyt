@@ -262,7 +262,6 @@ export function StudioChrome({
 
   return <header className="bsc" data-studio-chrome="" lang={language}>
     <div className="bsc-system">
-      <span className="bsc-brand">BAĞYT Studio</span>
       <div ref={bar} role="menubar" aria-label={ru ? 'Главное меню' : 'Бас мәзір'} className="bsc-menus">
         {menus.map(name => {
           const expanded = popup?.name === name && !popup.context
@@ -285,7 +284,7 @@ export function StudioChrome({
             }}>{menuNames[name][lang]}</button>
         })}
       </div>
-      {title !== 'BAĞYT Studio' && <span className="bsc-title" title={title}>{title}</span>}
+      {title && <span className="bsc-title" title={title}>{title}</span>}
     </div>
     <div className="bsc-workspaces">
       <div ref={strip} className="bsc-tabs" role="tablist" aria-label={spaces}
@@ -397,7 +396,7 @@ export function StudioChrome({
         <p><strong>BAĞYT Studio</strong></p>
         <p>{ru ? 'Среда для учебных проектов по астрономии, инженерии и искусственному интеллекту.' :
           'Астрономия, инженерия және жасанды интеллект бойынша оқу жобаларына арналған орта.'}</p>
-        <p>{ru ? 'Сейчас открыто: ' : 'Қазір ашық: '}<bdi>{title}</bdi></p>
+        {title && <p>{ru ? 'Сейчас открыто: ' : 'Қазір ашық: '}<bdi>{title}</bdi></p>}
       </>}
       <button type="button" onClick={() => dialog.current?.close()}>{commands.close[lang]}</button>
     </dialog>}
