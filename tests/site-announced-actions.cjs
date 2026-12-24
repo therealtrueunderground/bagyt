@@ -13,7 +13,7 @@ const selector={
  '#lunar':'[data-space-studio],[data-start-work=lunar]', '#settings':'.web-settings .preference-language select', '#learn/conveyor-motion':'[data-lesson=conveyor-motion]',
  '#learn':'main a[href^="#learn/"]', '#learn/stellar-distance':'[data-lesson=stellar-distance]', '#create/cover':'[data-cover-play] [data-cover-title]', '#studio/engineering/scene':'[data-sp-studio],[data-start-work=spatial]',
  // The board on the first page leads to a real shift, not to a description of one.
- ...Object.fromEntries(['line','moon','apples','news','robot'].map(id=>['#shift/'+id,'[data-shift-page='+id+']'])),
+ ...Object.fromEntries(['line','moon','apples','news','robot','lamps','sumo','leak','bug','cut'].map(id=>['#shift/'+id,'[data-shift-page='+id+']'])),
 };
 const appLink='a[href*="/app/?"]';
 const verifyHistory=process.env.BAGYT_PROVE_HISTORY==='1';

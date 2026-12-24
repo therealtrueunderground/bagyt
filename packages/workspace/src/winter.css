@@ -7,7 +7,8 @@
 .wn-drift-top { fill: var(--wn-ground, var(--b-n-0)); }
 
 /* Snow on the edges of cards and buttons. It is a picture: a press goes through it. */
-.wn-cap { position: absolute; inset: 0 -3px auto; z-index: 4; block-size: 0; pointer-events: none; } .wn-cap svg { display: block; overflow: visible; }
+.wn-cap { position: absolute; inset: 0 -3px auto; z-index: 4; block-size: 0; pointer-events: none; } /* The drawing follows the edge at once and is redrawn a moment later: it must never make the page wider. */
+.wn-cap svg { display: block; inline-size: 100%; overflow: visible; }
 .wn-cap[data-under] { inset: 100% 0 auto; z-index: 5; overflow: visible; }
 
 [data-winter] :is(.hl-cell, .hl-btn, .td-link, .cc-grid a, .studio-hub-labs > li, .studio-hub-open) { position: relative; }

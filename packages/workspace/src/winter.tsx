@@ -46,7 +46,7 @@ function Cap({ seed, size, under }: { seed: number; size: number; under: boolean
     const node = box.current; if (!node) return
     const watch = new ResizeObserver(() => setWidth(Math.round(node.clientWidth))); watch.observe(node); return () => watch.disconnect()
   }, [])
-  return <span className="wn-cap" ref={box} data-under={under || undefined} aria-hidden="true">{cap && <svg width={cap.width} height={cap.height} viewBox={`0 0 ${cap.width} ${cap.height}`} style={{ marginBlockStart: -cap.base, ...(under && { clipPath: `inset(${cap.base}px 0 0)` }) }}>
+  return <span className="wn-cap" ref={box} data-under={under || undefined} aria-hidden="true">{cap && <svg width={cap.width} height={cap.height} viewBox={`0 0 ${cap.width} ${cap.height}`} preserveAspectRatio="none" style={{ marginBlockStart: -cap.base, ...(under && { clipPath: `inset(${cap.base}px 0 0)` }) }}>
     <path d={cap.body} fill="#a9c1ea"/><path d={cap.shade} fill="#dce7fa"/><path d={cap.light} fill="#fff"/></svg>}</span>
 }
 /** Bagyt AI in winter: Барс looks out of a snow globe. The button around it shakes it. */
