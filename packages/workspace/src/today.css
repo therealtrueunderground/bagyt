@@ -33,7 +33,7 @@
 .td-link span { flex: 1; }
 .td-link i { font-style: normal; font-size: 1.25rem; color: var(--b-blue-600); }
 .td-link:hover strong { color: var(--b-blue-600); }
-.hl > .td-link { max-inline-size: 72rem; box-sizing: border-box; margin: 1.25rem max(1.5rem, calc((100% - 72rem) / 2)) 0; }
+.hl > .td-link { max-inline-size: 72rem; box-sizing: border-box; margin: 1.25rem max(1.5rem, calc((100% - 72rem) / 2)); }
 .cc > .td-link { margin-block-start: 1.25rem; }
 @media (max-width: 40rem) { .td { padding: 1.5rem 1.25rem 7rem; gap: 2.25rem; } .hl > .td-link { margin-inline: 1.25rem; } }
 @media (forced-colors: active) { .td-week [data-active] i { background: Highlight; forced-color-adjust: none; } }

@@ -13,9 +13,10 @@
 /* In lessons, shifts, tools and private notes the wire would hang over the work, so it stays on the pages where people choose. */
 .app-frame .wn-garland { display: none; }
 .app-frame:is([data-view=home], [data-view=studio], [data-view=settings], [data-view=projects], [data-view=explore], [data-view=knowledge], [data-view=learn]:not(:has(.bagyt-learning))) .wn-garland { display: block; }
-.app-frame:is([data-view=settings], [data-view=projects], [data-view=explore], [data-view=knowledge], [data-view=learn]:not(:has(.bagyt-learning))):has(.wn-garland) .v1-main::before { content: ""; display: block; block-size: 1.875rem; }
+/* An old WebView drops a rule with :has() outside :is(), so the room under the wire follows the theme itself. */
+[data-winter] .app-frame:is([data-view=settings], [data-view=projects], [data-view=explore], [data-view=knowledge], [data-view=learn]:not(:has(.bagyt-learning))) .v1-main::before { content: ""; display: block; block-size: 1.875rem; }
 /* On the desktop the sections stand on the left, right under the wire. */
-.app-frame[data-platform=desktop]:not([data-view=studio], [data-view=path]):has(.wn-garland) .v1-nav { padding-block-start: 2.25rem; }
+[data-winter] .app-frame[data-platform=desktop]:not([data-view=studio], [data-view=path]) .v1-nav { padding-block-start: 2.25rem; }
 
 /* Night over the steppe, the same as in the film */
 [data-winter] .wn-night { position: relative; isolation: isolate; background: linear-gradient(#0a1628 0 18%, #0a162800 62%), url(./media/winter/steppe.webp) 50% 100% / cover no-repeat #10233f; color: var(--b-n-0); }
