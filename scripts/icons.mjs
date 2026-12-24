@@ -18,13 +18,13 @@ const head = `data:image/webp;base64,${readFileSync(at('scripts/icons', name + '
 try {
   const browser = await chromium.launch({ channel: 'chromium' }), tab = await browser.newPage({ viewport: { width: 1080, height: 1080 }, deviceScaleFactor: 2 }), errors = []
   tab.on('pageerror', e => errors.push(e.message))
-  for (const [file, layers] of [['whole', 'bg,fg'], ['background', 'bg'], ['foreground', 'fg'], ['monochrome', 'mono']]) {
+  for (const [file, layers] of [['whole', 'bg,fg'], ['background', 'bg'], ['foreground', 'fg']]) {
     await tab.goto('about:blank'); await tab.setContent(page.replace('LAYERS', layers)); await tab.waitForTimeout(500); await tab.screenshot({ path: made(file), omitBackground: true })
   }
   await browser.close(); if (errors.length) throw new Error(errors.join('\n'))
   // A layer that is empty or the same as another one means that the page did not draw.
-  const looks = ['whole', 'background', 'foreground', 'monochrome'].map(file => execFileSync('magick', [made(file), '-format', '%[fx:round(mean.r*999)]-%[fx:round(standard_deviation*999)]', 'info:'], { encoding: 'utf8' }))
-  if (new Set(looks).size !== 4 || looks.some(look => look.endsWith('-0'))) throw new Error('Layers look wrong: ' + looks.join(' '))
+  const looks = ['whole', 'background', 'foreground'].map(file => execFileSync('magick', [made(file), '-format', '%[fx:round(mean.r*999)]-%[fx:round(standard_deviation*999)]', 'info:'], { encoding: 'utf8' }))
+  if (new Set(looks).size !== 3 || looks.some(look => look.endsWith('-0'))) throw new Error('Layers look wrong: ' + looks.join(' '))
   // What is seen of the 108: the middle 72.
   magick(made('whole'), '-crop', '1440x1440+360+360', '+repage', '-alpha', 'off', made('square'))
   const cut = (shape, file) => magick(made('square'), '(', '-size', '1440x1440', 'xc:black', '-fill', 'white', '-draw', shape, ')', '-alpha', 'off', '-compose', 'CopyOpacity', '-composite', made(file))
@@ -34,7 +34,8 @@ try {
   const res = 'apps/mobile/src-tauri/gen/android/app/src/main/res'
   for (const [density, k] of [['mdpi', 1], ['hdpi', 1.5], ['xhdpi', 2], ['xxhdpi', 3], ['xxxhdpi', 4]]) {
     write('rounded', 48 * k, res, 'mipmap-' + density, 'ic_launcher.png'); write('circle', 48 * k, res, 'mipmap-' + density, 'ic_launcher_round.png')
-    for (const layer of ['background', 'foreground', 'monochrome']) write(layer, 108 * k, res, 'mipmap-' + density, `ic_launcher_${layer}.png`)
+    // No one-colour layer: with it a phone that tints icons would turn the snow leopard into a grey shape.
+    for (const layer of ['background', 'foreground']) write(layer, 108 * k, res, 'mipmap-' + density, `ic_launcher_${layer}.png`)
   }
   for (const app of ['desktop', 'mobile']) {
     write('rounded', 512, 'apps', app, 'src-tauri/icons/app.png')

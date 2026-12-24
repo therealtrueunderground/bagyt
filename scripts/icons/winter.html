@@ -23,12 +23,9 @@
  <path d="M0 838C110 800 214 784 312 800 410 816 470 838 560 826 660 812 716 778 806 786 900 795 980 822 1080 806V1080H0Z" fill="url(#hill)"/>
  <path d="M0 884C160 838 300 850 430 872S720 876 850 848 1010 858 1080 846V1080H0Z" fill="#a9c8ee" opacity=".6"/>
 </g>
-<g data-l="mono"><foreignObject width="1080" height="1080"><canvas xmlns="http://www.w3.org/1999/xhtml" width="1080" height="1080" style="display:block"></canvas></foreignObject></g>
 </svg><script>
-// Three layers: the sky, the snow leopard, and one colour for themed icons. scripts/icons.mjs says which of them to show.
+// Two layers: the sky and the snow leopard. scripts/icons.mjs says which of them to show.
 const show='LAYERS'.split(',');for(const e of document.querySelectorAll('[data-l]'))if(!show.includes(e.dataset.l))e.remove();
-const mono=document.querySelector('canvas');if(mono){const g=mono.getContext('2d'),im=new Image();im.src='HEAD';im.decode().then(()=>{g.translate(540,258);g.scale(.62,.62);g.drawImage(im,-500,0,1000,950);const d=g.getImageData(0,0,1080,1080),p=d.data;
- for(let i=0;i<p.length;i+=4){const [r,v,b]=[p[i],p[i+1],p[i+2]],y=(i/4/1080|0),fur=Math.min(1,Math.max(0,(r-b-30)/60)),dark=Math.min(1,Math.max(0,(105-(r+v+b)/3)/40))*(b>r?1:0),blue=b>r+90;p[i+3]*=y>800?0:blue?1:(1-dark)*(1-.45*fur);p[i]=p[i+1]=p[i+2]=255}g.putImageData(d,0,0)})}
 const f=document.getElementById('flakes');if(f)f.innerHTML=[[455,226,12],[655,232,9],[368,276,8],[236,470,10],[222,560,8],[826,372,12],[868,500,9],[852,620,11],[318,212,8],[760,206,8],[206,372,8],[872,330,9],[120,220,14],[960,180,12],[90,470,12],[1000,560,13],[60,700,12],[1010,740,12],[560,120,13],[300,90,11],[800,90,12]].filter(([x,y,r])=>{const d=Math.hypot(x-540,y-540);return Math.abs(d-360)>r+14&&[x,y].every(v=>Math.abs(v-180)>r+8&&Math.abs(v-900)>r+8)}).map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" opacity="${r>11?.95:.75}"/>`).join('');
 const b=document.getElementById('bulbs'),C=[['#ff3b30','#ff8d80'],['#ffd23f','#fff0b0'],['#2fd07a','#a5f5c8'],['#ff3b30','#ff8d80'],['#4da3ff','#c4e2ff'],['#ffd23f','#fff0b0']];
 const P=[[132,300,-34],[268,222,-20],[408,186,-9],[548,164,-3],[690,172,8],[820,218,26]];
