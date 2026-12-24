@@ -50,6 +50,7 @@
 .hl-section { max-inline-size: 75rem; margin-inline: auto; padding: 5rem 1.5rem 0; }
 .hl-section h2 { font-size: min(clamp(1.7rem, 3vw, 2.375rem), 10vw); font-weight: 700; }
 .hl-tiles { display: grid; grid-template-columns: 7fr 5fr; gap: 1.25rem; margin-block-start: 2rem; }
+.hl-cell { display: grid; min-inline-size: 0; }
 .hl-tile { position: relative; display: flex; flex-direction: column; min-inline-size: 0; overflow: hidden; border-radius: var(--b-r-lg); color: var(--b-n-0); }
 .hl-tile h3 { font-size: 1.6875rem; font-weight: 700; }
 .hl-tile p { font-size: 1.03125rem; }

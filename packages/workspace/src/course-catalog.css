@@ -23,6 +23,7 @@
 .cc-cover { display: block; aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--b-r); background: var(--b-n-100); }
 .cc-cover img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
 .cc-grid :is(h2, h3) { margin: .875rem 0 0; font: 650 1.125rem/1.35 var(--bagyt-type); letter-spacing: -.01em; text-wrap: pretty; }
+.hl .cc-grid :is(h2, h3) { margin-block-start: .875rem; }
 .cc-grid a:hover :is(h2, h3) { color: var(--b-blue-600); }
 .cc-meta { display: block; margin-block-start: .3125rem; color: var(--b-n-600); font-size: .9375rem; line-height: 1.45; }
 .cc-bar { display: block; block-size: 6px; margin-block-start: .625rem; overflow: hidden; border-radius: 3px; background: var(--b-n-150); }

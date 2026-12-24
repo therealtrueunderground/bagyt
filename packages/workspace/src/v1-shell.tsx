@@ -1,4 +1,4 @@
-import { Garland } from './winter';
+import { Garland, SnowCap } from './winter';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { atlasLenses, relatedV1, searchV1, v1Node } from '@bagyt/journeys';
@@ -417,7 +417,7 @@ export function V1Shell(props: ShellProps) {
         <Search platform={props.platform} lang={lang} projects={props.projects} loadSearchProjects={props.loadSearchProjects} navigate={navigate} onSelectNode={props.onSelectNode} onStudio={props.onStudio} />
         {!packed && <ShellUtilities lang={lang} section={section} onFamily={onFamily} onSettings={onSettings} {...(props.onAccount?{account:props.account??'',onAccount:props.onAccount}:{})}/>}
         <span id="compact-guide-target"/>
-        <Garland/>
+        <SnowCap seed={4} size={.8} under/><Garland/>
       </header>
       <div className="v1-rail">
         <Destinations {...props} packed={packed} changePacking={changePacking}/>

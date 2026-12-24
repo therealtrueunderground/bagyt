@@ -1,5 +1,6 @@
 /** The winter look of BAĞYT, one for the site, the application on the web and on a phone, and Studio. It decorates and never asks for anything. */
-import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { snowCap } from './snow-cap'
 import { WINTER_KEY, winterChoice, winterWanted, type WinterChoice } from './winter-core'
 import winterIcon from './media/winter/icon.webp'
 import './winter.css'
@@ -34,6 +35,19 @@ export function SnowField({ drift = false, most }: { drift?: boolean; most?: num
   if (!useWinter()) return null
   return <><Picture kind="snowfall" className="wn-snow" {...(most ? { most } : {})}/>{drift && <svg className="wn-drift" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 52C150 18 330 22 520 46s330 26 520-4 300-24 400 2v46H0z" fill="#b9cbe4"/><path d="M0 64c190-30 360-22 560 0s380 14 560-10 240-14 320 0v36H0z" fill="#dfe9f5"/><path className="wn-drift-top" d="M0 76c220-22 420-14 640 0s400 6 560-8 180-8 240 0v22H0z"/></svg>}</>
+}
+/** Snow that lies on the upper edge of the box it is put in and hangs from it. The box needs `position: relative`. `under` hangs it from the lower edge. */
+export function SnowCap({ seed, size = 1, under = false }: { seed: number; size?: number; under?: boolean }) {
+  return useWinter() ? <Cap seed={seed} size={size} under={under}/> : null
+}
+function Cap({ seed, size, under }: { seed: number; size: number; under: boolean }) {
+  const box = useRef<HTMLSpanElement>(null), [width, setWidth] = useState(0), cap = useMemo(() => width ? snowCap(width, seed, size) : null, [width, seed, size])
+  useEffect(() => {
+    const node = box.current; if (!node) return
+    const watch = new ResizeObserver(() => setWidth(Math.round(node.clientWidth))); watch.observe(node); return () => watch.disconnect()
+  }, [])
+  return <span className="wn-cap" ref={box} data-under={under || undefined} aria-hidden="true">{cap && <svg width={cap.width} height={cap.height} viewBox={`0 0 ${cap.width} ${cap.height}`} style={{ marginBlockStart: -cap.base, ...(under && { clipPath: `inset(${cap.base}px 0 0)` }) }}>
+    <path d={cap.body} fill="#a9c1ea"/><path d={cap.shade} fill="#dce7fa"/><path d={cap.light} fill="#fff"/></svg>}</span>
 }
 /** Bagyt AI in winter: Барс looks out of a snow globe. The button around it shakes it. */
 export function SnowGlobe({ size, children }: { size: number; children: ReactNode }) {

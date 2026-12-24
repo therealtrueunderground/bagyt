@@ -14,7 +14,7 @@ import {earthLaunchQuery,earthLaunchTopic,readEarthLaunch} from '@bagyt/journeys
 import {isEarthEvidenceSnapshot,type EarthEvidenceSnapshot} from '@bagyt/journeys/earth-evidence-state';
 import {RouteLab,useRouteLab} from './route-lab';
 import {WebSettings,PreferencesDialog,useHelpMode} from './web-settings';
-import {Garland,SnowField} from './winter';
+import {Garland,SnowCap,SnowField} from './winter';
 import {V1Shell,V1Home} from './v1-shell';
 import {LiveHome} from './home-live';
 import {CourseCatalog} from './course-catalog';
@@ -1308,7 +1308,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
         <button type="button" data-hub-action="new" disabled={!shelf||switchBlocked||shelfBusy} onClick={()=>startResearch('astro-research',true)}>{english?'Новый проект':'Жаңа жоба'}</button>
         <button type="button" data-hub-action="template" disabled={!canCreateDemo||demoLoading} aria-busy={demoLoading} onClick={()=>void startLibraryDemo()}>{english?'Учебный шаблон':'Оқу үлгісі'}</button>
        </div>}
-      </li>
+      <SnowCap seed={17} size={.85}/></li>
       <li data-hub-lab="engineering"><button type="button" data-hub-action="engineering" disabled={labBlocked} onClick={()=>startLab('engineering')}>
        <img src={engineeringCover} alt="" width={600} height={400}/>
         <strong>{english?'Инженерия':'Инженерия'}</strong>
@@ -1320,7 +1320,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
         <button type="button" data-hub-action="engineering-empty" disabled={!shelf||labBlocked} onClick={()=>startSpatial()}>{english?'Пустой проект':'Бос жоба'}</button>
         <button type="button" data-hub-action="engineering-sample" disabled={!shelf||labBlocked} onClick={()=>startSpatial(true)}>{english?'Редактируемый пример':'Өңделетін үлгі'}</button>
         <button type="button" data-hub-action="engineering-legacy" onClick={()=>goHash('#studio/engineering')}>{english?'Учебные схемы':'Оқу сызбалары'}</button>
-       </div></li>
+       </div><SnowCap seed={24} size={.85}/></li>
       <li data-hub-lab="intelligence"><button type="button" data-hub-action="intelligence" disabled={labBlocked} onClick={()=>startLab('intelligence')}>
        <img src={dataCover} alt="" width={600} height={400}/>
         <strong>{english?'Математика и данные':'Математика және деректер'}</strong>
@@ -1328,7 +1328,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
         <span className="studio-hub-open">{english?'Открыть':'Ашу'} <span aria-hidden="true">→</span></span>
       </button><StudioHubFacts kind="int-research" language={language} platform={platform}/>
        <a data-hub-learning="intelligence" href={'#learn/'+labTracks.intelligence.first}>{english?'Начать с урока':'Сабақтан бастау'}</a>
-       <div className="studio-hub-new"><button type="button" data-hub-action="intelligence-legacy" onClick={()=>goHash('#studio/intelligence')}>{english?'Учебные алгоритмы':'Оқу алгоритмдері'}</button></div></li>
+       <div className="studio-hub-new"><button type="button" data-hub-action="intelligence-legacy" onClick={()=>goHash('#studio/intelligence')}>{english?'Учебные алгоритмы':'Оқу алгоритмдері'}</button></div><SnowCap seed={33} size={.85}/></li>
      </ul>
      <aside aria-label={english?'Также в BAĞYT':'BAĞYT мүмкіндіктері'}>
       <section className="studio-hub-recent" aria-label={english?'Недавние работы Studio':'Соңғы Studio жұмыстары'}>

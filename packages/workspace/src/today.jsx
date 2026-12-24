@@ -9,6 +9,7 @@ import { Assignments } from './school.jsx';
 import { localWeekday } from './local-format.mjs';
 import { Bars } from './bars';
 import './today.css';
+import { SnowCap } from './winter';
 
 const inert = { getItem: () => null, setItem: () => { throw new Error('Storage unavailable'); } };
 const storage = () => { try { return globalThis.localStorage ?? inert; } catch { return inert; } };
@@ -73,5 +74,5 @@ export function TodayLink({ locale }) {
   const t = (ru, kk) => locale === 'kk' ? kk : ru;
   const [{ store, today }] = useState(open), count = store.due(today).length, solved = store.fault(today);
   const parts = [solved ? null : t('найди поломку дня', 'күннің ақауын тап'), count ? t(`повтори ${count} ${plural(count, 'задание', 'задания', 'заданий')}`, `${count} тапсырманы қайтала`) : null].filter(Boolean);
-  return <a className="td-link" href="#learn/today" data-today-link><strong>{t('Сегодня', 'Бүгін')}</strong><span>{parts.length ? parts.join(t(' и ', ' және ')) : t('всё сделано, возвращайся завтра', 'бәрі дайын, ертең қайта кел')}</span><i aria-hidden="true">→</i></a>;
+  return <a className="td-link" href="#learn/today" data-today-link><strong>{t('Сегодня', 'Бүгін')}</strong><span>{parts.length ? parts.join(t(' и ', ' және ')) : t('всё сделано, возвращайся завтра', 'бәрі дайын, ертең қайта кел')}</span><i aria-hidden="true">→</i><SnowCap seed={9} size={.5}/></a>;
 }

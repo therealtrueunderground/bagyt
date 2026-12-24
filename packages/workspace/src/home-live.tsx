@@ -10,7 +10,7 @@ import { determinant, verdict, type Vec2, type Verdict } from './home-puzzles'
 import type { SortingLine } from './sorting-line'
 import { lineSound, rememberSound, soundWanted, type SwitchableSound } from './line-sound'
 import { waysFor } from './sorting-line-shape'
-import { SnowField } from './winter'
+import { SnowCap, SnowField } from './winter'
 import './home-live.css'
 
 type Lang = 'ru' | 'kk'
@@ -132,8 +132,8 @@ function SortingTrial({ lang }: { lang: Lang }) {
       <input id="hl-threshold" type="range" min={20} max={80} step={5} value={threshold} disabled={busy}
         aria-valuetext={`${threshold} ${t.cm}`} onChange={e => setThreshold(+e.currentTarget.value)}/>
       <div className="hl-actions">
-        <button type="button" className={solved ? 'hl-btn hl-btn--quiet' : 'hl-btn'} disabled={busy} data-home-run onClick={run}>{t.run}</button>
-        {solved ? <a className="hl-btn" href="#shift/line" data-home-lab>{t.lab}</a>
+        <button type="button" className={solved ? 'hl-btn hl-btn--quiet' : 'hl-btn'} disabled={busy} data-home-run onClick={run}>{t.run}<SnowCap seed={3} size={.5}/></button>
+        {solved ? <a className="hl-btn" href="#shift/line" data-home-lab>{t.lab}<SnowCap seed={6} size={.5}/></a>
           : <button type="button" className="hl-btn hl-btn--quiet" onClick={() => document.getElementById('hl-trials')?.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })}>{t.others}</button>}
       </div>
       <Message note={note}/>
@@ -231,16 +231,16 @@ export function LiveHome({ lang, platform, onExplore, onContinue, resume, pathRe
     <ShiftBoard lang={lang}/>
     <section className="hl-section" id="hl-trials" aria-labelledby="hl-trials-title"><h2 id="hl-trials-title">{t.trials}</h2>
       <div className="hl-tiles">
-        <FlightTrial lang={lang}/>
-        <MatrixTrial lang={lang}/>
-        <article className="hl-tile hl-reading" data-home-trial="retell"><img src={book} alt="" loading="lazy"/>
+        <div className="hl-cell"><FlightTrial lang={lang}/><SnowCap seed={2}/></div>
+        <div className="hl-cell"><MatrixTrial lang={lang}/><SnowCap seed={5}/></div>
+        <div className="hl-cell"><article className="hl-tile hl-reading" data-home-trial="retell"><img src={book} alt="" loading="lazy"/>
           <div className="hl-tile__body"><h3>{t.reading}</h3><blockquote>{t.quote}</blockquote>
             <Choice name={t.reading} options={t.retell} right={1} ask={t.which} yes={t.retellYes} no={t.retellNo}/>
-            <a className="hl-more" href="#learn/reading-evidence">{t.lesson} <Go/></a></div></article>
-        <article className="hl-tile hl-museum" data-home-trial="caption"><img src={canyon} alt={t.canyon} loading="lazy"/>
+            <a className="hl-more" href="#learn/reading-evidence">{t.lesson} <Go/></a></div></article><SnowCap seed={13}/></div>
+        <div className="hl-cell"><article className="hl-tile hl-museum" data-home-trial="caption"><img src={canyon} alt={t.canyon} loading="lazy"/>
           <div className="hl-tile__body"><h3>{t.editor}</h3><p>{t.caption}</p>
             <Choice name={t.caption} options={t.captions} right={2} yes={t.captionYes} no={t.captionNo}/>
-            <a className="hl-more" href="#atlas/charyn">{t.source} <Go/></a></div></article>
+            <a className="hl-more" href="#atlas/charyn">{t.source} <Go/></a></div></article><SnowCap seed={30}/></div>
       </div>
     </section>
     <CourseCatalog lang={lang} onContinue={onContinue}/>

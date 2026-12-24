@@ -5,6 +5,7 @@ import launch from './media/home/launch.webp'
 import rocket from './media/home/rocket.webp'
 import { MOON_SPEED, ORBIT_SPEED, flightEnd, speedFor } from './home-puzzles'
 import type { MoonGlobe } from './moon-globe'
+import { SnowCap } from './winter'
 
 type Note = { tone?: 'ok' | 'no'; title?: string; text: string }
 const decimal = (value: number) => value.toFixed(1).replace('.', ',')
@@ -103,7 +104,7 @@ export function FlightTrial({ lang }: { lang: 'ru' | 'kk' }) {
       <input id="hl-fuel" type="range" min={70} max={97} value={fuel} disabled={busy} aria-valuetext={`${fuel}%`} onChange={e => setFuel(+e.currentTarget.value)}/>
       <div className="hl-speed" ref={bar} aria-hidden="true"><p>{t.speed}<output>0,0 {t.kms}</output></p>
         <div><i/>{([[ORBIT_SPEED, t.orbit], [MOON_SPEED, t.moon]] as const).map(([v, name]) => <span key={v} style={{ insetInlineStart: `${v / SCALE * 100}%` }}><em><b>{decimal(v)}</b> {name}</em></span>)}</div></div>
-      <div className="hl-launch"><button type="button" className="hl-btn hl-btn--light" disabled={busy} data-home-launch onClick={fly}>{t.go}</button>
+      <div className="hl-launch"><button type="button" className="hl-btn hl-btn--light" disabled={busy} data-home-launch onClick={fly}>{t.go}<SnowCap seed={8} size={.45}/></button>
         <p className="hl-note" role="status" data-tone={note?.tone}>{note?.title && <b>{note.title}</b>}{note?.text ?? t.need}</p></div>
       <a className="hl-more" href="#learn/moon-phases">{t.lesson} <span aria-hidden="true">→</span></a>
     </div>

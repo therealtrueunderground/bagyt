@@ -16,6 +16,7 @@ import language from './media/home/lang.webp';
 import city from './media/home/geo.webp';
 import time from './media/home/time.webp';
 import { TodayLink } from './today.jsx';
+import { SnowCap } from './winter';
 import './course-catalog.css';
 
 const covers = {
@@ -64,10 +65,10 @@ export function CourseCatalog({ lang, page = false, onContinue }) {
         <button key={section.id} type="button" aria-pressed={filter === section.id} data-course-filter={section.id}
           onClick={() => setFilter(section.id)}>{section.label[lang]}</button>)}
     </div>
-    <ul className="cc-grid">{shown.map(course => {
+    <ul className="cc-grid">{shown.map((course, i) => {
       const { done, total, next } = cards.get(course.id);
       return <li key={course.id}><a href={'#learn/' + next.id} data-course-card={course.id} onClick={() => onContinue?.(next.id)}>
-        <span className="cc-cover">{covers[course.id] && <img src={covers[course.id]} alt="" loading="lazy" width={600} height={400}/>}</span>
+        <span className="cc-cover">{covers[course.id] && <img src={covers[course.id]} alt="" loading="lazy" width={600} height={400}/>}</span><SnowCap seed={i * 7 + 21} size={.8}/>
         <CardTitle>{course.title[lang]}</CardTitle>
         <span className="cc-meta">{course.subject[lang]} · {done ? (ru ? `пройдено ${done} из ${total}` : `${total} сабақтан ${done} өтілді`) : count(total, ru)}</span>
         {done > 0 && <span className="cc-bar" aria-hidden="true"><i style={{ inlineSize: done / total * 100 + '%' }}/></span>}
