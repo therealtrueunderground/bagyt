@@ -1,12 +1,19 @@
 /** The winter look of BAĞYT, one for the site, the application on the web and on a phone, and Studio. It decorates and never asks for anything. */
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
 import { WINTER_KEY, winterChoice, winterWanted, type WinterChoice } from './winter-core'
+import winterIcon from './media/winter/icon.webp'
 import './winter.css'
 
 const shelf = () => { try { return globalThis.localStorage } catch { return undefined } }
 let choice: WinterChoice | undefined = winterChoice(shelf()), on = winterWanted(choice, new Date())
 const heard = new Set<() => void>()
-const show = () => { if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-winter', on) }
+const show = () => {
+  if (typeof document === 'undefined') return
+  document.documentElement.toggleAttribute('data-winter', on)
+  // The sign on the browser tab changes its clothes too.
+  const tab = document.querySelector<HTMLLinkElement>('link[rel=icon]'); if (!tab) return
+  tab.dataset.plain ??= tab.getAttribute('href') ?? ''; const next = on ? winterIcon : tab.dataset.plain; if (tab.getAttribute('href') !== next) { tab.type = on ? 'image/webp' : 'image/png'; tab.setAttribute('href', next) }
+}
 const settle = (next: WinterChoice | undefined) => { choice = next; on = winterWanted(next, new Date()); show(); heard.forEach(tell => tell()) }
 show()
 globalThis.addEventListener?.('storage', e => { if ((e as StorageEvent).key === WINTER_KEY) settle(winterChoice(shelf())) })
