@@ -2,6 +2,7 @@
 .lm-code li { padding: .125rem 1rem; border-inline-start: 4px solid transparent; }
 .lm-code li[aria-current] { border-color: var(--b-blue-600); background: var(--b-blue-100, var(--b-blue-50)); }
 .bagyt-learning .lm-code code, .lm-code code { padding: 0; background: none; color: var(--b-n-900); font: 500 1rem/1.7 ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace; white-space: pre; }
+.bagyt-learning .lm-said code, .lm-said code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .lm-vars { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; }
 .lm-vars dt { color: var(--b-n-600); font: 500 .9375rem ui-monospace, Menlo, Consolas, monospace; }
 .lm-vars dd { min-inline-size: 2ch; margin: 0; font: 700 1.5rem/1.3 var(--bagyt-head); font-variant-numeric: tabular-nums; }

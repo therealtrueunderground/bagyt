@@ -35,6 +35,7 @@ export function ApplesShift({ lang, left, spend, onEnd }: WorkProps) {
       if (next < APPLES.goal && after > 0) { setSay(t(`Теперь верно ${next} из ${belt.length}. Нажми на ошибку и посмотри, на какие фото опиралась камера.`, `Енді ${belt.length} алманың ${next}-і дұрыс. Қатені басып, камера қай фотоларға сүйенгенін қара.`)); return }
       const good = next >= APPLES.goal, intime = good && after >= 0
       window.setTimeout(() => onEnd({
+        lesson: !good ? album.some(p => p.label !== p.truth) ? 'apples-labels' : 'apples-gap' : checked.length > 5 || after < 0 ? 'apples-slow' : 'apples-clean',
         intime, stamp: good ? undefined : t('Не готово', 'Дайын емес'),
         title: intime ? t('Яблоки поехали в магазин', 'Алмалар дүкенге кетті') : good ? t('Камера исправлена, но погрузка прошла', 'Камера түзелді, бірақ тиеу өтіп кетті') : t('Машина уехала с перепутанными ящиками', 'Көлік шатасқан жәшіктермен кетті'),
         story: t(`Было верно ${first} из ${belt.length}, стало ${next} из ${belt.length}. Саму модель ты не менял, только примеры.`, `${belt.length} алманың ${first}-і дұрыс еді, енді ${next}. Модельдің өзін өзгертпедің, тек мысалдарды түзедің.`),

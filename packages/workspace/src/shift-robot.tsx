@@ -49,6 +49,7 @@ export function RobotShift({ lang, round, left, spend, onEnd }: WorkProps) {
   function finish(intime: boolean, count: number, failed = false) {
     const mirror = area(truth) < 0
     onEnd({
+      lesson: failed || count > 2 ? 'robot-lost' : 'robot-clean',
       intime, stamp: failed ? t('Не настроен', 'Бапталмады') : undefined,
       title: failed ? t('Смена кончилась, робот стоит', 'Ауысым бітті, робот тұр') : intime ? t('Робот снова берёт детали', 'Робот бөлшектерді қайта алып жатыр') : t('Робот настроен, но линия ждала', 'Робот бапталды, бірақ желі күтіп қалды'),
       story: failed ? t('Камеру придётся настраивать следующей смене.', 'Камераны келесі ауысым баптайтын болады.') : t(`Стрелка X камеры на столе смотрит ${names[truth.x]}, стрелка Y ${names[truth.y]}.`, `Камераның X жебесі үстелде ${names[truth.x]}, Y жебесі ${names[truth.y]} қарайды.`),

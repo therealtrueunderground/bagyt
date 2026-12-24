@@ -201,7 +201,31 @@ function FaultLesson({ locale, t }) {
     {solved && <button type="button" onClick={() => { setRound(round + 1); setSolved(false); }}>{t('Другая поломка', 'Басқа ақау')}</button>}</>;
 }
 
-const models = { 'choose-resistor': Resistor, 'two-loads': Lamps, 'motor-power': Power, 'gear-ratio': Gears, 'line-rate': Rate, 'sensor-threshold': Threshold, 'sensor-sampling': Sampling, 'logic-gates': Gates, 'logic-memory': Memory, 'logic-timer': Timer, 'feedback-speed': Feedback, 'fault-finding': FaultLesson, 'line-project': Acceptance };
+function DarkWire({ t, f }) {
+  const [burnt, setBurnt] = useState(4), [on, setOn] = useState(true), x = n => 40 + n * 40;
+  return <><p>{t('Передвинь сгоревшую лампу и найди, где в тёмном проводе осталось напряжение.', 'Күйген шамды жылжытып, қараңғы сымның қай жерінде кернеу қалғанын тап.')}</p>
+    <div className="em-switch"><button type="button" aria-pressed={on} onClick={() => setOn(!on)}>{on ? t('Автомат включён', 'Автомат қосулы') : t('Автомат выключен', 'Автомат өшірулі')}</button></div>
+    <svg className="em-figure" viewBox="0 0 300 110" role="img" aria-label={t('Провод с шестью лампами', 'Алты шамы бар сым')}>
+      <path className="em-wire" d="M10 50H292"/>{on && <path className="em-wire" style={{ stroke: 'var(--b-red-600)', strokeWidth: 5 }} d={`M10 50H${x(burnt) - 12}`}/>}
+      {[1, 2, 3, 4, 5, 6].map(n => <g key={n}><circle className="em-lamp" cx={x(n)} cy="50" r="12" strokeDasharray={n === burnt ? '4 4' : undefined} style={{ '--lit': 0 }}/><text x={x(n)} y="55" textAnchor="middle">{n}</text></g>)}
+      <text x="10" y="92">{on ? t('220 В', '220 В') : '0 В'}</text><text x="292" y="92" textAnchor="end">0 В</text></svg>
+    <Slider id="burnt" label={t('Сгорела лампа', 'Күйген шам')} value={burnt} unit="" min={1} max={6} onChange={setBurnt} f={f}/>
+    <Say tone={on ? 'no' : 'ok'}>{on ? t(`Лампы не горят, но до лампы ${burnt} в проводе 220 В.`, `Шамдар жанбайды, бірақ ${burnt}-шамға дейін сымда 220 В бар.`) : t('Напряжения нет нигде. Осталось повесить плакат и проверить указателем.', 'Еш жерде кернеу жоқ. Енді плакат іліп, кернеу көрсеткішімен тексеру керек.')}</Say></>;
+}
+
+function Grip({ t, f }) {
+  const [mass, setMass] = useState(300), [mu, setMu] = useState(.7), motor = 4, rival = 3, limit = mu * mass / 1000 * 10, push = Math.min(motor, limit), wins = push > rival, slips = limit < motor, long = v => v * 24;
+  return <><p>{t('Мотор тянет с силой 4 Н, соперник упирается с силой 3 Н. Сдвинь его, не меняя мотор.', 'Мотор 4 Н күшпен тартады, қарсылас 3 Н күшпен тіреледі. Моторды ауыстырмай, оны жылжыт.')}</p>
+    <svg className="em-figure" viewBox="0 0 300 130" role="img" aria-label={t('Два робота толкают друг друга', 'Екі робот бірін-бірі итеріп тұр')}>
+      <path className="em-wire" d="M8 104H292"/><g transform={`translate(${wins ? 14 : 0} 0)`}><rect x="82" y="56" width="62" height="36" rx="5" style={{ fill: 'var(--b-blue-600)' }}/><circle className="em-lamp" cx="98" cy="92" r="12" style={{ '--lit': slips ? .9 : 0 }}/><circle className="em-lamp" cx="130" cy="92" r="12" style={{ '--lit': slips ? .9 : 0 }}/>
+      <rect x="148" y="56" width="62" height="36" rx="5" style={{ fill: 'var(--b-n-600)' }}/><circle className="em-lamp" cx="164" cy="92" r="12" style={{ '--lit': 0 }}/><circle className="em-lamp" cx="196" cy="92" r="12" style={{ '--lit': 0 }}/></g>
+      <path style={{ stroke: 'var(--b-blue-600)', strokeWidth: 8 }} d={`M146 28H${146 - long(push)}`}/><path style={{ stroke: 'var(--b-n-600)', strokeWidth: 8 }} d={`M150 28H${150 + long(rival)}`}/><text x="140" y="16" textAnchor="end">{f(push, 1)} Н</text><text x="156" y="16">{f(rival)} Н</text></svg>
+    <Slider id="grip-mass" label={t('Масса на ведущих колёсах', 'Жетекші дөңгелектердегі масса')} value={mass} unit={t('г', 'г')} min={200} max={500} step={10} onChange={setMass} f={f}/>
+    <Slider id="grip-mu" label={t('Цепкость резины μ', 'Резеңкенің ілінісуі μ')} value={mu} unit="" min={.3} max={.9} step={.1} onChange={v => setMu(+v.toFixed(1))} f={f}/>
+    <Say tone={wins ? 'ok' : 'no'}>{t('Предел трения', 'Үйкеліс шегі')}: {f(mu)} × {f(mass / 1000)} × 10 = {f(limit, 2)} Н. {wins ? t('Соперник поехал.', 'Қарсылас жылжыды.') : t('Соперник стоит.', 'Қарсылас орнында.')} {slips ? t('Колёса проскальзывают: мотор мог бы дать больше.', 'Дөңгелек тайғанап тұр: мотор одан көп бере алар еді.') : t('Теперь всё решает мотор.', 'Енді бәрін мотор шешеді.')}</Say></>;
+}
+
+const models = { 'wheel-grip': Grip, 'choose-resistor': Resistor, 'two-loads': Lamps, 'switch-off-first': DarkWire, 'motor-power': Power, 'gear-ratio': Gears, 'line-rate': Rate, 'sensor-threshold': Threshold, 'sensor-sampling': Sampling, 'logic-gates': Gates, 'logic-memory': Memory, 'logic-timer': Timer, 'feedback-speed': Feedback, 'fault-finding': FaultLesson, 'line-project': Acceptance };
 export const hasEngineeringModel = id => Object.hasOwn(models, id);
 export function EngineeringModel({ id, locale }) {
   const words = useWords(locale), Model = models[id];

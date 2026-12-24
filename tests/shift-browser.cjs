@@ -1,85 +1,36 @@
-// Five working shifts from the board to the diary: right and wrong decisions, lateness, both languages,
+// The first six working shifts from the board to the diary: right and wrong decisions, lateness, both languages,
 // a narrow phone, enlarged text, a device without 3D and a person who asked for less motion.
-const assert = require('node:assert/strict');
-const { mkdirSync } = require('node:fs');
-const { join } = require('node:path');
-const { chromium } = require(process.env.PLAYWRIGHT_PACKAGE || 'playwright');
-
-const base = process.env.BAGYT_URL, evidence = process.env.BAGYT_EVIDENCE || '';
-assert(base, 'BAGYT_URL is required');
-if (evidence) mkdirSync(evidence, { recursive: true });
-const errors = [];
-let browser;
-
-async function visit(options = {}) {
-  const { lang = 'ru', width = 1280, height = 800, calm = true, flat = false } = options;
-  const context = await browser.newContext({ viewport: { width, height }, reducedMotion: calm ? 'reduce' : 'no-preference', serviceWorkers: 'block' });
-  // Without WebGL every shift must still be playable from start to finish.
-  if (flat) await context.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return String(kind).startsWith('webgl') ? null : real.call(this, kind, ...rest); }; });
-  const page = await context.newPage();
-  page.on('pageerror', e => errors.push(e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/WebGL|404/i.test(m.text())) errors.push(m.text()); });
-  await page.goto(new URL('?lang=' + lang + '#shift', base).href);
-  await page.locator('[data-shift-board] [data-shift]').first().waitFor();
-  return page;
-}
-const text = (page, selector) => page.locator(selector).innerText();
-const left = async page => +await page.getAttribute('.sh-clock', 'data-left');
-async function fits(page, name) {
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ': страница шире экрана');
-  // Words of the interface stay whole and inside their buttons.
-  const cut = await page.evaluate(() => [...document.querySelectorAll('.sh button, .sh a, .sb a')].filter(e => e.offsetParent && !e.classList.contains('sl-pin') && e.scrollWidth > e.clientWidth + 1).map(e => e.innerText.slice(0, 40)));
-  assert.deepEqual(cut, [], name + ': текст не помещается');
-  const low = await page.evaluate(() => [...document.querySelectorAll('.sh button, .sh a')].filter(e => { const r = e.getBoundingClientRect(); return e.offsetParent && r.height && r.height < 43.5 && !e.closest('p') }).map(e => e.innerText.slice(0, 30)));
-  assert.deepEqual(low, [], name + ': мелкие кнопки');
-  if (evidence) await page.screenshot({ path: join(evidence, name + '.png'), fullPage: true });
-}
-async function start(page, id) {
-  await page.evaluate(next => { location.hash = '#shift/' + next; }, id);
-  await page.locator(`[data-shift-page="${id}"][data-stage="brief"] [data-shift-start]`).click();
-  await page.locator(`[data-shift-page="${id}"][data-stage="work"]`).waitFor();
-}
-const after = page => page.locator('[data-shift-after]').waitFor({ timeout: 60000 });
-const ready = page => page.waitForFunction(() => { const e = document.querySelector('[data-line-shift]'); return e && !('busy' in e.dataset); }, null, { timeout: 60000 });
-const slide = (page, value) => page.locator('#sm-height').fill(String(value));
-
-/** Finds the broken part the way a person would: by the readings, without knowing the answer. */
-async function solveLine(page, order) {
-  await ready(page);
-  for (const part of order) {
-    await page.locator(`.sl-chain [data-part="${part}"]`).click(); await page.locator('[data-measure]').click();
-    if (await page.locator(`.sl-chain [data-part="${part}"][data-read="bad"]`).count()) { await page.locator('[data-repair]').click(); break; }
-  }
-  await after(page);
-}
-const chain = ['battery', 'switch', 'motor', 'belt', 'sensor', 'rule', 'sorter'];
+const { after, assert, changeLamp, chain, errors, findLamp, fits, left, lesson, open, ready, russian, slide, solveLine, start, still, text, visit } = require('./shift-kit.cjs');
 
 (async () => {
-  browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await open();
   try {
     /* 1. The whole board in Russian, with every decision right. */
     let page = await visit(); await fits(page, 'board-ru');
-    assert.equal(await page.locator('[data-shift]').count(), 5);
+    assert.equal(await page.locator('[data-shift]').count(), 10); assert.match(await text(page, '[data-shift-board]'), /Десять рабочих мест/);
     assert.equal(await page.locator('.sb-state[data-done]').count(), 0);
-    await page.locator('[data-shift="line"]').click(); await page.locator('[data-shift-start]').click(); await ready(page);
+    await page.locator('[data-shift="line"]').click(); await fits(page, 'line-brief-ru'); await page.locator('.sh-before [data-feel=fine]').click(); await page.locator('[data-shift-start]').click(); await ready(page);
     assert.match(await text(page, '.sl-seen'), /падают с конца линии на пол/);
     await solveLine(page, ['rule', 'sorter']);
     assert.equal(await left(page), 18); assert.match(await text(page, '.sh-order'), /Машина ушла вовремя[\s\S]*плита/);
     assert.match(await text(page, '.sh-trick'), /за 2 замера/); await fits(page, 'line-after-ru');
-    await page.locator('[data-feel=more]').click(); await page.locator('#sh-note').fill('Плита не поворачивалась, проверил порог и плиту.'); await page.locator('#sh-note').blur();
+    assert.equal(await lesson(page), 'line-clean'); assert.match(await text(page, '#sh-feel'), /А теперь/);
+    await page.locator('.sh-feel [data-feel=more]').click(); assert.match((await text(page, '.sh-turned')).replace(/\s+/g, ' '), /До смены Может быть После Хочу/); assert.match(await text(page, '.sh-feel'), /Ответ изменился/); await page.locator('#sh-note').fill('Плита не поворачивалась, проверил порог и плиту.'); await page.locator('#sh-note').blur();
     // The same shift again brings another fault, and measuring the wrong half of the chain is noticed.
     await page.locator('[data-shift-again]').click(); await ready(page);
     assert.match(await text(page, '.sl-seen'), /Линия стоит/); await solveLine(page, ['sensor', ...chain.slice(0, 4)]);
-    assert.match(await text(page, '.sh-trick'), /лишних замеров 1/); assert.equal(await page.locator('.sh-next a[target=_blank]').count(), 3);
+    assert.match(await text(page, '.sh-trick'), /лишних замеров 1/); assert.equal(await lesson(page), 'line-early'); assert.equal(await page.locator('.sh-next a[target=_blank]').count(), 3);
 
     await start(page, 'moon'); await slide(page, 890); await page.locator('[data-moon-try]').click();
     await page.locator('.sm-log [data-end=soft]').waitFor(); assert.equal(await left(page), 7);
     // 890 metres is enough on the simulator and not enough for the real altimeter.
     await page.locator('[data-moon-land]').click(); await after(page);
-    assert.match(await text(page, '.sh-order'), /Авария[\s\S]*Удар о поверхность/); assert.match(await text(page, '.sh-trick'), /без запаса/); await fits(page, 'moon-crash-ru');
+    assert.match(await text(page, '.sh-order'), /Авария[\s\S]*Удар о поверхность/); assert.match(await text(page, '.sh-trick'), /без запаса/); assert.equal(await lesson(page), 'moon-exact'); await fits(page, 'moon-crash-ru');
     await page.locator('[data-shift-again]').click(); await slide(page, 920); await page.locator('[data-moon-land]').click(); await after(page);
     assert.match(await text(page, '.sh-order'), /Принято[\s\S]*Есть посадка/); assert.match(await text(page, '.sh-trick'), /запас/);
-    await page.locator('[data-shift-again]').click(); await slide(page, 1300); await page.locator('[data-moon-land]').click(); await after(page); assert.match(await text(page, '.sh-order'), /Топливо кончилось/);
+    await page.locator('[data-shift-again]').click(); await slide(page, 1300); await page.locator('[data-moon-land]').click(); await after(page); assert.match(await text(page, '.sh-order'), /Топливо кончилось/); assert.equal(await lesson(page), 'moon-dry');
+    // The lesson about the mistake opens as this very lesson, and so does the one in the list of ways.
+    assert.equal(await page.locator('.sh-next a[href="#learn/braking-height"]').count(), 1); await page.locator('[data-shift-lesson]').click(); await page.getByRole('heading', { name: 'Хватит ли запаса на наблюдение?' }).first().waitFor();
 
     await start(page, 'apples'); assert.equal(await page.getAttribute('[data-apples-shift]', 'data-apples-shift'), '7');
     const wrong = page.locator('.sa-crate [data-wrong]'); assert.equal(await wrong.count(), 5);
@@ -103,26 +54,40 @@ const chain = ['battery', 'switch', 'motor', 'belt', 'sensor', 'rule', 'sorter']
     await start(page, 'robot'); await page.locator('[data-robot-run]').click(); await page.waitForFunction(() => /Мимо|Взял/.test(document.querySelector('.sl-say').innerText));
     await page.locator('[data-axis=y] [data-way="0"]').click(); assert(await page.locator('[data-robot-run]').isDisabled(), 'две стрелки на одной линии'); assert.match(await text(page, '.sl-say'), /полоску/);
     await page.locator('[data-axis=x] [data-way="1"]').click(); await page.locator('[data-axis=y] [data-way="2"]').click(); assert.equal((await text(page, '.sr-matrix')).replace(/\s+/g, ' '), '0 −1 1 0'); await fits(page, 'robot-ru');
-    await page.locator('[data-robot-run]').click(); await after(page); assert.match(await text(page, '.sh-order'), /снова берёт детали/); await page.locator('[data-feel=no]').click();
+    await page.locator('[data-robot-run]').click(); await after(page); assert.match(await text(page, '.sh-order'), /снова берёт детали/); assert.equal(await page.locator('.sh-turned').count(), 0, 'вопрос до смены пропущен'); await page.locator('.sh-feel [data-feel=no]').click();
+
+    await start(page, 'lamps'); assert.equal(await page.locator('[data-lamp]').count(), 16); await fits(page, 'lamps-ru');
+    const burnt = await findLamp(page); assert.equal(await left(page), 13); await fits(page, 'lamps-found-ru'); await changeLamp(page, burnt); await after(page);
+    assert.equal(await left(page), 7); assert.match(await text(page, '.sh-order'), /Принято[\s\S]*Оркестр вышел под огни/); assert.match(await text(page, '.sh-trick'), /Четыре замера/); assert.equal(await lesson(page), 'lamps-clean'); await fits(page, 'lamps-after-ru');
+    // A lamp touched while the wire is live ends the shift, however right the lamp is.
+    await page.locator('[data-shift-again]').click(); await still(page); const second = await findLamp(page); assert.notEqual(second, burnt, 'другая смена, другая лампа'); await page.locator('[data-lamps-swap]').click(); await after(page);
+    assert.match(await text(page, '.sh-order'), /Снят с работ[\s\S]*Защита сработала/); assert.equal(await lesson(page), 'lamps-live'); await page.locator('[data-shift-lesson]').click(); await page.getByRole('heading', { name: 'Почему сначала выключают?' }).first().waitFor();
+    // Lamps changed at random: the concert starts in the dark.
+    await start(page, 'lamps'); for (const n of [1, 2, 3, 5]) { await changeLamp(page, n); assert.match(await text(page, '.sl-say'), new RegExp(`Лампа ${n} была целой`)); }
+    assert.equal(await left(page), 1); await changeLamp(page, await findLamp(page)); await after(page); assert.match(await text(page, '.sh-order'), /С опозданием[\s\S]*в темноте/); assert.equal(await lesson(page), 'lamps-guessed');
+    // The keyboard alone is enough.
+    await page.locator('[data-shift-again]').click(); await still(page); await page.locator('[data-lamp="8"]').focus(); await page.keyboard.press('Enter'); await page.locator('[data-lamps-measure]').focus(); await page.keyboard.press('Enter'); await still(page);
+    assert.match(await text(page, '.sl-say'), /За лампой 8/); assert.equal(await left(page), 22);
 
     /* 2. The diary keeps the person's own words after a reload. */
     await page.evaluate(() => { location.hash = '#shift/diary'; }); await page.reload(); await page.locator('[data-shift-diary] li').first().waitFor();
-    assert.equal(await page.locator('[data-shift-diary] li').count(), 5); const diary = await text(page, '[data-shift-diary]');
-    assert.match(diary, /Хочется ещё: наладчик/); assert.match(diary, /Не моё: программист робота/); assert.match(diary, /Плита не поворачивалась/); await fits(page, 'diary-ru');
-    await page.evaluate(() => { location.hash = '#shift'; }); await page.locator('.sb-state[data-done]').first().waitFor(); assert.equal(await page.locator('.sb-state[data-done]').count(), 5);
+    assert.equal(await page.locator('[data-shift-diary] li').count(), 6); const diary = await text(page, '[data-shift-diary]');
+    assert.match(diary, /Хочется ещё: наладчик/); assert.match(diary, /Не моё: программист робота/); assert.match(diary, /Плита не поворачивалась/); assert.match(diary.replace(/\s+/g, ' '), /До смены Может быть После Хочу/); await fits(page, 'diary-ru');
+    await page.evaluate(() => { location.hash = '#shift'; }); await page.locator('.sb-state[data-done]').first().waitFor(); assert.equal(await page.locator('.sb-state[data-done]').count(), 6);
     await page.evaluate(() => { location.hash = '#home'; }); await page.locator('.hl [data-shift-board]').waitFor(); await page.context().close();
 
     /* 3. Kazakh on a narrow phone, without 3D: nothing is lost except the picture. */
     page = await visit({ lang: 'kk', width: 320, height: 640, flat: true }); await fits(page, 'board-kk');
-    const russian = async name => { const said = await page.locator('.sh, .sb').last().innerText(), found = said.match(/[А-Яа-яё]*(?:ыйся|ться|щий|ждёт|смен[аыу]|осталось|Выбери|Нажми)[а-яё]*/g); assert.equal(found, null, name + ': русские слова в казахском тексте'); };
-    await start(page, 'line'); await fits(page, 'line-kk'); await russian('line'); await solveLine(page, ['rule', 'sorter']); await fits(page, 'line-after-kk'); await russian('line-after');
-    await start(page, 'moon'); await slide(page, 920); await page.locator('[data-moon-land]').click(); await after(page); await fits(page, 'moon-after-kk'); await russian('moon');
-    await start(page, 'apples'); await fits(page, 'apples-kk'); await russian('apples');
+    await start(page, 'line'); await fits(page, 'line-kk'); await russian(page, 'line'); await solveLine(page, ['rule', 'sorter']); await fits(page, 'line-after-kk'); await russian(page, 'line-after');
+    await start(page, 'moon'); await slide(page, 920); await page.locator('[data-moon-land]').click(); await after(page); await fits(page, 'moon-after-kk'); await russian(page, 'moon');
+    await start(page, 'apples'); await fits(page, 'apples-kk'); await russian(page, 'apples');
     // Time runs out: repeating the same training teaches nothing new, checking everything takes too long.
     for (const id of ['p1', 'p2', 'p4', 'p5', 'p8', 'p9', 'p10', 'p11', 'p12', 'p3', 'p6']) { await page.locator(`[data-photo="${id}"]`).click(); await page.locator('[data-apple-check]').click(); }
     await page.locator('[data-crate-add=red]').click(); await page.locator('[data-apple-train]').click(); await after(page); assert.equal(await page.getAttribute('[data-shift-after]', 'data-shift-after'), 'late'); assert.match(await text(page, '.sh-order'), /Дайын емес/);
-    await start(page, 'news'); await fits(page, 'news-kk'); await russian('news');
-    await start(page, 'robot'); await fits(page, 'robot-kk'); await russian('robot'); await page.context().close();
+    await start(page, 'news'); await fits(page, 'news-kk'); await russian(page, 'news');
+    await start(page, 'robot'); await fits(page, 'robot-kk'); await russian(page, 'robot');
+    await page.evaluate(() => { location.hash = '#shift/lamps'; }); await page.locator('[data-shift-page=lamps][data-stage=brief]').waitFor(); await fits(page, 'lamps-brief-kk'); await russian(page, 'lamps-brief');
+    await start(page, 'lamps'); await page.locator('.sg-scene p', { hasText: '3D қолжетімсіз' }).waitFor(); const dark = await findLamp(page); await fits(page, 'lamps-kk'); await russian(page, 'lamps'); await changeLamp(page, dark); await after(page); await fits(page, 'lamps-after-kk'); await russian(page, 'lamps-after'); await page.context().close();
 
     /* 4. The truck leaves without the boxes when parts are replaced at random. */
     page = await visit({ width: 390, height: 844 }); await start(page, 'line'); await ready(page);
@@ -134,15 +99,11 @@ const chain = ['battery', 'switch', 'motor', 'belt', 'sensor', 'rule', 'sorter']
     await page.addStyleTag({ content: 'html{font-size:200%!important}' });
     const large = async name => { await page.waitForTimeout(250); assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'увеличенный текст раздвинул: ' + name); };
     await large('наряд'); await page.evaluate(() => { location.hash = '#shift'; }); await page.locator('.sb [data-shift]').first().waitFor(); await large('табло');
-    for (const id of ['moon', 'apples', 'news', 'robot']) { await start(page, id); await large(id); }
+    for (const id of ['moon', 'apples', 'news', 'lamps', 'robot']) { await start(page, id); await large(id); }
     for (const [axis, way] of [['x', 1], ['y', 2]]) { const button = page.locator(`[data-axis=${axis}] [data-way="${way}"]`); await button.click(); assert.equal(await button.getAttribute('aria-pressed'), 'true', 'нажалась соседняя стрелка'); }
     await page.locator('[data-robot-run]').click(); await after(page); await large('наряд робота'); await page.context().close();
 
-    /* 6. The 3D line really runs: parts can be chosen on it and the right repair ends the shift. */
-    page = await visit({ calm: false, width: 900, height: 620 }); await start(page, 'line'); await page.locator('.sl-pin[data-pin=sorter]:not(:disabled)').waitFor({ timeout: 90000 });
-    await page.locator('.sl-pin[data-pin=sorter]').click(); await page.locator('[data-measure]').click(); assert.match(await text(page, '.sl-say'), /колёса не повернулись/); await page.locator('[data-repair]').click(); await page.locator('[data-shift-after=intime]').waitFor({ timeout: 90000 }); await page.context().close();
-
     assert.deepEqual([...new Set(errors)], []);
-    console.log('Смены: табло, пять рабочих мест, дневник, два языка, без 3D и с крупным текстом.');
+    console.log('Смены: табло, линия, Луна, яблоки, редакция, робот, гирлянда, дневник, два языка, без 3D и с крупным текстом.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

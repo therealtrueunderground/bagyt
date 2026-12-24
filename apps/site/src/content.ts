@@ -1,7 +1,7 @@
 import type { Project } from './links';
 
 /** What the first page promises. tests/home.test.mjs counts the real catalogue. */
-export const counts = { courses: 13, lessons: 92, tasks: 231 } as const;
+export const counts = { courses: 13, lessons: 101, tasks: 258 } as const;
 
 interface Practice {
   role: string;

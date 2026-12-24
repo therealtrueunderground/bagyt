@@ -56,6 +56,8 @@ test('Guide: each actual lesson has three distinct prompts in RU/KK without read
     'first-glance':'cover', 'near-together':'cover', 'colour-alone':'cover', 'chart-kind':'cover', 'line-length':'cover',
     'source-kind':'language', 'source-silence':'language', 'out-of-time':'language',
     'flux-square':'sky', 'star-colour':'sky', 'planet-dip':'sky', 'stack-photos':'sky', 'moon-weight':'sky',
+    'braking-height':'sky', 'wrong-labels':'data', 'switch-off-first':'circuit',
+    'wheel-grip':'engineering', 'repeat-bug':'data', 'greedy-choice':'data', 'who-is-asking':'data', 'text-not-command':'data', 'password-print':'data',
   }
   const lessons = courses.flatMap(c => c.modules.flatMap(m => m.lessons))
   assert.deepEqual(lessons.map(l => l.id).sort(), Object.keys(routes).sort())

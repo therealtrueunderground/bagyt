@@ -82,6 +82,7 @@ export function LineShift({ lang, round, left, spend, onEnd }: WorkProps) {
       if (!good) { setSay(t(`Не помогло. ${seen}`, `Көмектеспеді. ${seen}`)); return }
       const review = reviewSearch(task.fault, read, used), intime = after >= 0
       onEnd({
+        lesson: review.kind === 'guessed' ? 'line-guessed' : review.kind === 'needless' ? trouble === 'still' ? 'line-early' : 'line-working' : review.kind === 'walked' ? 'line-walked' : 'line-clean',
         intime, title: intime ? t('Машина ушла вовремя', 'Көлік уақытында кетті') : t('Линия работает, но машина уже ушла', 'Желі жұмыс істеп тұр, бірақ көлік кетіп қалды'),
         story: intime ? t(`Причина: ${names[task.fault].toLowerCase()}. Все шесть коробок легли в свои лотки.`, `Себебі: ${names[task.fault].toLowerCase()}. Алты қораптың бәрі өз науасына түсті.`)
           : t(`Причина: ${names[task.fault].toLowerCase()}. Заказы уедут завтра, и клиентам придётся звонить.`, `Себебі: ${names[task.fault].toLowerCase()}. Тапсырыстар ертең кетеді, клиенттерге қоңырау шалуға тура келеді.`),

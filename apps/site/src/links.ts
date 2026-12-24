@@ -21,7 +21,7 @@ export const topics = {
   algorithms:'subject:game', contrast:'concept:print-contrast', illustrator:'profession:clinic', timetable:'template:transit',
 } as const;
 const screens = ['learn', 'settings', 'lunar', 'create/cover', 'studio/engineering/scene', 'learn/conveyor-motion', 'learn/stellar-distance',
-  'shift/line', 'shift/moon', 'shift/apples', 'shift/news', 'shift/robot', 'shift/diary'] as const;
+  'shift/line', 'shift/moon', 'shift/apples', 'shift/news', 'shift/robot', 'shift/lamps', 'shift/sumo', 'shift/leak', 'shift/bug', 'shift/cut', 'shift/diary'] as const;
 export type Destination = keyof typeof topics | (typeof sections)[number] | (typeof screens)[number];
 
 /** Where the site lives: '/' on an address of its own, '/bagyt/' on GitHub Pages. Only the build decides. */

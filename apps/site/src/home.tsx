@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react'
 import { Bars } from '../../../packages/workspace/src/bars'
 import { ShiftBoard } from '../../../packages/workspace/src/shift-board'
-import { rows } from '../../../packages/workspace/src/shift-list'
+import { places, rows } from '../../../packages/workspace/src/shift-list'
 import broken from './media/line-broken.webp'
 import found from './media/line-found.webp'
 import works from './media/line-works.webp'
@@ -14,7 +14,7 @@ type Go = (route: Destination) => string | null
 const words = {
   ru: {
     title: 'Твоё это или нет? Проверь на смене',
-    lead: 'Пять рабочих мест, и везде что-то уже случилось. Каждое решение стоит минут, а последствия видно сразу. Без регистрации, прямо в браузере.',
+    lead: `${places.ru}, и везде что-то уже случилось. Каждое решение стоит минут, а последствия видно сразу. Без регистрации, прямо в браузере.`,
     story: 'Одна смена по часам', who: 'Наладчик, склад в Алматы. Машина с заказами уходит в 14:50.', left: (n: number) => `до машины ${n} мин`,
     frames: [
       ['Коробки падают на пол', 'Лента едет, датчик измеряет, а в лотках пусто. Что проверить первым?'],
@@ -29,7 +29,7 @@ const words = {
   },
   kk: {
     title: 'Бұл саған келе ме? Ауысымда тексер',
-    lead: 'Бес жұмыс орны, әрқайсысында бірдеңе болып қойған. Әр шешім уақыт алады, ал салдары бірден көрінеді. Тіркелусіз, тікелей браузерде.',
+    lead: `${places.kk}, әрқайсысында бірдеңе болып қойған. Әр шешім уақыт алады, ал салдары бірден көрінеді. Тіркелусіз, тікелей браузерде.`,
     story: 'Бір ауысым сағат бойынша', who: 'Баптаушы, Алматыдағы қойма. Тапсырыс тиелген көлік 14:50-де кетеді.', left: (n: number) => `көлікке дейін ${n} мин`,
     frames: [
       ['Қораптар еденге түсіп жатыр', 'Лента жүріп тұр, датчик өлшеп тұр, ал науалар бос. Алдымен нені тексересің?'],

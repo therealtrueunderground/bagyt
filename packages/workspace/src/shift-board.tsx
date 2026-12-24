@@ -1,13 +1,13 @@
 /** The board of departures: every row is a working situation that is waiting for somebody. The application and the public site show the same one. */
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { hm, rows, w, type Both, type Lang } from './shift-list'
+import { hm, places, rows, w, type Both, type Lang } from './shift-list'
 import { shiftIds, shiftStore, type Feel, type ShiftId } from './shift-model'
 import { SnowField } from './winter'
 import './shift-board.css'
 
 const shelf = () => { try { return globalThis.localStorage } catch { return { getItem: () => null, setItem: () => { throw new Error('no storage') } } } }
 export const store = () => shiftStore(shelf())
-export const feelings: Record<Feel, Both> = { more: w('Хочу ещё', 'Тағы істегім келеді'), fine: w('Нормально', 'Жаман емес'), no: w('Не моё', 'Маған емес') }
+export const feelings: Record<Feel, Both> = { more: w('Хочу', 'Иә, қалаймын'), fine: w('Может быть', 'Мүмкін'), no: w('Не моё', 'Маған емес') }
 
 /** Every digit hangs on its own flap, the way station boards do it. */
 function Flaps({ time, row }: { time: string; row: number }) {
@@ -22,11 +22,11 @@ export function ShiftBoard({ lang, page = false, title, lead, aside, link = id =
   return <section className="sb wn-night" aria-labelledby="sb-title" data-shift-board><SnowField drift/>
     <div className="sb-inner">
       <header><div><Title id="sb-title">{title ?? t('Выйди на смену', 'Ауысымға шық')}</Title>
-        <p>{lead ?? t('Пять рабочих мест, и везде что-то уже случилось. Попробуй несколько минут чужой работы и пойми, твоё это или нет.', 'Бес жұмыс орны, әрқайсысында бірдеңе болып қойған. Басқаның жұмысын бірнеше минут істеп көр де, саған келе ме, жоқ па, түсін.')}</p></div>{aside}</header>
+        <p>{lead ?? t(`${places.ru}, и везде что-то уже случилось. Попробуй несколько минут чужой работы и пойми, твоё это или нет.`, `${places.kk}, әрқайсысында бірдеңе болып қойған. Басқаның жұмысын бірнеше минут істеп көр де, саған келе ме, жоқ па, түсін.`)}</p></div>{aside}</header>
       <ol>{shiftIds.map((id, i) => { const s = rows[id], record = records[id]; return <li key={id}><a href={link(id)} data-shift={id}>
         <Flaps time={hm(s.from)} row={i}/><span className="sb-what"><strong>{s.news[lang]}</strong><span>{s.place[lang]}</span></span><span className="sb-role">{s.role[lang]}</span>
         <span className="sb-state" data-done={record ? '' : undefined}>{record ? record.feel ? feelings[record.feel][lang] : t('Смена сдана', 'Ауысым тапсырылды') : t('Ждёт тебя', 'Сені күтіп тұр')}</span></a></li> })}</ol>
-      {done > 0 && <p className="sb-diary"><a href={link('diary')}>{t(`Дневник проб: ${done} из 5`, `Сынақ күнделігі: 5-тен ${done}`)} <span aria-hidden="true">→</span></a></p>}
+      {done > 0 && <p className="sb-diary"><a href={link('diary')}>{t(`Дневник проб: ${done} из ${shiftIds.length}`, `Сынақ күнделігі: ${done}/${shiftIds.length}`)} <span aria-hidden="true">→</span></a></p>}
     </div>
   </section>
 }

@@ -1,14 +1,17 @@
-/** Rules of the five shifts. No DOM and no clock of its own: every consequence on the screen can be tested. */
+/** Rules of the shifts. No DOM and no clock of its own: every consequence on the screen can be tested. */
 import { blocks, type Block } from './engineering-model.mjs'
+import { LAMPS, review, search, useful } from './garland.mjs'
 import { waysFor } from './sorting-line-shape.ts'
 
-export const shiftIds = ['line', 'moon', 'apples', 'news', 'robot'] as const
+export const shiftIds = ['line', 'moon', 'apples', 'news', 'robot', 'lamps', 'sumo', 'leak', 'bug', 'cut'] as const
 export type ShiftId = typeof shiftIds[number]
 export const isShift = (id: unknown): id is ShiftId => shiftIds.some(known => known === id)
 
 /* ---------- What a person keeps from a shift. Everything stays in this browser. ---------- */
 export type Feel = 'more' | 'fine' | 'no'
-export type ShiftRecord = { day: number; intime: boolean; left: number; times: number; feel?: Feel; note?: string }
+/** `before` is what a person expected on the first visit, `feel` is the latest answer to the same question after the work. */
+export type ShiftRecord = { day: number; intime: boolean; left: number; times: number; before?: Feel; feel?: Feel; note?: string }
+const feels: readonly unknown[] = ['more', 'fine', 'no'] satisfies Feel[]
 const KEY = 'bagyt-shifts-v1'
 type Shelf = Pick<Storage, 'getItem' | 'setItem'>
 export function shiftStore(shelf: Shelf) {
@@ -20,7 +23,7 @@ export function shiftStore(shelf: Shelf) {
         const row = (data as Record<string, ShiftRecord>)[id]
         if (!row || !Number.isInteger(row.day) || typeof row.intime !== 'boolean' || !Number.isInteger(row.left)) continue
         good[id] = { day: row.day, intime: row.intime, left: row.left, times: Number.isInteger(row.times) && row.times > 0 ? row.times : 1,
-          ...(row.feel && ['more', 'fine', 'no'].includes(row.feel) && { feel: row.feel }), ...(typeof row.note === 'string' && row.note && { note: row.note.slice(0, 600) }) }
+          ...(feels.includes(row.before) && { before: row.before! }), ...(feels.includes(row.feel) && { feel: row.feel! }), ...(typeof row.note === 'string' && row.note && { note: row.note.slice(0, 600) }) }
       }
       return good
     } catch { return {} }
@@ -142,3 +145,17 @@ export const matrixOf = ({ x, y }: Turn) => [[compass[x]![0], compass[y]![0]], [
 export const onTable = (turn: Turn, [u, v]: readonly [number, number]) => { const m = matrixOf(turn); return [m[0][0] * u + m[0][1] * v, m[1][0] * u + m[1][1] * v] as const }
 export const area = (turn: Turn) => { const m = matrixOf(turn); return m[0][0] * m[1][1] - m[0][1] * m[1][0] }
 export const taken = (truth: Turn, guess: Turn) => parked.map(p => { const a = onTable(truth, p), b = onTable(guess, p); return a[0] === b[0] && a[1] === b[1] })
+
+/* ---------- 6. The garland: sixteen lamps on one wire, one is burnt out, and the wire is live. ---------- */
+export const WIRE = { time: 25, measure: 3, off: 2, swap: 3, on: 1, volts: 220 }
+const burnt: readonly number[] = [11, 6, 13, 4, 15, 2, 9]
+export const burntLamp = (round: number) => burnt[round % burnt.length]!
+export type WireReview = { kind: 'guessed' | 'needless' | 'steps' | 'halves' | 'luck'; count: number }
+/** `measured` is the whole path in its order, `swapped` every lamp that was changed. */
+export function reviewWire(lamp: number, measured: readonly number[], swapped: readonly number[]): WireReview {
+  const span = search(lamp, measured), taught = measured.filter((n, i) => useful(search(lamp, measured.slice(0, i)), n))
+  if (swapped.length > 1 || span.from !== span.to) return { kind: 'guessed', count: swapped.length }
+  if (taught.length < measured.length) return { kind: 'needless', count: measured.length - taught.length }
+  return { kind: review(taught), count: taught.length }
+}
+export { LAMPS }

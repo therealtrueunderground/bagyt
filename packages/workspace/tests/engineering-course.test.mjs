@@ -10,8 +10,8 @@ const lessons = course.modules.flatMap(m => m.lessons), tasks = lessons.flatMap(
 const near = (a, b) => Math.abs(a - b) < 1e-9;
 
 test('the engineering course is one path with practice in every lesson', () => {
-  assert.equal(lessons.length, 16);
-  assert.deepEqual(course.modules.map(m => m.lessons.length), [4, 3, 3, 3, 3]);
+  assert.equal(lessons.length, 18);
+  assert.deepEqual(course.modules.map(m => m.lessons.length), [5, 4, 3, 3, 3]);
   for (const l of lessons) assert(l.tasks.length >= 3, l.id);
   assert.equal(new Set(tasks.map(x => x.lesson + '/' + x.task.id)).size, tasks.length);
 });

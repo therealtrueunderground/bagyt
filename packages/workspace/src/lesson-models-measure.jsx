@@ -186,10 +186,17 @@ function Moon({ t, f }) {
   return <><p>{t('Меняй массу рюкзака и сравни силу, с которой его тянет вниз.', 'Рюкзак массасын өзгертіп, оны төмен тартатын күшті салыстыр.')}</p><Slider id="mass" label={t('Масса, одинаковая везде', 'Масса, барлық жерде бірдей')} value={m} unit={t('кг', 'кг')} min={5} max={100} step={5} onChange={setM} f={f}/>
     <Bars f={f} unit={t('Н', 'Н')} most={980} rows={[[t('На Земле', 'Жерде'), m * 9.8], [t('На Луне', 'Айда'), m * 1.6]]}/><Say>{t('Весы с Земли показали бы на Луне', 'Жердегі таразы Айда көрсетер еді')} {f(m * 1.6 / 9.8, 1)} {t('кг.', 'кг.')}</Say></>;
 }
+function Braking({ t, f }) {
+  const [v, setV] = useState(40), [a, setA] = useState(4), [h, setH] = useState(120), path = v * v / (2 * a), left = h - path;
+  return <><p>{t('Выбери высоту включения двигателя. Потом удвой скорость и посмотри, что стало с путём.', 'Қозғалтқышты қосу биіктігін таңда. Сосын жылдамдықты екі есе арттырып, жолдың қалай өзгергенін қара.')}</p>
+    <Slider id="fall" label={t('Скорость снижения', 'Төмендеу жылдамдығы')} value={v} unit={t('м/с', 'м/с')} min={10} max={60} step={5} onChange={setV} f={f}/><Slider id="push" label={t('Замедление', 'Баяулау')} value={a} unit={t('м/с²', 'м/с²')} min={2} max={6} onChange={setA} f={f}/><Slider id="start" label={t('Высота включения', 'Қосу биіктігі')} value={h} unit={t('м', 'м')} min={20} max={900} step={10} onChange={setH} f={f}/>
+    <Bars f={f} unit={t('м', 'м')} most={900} rows={[[t('Высота', 'Биіктік'), h], [t('Нужно на торможение', 'Тежеуге керек'), path, left >= 0 ? 'ok' : 'no']]}/>
+    <Say tone={left >= 0 ? 'ok' : 'no'}>{left >= 0 ? <>{t('Корабль остановится, запас', 'Кеме тоқтайды, артық биіктік:')} {f(left, 1)} {t('м.', 'м.')}</> : <>{t('Не хватит', 'Жетпейтін биіктік:')} {f(-left, 1)} {t('м: корабль ударится о поверхность.', 'м. Кеме Ай бетіне соғылады.')}</>}</Say></>;
+}
 
 export const measureModels = {
   'mean-median': Middle, 'chart-axis': Axis, 'who-was-asked': Asked, 'percent-of-what': Twice, 'chance-memory': Coin, 'walk-or-ride': Walk, 'map-compass': Turned, 'contour-lines': Contours,
   'fair-profit': Fair, 'unit-price': Packs, 'saving-goal': Saving, 'salt-share': Salt, 'evaporate-salt': Drying, 'water-count': Drip,
   'first-glance': Poster, 'near-together': Near, 'colour-alone': Signals, 'chart-kind': Kinds, 'line-length': Column, 'year-zero': Years, 'out-of-time': Invented,
-  'flux-square': Spread, 'star-colour': Star, 'planet-dip': Transit, 'stack-photos': Stack, 'bloom-shift': Bloom, 'one-year-trend': Trend, 'day-length': Day, 'moon-weight': Moon,
+  'flux-square': Spread, 'star-colour': Star, 'planet-dip': Transit, 'stack-photos': Stack, 'bloom-shift': Bloom, 'one-year-trend': Trend, 'day-length': Day, 'moon-weight': Moon, 'braking-height': Braking,
 };

@@ -30,6 +30,7 @@ export function MoonShift({ lang, left, spend, onEnd }: WorkProps) {
   function report(flight: Descent) {
     const ok = flight.end === 'soft', spare = ignite - edge
     onEnd({
+      lesson: ok ? 'moon-soft' : flight.end === 'dry' ? 'moon-dry' : spare >= 0 ? 'moon-exact' : 'moon-low',
       intime: ok, stamp: ok ? undefined : t('Авария', 'Апат'),
       title: ok ? t('Есть посадка', 'Қондық') : flight.end === 'dry' ? t('Топливо кончилось над поверхностью', 'Отын жерге жетпей таусылды') : t('Удар о поверхность', 'Бетке соғылдық'),
       story: ok ? t(`Касание на скорости ${one(flight.speed)} м/с. Топлива осталось на ${Math.round(flight.fuel)} с полной тяги.`, `Бетке ${one(flight.speed)} м/с жылдамдықпен қондық. Толық тартымға ${Math.round(flight.fuel)} с отын қалды.`)

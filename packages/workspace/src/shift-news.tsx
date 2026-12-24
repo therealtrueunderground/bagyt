@@ -28,6 +28,7 @@ export function NewsShift({ lang, left, spend, onEnd }: WorkProps) {
     const done = marks as Record<Claim, Mark>, { wrong, unproved } = printed(done, read), ok = !wrong.length && !unproved.length
     const mistakes = wrong.map(c => ({ park: t('убрали верный факт о создании парка', 'парктің құрылуы туралы дұрыс дерек алынып тасталды'), heritage: t('перепутали список Всемирного наследия с биосферными резерватами', 'Дүниежүзілік мұра тізімі биосфералық резерваттармен шатасты'), summer: t('выдали снимок 2019 года за новый', '2019 жылғы сурет жаңа деп берілді'), deeper: t('приписали Чарыну рекорд, которого нет', 'Шарынға жоқ рекорд таңылды') })[c])
     onEnd({
+      lesson: wrong.length ? `news-${wrong[0]!}` : unproved.length ? 'news-unproved' : read.includes('blog') ? 'news-blog' : 'news-clean',
       intime: ok, stamp: ok ? undefined : wrong.length ? t('Нужна поправка', 'Түзету керек') : t('Без источника', 'Дереккөзсіз'),
       title: ok ? t('Заметка вышла без ошибок', 'Мақала қатесіз шықты') : wrong.length ? t('Вечером пришлось публиковать поправку', 'Кешке түзету жариялауға тура келді') : t('Угадал, но редактор вернул заметку', 'Дәл таптың, бірақ редактор мақаланы қайтарды'),
       story: ok ? t('Каждое утверждение опирается на документ, и читатель может его открыть.', 'Әр тұжырым құжатқа сүйенеді, оқырман оны аша алады.') : wrong.length ? t(`Читатели заметили: ${mistakes.join('; ')}.`, `Оқырмандар байқап қалды: ${mistakes.join('; ')}.`)
