@@ -121,6 +121,8 @@
 .hl[data-platform="desktop"] .hl-hero { min-block-size: 27rem; padding-block: 1.75rem; }
 .hl[data-platform="desktop"] .hl-hero h1 { font-size: 1.875rem; }
 .hl[data-platform="desktop"] .hl-section, .hl[data-platform="desktop"] .cc { padding-block-start: 3rem; }
+/* The list of sections takes its place on the left: in a narrow window the line needs the room more than the words do. */
+@media (min-width: 60.01rem) and (max-width: 74rem) { .hl[data-platform="desktop"] .hl-hero { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); column-gap: 1.5rem; } }
 
 @media (max-width: 60rem) {
   .hl-hero { display: flex; flex-direction: column; min-block-size: 0; padding: 1.75rem 0 2rem; }

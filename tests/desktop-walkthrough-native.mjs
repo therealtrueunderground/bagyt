@@ -60,6 +60,11 @@ async function fits(){
 }
 // WebKit and Chromium size shrink-to-fit boxes differently: a caption must stay inside its button.
 const whole=q=>js(`for(const e of document.querySelectorAll(arguments[0]))if(e.scrollWidth>e.clientWidth+1)throw Error('cut: '+e.innerText+' '+e.scrollWidth+' > '+e.clientWidth)`,q)
+// The wire hangs under the header: no title may start behind its lamps.
+const clear=()=>js(`const wire=document.querySelector('.wn-garland'),title=[...document.querySelectorAll('.v1-main h1')].find(e=>e.getClientRects().length)
+ if(!wire?.getClientRects().length||!title||scrollY)return
+ const low=wire.getBoundingClientRect().bottom,top=title.getBoundingClientRect().top
+ if(top<low-4)throw Error('the garland covers the title: '+title.innerText+' '+top+' < '+low)`)
 async function launch(){
  const init=await wd('/session','POST',{capabilities:{alwaysMatch:{'webkitgtk:browserOptions':{binary}}}})
  session=init.sessionId
@@ -100,7 +105,7 @@ try{
   for(const [hash,ready] of [['#home','.v1-main'],['#learn','.v1-main h1'],['#learn/today','.v1-main'],['#learn/moon-phases','[data-lesson=moon-phases]'],
    ['#learn/line-sensor','.v1-main'],['#knowledge','[data-knowledge-node],[data-study-section]'],['#knowledge/source-trace','[data-knowledge-jump]'],['#atlas/earth','.v1-main canvas,.v1-main svg'],
    ['#reading','.v1-main'],['#projects','.v1-main'],['#path','#v1-path-note'],['#studio','[data-hub-action=engineering-empty]']]){
-   await go(hash);await see(ready);await sleep(350);await fits();await whole('.bg-floating-guide__trigger')
+   await go(hash);await see(ready);await sleep(350);await fits();await clear();await whole('.bg-floating-guide__trigger')
    await shot('screen-'+hash.slice(1).replace('/','-'))
   }
  })

@@ -44,7 +44,7 @@
 .wn-button:focus-visible { outline: 3px solid var(--b-blue-600); outline-offset: 1px; }
 
 /* First screen of the application */
-[data-winter] .hl-hero.wn-night { padding-block: 4.5rem 5.25rem; }
+[data-winter] .hl .hl-hero.wn-night { padding-block: 4.5rem 5.25rem; }
 [data-winter] .hl-hero.wn-night > .wn-snow { grid-area: 1 / 1 / -1 / -1; }
 [data-winter] .hl-hero :is(.hl-hero__text p, .hl-hero__scene > p) { color: #dbe6f4; }
 [data-winter] .hl-hero .hl-btn--quiet { border-color: #ffffff94; color: var(--b-n-0); } [data-winter] .hl-hero .hl-btn--quiet:hover { border-color: var(--b-n-0); background: #ffffff24; color: var(--b-n-0); }
