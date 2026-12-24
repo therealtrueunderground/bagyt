@@ -16,7 +16,7 @@
 /* An old WebView drops a rule with :has() outside :is(), so the room under the wire follows the theme itself. */
 [data-winter] .app-frame:is([data-view=settings], [data-view=projects], [data-view=explore], [data-view=knowledge], [data-view=learn]:not(:has(.bagyt-learning))) .v1-main::before { content: ""; display: block; block-size: 1.875rem; }
 /* On the desktop the sections stand on the left, right under the wire. */
-[data-winter] .app-frame[data-platform=desktop]:not([data-view=studio], [data-view=path]) .v1-nav { padding-block-start: 2.25rem; }
+[data-winter] .app-frame[data-platform=desktop]:not([data-view=studio], [data-view=path], [data-desktop-document]) .v1-nav { padding-block-start: 2.25rem; }
 
 /* Night over the steppe, the same as in the film */
 [data-winter] .wn-night { position: relative; isolation: isolate; background: linear-gradient(#0a1628 0 18%, #0a162800 62%), url(./media/winter/steppe.webp) 50% 100% / cover no-repeat #10233f; color: var(--b-n-0); }

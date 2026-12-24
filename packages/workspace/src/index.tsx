@@ -1584,7 +1584,7 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    {...(requestedWork&&!differentWork&&p?{project:p.title,projectId:p.id,selected:view==='workshop'?item?.label:undefined}:view==='explore'?{selected:v1Node(atlasNode,language)?.title,taskId:atlasNode}:view==='knowledge'&&study?{selected:study.title[language],taskId:study.theory,goal:study.summary[language]}:{})}
    {...(context?.route===view&&(!isStudioKind(view)||p&&!differentWork&&context.detail.localSlot===(activeSlot??p.id))?context.detail:{})}
    locale={language} client={platform} hasShelf={!!shelf} ai={guideAi}
-   section={view==='learn'?'lesson':view==='explore'||view==='knowledge'?'atlas':view} surface={studioSurface?'studio':platform==='mobile'?'mobile':'web'} onDockChange={setDockWidth}/></Suspense>
+   section={view==='learn'?'lesson':view==='explore'||view==='knowledge'?'atlas':view} surface={studioSurface?'studio':platform==='mobile'?'mobile':desktopDocument?'document':'web'} onDockChange={setDockWidth}/></Suspense>
   {preferencesOpen&&<PreferencesDialog lang={language} mode={mode} modeStored={modeStored} setLanguage={changeLanguage} setMode={setMode} onClose={()=>setPreferencesOpen(false)}>{platform==='desktop'?settingsExtra?.(language):null}</PreferencesDialog>}
   <input ref={attach} hidden type="file" accept=".json,application/json" onChange={importFile}/>
   {transfer&&<ProjectTransfer lang={language} document={transfer.document} close={()=>setTransfer(null)} onImport={project=>{

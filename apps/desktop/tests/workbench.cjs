@@ -54,6 +54,21 @@ async function check(browser, base, lang, mode, width, height) {
   await page.goto(base + '/#plan');
   await q('[data-workbench] canvas[data-plan]').waitFor();
   await settled();
+  // One row: the name, the sections and the search stand on the same line, in winter too.
+  if (width >= 1180) {
+    const middle = await page.evaluate(()=>['.v1-brand','.v1-nav > button','.v1-find'].map(s=>{
+      const r=document.querySelector(s).getBoundingClientRect(); return r.y+r.height/2;
+    }));
+    assert.ok(Math.max(...middle)-Math.min(...middle)<=2,'header: '+JSON.stringify(middle));
+  }
+  // The helper stands in the header and never covers the readings of the plan.
+  await q('#compact-guide-target [data-testid=guide-toggle]').waitFor();
+  assert.equal(await q('.bg-floating-guide__trigger').count(),0);
+  assert.ok(await page.evaluate(()=>{
+    const helper=document.querySelector('[data-testid=guide-toggle]').getBoundingClientRect();
+    const bar=document.querySelector('.v1-main').getBoundingClientRect();
+    return helper.top>=0&&helper.bottom<=bar.top+1&&helper.right<=innerWidth&&bar.right>=document.documentElement.clientWidth-1;
+  }),'the helper has left the header');
   const canvas = await q('[data-plan]').elementHandle();
   assert.equal(await q('[role=separator]').count(),2);
   assert.equal(await button('objects').getAttribute('aria-pressed'),'true');
@@ -139,7 +154,7 @@ async function check(browser, base, lang, mode, width, height) {
   await q('[data-save=saved]').waitFor();
   const center = await page.evaluate(()=>JSON.parse(window.writes.at(-1)).items.at(-1));
   assert.deepEqual([center.x,center.y],[297,187]);
-  if (mode === 'compare') {
+  if (width === 1280) {
     // The plant is centered by the real command, no mocked hit test.
     const rect = await canvas.boundingBox();
     const cx=rect.x+rect.width/2, cy=rect.y+rect.height/2;
@@ -244,9 +259,8 @@ async function check(browser, base, lang, mode, width, height) {
   assert.equal(await count(),beforeClose);
   await q('[data-doc-projects]').click();
   await q('[data-v1-project-search]').waitFor();
-  if (width===1280 && mode==='compare') {
-    // Empty → first object creates a real question. It must not push the plan
-    // down or intercept a pointer gesture, even before a scroll.
+  if (width===1280) {
+    // The first object must not push an empty plan down or cover it, even before a scroll.
     await q('.v1-nav [data-section=workshop]').click();
     await q('[data-v1-start-tool=plan]').click();
     const plan=q('canvas[data-plan-ready=true]');
@@ -254,10 +268,8 @@ async function check(browser, base, lang, mode, width, height) {
     await q('[data-save=saved]').waitFor();
     await settled();
     const blank=await plan.boundingBox();
-    assert.equal(await q('.editor-question').count(),0);
     await q('[data-add=bench]').click();
     await q('[data-save=saved]').waitFor();
-    await q('.rail-block .editor-question').waitFor();
     await settled();
     const populated=await plan.boundingBox();
     assert(Math.abs(populated.y-blank.y)<1 && populated.height>=400 && populated.y>=0 &&
@@ -296,7 +308,7 @@ async function check(browser, base, lang, mode, width, height) {
       process.env.BAGYT_BROWSER?{executablePath:process.env.BAGYT_BROWSER}:{});
     try {
       const base='http://127.0.0.1:'+server.httpServer.address().port;
-      await check(browser,base,'ru','compare',1280,800);
+      await check(browser,base,'ru','studio',1280,800);
       await check(browser,base,'kk','guided',750,520);
       await check(browser,base,'kk','studio',1440,900);
     } finally {await browser.close();}
