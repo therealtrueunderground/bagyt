@@ -16,6 +16,7 @@ const root = resolve(import.meta.dirname, '..');
 const all = process.argv.includes('--all'), asked = process.argv.slice(2).filter(x => x !== '--all');
 // These need more than a browser. They are named at the end and never counted as passed.
 const elsewhere = {
+  ...(!process.env.BAGYT_OLD_WEB_APP && { 'web-offline-upgrade-a10': 'BAGYT_OLD_WEB_APP=.cache/<прежняя сборка>/app, новую берёт из этого прогона' }),
   'spatial-transfer-return-a4': 'после tests/spatial-native-a4.sh, с проектом из десктопа',
   'web-project-quota-a10': 'bash tests/web-physical-capacity-a10.sh',
   'reading-local-recovery-qa': 'bash tests/reading-physical-capacity-a10.sh',
@@ -71,14 +72,15 @@ try {
   const flights = chosen.some(t => t.flights) && await recordFlights(web);
   const build = url => join(root, '.cache', 'launch', (url === web ? 'web-' : 'unified-') + new URL(url).port);
   const extra = (test, web, unified, evidence) => ({ BAGYT_SITE_ORIGIN: unified, BAGYT_INT_URL: unified + 'app/', BAGYT_LOGIC_URL: unified + 'app/', BAGYT_LOGIC_STUDIO_URL: unified + 'app/',
-    BAGYT_PROD_DIR: build(web), BAGYT_PROD_APP: join(build(unified), 'app'), BAGYT_SPACE_SHOTS: evidence, BAGYT_INT_STUDIO_EVIDENCE: evidence, BAGYT_LOGIC_EVIDENCE: evidence, BAGYT_LOGIC_STUDIO_EVIDENCE: evidence,
+    BAGYT_PROD_DIR: build(web), BAGYT_NEW_WEB_APP: join(build(unified), 'app'), BAGYT_PROD_APP: join(build(unified), 'app'), BAGYT_SPACE_SHOTS: evidence, BAGYT_INT_STUDIO_EVIDENCE: evidence, BAGYT_LOGIC_EVIDENCE: evidence, BAGYT_LOGIC_STUDIO_EVIDENCE: evidence,
     ...(second && { BAGYT_ORIGIN_FROM: second + 'app/', BAGYT_ORIGIN_TARGET: unified + 'app/' }), ...(test.flights && flights) });
   await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism() >> 1)) }, async () => {
     for (let test; (test = queue.shift());) {
-      let result = await run(test, web, unified, split, extra), again = false;
+      let result = await run(test, web, unified, split, extra), again = false, first = '';
       // One retry tells a slow machine from a broken scenario; the retry is always reported.
-      if (!result.ok) { again = true; result = await run(test, web, unified, split, extra); }
+      if (!result.ok) { again = true; first = result.log.slice(-900); result = await run(test, web, unified, split, extra); }
       console.log(`${result.ok ? '✔' : '✖'} ${test.name}${again && result.ok ? ' (со второго раза)' : ''}`);
+      if (again && result.ok) console.log(first.trim().replace(/^/gm, '    '));
       if (!result.ok) { failed.push(test.name); console.log(result.log.slice(-1800)); }
     }
   }));

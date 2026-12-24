@@ -70,12 +70,14 @@ async function main(){
       });
       const q=s=>page.locator(s);
       const hit=async s=>{const elem=q(s);await elem.waitFor({state:'visible'});return mobile?elem.tap():elem.click()};
+      // The laboratory loads when it is first opened; a busy computer needs more than the usual six seconds for that.
+      const journal=async()=>{await q('.space-studio').waitFor({timeout:45000});await hit('[data-space-tab=journal]')};
       const projects='nav.v1-nav > [data-section=projects]';
       const shot=name=>page.screenshot({path:path.join(proof,locale+'-'+name+'.png'),animations:'disabled'});
       await page.goto(base+'/?lang='+locale);
       await hit(projects);
       await hit('[data-new-work=lunar]');
-      await hit('[data-space-tab=journal]');
+      await journal();
       await hit('[data-journal-add]');
       const fields=['prediction','observation','question'];
       const values=mobile?['Айдың пішіні өзгере ме?','Айды екі кеште бақыладым.','Бір аптадан кейін не өзгереді?']:['Изменится ли вид Луны?','Я наблюдал Луну два вечера подряд.','Что изменится через неделю?'];
@@ -97,7 +99,7 @@ async function main(){
       const title=(await project.innerText()).trim().slice(0,50);
       report.title=title;
       await page.reload();await hit('[data-project-slot="'+slot+'"]');
-      await hit('[data-space-tab=journal]');
+      await journal();
       for(const [i,s] of fields.entries())assert.equal(await q('[data-journal-'+s+']').inputValue(),values[i]);
       assert.equal(await q('[data-journal-entry]').count(),1);
       report.reopened=true;
@@ -124,7 +126,7 @@ async function main(){
       await page.setViewportSize(viewport);
       await hit(projects);
       await hit('[data-new-work=lunar]');
-      await hit('[data-space-tab=journal]');
+      await journal();
       assert.equal(await q('[data-journal-entry]').count(),0,'new project inherited a journal');
       await hit('[data-journal-add]');
       await q('[data-journal-question]').fill(mobile?'Бір жылда неше ай бар?':'Сколько месяцев в году?');
@@ -135,7 +137,7 @@ async function main(){
       await q('[data-project-slot]').nth(1).waitFor();
       await page.reload();
       await hit('[data-project-slot="'+slot+'"]');
-      await hit('[data-space-tab=journal]');
+      await journal();
       for(const [i,s] of fields.entries())assert.equal(await q('[data-journal-'+s+']').inputValue(),values[i]);
       report.isolation=true;
       console.log({locale,saved:report.saved,reopened:report.reopened,guide:report.guide,keyboard:report.keyboard,isolation:report.isolation,widths:report.sizes.length,errors});
