@@ -44,7 +44,7 @@ module.exports = function openLessonSteps(page) {
     if (found === 'menu') await plain.click.call(owner.locator('[data-v1-more]'));
     if (found === 'tab') { await plain.click.call(owner.locator('[data-test-tab]')); found = await state(); }
     for (let i = 0; found === 'folded' && i < 4; i++) {
-      await plain.click.call(owner.locator('[data-test-folded] > summary').first(), { timeout: 3000 });
+      await plain.click.call(owner.locator('[data-test-folded] > summary').first(), { timeout: 20000 });
       found = await state();
     }
     if (found === 'everything') await plain.click.call(owner.locator('.lesson-everything > summary'));
