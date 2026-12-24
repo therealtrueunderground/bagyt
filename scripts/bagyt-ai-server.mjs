@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
+import { takeQuestion } from './ai-daily.mjs';
 
 export const MODEL = 'gpt-6-luna';
 const MAX_INSTRUCTIONS = 6000, MAX_MESSAGES = 12, MAX_MESSAGE = 2000, MAX_BODY = 64 * 1024;
@@ -52,9 +53,10 @@ export function statusError(code) {
   return code >= 400 && code < 500 ? 'request' : 'server';
 }
 
-export async function askOpenAi(ask, { key = currentKey(), fetchImpl = fetch } = {}) {
+export async function askOpenAi(ask, { key = currentKey(), fetchImpl = fetch, take = takeQuestion } = {}) {
   if (!key) throw 'no-key';
   const body = requestBody(ask);
+  take();
   let response;
   try {
     response = await fetchImpl('https://api.openai.com/v1/responses', {

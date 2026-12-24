@@ -129,10 +129,57 @@ pub fn status_error(code: u16) -> &'static str {
     }
 }
 
+/// The same daily count as in scripts/ai-daily.mjs: one folder per day, one empty file per question.
+/// Creating a file is atomic, so the server and this application never take the same number.
+pub const DAILY: u32 = 10;
+
+#[cfg(any(feature = "ai", test))]
+fn daily_limit(value: Option<String>) -> u32 {
+    match value.as_deref().map(str::trim) {
+        None | Some("") => DAILY,
+        Some(text) => text.parse().unwrap_or(0), // An unreadable limit must not mean "no limit".
+    }
+}
+
+#[cfg(any(feature = "ai", test))]
+fn take_question(dir: &std::path::Path, limit: u32, day: u64) -> Result<u32> {
+    let today = dir.join(day.to_string());
+    std::fs::create_dir_all(&today).map_err(|_| "storage")?;
+    for old in std::fs::read_dir(dir).map_err(|_| "storage")?.flatten() {
+        if old.file_name().to_str().and_then(|n| n.parse::<u64>().ok()).is_some_and(|n| n < day) {
+            let _ = std::fs::remove_dir_all(old.path());
+        }
+    }
+    for n in 1..=limit {
+        match std::fs::File::create_new(today.join(n.to_string())) {
+            Ok(_) => return Ok(n),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(_) => return Err("storage"), // No count, no paid question.
+        }
+    }
+    Err("rate")
+}
+
+#[cfg(feature = "ai")]
+fn take_today() -> Result<u32> {
+    let state = std::env::var_os("XDG_STATE_HOME")
+        .filter(|v| !v.is_empty())
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::home_dir().map(|home| home.join(".local/state")))
+        .ok_or("storage")?;
+    let day = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| "storage")?
+        .as_secs()
+        / 86_400;
+    take_question(&state.join("bagyt/ai"), daily_limit(std::env::var("BAGYT_AI_DAILY").ok()), day)
+}
+
 #[cfg(feature = "ai")]
 pub async fn ask(ask: &Ask) -> Result<String> {
     let key = read_key().ok_or("no-key")?;
     let body = request_body(ask)?;
+    take_today()?;
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(45))
         .connect_timeout(std::time::Duration::from_secs(10))
@@ -196,6 +243,19 @@ mod tests {
         ] {
             assert_eq!(request_body(&bad), Err("request"));
         }
+    }
+
+    #[test]
+    fn a_day_has_ten_questions_and_the_next_day_starts_again() {
+        let dir = tempfile::tempdir().unwrap();
+        for n in 1..=DAILY {
+            assert_eq!(take_question(dir.path(), DAILY, 20_000), Ok(n));
+        }
+        assert_eq!(take_question(dir.path(), DAILY, 20_000), Err("rate"));
+        assert_eq!(take_question(dir.path(), DAILY, 20_001), Ok(1));
+        assert!(!dir.path().join("20000").exists());
+        assert_eq!(take_question(dir.path(), 0, 20_001), Err("rate"));
+        assert_eq!((daily_limit(None), daily_limit(Some("3".into())), daily_limit(Some("много".into()))), (10, 3, 0));
     }
 
     #[test]

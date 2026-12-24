@@ -58,7 +58,7 @@ node scripts/launch.mjs demo
 
 The site opens at [127.0.0.1:4180](http://127.0.0.1:4180/) and the application at [127.0.0.1:4179](http://127.0.0.1:4179/). `Ctrl+C` stops both.
 
-To let Bagyt AI use a language model on your own computer, put `OPENAI_API_KEY=...` into `.env`. Questions then go to OpenAI and are billed to your key.
+To let Bagyt AI use a language model on your own computer, put `OPENAI_API_KEY=...` into `.env`. Questions then go to OpenAI and are billed to your key. BAĞYT sends at most 10 a day from one computer; set `BAGYT_AI_DAILY` in the environment to change that.
 
 The desktop and Android applications are built with [Tauri](https://tauri.app/) and need Rust. The exact steps for Windows and Linux are in [`installers.yml`](.github/workflows/installers.yml).
 

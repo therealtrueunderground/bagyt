@@ -1,6 +1,7 @@
 // HTTP edge of the school service: same-origin JSON, one HttpOnly cookie, bounded bodies and attempts.
 import { maxBody, maxProject, Refused, sessionDays } from './store.mjs';
 import { askOpenAi, currentKey, MODEL } from '../../scripts/bagyt-ai-server.mjs';
+import { DAILY } from '../../scripts/ai-daily.mjs';
 
 const cookieName = secure => secure ? '__Host-bagyt-school' : 'bagyt-school';
 
@@ -29,7 +30,7 @@ function body(req, limit) {
  * @param origins public origins allowed to call the API, e.g. ['https://bagyt.example'].
  *   When empty the server is a local one and only loopback hosts are accepted.
  */
-export function schoolMiddleware(store, { origins = [], trustProxy = false, ai = { perUser: 40, total: 1500 }, ask = askOpenAi, key = currentKey, limit = createLimiter() } = {}) {
+export function schoolMiddleware(store, { origins = [], trustProxy = false, ai = { perUser: DAILY, total: DAILY }, ask = askOpenAi, key = currentKey, limit = createLimiter() } = {}) {
   // One server may answer on two addresses: plain on this computer and encrypted for the phone.
   const secure = req => originOf(req)?.startsWith('https://') ?? false;
   const originOf = req => {

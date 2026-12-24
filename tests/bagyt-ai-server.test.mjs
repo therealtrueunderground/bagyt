@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { dailyLimit, takeQuestion } from '../scripts/ai-daily.mjs';
 import { askOpenAi, bagytAiMiddleware, loadOpenAiKey, replyText, requestBody } from '../scripts/bagyt-ai-server.mjs';
 
 const KEY = 'sk-proj-ABCdef_0123456789-xyzXYZ0123456789';
@@ -34,16 +35,29 @@ test('Bagyt AI web: request is bounded, ends with the learner and is not stored 
 });
 
 test('Bagyt AI web: OpenAI errors become short codes; no key means no request', async () => {
-  let calls = 0;
+  let calls = 0; const take = () => {};
   const fake = status => async () => { calls++; return { ok: status === 200, status, json: async () => ({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }] }) }; };
   const ask = { instructions: 'x', messages: [{ role: 'user', text: 'a' }] };
-  assert.equal(await askOpenAi(ask, { key: KEY, fetchImpl: fake(200) }), 'ok');
-  await assert.rejects(askOpenAi(ask, { key: KEY, fetchImpl: fake(401) }), e => e === 'auth');
-  await assert.rejects(askOpenAi(ask, { key: KEY, fetchImpl: fake(429) }), e => e === 'rate');
-  await assert.rejects(askOpenAi(ask, { key: KEY, fetchImpl: async () => { throw new TypeError('fetch failed'); } }), e => e === 'network');
+  assert.equal(await askOpenAi(ask, { key: KEY, take, fetchImpl: fake(200) }), 'ok');
+  await assert.rejects(askOpenAi(ask, { key: KEY, take, fetchImpl: fake(401) }), e => e === 'auth');
+  await assert.rejects(askOpenAi(ask, { key: KEY, take, fetchImpl: fake(429) }), e => e === 'rate');
+  await assert.rejects(askOpenAi(ask, { key: KEY, take, fetchImpl: async () => { throw new TypeError('fetch failed'); } }), e => e === 'network');
   calls = 0;
   await assert.rejects(askOpenAi(ask, { key: undefined, fetchImpl: fake(200) }), e => e === 'no-key');
   assert.equal(calls, 0);
+});
+
+test('Bagyt AI web: one key sends ten questions a day, whoever asks', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bagyt-count-')), now = Date.UTC(2026, 11, 25, 12); let calls = 0;
+  const ask = { instructions: 'x', messages: [{ role: 'user', text: 'a' }] };
+  const fetchImpl = async () => { calls++; return { ok: true, status: 200, json: async () => ({ output: [{ type: 'message', content: [{ type: 'output_text', text: 'ok' }] }] }) }; };
+  const send = (at, question = ask) => askOpenAi(question, { key: KEY, fetchImpl, take: () => takeQuestion({ dir, limit: dailyLimit({}), now: at }) }).catch(error => error);
+  assert.equal(await send(now, {}), 'request'); // A question that is not sent is not counted.
+  const answers = await Promise.all(Array.from({ length: 25 }, () => send(now)));
+  assert.deepEqual([answers.filter(x => x === 'ok').length, answers.filter(x => x === 'rate').length, calls], [10, 15, 10]);
+  assert.equal(await send(now + 86400000), 'ok'); assert.equal(calls, 11);
+  assert.deepEqual([dailyLimit({ BAGYT_AI_DAILY: '3' }), dailyLimit({ BAGYT_AI_DAILY: '0' })], [3, 0]); assert.throws(() => dailyLimit({ BAGYT_AI_DAILY: 'много' }));
+  const file = join(dir, 'file'); writeFileSync(file, ''); assert.throws(() => takeQuestion({ dir: file, limit: 10, now }), error => error === 'storage');
 });
 
 function call(middleware, { url, method = 'POST', headers = {}, body = '' }) {

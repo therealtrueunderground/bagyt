@@ -7,7 +7,7 @@
 // BAGYT_HOST, PORT   where to listen, 127.0.0.1:8080 by default
 // BAGYT_DATA         database file, ~/.local/share/bagyt-web/school.sqlite by default
 // BAGYT_TRUST_PROXY  1 when the proxy sets X-Forwarded-For
-// OPENAI_API_KEY     optional, from the environment or .env; BAGYT_AI_DAILY limits all questions per day
+// OPENAI_API_KEY     optional, from the environment or .env; BAGYT_AI_DAILY limits all questions per day, 10 by default
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createReadStream, realpathSync } from 'node:fs';
@@ -18,6 +18,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { brotliCompress, constants as zlib, gzip } from 'node:zlib';
+import { dailyLimit } from './ai-daily.mjs';
 import { loadOpenAiKey } from './bagyt-ai-server.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -112,10 +113,9 @@ export async function build(out) {
 export async function openPublic({ origins, out, data = dataFile(), trustProxy = false, first = (_req, _res, next) => next() }) {
   loadOpenAiKey(root);
   const [{ openSchool }, { schoolMiddleware }] = await Promise.all([import('../server/school/store.mjs'), import('../server/school/api.mjs')]);
-  const total = Number(process.env.BAGYT_AI_DAILY ?? 1500);
-  if (!Number.isSafeInteger(total) || total < 0) throw new Error('BAGYT_AI_DAILY: нужно целое число.');
+  const total = dailyLimit();
   const store = openSchool(data), files = staticFiles(out, { https: origins.every(origin => origin.startsWith('https:')) });
-  const school = schoolMiddleware(store, { origins, trustProxy, ai: { perUser: 40, total } });
+  const school = schoolMiddleware(store, { origins, trustProxy, ai: { perUser: total, total } });
   const server = createServer({ requestTimeout: 30000, headersTimeout: 10000, maxHeaderSize: 16384 }, (req, res) => {
     if (req.url === '/healthz') { res.writeHead(204, { 'cache-control': 'no-store' }); return res.end(); }
     first(req, res, () => school(req, res, () => files(req, res)).catch(error => { console.error(error); res.destroy(); }));
