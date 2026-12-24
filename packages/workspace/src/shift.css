@@ -69,7 +69,7 @@
 .sl-say[data-tone="no"] { color: var(--b-red-600); font-weight: 600; } .sl-say[data-tone="ok"] { color: var(--b-green-600); font-weight: 600; }
 .sh input[type="range"] { inline-size: 100%; block-size: 34px; margin: 0; accent-color: var(--b-blue-600); }
 
-.sm-scene { background: #04070d; }
+.sm-scene { background: #04070d; } .sl-scene.sm-scene > p { color: #c9d4de; }
 .sm-place { font-size: 1rem; line-height: 1.45; color: var(--b-n-700); }
 .sm-scene dl { position: absolute; inset: auto 0 0; display: flex; gap: 1.75rem; padding: .625rem 1rem .75rem !important; background: #04070dd9; color: var(--b-n-0); }
 .sm-scene dt { font-size: .9375rem; color: #c9d4de; } .sm-scene dd { font: 750 clamp(1.125rem, 2.2vw, 1.75rem)/1.15 var(--bagyt-head); font-variant-numeric: tabular-nums; }
