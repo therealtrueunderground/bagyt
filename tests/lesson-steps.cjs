@@ -39,7 +39,7 @@ module.exports = function openLessonSteps(page) {
   const plain = Object.fromEntries(actions.map(name => [name, proto[name]]));
   async function reveal(locator) {
     const one = locator.first(), owner = locator.page();
-    const state = () => one.evaluate(covered, undefined, { timeout: 1500 }).catch(() => null);
+    const state = () => one.evaluate(covered, undefined, { timeout: 5000 }).catch(() => null);
     let found = await state();
     if (found === 'menu') await plain.click.call(owner.locator('[data-v1-more]'));
     if (found === 'tab') { await plain.click.call(owner.locator('[data-test-tab]')); found = await state(); }
@@ -60,7 +60,9 @@ module.exports = function openLessonSteps(page) {
     const wanted = name === 'waitFor' ? args[0]?.state ?? 'visible' : 'visible';
     try {
       if (wanted === 'visible') {
-        if (name === 'waitFor') await plain.waitFor.call(this, { ...args[0], state: 'attached' });
+        // On a busy computer the control may come later than the page: it can only be uncovered once it is there.
+        const limit = args.findLast(value => value && typeof value === 'object' && 'timeout' in value)?.timeout;
+        await plain.waitFor.call(name === 'waitFor' ? this : this.first(), { ...(limit !== undefined && { timeout: limit }), state: 'attached' });
         await reveal(this);
       }
       return await plain[name].apply(this, args);

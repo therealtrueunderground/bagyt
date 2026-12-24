@@ -16,7 +16,7 @@
 /* An old WebView drops a rule with :has() outside :is(), so the room under the wire follows the theme itself. */
 [data-winter] .app-frame:is([data-view=settings], [data-view=projects], [data-view=explore], [data-view=knowledge], [data-view=learn]:not(:has(.bagyt-learning))) .v1-main::before { content: ""; display: block; block-size: 1.875rem; }
 /* On the desktop the sections stand on the left, right under the wire. */
-[data-winter] .app-frame[data-platform=desktop]:not([data-view=studio], [data-view=path]) .v1-nav { padding-block-start: 2.25rem; }
+[data-winter] .app-frame[data-platform=desktop]:not([data-view=studio], [data-view=path], [data-desktop-document]) .v1-nav { padding-block-start: 2.25rem; }
 
 /* Night over the steppe, the same as in the film */
 [data-winter] .wn-night { position: relative; isolation: isolate; background: linear-gradient(#0a1628 0 18%, #0a162800 62%), url(./media/winter/steppe.webp) 50% 100% / cover no-repeat #10233f; color: var(--b-n-0); }
@@ -44,7 +44,10 @@
 .wn-button:focus-visible { outline: 3px solid var(--b-blue-600); outline-offset: 1px; }
 
 /* First screen of the application */
-[data-winter] .hl-hero.wn-night { padding-block: 4.5rem 5.25rem; }
+[data-winter] .hl .hl-hero.wn-night { padding-block: 4.5rem 5.25rem; }
+/* With saved work its line comes first, and the wire hangs over that line instead of the night. */
+[data-winter] .hl > .hl-resume { padding-block-start: 3.75rem; }
+[data-winter] .hl > .hl-resume + .hl-hero.wn-night { padding-block-start: 2.5rem; }
 [data-winter] .hl-hero.wn-night > .wn-snow { grid-area: 1 / 1 / -1 / -1; }
 [data-winter] .hl-hero :is(.hl-hero__text p, .hl-hero__scene > p) { color: #dbe6f4; }
 [data-winter] .hl-hero .hl-btn--quiet { border-color: #ffffff94; color: var(--b-n-0); } [data-winter] .hl-hero .hl-btn--quiet:hover { border-color: var(--b-n-0); background: #ffffff24; color: var(--b-n-0); }

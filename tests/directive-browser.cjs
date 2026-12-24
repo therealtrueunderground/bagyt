@@ -27,7 +27,8 @@ async function main(){
   const shown=loc=>loc.waitFor({state:'visible'})
   const nav=name=>page.locator('nav.v1-nav [data-section="'+name+'"]')
   const go=hash=>page.goto(base+'/?lang='+locale+hash,{waitUntil:'domcontentloaded'})
-  const shot=name=>page.screenshot({path:path.join(proof,locale+'-'+name+'.png'),animations:'disabled'})
+  // A picture is evidence, not a check: a busy shared computer may take longer over it than a person waits for a button.
+  const shot=name=>page.screenshot({path:path.join(proof,locale+'-'+name+'.png'),animations:'disabled',timeout:30000})
   const noPersistentMode=async()=>{
    assert.equal(await page.locator('.v1-learning-depth,[data-home-mode],.learn-modes,.bj-mode,input[name=web-depth]').count(),0);
   }

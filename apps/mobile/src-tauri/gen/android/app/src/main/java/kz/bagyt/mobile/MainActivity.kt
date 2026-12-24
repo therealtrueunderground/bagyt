@@ -2,6 +2,8 @@ package kz.bagyt.mobile
 
 import android.os.Bundle
 import android.view.View
+import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
@@ -24,5 +26,21 @@ class MainActivity : TauriActivity() {
       WindowInsetsCompat.Builder(windowInsets).setInsets(handled, Insets.NONE).build()
     }
     ViewCompat.requestApplyInsets(content)
+  }
+
+  // Wry has already added its own answer to Back: the previous page, or leaving.
+  // This one is asked first and closes an open panel instead, see ui/back.ts.
+  override fun onWebViewCreate(webView: WebView) {
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        webView.evaluateJavascript("window.bagytBack ? window.bagytBack() : false") { closed ->
+          if (closed != "true" && !isFinishing) {
+            isEnabled = false
+            onBackPressedDispatcher.onBackPressed()
+            isEnabled = true
+          }
+        }
+      }
+    })
   }
 }

@@ -1,59 +1,96 @@
 # BAĞYT
 
-A photo has a date on it. Does that tell you when it was taken, when the event happened, or when the photo was published?
+A sorting line in an Almaty warehouse has stopped putting boxes where they belong, and the truck leaves in thirty minutes. Which part do you measure first?
 
-BAĞYT is a bilingual atlas and workshop for questions like this. Compare sources, try a model, or make something of your own. The interface is available in Kazakh and Russian, and you can start in a browser without an account.
+I'm building BAĞYT for teenagers in Kazakhstan who are asked to pick a profession before they have seen one at work. You take a shift: a few minutes of somebody's real job, where something has already gone wrong and the decision is yours. Then there are lessons that explain what happened and a workshop where you can build your own version.
 
-![The cliffs and rock formations of Charyn Canyon in Kazakhstan](ui/media/charyn.jpg)
+The interface is in Kazakh and Russian. It's free, there is no sign-up, and it works offline once it has loaded.
 
-<sub>Charyn Canyon, Kazakhstan. Photo by kalpaktravel via [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Kazakhstan,_Charyn_Canyon.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).</sub>
+![The technician's shift: a 3D sorting line, its parts and a clock with 30 minutes left](.github/media/shift-line.webp)
 
-## Pick something to try
+**[Open it in a browser](https://therealtrueunderground.github.io/bagyt/app/)** · [Install it](https://therealtrueunderground.github.io/bagyt/downloads/) · [All releases](https://github.com/therealtrueunderground/bagyt/releases)
 
-| Start with | What you can do |
+## The five shifts
+
+| Job | What went wrong |
 | --- | --- |
-| **Charyn Canyon** | Compare a photograph with a document and decide what you can honestly write on an exhibit label. |
-| **The Moon** | Compare two phases and see how much of the lit half is visible from Earth. |
-| **A cover of your own** | Change the pattern and swap the colors. See what stands out at thumbnail size, then download the full-size PNG. |
+| Technician, a warehouse in Almaty | The sorting line is broken. A measurement takes 3 minutes, a repair takes 6. |
+| Landing engineer, lunar orbit | The ship is falling. Choose the height at which the engine starts. |
+| Data engineer, an orchard in Talgar | A camera throws ripe apples away. Find out what it was taught wrong. |
+| Fact-checker, a newsroom in Astana | A story about Charyn Canyon goes out in ten minutes and its author was in a hurry. |
+| Robot programmer, a workshop in Karaganda | Somebody turned the camera overnight, and the robot reaches for empty space. |
 
-The Atlas lets you follow a question further. The Workshop has a light model, a floor planner, and virtual labs for trying out ideas. Lessons, books, and hints are available when you want them.
+### Try this one
 
-## Run locally
+Open the [Moon shift](https://therealtrueunderground.github.io/bagyt/app/#shift/moon) and set the engine to start at **890 m**. The simulator says the landing is soft. Now land for real: the ship crashes. The simulator trusts the altimeter, and the real one can be wrong by 25 m. At **920 m** there is enough margin. At **1300 m** the fuel runs out before the ground.
 
-You'll need **Node.js 22.18 or later** and **pnpm 10.30.3**.
+The rules are ordinary functions in [`shift-model.ts`](packages/workspace/src/shift-model.ts), and [`shift.test.mjs`](tests/shift.test.mjs) checks them without a browser.
+
+## What else is inside
+
+- **Lessons:** 92 of them in 13 courses, from Moon phases to debugging a rule.
+- **Studio:** a 3D scene with physics where you build a line, program it and run it. There are also labs for space and for simple machine learning.
+- **Atlas and reading:** photographs, maps and documents to compare, and the full Russian text of "War and Peace".
+- **Bagyt AI:** a helper that gives hints instead of answers. In the public version the hints come from the lessons. No language model is involved.
+
+## Install
+
+| System | File | Good to know |
+| --- | --- | --- |
+| Android 7+, 64-bit | `.apk` | It isn't on Google Play, so the phone will ask for permission to install it. |
+| Windows 10 or 11, 64-bit | `.exe` | I don't have a paid certificate, so Windows shows a warning. Choose "More info", then "Run anyway". |
+| Debian 12, Ubuntu 22.04, Mint 21 or newer | `.deb` | `sudo apt install ./bagyt-1.0.0-linux-amd64.deb` |
+| Other Linux | `.AppImage` | `chmod +x` first. |
+| iPhone, Mac, Chromebook | none | Add the web version to the home screen or the Dock. |
+
+The install page lists the SHA-256 of every file.
+
+## Run it from source
+
+You need Node.js 22.18 or later and pnpm 10.30.3.
 
 ```sh
 git clone https://github.com/therealtrueunderground/bagyt.git
 cd bagyt
-pnpm install --frozen-lockfile --ignore-scripts
+pnpm install --frozen-lockfile
 node scripts/launch.mjs demo
 ```
 
-- **Project site:** [localhost:4180](http://127.0.0.1:4180/)
-- **Web app:** [localhost:4179](http://127.0.0.1:4179/)
-- To launch just the web app, run `node scripts/launch.mjs web`. Press `Ctrl+C` to stop either launch.
+The site opens at [127.0.0.1:4180](http://127.0.0.1:4180/) and the application at [127.0.0.1:4179](http://127.0.0.1:4179/). `Ctrl+C` stops both.
 
-Saved Web projects stay in your browser profile at that address and port. There is no cloud sync. Export work you want to keep before clearing browser data. A quick cover draft is temporary, so download the PNG before leaving the editor.
+To let Bagyt AI use a language model on your own computer, put `OPENAI_API_KEY=...` into `.env`. Questions then go to OpenAI and are billed to your key.
 
-## Around the repository
+The desktop and Android applications are built with [Tauri](https://tauri.app/) and need Rust. The exact steps for Windows and Linux are in [`installers.yml`](.github/workflows/installers.yml).
 
-| Path | What's there |
-| --- | --- |
-| [`apps/site`](apps/site), [`apps/web`](apps/web) | The project site and web app |
-| [`packages/journeys`](packages/journeys), [`packages/workspace`](packages/workspace) | The Atlas, models, editors, and project interface |
-| [`apps/desktop`](apps/desktop), [`apps/mobile`](apps/mobile) | Source for the Tauri desktop and Android clients; building them requires native tools |
-| [`server`](server) | Server code, not required for the local web demo |
+### Tests
 
 ```sh
 pnpm check
-node --test tests/launch.test.mjs
+pnpm test
+node --test tests/*.test.mjs
+node tests/run-browser.mjs     # needs playwright-core and Chromium
 ```
 
-BAĞYT is under active development. The local web demo is the simplest way to try it. See [NOTICE](NOTICE) for material sources and third-party attribution.
+## What it doesn't do
+
+- **No sync.** Projects and the shift diary stay on the device where you made them. Export a project before you clear the browser or remove the application.
+- **The shifts are simplified.** They show how a decision is made. They don't teach the job or measure your abilities.
+- **iPhone is untested.** I don't have one. It should work through Safari, but I can't promise it.
+- **The desktop applications have no automatic updates.** Install a new version over the old one.
+- **3D needs WebGL.** Without it every shift can still be finished using the panel next to the picture.
+- **NASA videos in the lessons need the internet.** The rest works offline.
+- **I checked the Kazakh text myself, with a dictionary.** If something sounds wrong, please [open an issue](https://github.com/therealtrueunderground/bagyt/issues).
+
+## Where things are
+
+| Path | What's there |
+| --- | --- |
+| [`apps`](apps) | The site, the web application, and the desktop and Android shells |
+| [`packages/workspace`](packages/workspace) | Shifts, lessons, Studio and the shared interface |
+| [`packages/journeys`](packages/journeys) | The Atlas |
+| [`server`](server) | An optional server for classes, see [SCHOOL_SERVER.md](docs/SCHOOL_SERVER.md). The public version doesn't use it. |
+| [`tests`](tests) | Rules, browser scenarios and a walk through the real desktop window |
 
 ## License
 
-BAĞYT's own source code is licensed under the [MIT License](LICENSE).
-Third-party materials, including photographs, maps, textures, and videos,
-are not covered by the MIT License and remain subject to their own terms.
-See [NOTICE](NOTICE) and the credits accompanying those materials.
+The code is under the [MIT License](LICENSE). Photographs, maps, films and texts by other people keep their own terms: see [CREDITS.md](CREDITS.md) and [NOTICE](NOTICE).

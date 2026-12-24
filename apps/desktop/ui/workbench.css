@@ -2,7 +2,7 @@
    a scrolling web page. The rest of the product keeps the discovery rail. */
 .app-frame[data-desktop-document] .v1-shell {
   --desk:var(--b-n-50); --current:var(--tint); --bar:52px; --hit:36px;
-  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto auto;
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto auto auto auto;
   grid-template-rows:minmax(var(--bar),auto) 1fr; align-items:center;
   background:var(--panel); line-height:1.4;
 }
@@ -17,6 +17,7 @@
   flex-direction:row; padding:0; gap:.15rem; border:0; flex-wrap:wrap;
 }
 .app-frame[data-desktop-document] .v1-top > button {margin-inline-end:.5rem;}
+.app-frame[data-desktop-document] #compact-guide-target {grid-column:6; grid-row:1; margin-inline-end:.5rem;}
 .app-frame[data-desktop-document] .v1-shell .v1-find {
   background:var(--bg); margin-inline-end:.4rem; padding-inline:.7rem; gap:.5rem;
 }
@@ -56,6 +57,8 @@
 .desk-pending:has(~ [data-save=saving]) {display:none;}
 [data-desktop-document] .guide-studio {margin-top:1rem;}
 [data-desktop-document] :is(.guide-studio .guide-head,.ls-head) h1 {font-size:1.5rem;}
+/* The stage is 16:9. Keep its shadow reading in the window instead of just below it. */
+[data-desktop-document] .ls-board {max-inline-size:max(24rem,calc((100vh - 22.5rem) * 16 / 9));}
 [data-desktop-document] .save-note {font-size:0.8125rem; margin:0; padding:.2rem 0 .45rem;}
 [data-desktop-document] .foot {margin:.4rem 0; padding:0; border:0;}
 @media (max-width:1179px) {

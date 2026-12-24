@@ -75,7 +75,7 @@ const proof={oldName,newName,syntheticProfile:true}
  const profile=await io.mkdtemp(path.join(out,'profile-'))
  const launch=()=>chromium.launchPersistentContext(profile,{viewport:{width:1280,height:900}})
  let c,p
- async function settings(){await go(p,'settings');await q(p,'.web-offline h2').waitFor()}
+ async function settings(){await go(p,'settings');await q(p,'#web-offline-title').waitFor()}
  async function openProject(title){
   await go(p,'projects')
   await q(p,'[data-project-slot]').filter({hasText:title}).click()

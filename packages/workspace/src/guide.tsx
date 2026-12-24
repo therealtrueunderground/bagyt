@@ -28,7 +28,8 @@ export interface ContestGuideProps extends GuideContext {
 }
 
 export interface FloatingGuideProps extends Omit<ContestGuideProps, 'active'> {
-  surface?: 'web' | 'studio' | 'mobile' | undefined
+  /** On a phone and in a desktop document the launcher stands in the header: there it cannot cover the work. */
+  surface?: 'web' | 'studio' | 'mobile' | 'document' | undefined
   /** Set --bagyt-guide-dock on the existing Studio layout, in pixels. */
   onDockChange?: ((width: number) => void) | undefined
 }
@@ -222,7 +223,7 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
   const [target, setTarget] = useState<HTMLElement | null>(null)
   const [dockTop, setDockTop] = useState(0)
   const [customWidth, setCustomWidth] = useState<number>()
-  const inline = surface !== 'studio' && (surface === 'mobile' || isResearchGuide(context.section))
+  const inline = surface !== 'studio' && (surface === 'mobile' || surface === 'document' || isResearchGuide(context.section))
   const slot = surface === 'studio' || inline ? target : null
   const studioMode = surface === 'studio' || slot?.id === 'studio-guide-target'
   const docked = open && studioMode && view.width >= 1080 && view.height >= 540 && !!onDockChange

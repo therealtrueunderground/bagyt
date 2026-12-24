@@ -20,8 +20,14 @@ Moon: CGI Moon Kit, NASA's Scientific Visualization Studio
   https://svs.gsfc.nasa.gov/4720/
 Charyn Canyon: kalpaktravel, CC BY 2.0
   https://commons.wikimedia.org/wiki/File:Kazakhstan,_Charyn_Canyon.jpg
+Star trails over Paranal: ESO/F. Kamphues, CC BY 4.0
+  https://www.eso.org/public/images/potw2040a/
+Mars: NASA/JPL-Caltech, Viking images processed by USGS
+  https://science.nasa.gov/3d-resources/mars/
 The Blue Marble, Apollo 17: NASA Johnson Space Center, AS17-148-22727
   https://science.nasa.gov/earth/earth-observatory/the-blue-marble-from-apollo-17-1133/
+The seasons: NASA/Goddard Space Flight Center Conceptual Image Lab, Walt Feimer (HTSI)
+  https://svs.gsfc.nasa.gov/20063/
 A year on Mars: Courtesy NASA/JPL-Caltech
   https://www.jpl.nasa.gov/videos/mars-in-a-minute-how-long-is-a-year-on-mars/
 Shadow Zone: Steve Dutch, USGS, public domain
@@ -30,7 +36,7 @@ Shadow Zone: Steve Dutch, USGS, public domain
   https://ru.wikisource.org/
 Changes made to these materials are described in
   https://github.com/therealtrueunderground/bagyt/blob/main/NOTICE
-NASA, JPL, USGS and the authors do not endorse BAĞYT.`
+NASA, JPL, USGS, ESO and the authors do not endorse BAĞYT.`
 
 /** Every library that the browser part really loads, with everything those load in turn. */
 export function browserLibraries() {

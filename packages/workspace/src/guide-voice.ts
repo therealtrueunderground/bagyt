@@ -20,8 +20,15 @@ export interface RecognitionEngine {
 }
 type SpeechWindow = Window & { SpeechRecognition?: RecognitionEngine; webkitSpeechRecognition?: RecognitionEngine }
 
+/**
+ * Android WebView offers the interface but has nothing behind it: one question about a language
+ * ends the renderer, and the whole application closes with it. That is our own Android application
+ * and every page opened inside a messenger. Chrome itself has no "Version/4.0" in its name.
+ */
+export const androidWebView = (agent: string) => /Android/.test(agent) && /; wv\)|Version\/\d+\.\d+ Chrome\//.test(agent)
+
 export function browserRecognition(): RecognitionEngine | undefined {
-  if (typeof window === 'undefined' || !window.isSecureContext) return undefined
+  if (typeof window === 'undefined' || !window.isSecureContext || androidWebView(navigator.userAgent)) return undefined
   try {
     const host = window as SpeechWindow
     return host.SpeechRecognition ?? host.webkitSpeechRecognition

@@ -2,9 +2,11 @@ import { createRoot } from 'react-dom/client';
 import { Workspace } from '@bagyt/workspace';
 import { nativeShelf } from '@bagyt/native-store';
 import charynImage from '../../../ui/media/charyn.jpg';
+import { listenForBack } from './back';
 import { MobileHome } from './mobile-home';
 import './mobile.css';
 
+listenForBack();
 const root=createRoot(document.getElementById('root')!);
 function start(){
  root.render(<main className="mobile-launch" aria-busy="true"><strong>BAĞYT</strong><div role="status">

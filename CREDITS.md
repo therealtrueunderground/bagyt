@@ -1,5 +1,7 @@
 # BAĞYT · источники и права на материалы
 
+Здесь перечислены чужие материалы внутри BAĞYT 1.0.0, их авторы, лицензии и то, что я в них изменил. Краткий список на английском лежит в [NOTICE](NOTICE), лицензии библиотек собраны в [`ui/licenses.txt`](ui/licenses.txt).
+
 В сценах полёта используются две локальные карты из Атласа. Их JPEG-файлы не изменены: 13.12.2026 проверено совпадение SHA‑256 с оригиналами. При отрисовке меняются проекция, масштаб и освещение.
 
 ## Земля
@@ -13,6 +15,25 @@ SHA‑256: `767ee1dc6eb3802699bfccf6f264880f8acd0b80de3191cd24984fe279b07b7c`.
 SHA‑256: `b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109`.
 
 Учебное использование по [правилам NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/). Лицензия земной карты на лунную не распространяется. Указание источника не означает одобрения BAĞYT со стороны NASA.
+
+## Марс
+
+[Карта Марса · NASA/JPL-Caltech](https://science.nasa.gov/3d-resources/mars/), снимки Viking, обработка USGS. [Оригинал `Mars.jpg`](https://assets.science.nasa.gov/content/dam/science/cds/3d/resources/image/mars/Mars.jpg), в проекте копия 1024 × 512 с сервера NASA без правок: [`mars-viking-nasa.jpg`](packages/journeys/src/media/mars-viking-nasa.jpg).
+SHA‑256: `4a0b23c0da1a43a36e9ccb20c3e8bce9b1166fb5a679a50a651b12a976d2d81a`.
+
+## Фотографии
+
+- **Чарынский каньон:** [kalpaktravel, 2019](https://commons.wikimedia.org/wiki/File:Kazakhstan,_Charyn_Canyon.jpg), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Уменьшенная копия Wikimedia, в интерфейсе кадрируется.
+- **Следы звёзд над Параналем:** [ESO/F. Kamphues](https://www.eso.org/public/images/potw2040a/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Копия 1280 × 852; для обложки курса уменьшена и обрезана.
+- **Земля с Apollo 17:** [NASA Johnson Space Center, AS17-148-22727](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-from-apollo-17-1133/), 7 декабря 1972 года.
+
+## Рисунки
+
+Барс и зимняя степь созданы для BAĞYT. Обложки курсов и ракета на главной — сгенерированные иллюстрации, а не фотографии и не доказательства. Обложка урока о конвейере снята с модели BAĞYT.
+
+## Шрифты
+
+[Montserrat](https://github.com/JulietaUla/Montserrat) и [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1. Оставлены только нужные буквы и знаки. Тексты лицензий: [`montserrat.LICENSE.txt`](ui/fonts/montserrat.LICENSE.txt), [`inter.LICENSE.txt`](ui/fonts/inter.LICENSE.txt).
 
 ## Как читать сцену
 
@@ -28,6 +49,7 @@ SHA‑256: `b246064f217f8d479df78c49c7c8595a8f5fbda008a72fd539978d2e121e0109`.
 
 - «Почему меняется вид Луны?» — [NASA eClips · Moon Phases and Shadows](https://science.nasa.gov/eclips/videos/moon-phases-and-shadows/), Arizona State Preparatory Academy. Плеер загружает опубликованные NASA MP4 и английский VTT только после выбора. Фрагменты: 0:17–1:08 и 1:08–2:33. Доступ к записи из [старого учебного листа](https://assets.science.nasa.gov/content/dam/science/cds/eclips/assets/documents/nasa-spotlite-interactive-lesson-moon-phases-and-shadows-student.pdf#page=4) ограничен, её не встраиваем. Обложка использует карту LROC, авторы указаны выше.
 - Отдельный пример для Web: [NASA Goddard · Moon Phase and Libration, 2026](https://science.nasa.gov/svs/moon-phase-and-libration-2026/), [0:12–0:42](https://www.youtube.com/watch?v=u1oZ_2wMtzA&t=12s). Официальный плеер YouTube в режиме повышенной конфиденциальности открывается только по явному запросу. Копий этих двух фильмов NASA в проекте нет.
+- «Почему сменяются времена года?» — [Changing Solar Insolation](https://svs.gsfc.nasa.gov/20063/), NASA/Goddard Space Flight Center Conceptual Image Lab, Walt Feimer (HTSI). Файл NASA без изменений: `packages/journeys/src/media/seasons.webm`, SHA-256 `19362a289d34d2e47f16b85d646103bde76814fd94da6bc08b6e375ca196432c`. Показывается фрагмент 0:07–0:19; кадры `seasons-june.jpg` и `seasons-december.jpg` взяты из него.
 - «Что скрывает поверхность Земли?» — [USGS · Shadow Zone](https://www.usgs.gov/media/videos/shadow-zone), Steve Dutch, University of Wisconsin–Green Bay. Public Domain. Фильм без звука, пояснения BAĞYT на русском и казахском. Исходник — тот же `packages/journeys/src/media/shadowzone.mp4`, что в Атласе (SHA-256 `4326f7860a439625b1d74e448c41f53e58c72fbcbcffa0264a6a1d1354cc3b45`). Для Desktop без H.264 добавлена копия Theora 960×540, длина сохранена (9,067 с), SHA-256 `48baf8ba5a6caca92eac45cfef5cc6edea1f10de806a9d79f8d6230e40e7ae25`.
 
 Воспроизведение конвертации в каталоге без готовой копии (команда не перезаписывает существующий файл):
@@ -49,10 +71,9 @@ ffmpeg -nostdin -n -loglevel error -threads 1 -i packages/journeys/src/media/sha
 
 Включены 360 глав из пяти закреплённых редакций, без иллюстраций, пагинации и примечаний электронной редакции. Форматирование нормализовано, сохранены французские вставки, стихи и основной текст эпилога. Первая глава второй части тома 2 обозначена номером 1 в навигации, хотя заголовок в источнике отсутствует. Внешних запросов при чтении нет. Данные отделены от кода в `packages/workspace/src/reading-corpus-*.ts`. Карточки прав привязаны к отпечаткам этих читаемых редакций; изменённый текст не наследует атрибуцию только из-за того же ID. Воспроизведение: сохранить HTML по ссылкам выше под именем `<oldid>.html` и запустить `python3 scripts/import-reading-wikisource.py <каталог HTML> packages/workspace/src` с `lxml`.
 
+## Другие материалы
 
-## Материалы текущей Web-версии
-
-- Неизменный фрагмент [Mars in a Minute: How Long is a Year on Mars?](https://www.jpl.nasa.gov/videos/mars-in-a-minute-how-long-is-a-year-on-mars/) — Courtesy NASA/JPL-Caltech. Фрагмент укорочен, перекодирован, без звука; кредит показан в интерфейсе. Применяется [политика использования JPL](https://www.jpl.nasa.gov/jpl-image-use-policy/). Использование не означает поддержку продукта NASA, JPL или Caltech. Файл уже был в предшествующей публичной версии и в этой поставке не менялся.
+- Фрагмент [Mars in a Minute: How Long is a Year on Mars?](https://www.jpl.nasa.gov/videos/mars-in-a-minute-how-long-is-a-year-on-mars/) — Courtesy NASA/JPL-Caltech. Укорочен, перекодирован, без звука; кредит показан в интерфейсе. Применяется [политика использования JPL](https://www.jpl.nasa.gov/jpl-image-use-policy/). Использование не означает поддержку продукта NASA, JPL или Caltech.
 - Две локальные схемы в `packages/workspace/src/learning-original-media/` — оригинальные материалы BAĞYT о фотометрии и выборках. Каталог содержит собственные MP4, исходные схемы, проверяемые карточки и субтитры RU/KK. В роликах нет внешних видеокадров или звуковых дорожек.
-- Четыре WebP в `apps/site/public/workspaces/` — снимки BAĞYT Web на изолированных синтетических проектах, без личных записей. Это не снимки нативного Desktop или Android.
+- Снимки в `apps/site/public/workspaces/` сделаны в BAĞYT Web на учебных проектах, без личных записей.
 - Уведомления библиотек: [Three.js](ui/three.LICENSE.txt), [cannon-es](ui/cannon-es.LICENSE.txt), [Radix Primitives](ui/radix-primitives.LICENSE.txt).

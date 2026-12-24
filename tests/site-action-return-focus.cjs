@@ -80,6 +80,8 @@ const baseline=process.env.BAGYT_RESUME_BASELINE==='1';
       day:await el.locator('[data-earth-day][aria-pressed=true]').getAttribute('data-earth-day'),
       tilt:await el.locator('[data-earth-tilt]').getAttribute('aria-pressed')};
    };
+   // The link follows the globe a moment later: read its address only when the last change is in it.
+   await p.waitForFunction(()=>new URL(document.querySelector('#earth .earth-routes > a').href).searchParams.get('earth')?.endsWith(':0.5:0'));
    const earthIn=await measure('#earth'),seasons='[data-atlas-node="concept:space-seasons"]';
    const earthLink=q('#earth .earth-routes > a').first(),destination=await earthLink.getAttribute('href');
    await earthLink.press('Enter');await q(seasons).waitFor();
