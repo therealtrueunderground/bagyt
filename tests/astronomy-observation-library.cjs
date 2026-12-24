@@ -139,7 +139,9 @@ async function addMoonRecord(){
   await ctl('query').fill('');await ctl('source').selectOption('local');
   const v1=await define('Два положения Луны'),one=await file(v1,'moon-v1');
   await apply(v1,'moon');await addMoonRecord();assert.equal(await phase('b'),1);
-  await a('angle-b-270').press('Enter');assert.equal(await phase('b'),.5);
+  await a('angle-b-270').press('Enter');
+  // The number follows the button a moment later; a lost press still fails here.
+  await a('fraction-b').and(q('[data-value="0.500000"]')).waitFor();assert.equal(await phase('b'),.5);
   await ctl('base').selectOption(v1);const v2=await define('Два положения Луны',2),two=await file(v2,'moon-v2');
   assert.equal(JSON.parse(two).payload.settings.b.angle,270);
   assert.deepEqual(await file(v1,'moon-v1-unchanged'),one);
