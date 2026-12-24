@@ -651,6 +651,8 @@ body:has(.v1-destinations[open]) { overflow: hidden; }
 }
 /* Full-bleed pages own their gutters. */
 .v1-shell[data-platform]:not([data-studio-workbench]) .v1-main:has(> :is(.hl, .cc)) { padding-inline: 0; padding-block-start: 0; }
+/* An old Android WebView does not know :has(); the first page must reach the edges there too. */
+@supports not selector(:has(a)) { .app-frame[data-view=home] .v1-shell[data-platform]:not([data-studio-workbench]) .v1-main { padding-inline: 0; padding-block-start: 0; } }
 .v1-shell[data-platform=web] .v1-main:has(> .hl) { padding-block-end: 0; }
 .hl > .hl-projects { max-inline-size: 72rem; margin-block-start: 2rem; padding-inline: 1.5rem; box-sizing: border-box; }
 .hl > .hl-projects > summary { min-block-size: 48px; align-content: center; cursor: pointer; font-weight: 600; }

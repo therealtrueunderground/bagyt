@@ -33,6 +33,14 @@
 @container (max-width: 15rem) {
   .sb li a { grid-template-columns: minmax(0, 1fr); padding-inline: 0; } .sb-role, .sb-state { grid-column: 1; }
 }
+/* A WebView without container queries looks at the window: a phone must never get four columns. */
+@supports not (container-type: inline-size) {
+  @media (max-width: 46rem) {
+    .sb li a { grid-template-columns: 5.5rem minmax(0, 1fr); gap: .125rem .75rem; align-items: start; padding-block: 1rem; }
+    .sb time { font-size: 1.125rem; }
+    .sb-role { grid-column: 2; } .sb-state { grid-column: 2; justify-self: start; }
+  }
+}
 @media (prefers-reduced-motion: reduce) { .sb time i { animation: none; } }
 /* As a page of its own the board fills the window down to the lower edge. */
 .v1-main:has(> .sb) { display: grid; padding: 0; background: var(--b-n-950); }
