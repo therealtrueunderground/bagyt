@@ -3,7 +3,7 @@ import type { KeyboardEvent, PointerEvent } from 'react'
 import type { Language } from './model'
 import { auKm, periodDays, planets, solarOrbit, type Planet, type SolarPose, type SolarScale, type SolarView } from './flagship-solar-model'
 import { solarPainter, type SolarHit } from './flagship-solar-paint'
-import dayMap from './earth-daymap.jpg'
+import dayMap from './earth-daymap.webp'
 // NASA/Jet Propulsion Laboratory & Caltech · Viking imagery processed by USGS.
 // https://science.nasa.gov/3d-resources/mars/
 // Educational use: https://www.nasa.gov/nasa-brand-center/images-and-media/

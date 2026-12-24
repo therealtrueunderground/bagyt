@@ -6,8 +6,8 @@
 
 ## Земля
 
-[Earth Day Map · Solar System Scope / INOVE](https://www.solarsystemscope.com/textures/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Оригинал `2k_earth_daymap.jpg`](https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg) → [`earth-daymap.jpg`](packages/journeys/src/earth-daymap.jpg), 2048 × 1024.
-SHA‑256: `767ee1dc6eb3802699bfccf6f264880f8acd0b80de3191cd24984fe279b07b7c`.
+[Earth Day Map · Solar System Scope / INOVE](https://www.solarsystemscope.com/textures/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Оригинал `2k_earth_daymap.jpg`](https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg) → [`earth-daymap.webp`](packages/journeys/src/earth-daymap.webp), 2048 × 1024, пересжата в WebP с качеством 84 без других изменений.
+SHA‑256 оригинала: `767ee1dc6eb3802699bfccf6f264880f8acd0b80de3191cd24984fe279b07b7c`, файла в проекте: `e16c80382f2aeb2854996760de991502397dde84928e224667b0e63b47826e9e`.
 
 ## Луна
 

@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
-import day from '../../journeys/src/earth-daymap.jpg'
+import day from '../../journeys/src/earth-daymap.webp'
 import lunar from '../../journeys/src/media/lunar-lroc.jpg'
 import type { FlightState, LunarDesign } from './lunar-model'
 import { flightCanvas, flightGPU, type FlightDraw, type Orbit, type Pose } from './lunar-flight-paint'

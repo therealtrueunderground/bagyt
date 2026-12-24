@@ -1,6 +1,6 @@
 // The landing in 3D. Heights and speeds come from the model; this file only shows them.
 import * as T from 'three'
-import dayMap from '../../journeys/src/earth-daymap.jpg'
+import dayMap from '../../journeys/src/earth-daymap.webp'
 import { moonGround } from './moon-ground'
 import type { Descent } from './shift-model'
 
@@ -20,7 +20,7 @@ export function moonScene(canvas: HTMLCanvasElement): MoonScene {
   const stars = keep(new T.BufferGeometry()), dots: number[] = []
   for (let i = 0, s = 7; i < 700; i++) { const n = () => { s = Math.imul(s, 16807) % 0x7fffffff; return Math.abs(s) / 0x7fffffff }; const a = n() * Math.PI * 2, b = Math.asin(n()); dots.push(Math.cos(a) * Math.cos(b) * 40000, Math.sin(b) * 40000, Math.sin(a) * Math.cos(b) * 40000) }
   stars.setAttribute('position', new T.Float32BufferAttribute(dots, 3)); const night = new T.Points(stars, keep(new T.PointsMaterial({ color: '#8c96aa', size: small ? 1.9 : 1.4, sizeAttenuation: false }))); scene.add(night)
-  // The Earth from NASA pictures, twice as large as it really looks from there: the page says so.
+  // The Earth map is by Solar System Scope, see CREDITS.md. It is twice as large as it really looks from there: the page says so.
   const day = keep(new T.TextureLoader().load(dayMap, () => { dirty = true })); day.colorSpace = T.SRGBColorSpace; day.anisotropy = 4
   const earth = new T.Mesh(keep(new T.SphereGeometry(1220, 48, 32)), keep(new T.MeshStandardMaterial({ map: day, roughness: .75, metalness: 0 }))); earth.position.set(-9800, 9700, -33000); earth.rotation.set(.35, 2.4, .2)
   const air = new T.Mesh(keep(new T.SphereGeometry(1290, 48, 32)), keep(new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { sun: { value: new T.Vector3(-90, 46, 34).normalize() } },

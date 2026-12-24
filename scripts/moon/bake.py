@@ -92,10 +92,10 @@ raw = np.round(h * 4).astype('<i2').tobytes(); print('heights', len(raw), h.min(
 (out / 'valley-heights.ts').write_text(f"/** Baked by scripts/moon/bake.py: {GRID} x {GRID} heights in quarters of a metre, 16 bits each. */\nexport const GRID = {GRID}\nexport const heights = '{base64.b64encode(raw).decode()}'\n")
 
 # The globe: colour and slopes.
-Image.open(src / 'lroc_color_2k.jpg').convert('RGB').save(out / 'globe-colour.webp', quality=80, method=6)
+Image.open(src / 'lroc_color_2k.jpg').convert('RGB').save(out / 'globe-colour.webp', quality=66, method=6)
 with rasterio.open(src / 'ldem_16_uint.tif') as w: z = w.read(1).astype('f4') / 2
-z = nd.zoom(nd.gaussian_filter(z, .8, mode=['nearest', 'wrap']), (1024 / z.shape[0], 2048 / z.shape[1]), order=1); cell = np.pi * R / 1024
-lats = np.radians(90 - (np.arange(1024) + .5) * 180 / 1024)[:, None]; gy, gx = np.gradient(z, cell); gx = gx / np.maximum(np.cos(lats), .15)
+z = nd.zoom(nd.gaussian_filter(z, .8, mode=['nearest', 'wrap']), (768 / z.shape[0], 1536 / z.shape[1]), order=1); cell = np.pi * R / 768
+lats = np.radians(90 - (np.arange(768) + .5) * 180 / 768)[:, None]; gy, gx = np.gradient(z, cell); gx = gx / np.maximum(np.cos(lats), .15)
 n = np.dstack([-gx * 3.2, gy * 3.2, np.ones_like(z)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
-Image.fromarray(((n * .5 + .5) * 255 + .5).astype('u1')).save(out / 'globe-slopes.webp', quality=82, method=6)
+Image.fromarray(((n * .5 + .5) * 255 + .5).astype('u1')).save(out / 'globe-slopes.webp', quality=66, method=6)
 for f in ('globe-colour.webp', 'globe-slopes.webp'): print(f, (out / f).stat().st_size)

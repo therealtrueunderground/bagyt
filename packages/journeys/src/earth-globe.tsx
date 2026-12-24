@@ -4,7 +4,7 @@ import { earthBasis, earthNormal, earthSection, earthSectionRadius, earthRadii,
   airBandAt, airBandPick, earthLayers, atmosphereLayers, nightBand, type EarthMode } from './earth-model'
 import {clamp, earthZoom, pinchCamera, wrapLongitude as longitude, type EarthCamera} from './earth-view'
 import fragment from './earth-globe.frag?raw'
-import dayMap from './earth-daymap.jpg'
+import dayMap from './earth-daymap.webp'
 import './earth-globe.css'
 
 // Original, unchanged JPEG: https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg

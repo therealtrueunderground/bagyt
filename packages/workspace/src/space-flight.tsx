@@ -12,7 +12,7 @@ import {paintFlightScene,resizeCanvas,type Camera,type HistoryPoint} from './spa
 import {lessonCheckpoint,orbitLessonBuild,orbitLessonHeading,orbitLessonStep,ORBIT_LESSON_HEADING,ORBIT_LESSON_TARGET,ORBIT_LESSON_TURN} from './space-training'
 import {MAX_ATTEMPTS,isTerminal,lastControls,recordTick,restoreAttempt,startAttempt,type Attempt} from './space-experiments'
 import type {SpaceProject} from './space-project'
-import daymap from '../../journeys/src/earth-daymap.jpg'
+import daymap from '../../journeys/src/earth-daymap.webp'
 import moonmap from '../../journeys/src/media/lunar-lroc.jpg'
 
 export type FlightBridge={pauseAndSnapshot():Attempt|null}
