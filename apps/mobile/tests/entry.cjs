@@ -10,7 +10,8 @@ const dist = process.env.BAGYT_MOBILE_DIST || path.join(__dirname, '../dist');
 const base = 'https://mobile.invalid';
 
 async function openHomeTools(page) {
-  const home=page.locator('.v1-main > details.v1-local');
+  // The page starts with shifts and lessons; the photograph and the Atlas are folded below them.
+  const home=page.locator('.v1-main details.hl-projects');
   await home.waitFor({state:'attached'});
   if (!await home.evaluate(el=>el.open)) await home.locator(':scope > summary').tap();
   await page.locator('.pocket-view').waitFor();
@@ -97,6 +98,12 @@ async function check(browser, lang, mode, width, height) {
   const home = async () => {
     await q('.v1-nav [data-section=home]').tap();
     await openHomeTools(page);
+  };
+  // Four sections are on the bar. With large text the bar keeps one button and all of them move into its menu.
+  const go = async section => {
+    const target = q('.v1-nav [data-section='+section+']');
+    if (!await target.isVisible()) await q('[data-v1-more]').tap();
+    await target.tap();
   };
   await page.goto(base);
   if (mode !== 'vertical') await chooseSettings(page,lang,mode === 'engineering' || mode === 'logic-access' ? 'studio' : mode === 'flagship' ? 'guided' : mode);
@@ -260,10 +267,14 @@ async function check(browser, lang, mode, width, height) {
       assert.equal(await field.inputValue(),name);
       assert(compactLandscape.visibleScene>=110&&compactLandscape.inspectorInView&&compactLandscape.distinctBars&&compactLandscape.controls44&&Math.abs(compactLandscape.panelTop-compactLandscape.sceneTop)<=2,JSON.stringify(compactLandscape));
       await shot('landscape-with-system-space');
+      // The tools stay at hand; only the precision settings fold away.
+      for (const shown of [false,true,false]) {
+        await q('[data-sp-snap]').waitFor({state:shown?'visible':'hidden'});
+        assert(await q('[data-sp-tool=translate]').isVisible());
+        await tap('[data-sp-more-tools]');
+      }
       await tap('[data-sp-more-tools]');
-      await q('[data-sp-tool=translate]').waitFor();
-      await tap('[data-sp-more-tools]');
-      await q('[data-sp-tool=translate]').waitFor({state:'hidden'});
+      await q('[data-sp-snap]').waitFor({state:'hidden'});
       await tap('[data-studio-command-strip] [data-studio-palette-open]');
       await tap('[data-studio-command-pick=export]');
       await q('dialog[open] [data-transfer-json]').waitFor();
@@ -432,8 +443,7 @@ async function check(browser, lang, mode, width, height) {
   await q('[data-atlas-open="interest:game-code"]:focus').waitFor();
   await shot('catalog');
   assert.equal(rows.size, 0, 'Discovery must not write a project');
-  await q('[data-v1-more]').tap();
-  await q('.v1-nav [data-section=studio]').tap();
+  await go('studio');
   await q('[data-hub-action=tools]').tap();
   await q('[data-v1-start-tool=light]').tap();
   await q('.light-studio').waitFor();
@@ -470,8 +480,7 @@ async function check(browser, lang, mode, width, height) {
   assert(trash.has(saved[0]));
   await home();
   assert.equal(await q('[data-mobile-resume]').count(),0);
-  await q('[data-v1-more]').tap();
-  await q('.v1-nav [data-section=studio]').tap();
+  await go('studio');
   await q('[data-hub-action=tools]').tap();
   await q('[data-v1-start-tool=light]').tap();
   await q('.light-studio').waitFor();

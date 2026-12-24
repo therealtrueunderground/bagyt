@@ -19,7 +19,7 @@
     .v1-shell[data-platform=mobile] .eg .eg-bar {flex-wrap:wrap;justify-content:center;}
   }
 }
-.v1-shell[data-platform=mobile]:not([data-help-mode=guided]) {--hit:48px;}
+.v1-shell[data-platform=mobile][data-help-mode] {--hit:48px;}
 .v1-shell[data-platform=mobile] .va-heading {margin:0;align-items:center;gap:.35rem .6rem;}
 .v1-shell[data-platform=mobile] .va-heading h1 {font-weight:750;font-size:1.5rem;line-height:1.2;}
 .v1-shell[data-platform=mobile] .va-index {padding-block-start:.6rem;}
