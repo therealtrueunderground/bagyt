@@ -19,6 +19,7 @@ import { apollo17 } from '../../../ui/media/apollo17';
 import lessonsCover from '../../../packages/workspace/src/media/home/book-cover.webp';
 import atlasCover from '../../../packages/workspace/src/media/home/launch-cover.webp';
 import workshopCover from '../../../packages/workspace/src/media/home/design.webp';
+import { Garland, WinterButton } from '../../../packages/workspace/src/winter';
 import '../../../ui/theme.css';
 import './site.css';
 import './site-a9.css';
@@ -63,6 +64,7 @@ function Header({ lang, change, href }: { lang: Language; change: (lang: Languag
         <button type="button" lang="kk" aria-label="Қазақша" aria-pressed={lang === 'kk'} onClick={() => change('kk')}>Қаз</button>
         <button type="button" lang="ru" aria-label="Русский" aria-pressed={lang === 'ru'} onClick={() => change('ru')}>Рус</button>
       </div>
+      <WinterButton lang={lang}/>
       <WebAction lang={lang} route="home" label={t.open}/>
     </header>
   );
@@ -584,6 +586,7 @@ function Site() {
     }}>
       <a className="skip" href="#content">{t.skip}</a>
       <Header lang={lang} change={setLang} href={href} />
+      <div className="wn-line"><Garland/></div>
       <main id="content" data-editorial-home={page==='home'?true:undefined} tabIndex={-1}>
         {page === 'downloads' ? <Suspense fallback={<p className="frame" role="status">{t.availability}…</p>}>
           <Downloads lang={lang} web={editorLink(editor, lang, 'home', false, undefined, undefined, previewOrigin)}/>

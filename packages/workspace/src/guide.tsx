@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { Bars } from './bars'
+import { SnowField, SnowGlobe, useWinter } from './winter'
 import { isResearchGuide, researchGuideLink, researchGuideVersion } from './guide-research'
 import { currentGuideTool, makeGuideRegistry } from './guide-capabilities'
 import { registeredModules } from './workspace-modules'
@@ -231,6 +232,7 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
   const reserve = docked ? Math.max(minWidth, Math.min(maxWidth, customWidth ?? defaultWidth)) : 0
   // Studio never overlays an interactive scene with a non-modal drawer.
   // If the host cannot provide a column, use a dismissible dialog instead.
+  const winter = useWinter(), small = view.width < 832
   const compact = view.width < 760 || view.height < 540 || (studioMode && !docked)
   const gap = docked ? 0 : view.width < 400 || view.height < 540 ? 8 : 16
   const width = Math.max(1, Math.min(view.width - 2 * gap, docked ? reserve : 352))
@@ -334,11 +336,11 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
       aria-label={open ? t.close : t.open} title={open ? t.close : t.open}
       aria-controls={dialogId} aria-haspopup="dialog" aria-expanded={open}
       data-testid="guide-toggle" hidden={!slot && open} onClick={() => setOpen(value => !value)}>
-      {slot ? <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none"
+      {slot && winter && slot.id === 'compact-guide-target' ? <SnowGlobe size={38}><Bars pose="head" size={34}/></SnowGlobe> : slot ? <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none"
         stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M5 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4v-4Z" />
         <path d="M7 9h10M7 13h6" />
-      </svg> : <Bars pose="head" size={52}/>}
+      </svg> : winter ? <SnowGlobe size={small ? 46 : 66}><Bars pose="head" size={58}/></SnowGlobe> : <Bars pose="head" size={52}/>}
       <span>Bagyt AI</span>
     </button>
   return <div className="bg-floating-guide" data-guide-docked={docked} data-surface={surface}
@@ -375,7 +377,8 @@ export function FloatingGuide({ onDockChange, surface = 'web', ...context }: Flo
         }
       }}
       onKeyUp={event => event.stopPropagation()}>
-      <header className="bg-floating-guide__head">
+      <header className="bg-floating-guide__head" data-night={!context.ai && !studioMode || undefined}>
+        {!context.ai && !studioMode && <SnowField most={22}/>}
         <h2 id={title}>Bagyt AI</h2>
         <button type="button" aria-label={t.close} data-testid="guide-close"
           title={t.close} onClick={() => setOpen(false)}>

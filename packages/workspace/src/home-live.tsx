@@ -12,6 +12,7 @@ import { MOON_SPEED, determinant, speedFor, verdict, type Vec2, type Verdict } f
 import type { SortingLine } from './sorting-line'
 import { lineSound, rememberSound, soundWanted, type SwitchableSound } from './line-sound'
 import { waysFor } from './sorting-line-shape'
+import { SnowField } from './winter'
 import './home-live.css'
 
 type Lang = 'ru' | 'kk'
@@ -125,7 +126,7 @@ function SortingTrial({ lang }: { lang: Lang }) {
     if (loud) hear(true)
     setBusy(true); setNote({ text: '' }); line.current.run(threshold)
   }
-  return <section className="hl-hero" aria-labelledby="hl-title" data-home-trial="sorting">
+  return <section className="hl-hero wn-night" aria-labelledby="hl-title" data-home-trial="sorting"><SnowField drift/>
     <div className="hl-hero__text"><h1 id="hl-title">{t.heading}</h1><p>{t.lead}</p></div>
     <div className="hl-hero__scene" data-scene={scene}>
       <canvas ref={canvas} role="img" aria-label={t.scene}/>

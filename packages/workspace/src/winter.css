@@ -1,0 +1,97 @@
+/* The winter look. Every rule that changes something existing waits for data-winter on the page. */
+.wn-garland { position: absolute; inset: 100% 0 auto; z-index: 6; inline-size: 100%; block-size: 58px; pointer-events: none; }
+[data-winter] :where(.v1-top) { position: relative; }
+.wn-line { position: relative; z-index: 6; block-size: 0; } .wn-line > .wn-garland { inset-block-start: 0; }
+.wn-snow { position: absolute; inset: 0; z-index: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.wn-drift { position: absolute; inset: auto 0 -1px; z-index: 0; display: block; inline-size: 100%; block-size: clamp(34px, 5vw, 76px); pointer-events: none; }
+.wn-drift-top { fill: var(--wn-ground, var(--b-n-0)); }
+
+/* The desktop window has its own menu instead of the header, so the wire hangs from under it. */
+.studio-hub > .wn-line { inline-size: 100vw; margin-inline: calc(50% - 50vw); }
+[data-winter] .studio-hub > .wn-line + .studio-hub-head.wn-night { margin-block-start: 4.25rem; }
+
+/* In lessons, shifts, tools and private notes the wire would hang over the work, so it stays on the pages where people choose. */
+.app-frame .wn-garland { display: none; }
+.app-frame:is([data-view=home], [data-view=studio], [data-view=settings], [data-view=projects], [data-view=explore], [data-view=knowledge], [data-view=learn]:not(:has(.bagyt-learning))) .wn-garland { display: block; }
+.app-frame:is([data-view=settings], [data-view=projects], [data-view=explore], [data-view=knowledge], [data-view=learn]:not(:has(.bagyt-learning))):has(.wn-garland) .v1-main::before { content: ""; display: block; block-size: 1.875rem; }
+/* On the desktop the sections stand on the left, right under the wire. */
+.app-frame[data-platform=desktop]:not([data-view=studio], [data-view=path]):has(.wn-garland) .v1-nav { padding-block-start: 2.25rem; }
+
+/* Night over the steppe, the same as in the film */
+[data-winter] .wn-night { position: relative; isolation: isolate; background: linear-gradient(#0a1628 0 18%, #0a162800 62%), url(./media/winter/steppe.webp) 50% 100% / cover no-repeat #10233f; color: var(--b-n-0); }
+[data-winter] .wn-night > :not(.wn-snow, .wn-drift) { position: relative; z-index: 1; }
+
+/* Snow globe */
+.wn-globe { position: relative; display: inline-block; flex: none; }
+.wn-globe__ball { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 112%, #f1f6fc 0 27%, #c4d7ef 34%, #3f6aa6 58%, #12294b); box-shadow: inset 0 0 0 1.5px #ffffff73, inset 0 -7px 12px #0a162866, 0 6px 16px #0a162852; }
+.wn-globe__ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 34% 20% at 32% 17%, #ffffffd9, #ffffff00), radial-gradient(circle at 50% 50%, #ffffff00 66%, #ffffff3d 74%, #ffffff00 78%); }
+.wn-globe__ball > * { position: absolute; }
+.wn-globe__ball > .bars.bars { inset: auto auto 0 50%; inline-size: 88%; block-size: 88%; max-inline-size: none; margin: 0; transform: translateX(-50%); }
+.wn-globe__ball > canvas { inset: 0; inline-size: 100%; block-size: 100%; }
+.wn-globe > i { position: absolute; inset: auto 13% -9%; block-size: 17%; border-radius: 4px 4px 7px 7px / 3px 3px 9px 9px; background: linear-gradient(#f0a04b, #b4560a); box-shadow: 0 2px 5px #0a162852; }
+
+/* The switch */
+.wn-setting { display: flex; gap: .875rem; align-items: start; margin-block: 1.25rem; }
+.wn-setting input { appearance: none; position: relative; flex: none; inline-size: 48px; block-size: 28px; margin: 0; border: 1px solid var(--b-n-500); border-radius: 14px; background: var(--b-n-150); cursor: pointer; transition: background .18s; }
+.wn-setting input::after { content: ""; position: absolute; inset: 3px auto auto 3px; inline-size: 20px; block-size: 20px; border-radius: 50%; background: var(--b-n-0); box-shadow: 0 1px 3px #0a162866; transition: transform .22s cubic-bezier(.3, 1.4, .5, 1); }
+.wn-setting input:checked { border-color: var(--b-blue-600); background: var(--b-blue-600); }
+.wn-setting input:checked::after { transform: translateX(20px); }
+.wn-setting input:focus-visible { outline: 3px solid var(--b-blue-600); outline-offset: 3px; }
+.wn-setting label { display: grid; gap: .125rem; cursor: pointer; } .wn-setting small { font-size: .9375rem; line-height: 1.45; color: var(--b-n-600); }
+.wn-button { display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--b-n-600); cursor: pointer; }
+.wn-button:hover { background: var(--b-n-50); } .wn-button[aria-pressed="true"] { color: var(--b-blue-600); }
+.wn-button:focus-visible { outline: 3px solid var(--b-blue-600); outline-offset: 1px; }
+
+/* First screen of the application */
+[data-winter] .hl-hero.wn-night { padding-block: 4.5rem 5.25rem; }
+[data-winter] .hl-hero.wn-night > .wn-snow { grid-area: 1 / 1 / -1 / -1; }
+[data-winter] .hl-hero :is(.hl-hero__text p, .hl-hero__scene > p) { color: #dbe6f4; }
+[data-winter] .hl-hero .hl-btn--quiet { border-color: #ffffff94; color: var(--b-n-0); } [data-winter] .hl-hero .hl-btn--quiet:hover { border-color: var(--b-n-0); background: #ffffff24; color: var(--b-n-0); }
+[data-winter] .hl-hero input[type="range"] { accent-color: #ffc46b; } [data-winter] .hl-hero output { color: #ffc46b; }
+[data-winter] .hl-hero .hl-note[data-tone="ok"] b { color: #8fe3bf; } [data-winter] .hl-hero .hl-note[data-tone="no"] b { color: #ffab9c; }
+[data-winter] .hl-hero :focus-visible { outline-color: #ffc46b; }
+
+/* The floor marking of the scene ends at the edge of its canvas, at night the cut shows. */
+[data-winter] .hl-hero__scene canvas:not(.wn-snow) { -webkit-mask-image: linear-gradient(#000 88%, #0000); mask-image: linear-gradient(#000 88%, #0000); }
+
+/* The board of shifts */
+/* The list is long on a phone: the night stays dark down to its last line and only then opens the steppe. */
+[data-winter] .sb.wn-night { --wn-open: clamp(5.5rem, 10vw, 9.5rem); background-image: linear-gradient(#0a1628 0 30%, #0a1628bf calc(100% - var(--wn-open)), #0a162800 calc(100% - var(--wn-open) * .35)), url(./media/winter/steppe.webp); }
+[data-winter] .sb.wn-night .sb-inner { padding-block: clamp(4.25rem, 7.5vw, 5.75rem) var(--wn-open); }
+[data-winter] .sb.wn-night header p { color: #dbe6f4; }
+
+/* Low bands with words over the whole height */
+[data-winter] :is(.detail-mast, .studio-hub .studio-hub-head, .bg-ai__head).wn-night { background-image: linear-gradient(#0a1628 0 18%, #0a162899 70%), url(./media/winter/steppe.webp); }
+
+/* Inner pages of the site */
+[data-winter] .detail-mast.wn-night { overflow: hidden; margin-block-start: 3.25rem; padding-block: 2.5rem 4rem; border: 0; border-radius: var(--b-r-lg); }
+[data-winter] .detail-mast.wn-night .page-heading h1 { color: var(--b-n-0); }
+[data-winter] .detail-mast.wn-night :is(.page-heading .field-name, .detail-index a) { color: #ffc46b; } [data-winter] .detail-mast.wn-night .detail-deck { color: #dbe6f4; }
+[data-winter] .detail-mast.wn-night .detail-index a { border-color: #ffffff59; } [data-winter] .detail-mast.wn-night :focus-visible { outline-color: #ffc46b; }
+
+/* The first line of Studio */
+[data-winter] .studio-hub .studio-hub-head.wn-night { overflow: hidden; margin-block: 1.75rem 1.75rem; padding: 2rem 1.75rem 2.75rem; border-radius: var(--b-r-lg); }
+[data-winter] .studio-hub-head .studio-hub-intro { color: #dbe6f4; }
+[data-winter] .studio-hub .studio-hub-actions button { border-color: #ffffff94; background: #0a162859; color: var(--b-n-0); } [data-winter] .studio-hub .studio-hub-actions button:not(:disabled):hover { border-color: var(--b-n-0); background: #ffffff2e; color: var(--b-n-0); }
+[data-winter] .studio-hub .studio-hub-actions button:focus-visible { outline-color: #ffc46b; }
+
+/* Bagyt AI */
+[data-winter] .bg-floating-guide button.bg-floating-guide__trigger:has(.wn-globe) { overflow: visible; border-color: #ffffff47; }
+[data-winter] .bg-floating-guide .bg-floating-guide__trigger > .wn-globe.wn-globe { display: inline-block; }
+[data-winter] .app-frame:has(.bgl, .bl-studio, .space-studio) .bg-floating-guide__trigger > .wn-globe.wn-globe { inline-size: 38px !important; block-size: 38px !important; margin: 0; }
+[data-winter] .bg-floating-guide .bg-floating-guide__trigger > .wn-globe { margin: -20px 2px 0 -10px; }
+@media (max-width: 51.999rem) { [data-winter] .bg-floating-guide .bg-floating-guide__trigger > .wn-globe { margin: 0; } }
+[data-winter] #compact-guide-target .bg-guide-toggle:has(.wn-globe) { border-color: transparent; background: transparent; }
+[data-winter] #compact-guide-target .bg-guide-toggle > .wn-globe { display: inline-block; }
+/* Where there is no chat, the title of the panel is the only place for the night. */
+[data-winter] .bg-floating-guide .bg-floating-guide__head[data-night] { overflow: hidden; min-block-size: 60px; border-color: transparent; background: linear-gradient(#0a1628 0 18%, #0a162899 70%), url(./media/winter/steppe.webp) 50% 100% / cover no-repeat #10233f; color: var(--b-n-0); }
+[data-winter] .bg-floating-guide__head[data-night] > :not(.wn-snow) { position: relative; z-index: 1; }
+[data-winter] .bg-floating-guide .bg-floating-guide__head[data-night] button:hover { border-color: #ffffff80; background: #ffffff2e; }
+[data-winter] .bg-floating-guide__head[data-night] button:focus-visible { outline-color: #ffc46b; }
+[data-winter] .bg-ai__avatar .bars { border-radius: 50%; }
+[data-winter] .bg-ai__head.wn-night { margin: -2px 0 0; padding: 12px 14px 18px; border-radius: var(--b-r); overflow: hidden; }
+[data-winter] .bg-ai__head.wn-night small { color: #dbe6f4; }
+[data-winter] .bg-ai__head.wn-night .bg-ai__head-actions button { border-color: #ffffff80; background: #0a162859; color: var(--b-n-0); }
+
+@media (forced-colors: active) { .wn-garland, .wn-snow, .wn-drift { display: none; } }
+@media print { .wn-garland, .wn-snow, .wn-drift { display: none; } }

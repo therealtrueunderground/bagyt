@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Bars } from './bars'
+import { SnowField } from './winter'
 import { useSchool } from './school-client.mjs'
 import { answerFor, initialTurn } from './guide-core'
 import type { GuideContext } from './guide-core'
@@ -86,7 +87,7 @@ export function GuideAiChat({ bridge, context }: { bridge: GuideAiBridge; contex
   const asked = new Set(messages.filter(m => m.role === 'user').map(m => m.text))
   return <section className="bg-ai" data-testid="guide-ai" lang={context.locale}
     data-ai-state={status === undefined ? 'checking' : status.configured ? 'on' : 'off'}>
-    <header className="bg-ai__head">
+    <header className="bg-ai__head wn-night"><SnowField most={26}/>
       <span className="bg-ai__avatar"><Bars pose="head" size={26}/></span>
       <div>
         <strong>{t.title}</strong>

@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {ReactNode} from 'react';
+import {WinterSetting} from './winter';
 
 const modes = ['guided', 'studio'] as const;
 type HelpMode = typeof modes[number];
@@ -74,6 +75,7 @@ function PreferenceFields({lang, mode, setLanguage, setMode, modeStored}: Prefer
       </label>)}
       <p role="status" data-temporary={!modeStored || undefined}>{modeStored ? t.intro : t.temporary}</p>
     </fieldset>
+    <WinterSetting lang={lang}/>
   </>;
 }
 

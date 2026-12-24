@@ -14,6 +14,7 @@ import {earthLaunchQuery,earthLaunchTopic,readEarthLaunch} from '@bagyt/journeys
 import {isEarthEvidenceSnapshot,type EarthEvidenceSnapshot} from '@bagyt/journeys/earth-evidence-state';
 import {RouteLab,useRouteLab} from './route-lab';
 import {WebSettings,PreferencesDialog,useHelpMode} from './web-settings';
+import {Garland,SnowField} from './winter';
 import {V1Shell,V1Home} from './v1-shell';
 import {LiveHome} from './home-live';
 import {CourseCatalog} from './course-catalog';
@@ -1274,7 +1275,8 @@ export function Workspace({platform,store:baseStore,shelf,mobileHome:MobileHome,
    }} onContext={onGuideContext} evidence={practiceEvidence}/></Suspense></ToolScreen>
    :view==='cover'?null
    :view==='studio'?<section className="bagyt-studio studio-hub" aria-labelledby="studio-title">
-    <header className="studio-hub-head">
+    {platform==='desktop'&&<div className="wn-line"><Garland/></div>}
+    <header className="studio-hub-head wn-night"><SnowField most={60}/>
      <div>
       <h1 id="studio-title">{platform==='desktop'?'BAĞYT Studio':english?'Лаборатории':'Зертханалар'}</h1>
       <p className="studio-hub-intro">{english?'Выбери лабораторию, проверь свою идею на модели и сохрани результат.':

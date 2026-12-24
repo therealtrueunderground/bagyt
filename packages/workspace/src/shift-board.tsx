@@ -2,6 +2,7 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
 import { hm, rows, w, type Both, type Lang } from './shift-list'
 import { shiftIds, shiftStore, type Feel, type ShiftId } from './shift-model'
+import { SnowField } from './winter'
 import './shift-board.css'
 
 const shelf = () => { try { return globalThis.localStorage } catch { return { getItem: () => null, setItem: () => { throw new Error('no storage') } } } }
@@ -18,7 +19,7 @@ export function ShiftBoard({ lang, page = false, title, lead, aside, link = id =
 }) {
   const t = (ru: string, kk: string) => lang === 'kk' ? kk : ru
   const records = useMemo(() => store().read(), []), Title = page ? 'h1' : 'h2', done = shiftIds.filter(id => records[id]).length
-  return <section className="sb" aria-labelledby="sb-title" data-shift-board>
+  return <section className="sb wn-night" aria-labelledby="sb-title" data-shift-board><SnowField drift/>
     <div className="sb-inner">
       <header><div><Title id="sb-title">{title ?? t('Выйди на смену', 'Ауысымға шық')}</Title>
         <p>{lead ?? t('Пять рабочих мест, и везде что-то уже случилось. Попробуй несколько минут чужой работы и пойми, твоё это или нет.', 'Бес жұмыс орны, әрқайсысында бірдеңе болып қойған. Басқаның жұмысын бірнеше минут істеп көр де, саған келе ме, жоқ па, түсін.')}</p></div>{aside}</header>
