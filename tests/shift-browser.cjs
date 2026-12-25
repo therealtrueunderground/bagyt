@@ -90,7 +90,13 @@ const { after, assert, changeLamp, chain, errors, findLamp, fits, left, lesson, 
     await start(page, 'lamps'); await page.locator('.sg-scene p', { hasText: '3D қолжетімсіз' }).waitFor(); const dark = await findLamp(page); await fits(page, 'lamps-kk'); await russian(page, 'lamps'); await changeLamp(page, dark); await after(page); await fits(page, 'lamps-after-kk'); await russian(page, 'lamps-after'); await page.context().close();
 
     /* 4. The truck leaves without the boxes when parts are replaced at random. */
-    page = await visit({ width: 390, height: 844 }); await start(page, 'line'); await ready(page);
+    page = await visit({ width: 390, height: 844 });
+    /* At the desk nothing of the application lies over the controls; outside of it the menu and the helper are back. */
+    const over = () => page.evaluate(() => ['.v1-touch-nav', '.bg-floating-guide'].map(s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none'; }));
+    assert.deepEqual(await over(), [true, true], 'табло: меню и помощник на месте');
+    await start(page, 'line'); await ready(page); assert.deepEqual(await over(), [false, false], 'рабочий экран: меню и помощник закрывают кнопки');
+    await page.evaluate(() => { location.hash = '#shift/moon'; }); await page.locator('[data-shift-page=moon][data-stage=brief]').waitFor(); assert.deepEqual(await over(), [true, true], 'после работы меню и помощник не вернулись');
+    await start(page, 'line'); await ready(page);
     for (const part of ['battery', 'switch', 'motor', 'belt', 'sensor']) { await page.locator(`.sl-chain [data-part="${part}"]`).click(); await page.locator('[data-repair]').click(); await page.waitForFunction(() => /Не помогло/.test(document.querySelector('.sl-say').innerText)); }
     await page.locator('.sl-chain [data-part=sorter]').click(); await page.locator('[data-repair]').click(); await after(page);
     assert.equal(await left(page), -6); assert.match(await text(page, '.sh-order'), /С опозданием[\s\S]*машина уже ушла/); assert.match(await text(page, '.sh-trick'), /наугад/); assert.match(await text(page, '.sh-clock'), /опоздали на 6 мин/); await fits(page, 'line-late-ru');

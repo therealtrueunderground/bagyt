@@ -36,7 +36,7 @@
 .sh-brief .sh-main { margin-block-start: 1.75rem; }
 
 /* Nothing floats over the desk while the clock runs. */
-.app-frame:has(.sh[data-stage="work"]) :is(.bg-floating-guide, .v1-touch-nav) { display: none; }
+.app-frame[data-shift-desk] :is(.bg-floating-guide, .v1-touch-nav) { display: none; }
 
 /* The strip that says what to do now. The controls of this step carry an orange frame on the desk. */
 .sc { grid-column: 1 / -1; inline-size: auto; max-inline-size: none; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .375rem 1.5rem; padding: .75rem 1rem .875rem; border-radius: var(--b-r); background: var(--b-n-900); color: var(--b-n-0); }
@@ -213,7 +213,7 @@
 .ct-scene { background: #33465c; } .ct-scene canvas { cursor: default; } .ct .sl-desk { gap: .75rem; } .ct .sl-say { min-block-size: 4.5rem; }
 .ct-plan { display: grid; gap: .375rem; } .ct-plan[data-stale] { opacity: .5; } .ct-bar { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); align-items: center; } .ct-bar > span { white-space: nowrap; color: var(--b-n-600); font-variant-numeric: tabular-nums; } .ct-bar[data-none] > span { color: var(--b-red-600); font-weight: 650; }
 .ct-bar > div { display: flex; gap: 2px; min-block-size: 46px; padding: 1px; border-radius: 4px; background: repeating-linear-gradient(135deg, var(--b-n-100) 0 6px, var(--b-n-0) 6px 12px); box-shadow: inset 0 0 0 1px var(--b-n-300); } .ct-bar[data-none] > div { box-shadow: inset 0 0 0 1.5px var(--b-red-600); }
-.sh .ct-bar button { flex: var(--long) 1 0; min-inline-size: 0; min-block-size: 44px; padding: 0; border: 0; border-block-end: 5px solid color-mix(in srgb, var(--paint, #0000) 70%, #000); border-radius: 2px; background: color-mix(in srgb, var(--paint, #0000) 26%, #fff); color: #14202f; font: 650 .9375rem/1 var(--bagyt-type); font-variant-numeric: tabular-nums; opacity: 1; animation: ct-drop .24s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.sh .ct-bar button { flex: var(--long) 1 0; min-inline-size: 0; min-block-size: 44px; padding: 0; border: 0; border-block-end: 5px solid var(--paint, #0000); border-block-end-color: color-mix(in srgb, var(--paint, #0000) 70%, #000); border-radius: 2px; background: #fff; background: color-mix(in srgb, var(--paint, #0000) 26%, #fff); color: #14202f; font: 650 .9375rem/1 var(--bagyt-type); font-variant-numeric: tabular-nums; opacity: 1; animation: ct-drop .24s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 @keyframes ct-drop { from { transform: translateY(-1.25rem); opacity: 0; } }
 .sh .ct-bar button[aria-pressed="true"] { background: #14202f; color: #fff; transform: translateY(-4px); box-shadow: 0 6px 12px #0004; } .sh .ct-bar button[data-made="ok"] { background: var(--paint); color: #fff; } .sh .ct-bar button[data-made="short"] { background: var(--b-red-600); color: #fff; text-decoration: line-through; } [data-cutting] .ct-bar button:not([data-made]) { filter: grayscale(.6); }
 .sh .ct-bar .ct-free { border: 0; background: none; color: var(--b-n-600); font-weight: 500; animation: none; } .sh .ct-bar .ct-free:not(:disabled) { box-shadow: inset 0 0 0 2px var(--b-blue-600); color: var(--b-blue-700); }

@@ -3,7 +3,7 @@ import { dayName } from './day-name'
 import { CityLit, CityMap } from './kz-map'
 import { ParentCard } from './shift-card'
 import { cityOf } from './kz-map-model'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import { Bars } from './bars'
 import { dayNumber } from './engineering-model.mjs'
 import { ShiftBoard, feelings, store } from './shift-board'
@@ -162,7 +162,13 @@ function OneShift({ id, lang }: { id: ShiftId; lang: Lang }) {
     store().save(id, { day: dayNumber(), intime: result.intime, left, times: round + 1, ...(fresh && before && { before }) }); setReport(result); setStage('after')
   }
   const latest = useRef(end); latest.current = end
-  return <main className="sh" id="shift-main" data-shift-page={id} data-stage={stage} lang={lang}>
+  // The frame itself says that a desk is open: web views before Chrome 105 know no :has().
+  const page = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const frame = page.current?.closest('.app-frame'); frame?.toggleAttribute('data-shift-desk', stage === 'work')
+    return () => frame?.removeAttribute('data-shift-desk')
+  }, [stage])
+  return <main className="sh" id="shift-main" ref={page} data-shift-page={id} data-stage={stage} lang={lang}>
     <header className="sh-head"><a href="#shift">{t('Смены', 'Ауысымдар')}</a><p><b>{shift.role[lang]}</b> <span>{shift.place[lang]}</span></p><Clock shift={shift} left={left} lang={lang}/></header>
     {stage === 'brief' ? <div className="sh-brief"><Bars pose={shift.pose} size={220}/><div><h1>{shift.news[lang]}</h1><p>{shift.brief[lang]}</p><p className="sh-goal"><b>{t('Цель', 'Мақсат')}</b> {shift.goal[lang]}</p><p className="sh-duty">{shift.duty[lang]}</p>
       {fresh && <div className="sh-before"><p id="sh-before">{wish[lang]} <span>{t('Спросим и после смены. Можно пропустить.', 'Ауысымнан кейін де сұраймыз. Өткізіп жіберуге болады.')}</span></p><Answers lang={lang} label="sh-before" value={before} onChange={value => setBefore(before === value ? undefined : value)}/></div>}
