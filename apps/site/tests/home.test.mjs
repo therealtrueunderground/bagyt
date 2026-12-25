@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copy, counts } from '../src/content.ts'
+import { copy, counts, promise } from '../src/content.ts'
 import { editorBase, editorLink, pageFrom, pageLink, pages } from '../src/links.ts'
 import { courses } from '../../../packages/workspace/src/learning-catalog.mjs'
 import { shiftIds, LINE } from '../../../packages/workspace/src/shift-model.ts'
@@ -9,6 +9,12 @@ import { hm, rows } from '../../../packages/workspace/src/shift-list.ts'
 test('the first page counts the courses, lessons and tasks that really exist', () => {
   const lessons = courses.flatMap(course => course.modules ? course.modules.flatMap(part => part.lessons) : course.lessons)
   assert.deepEqual(counts, { courses: courses.length, lessons: lessons.length, tasks: lessons.reduce((sum, lesson) => sum + lesson.tasks.length, 0) })
+})
+
+test('the words of the first page agree with its numbers', () => {
+  const said = (n, one, few, many) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few : many}`
+  const expected = [said(counts.courses, 'курс', 'курса', 'курсов'), said(counts.lessons, 'короткий урок', 'коротких урока', 'коротких уроков'), said(counts.tasks, 'задание', 'задания', 'заданий')].join(', ')
+  assert.equal(promise.ru.slice(0, promise.ru.indexOf('.')), expected)
 })
 
 test('the shift told on the first page follows the rules of the real one', () => {

@@ -2,6 +2,12 @@ import type { Project } from './links';
 
 /** What the first page promises. tests/home.test.mjs counts the real catalogue. */
 export const counts = { courses: 13, lessons: 101, tasks: 258 } as const;
+/** Russian words agree with the number before them: 92 урока, 101 урок, 258 заданий. */
+const form = new Intl.PluralRules('ru'), some = (n: number, one: string, few: string, many: string) => `${n} ${({ one, few } as Record<string, string>)[form.select(n)] ?? many}`;
+export const promise = {
+  ru: `${some(counts.courses, 'курс', 'курса', 'курсов')}, ${some(counts.lessons, 'короткий урок', 'коротких урока', 'коротких уроков')}, ${some(counts.tasks, 'задание', 'задания', 'заданий')}. Модели можно крутить и ломать, ответ проверяется сразу.`,
+  kk: `${counts.courses} курс, ${counts.lessons} қысқа сабақ, ${counts.tasks} тапсырма. Модельдерді бұрап, бүлдіріп көруге болады, жауап бірден тексеріледі.`,
+} as const;
 
 interface Practice {
   role: string;

@@ -5,7 +5,7 @@ import { lightDistances, type LightDistance } from '@bagyt/journeys/light-launch
 import type { EarthState } from '@bagyt/journeys/earth-model';
 import { readEarthLaunch } from '@bagyt/journeys/earth-launch';
 import { focusSiteReturn, rememberSiteAction, siteActionFor } from './action-return';
-import { copy, counts } from './content';
+import { copy, promise } from './content';
 import { OneShift, RoadOn, Shifts } from './home';
 import { editorBase, editorLink, pageFrom, pageLink, preferences, projects, root, sections, type Destination, type Language, type Page, type Project } from './links';
 import { directory, families, ages, type Family } from './directory';
@@ -283,7 +283,7 @@ function Home({ lang, href }: { lang: Language; href: Inside }) {
       <section className="frame site-product-path editorial-path" data-visual-anchor="WEB-HERO-001 MOTION-001" aria-labelledby="site-paths">
         <div>
           <h2 id="site-paths">{lang==='ru'?'Зацепило? Разберись, как это устроено':'Қызықтырды ма? Қалай жұмыс істейтінін түсін'}</h2>
-          <p>{lang==='ru'?`${counts.courses} курсов, ${counts.lessons} коротких урока, ${counts.tasks} задание. Модели можно крутить и ломать, ответ проверяется сразу.`:`${counts.courses} курс, ${counts.lessons} қысқа сабақ, ${counts.tasks} тапсырма. Модельдерді бұрап, бүлдіріп көруге болады, жауап бірден тексеріледі.`}</p>
+          <p>{promise[lang]}</p>
         </div>
         <ol>
           <li><img src={lessonsCover} alt="" width="600" height="400" loading="lazy"/><b>{lang==='ru'?'Разберись в принципе':'Қағиданы түсін'}</b><WebAction lang={lang} route="learn" label={lang==='ru'?'Уроки':'Сабақтар'} plain/></li>
