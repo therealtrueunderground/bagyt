@@ -6,11 +6,11 @@ I'm building BAĞYT for teenagers in Kazakhstan who are asked to pick a professi
 
 The interface is in Kazakh and Russian. It's free, there is no sign-up, and it works offline once it has loaded.
 
-![The technician's shift: a 3D sorting line, its parts and a clock with 30 minutes left](.github/media/shift-line.webp)
+![The technician's shift: the goal, the next step and the reason for it, a 3D sorting line and its parts](.github/media/shift-line.webp)
 
 **[Open it in a browser](https://therealtrueunderground.github.io/bagyt/app/)** · [Install it](https://therealtrueunderground.github.io/bagyt/downloads/) · [All releases](https://github.com/therealtrueunderground/bagyt/releases)
 
-## The five shifts
+## The ten shifts
 
 | Job | What went wrong |
 | --- | --- |
@@ -19,6 +19,13 @@ The interface is in Kazakh and Russian. It's free, there is no sign-up, and it w
 | Data engineer, an orchard in Talgar | A camera throws ripe apples away. Find out what it was taught wrong. |
 | Fact-checker, a newsroom in Astana | A story about Charyn Canyon goes out in ten minutes and its author was in a hurry. |
 | Robot programmer, a workshop in Karaganda | Somebody turned the camera overnight, and the robot reaches for empty space. |
+| Electrician, a park in Oskemen | Sixteen lamps hang on one wire. One has burnt out, all of them are dark, and the concert starts at seven. |
+| Robot coach, a tournament in Atyrau | The sumo robot won yesterday. In today's hall it drives off the ring by itself. |
+| Security engineer, a school in Shymkent | The new diary opens for 412 pupils at eight in the morning. Nobody has checked who else can get in. |
+| Tester, an IT office in Astana | Passengers lose money on bus tickets, and on the developer's phone everything works. |
+| Cutting programmer, a metal shop in Atyrau | Thirteen parts to cut, four bars in the store, and the program asks for a fifth. |
+
+The goal, the next step and the reason for it stay on the screen while you work. You can turn the hints off and decide everything yourself. When a shift is done, its city lights up on a map of Kazakhstan.
 
 ### Try this one
 
@@ -28,8 +35,9 @@ The rules are ordinary functions in [`shift-model.ts`](packages/workspace/src/sh
 
 ## What else is inside
 
-- **Lessons:** 92 of them in 13 courses, from Moon phases to debugging a rule.
+- **Lessons:** 101 of them in 13 courses, from Moon phases to debugging a rule.
 - **Studio:** a 3D scene with physics where you build a line, program it and run it. There are also labs for space and for simple machine learning.
+- **Shift diary:** what you tried and whether you would do it again. It can become a picture for your parents, with questions for the evening and without grades.
 - **Atlas and reading:** photographs, maps and documents to compare, and the full Russian text of "War and Peace".
 - **Bagyt AI:** a helper that gives hints instead of answers. In the public version the hints come from the lessons. No language model is involved.
 
@@ -39,7 +47,7 @@ The rules are ordinary functions in [`shift-model.ts`](packages/workspace/src/sh
 | --- | --- | --- |
 | Android 7+, 64-bit | `.apk` | It isn't on Google Play, so the phone will ask for permission to install it. |
 | Windows 10 or 11, 64-bit | `.exe` | I don't have a paid certificate, so Windows shows a warning. Choose "More info", then "Run anyway". |
-| Debian 12, Ubuntu 22.04, Mint 21 or newer | `.deb` | `sudo apt install ./bagyt-1.0.0-linux-amd64.deb` |
+| Debian 12, Ubuntu 22.04, Mint 21 or newer | `.deb` | `sudo apt install ./bagyt-1.1.0-linux-amd64.deb` |
 | Other Linux | `.AppImage` | `chmod +x` first. |
 | iPhone, Mac, Chromebook | none | Add the web version to the home screen or the Dock. |
 

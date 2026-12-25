@@ -11,10 +11,23 @@ MAPS
 
 Earth Day Map, Solar System Scope / INOVE, CC BY 4.0
   https://www.solarsystemscope.com/textures/
-  The file is unchanged. Projection, scale and light are computed while drawing.
+  Converted to WebP, 2048 x 1024. Projection, scale and light are computed while drawing.
 CGI Moon Kit, NASA's Scientific Visualization Studio, Ernie Wright and Noah Petro
   https://svs.gsfc.nasa.gov/4720/
   The file is unchanged. Projection, scale and light are computed while drawing.
+CGI Moon Kit, the 2025 colour map and heights, NASA's Scientific Visualization Studio
+  https://science.nasa.gov/svs/cgi-moon-kit/
+  Converted for the turning globe of the Moon. Its slopes are drawn 3.2 times steeper, so that craters can be seen at a small size.
+Taurus-Littrow valley, heights NAC_DTM_APOLLO17 and the LROC WAC mosaic, NASA/GSFC/Arizona State University
+  https://pds.lroc.im-ldi.com/
+  https://planetarymaps.usgs.gov/
+  Light and shadows are computed from the heights, places without data are smoothed. Stones and small craters are drawn by the program.
+Kazakhstan - Subnational Administrative Boundaries, UNHCR and OCHA from OpenStreetMap data, CC BY 3.0 IGO
+  https://data.humdata.org/dataset/afb05759-c3da-44f4-93a1-6bd2d8bcd431
+  Lines are simplified and the sea is cut out. A map for learning, not a source on borders.
+Seas, lakes and rivers of Kazakhstan, Natural Earth, public domain
+  https://www.naturalearthdata.com/
+  Lines are simplified.
 Mars, NASA/JPL-Caltech, Viking images processed by USGS
   https://science.nasa.gov/3d-resources/mars/
   The 1024 x 512 copy served by NASA, unchanged.
