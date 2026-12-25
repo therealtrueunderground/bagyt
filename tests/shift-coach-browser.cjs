@@ -97,6 +97,12 @@ async function follow(page, id, name) {
     page = await visit({ lang: 'kk', width: 320, height: 640, flat: true });
     for (const id of ids) { await start(page, id); await page.waitForFunction(() => document.querySelector('.sc-n')); await fits(page, 'coach-' + id + '-kk'); assert(await page.evaluate(() => { const n = document.querySelector('.sc-n'), go = document.querySelector('.sc-go'); if (!n) return true; const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().right <= go.getBoundingClientRect().left; }), id + ': номер шага под кнопкой'); await russian(page, id); }
     await page.context().close();
+    /* A reading next to the name of the part never breaks the word, wherever it is measured. */
+    for (const [lang, width] of [['ru', 1280], ['ru', 1024], ['kk', 390], ['kk', 320]]) {
+      page = await visit({ lang, width, height: 800 }); await start(page, 'line'); await page.waitForFunction(() => document.querySelector('[data-next]'));
+      for (const part of ['sensor', 'motor', 'sorter']) { await page.locator(`.sl-chain [data-part=${part}]`).click(); await page.locator('[data-measure]').click(); }
+      await fits(page, `coach-line-read-${lang}-${width}`); await page.context().close();
+    }
     assert.deepEqual([...new Set(errors)], []);
     console.log('Подсказки смен: все десять пройдены только по ним, «Показать где», «Я сам», казахский на 320 px.');
   } finally { await browser.close(); }
