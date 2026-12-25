@@ -77,9 +77,16 @@ async function follow(page, id, name) {
 (async () => {
   const browser = await open();
   try {
-    let page = await visit({ width: 390, height: 844 }); const steps = {};
+    const steps = {}, scene = {};
+    // Every part waits for the shift much more than it computes, so the pages work side by side.
+    await Promise.all([async () => {
+    /* Three times each: the fault, the claims and the numbers change. */
+    const page = await visit({ width: 390, height: 844, flat: true });
     for (const id of ids) { await start(page, id); steps[id] = []; for (let round = 0; round < 3; round++) { if (round) await page.locator('[data-shift-again]').click(); steps[id].push(await follow(page, id, `${id}, раз ${round + 1}`)); } }
-    console.log('Шагов по подсказкам: ' + ids.map(id => `${id} ${steps[id].join('/')}`).join(', '));
+    await page.context().close();
+    }, async () => {
+    const page = await visit({ width: 390, height: 844 });
+    for (const id of ids) { await start(page, id); scene[id] = await follow(page, id, id + ', со сценой'); }
 
     /* «Показать где» brings the control into the free part of the screen, not under the pinned strip. */
     for (const id of ids) {
@@ -93,16 +100,21 @@ async function follow(page, id, name) {
     /* Without tips nothing is marked, the goal stays, and the choice is remembered. */
     await page.locator('[data-coach-flip]').click(); assert.equal(await page.locator('[data-next]').count(), 0); await start(page, 'line'); assert.equal(await page.getAttribute('.sc', 'data-coach'), 'off'); assert.match(await page.locator('.sc-goal').innerText(), /Шесть коробок/);
     await page.locator('[data-coach-flip]').click(); await page.waitForFunction(() => document.querySelector('[data-next]')); await page.context().close();
-
-    page = await visit({ lang: 'kk', width: 320, height: 640, flat: true });
+    }, async () => {
+    const page = await visit({ lang: 'kk', width: 320, height: 640, flat: true });
     for (const id of ids) { await start(page, id); await page.waitForFunction(() => document.querySelector('.sc-n')); await fits(page, 'coach-' + id + '-kk'); assert(await page.evaluate(() => { const n = document.querySelector('.sc-n'), go = document.querySelector('.sc-go'); if (!n) return true; const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().right <= go.getBoundingClientRect().left; }), id + ': номер шага под кнопкой'); await russian(page, id); }
     await page.context().close();
+    }, async () => {
     /* A reading next to the name of the part never breaks the word, wherever it is measured. */
     for (const [lang, width] of [['ru', 1280], ['ru', 1024], ['kk', 390], ['kk', 320]]) {
-      page = await visit({ lang, width, height: 800 }); await start(page, 'line'); await page.waitForFunction(() => document.querySelector('[data-next]'));
+      const page = await visit({ lang, width, height: 800 }); await start(page, 'line'); await page.waitForFunction(() => document.querySelector('[data-next]'));
       for (const part of ['sensor', 'motor', 'sorter']) { await page.locator(`.sl-chain [data-part=${part}]`).click(); await page.locator('[data-measure]').click(); }
       await fits(page, `coach-line-read-${lang}-${width}`); await page.context().close();
     }
+    }].map(part => part()));
+    console.log('Шагов по подсказкам: ' + ids.map(id => `${id} ${steps[id].join('/')}`).join(', '));
+    // The tips do not depend on the picture: with the scene the way is the same.
+    for (const id of ids) assert.equal(scene[id], steps[id][0], id + ': со сценой другой путь');
     assert.deepEqual([...new Set(errors)], []);
     console.log('Подсказки смен: все десять пройдены только по ним, «Показать где», «Я сам», казахский на 320 px.');
   } finally { await browser.close(); }

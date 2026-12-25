@@ -42,7 +42,8 @@ async function serve(mode, sitePort, name = mode) {
   });
   return `http://127.0.0.1:${port}/`;
 }
-function script(args, env, timeout = 240000) {
+// A shared machine without a graphics card draws a 3D scene several times slower than a laptop.
+function script(args, env, timeout = 420000) {
   return new Promise(done => {
     let log = '';
     const child = spawn(process.execPath, args, { cwd: root, timeout, env: { ...process.env, ...env } });
@@ -64,7 +65,9 @@ function run(test, web, unified, split, extra) {
     ...(!test.file.endsWith('-browser.cjs') && extra(test, web, unified, evidence)) });
 }
 try {
-  const web = await serve('web'), unified = await serve('unified'), queue = [...chosen];
+  const web = await serve('web'), unified = await serve('unified'), hands = Math.max(1, Math.min(4, availableParallelism() >> 1)), queue = [];
+  // Neighbours by name are alike and equally heavy: they are spread over the run, not started together.
+  for (let from = 0, step = Math.ceil(chosen.length / hands); from < step; from++) for (let i = from; i < chosen.length; i += step) queue.push(chosen[i]);
   // One scenario walks from the Site on its own address to the application.
   const sitePort = chosen.some(t => t.split) && await freePort();
   const split = sitePort && { web: await serve('demo', sitePort), site: `http://127.0.0.1:${sitePort}/` };
@@ -74,7 +77,7 @@ try {
   const extra = (test, web, unified, evidence) => ({ BAGYT_SITE_ORIGIN: unified, BAGYT_INT_URL: unified + 'app/', BAGYT_LOGIC_URL: unified + 'app/', BAGYT_LOGIC_STUDIO_URL: unified + 'app/',
     BAGYT_PROD_DIR: build(web), BAGYT_NEW_WEB_APP: join(build(unified), 'app'), BAGYT_PROD_APP: join(build(unified), 'app'), BAGYT_SPACE_SHOTS: evidence, BAGYT_INT_STUDIO_EVIDENCE: evidence, BAGYT_LOGIC_EVIDENCE: evidence, BAGYT_LOGIC_STUDIO_EVIDENCE: evidence,
     ...(second && { BAGYT_ORIGIN_FROM: second + 'app/', BAGYT_ORIGIN_TARGET: unified + 'app/' }), ...(test.flights && flights) });
-  await Promise.all(Array.from({ length: Math.max(1, Math.min(4, availableParallelism() >> 1)) }, async () => {
+  await Promise.all(Array.from({ length: hands }, async () => {
     for (let test; (test = queue.shift());) {
       let result = await run(test, web, unified, split, extra), again = false, first = '';
       // One retry tells a slow machine from a broken scenario; the retry is always reported.
