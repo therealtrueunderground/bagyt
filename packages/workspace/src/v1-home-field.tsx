@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { v1Node } from '@bagyt/journeys';
-import canyon from '../../../ui/media/charyn.jpg';
+import canyon from '../../../ui/media/charyn.webp';
 
 type Lang = 'ru' | 'kk';
 type Depth = 'guided' | 'compare' | 'studio';

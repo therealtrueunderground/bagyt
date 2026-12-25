@@ -14,7 +14,7 @@ import { ConveyorExhibit } from './conveyor-exhibit';
 import { LightExhibit } from './light-exhibit';
 import { focusSiteSection } from './site-section-focus';
 import { SiteSectionMast } from './site-section-mast';
-import canyon from '../../../ui/media/charyn.jpg';
+import canyon from '../../../ui/media/charyn.webp';
 import { apollo17 } from '../../../ui/media/apollo17';
 import lessonsCover from '../../../packages/workspace/src/media/home/book-cover.webp';
 import atlasCover from '../../../packages/workspace/src/media/home/launch-cover.webp';

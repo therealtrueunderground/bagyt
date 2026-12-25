@@ -36,8 +36,8 @@ Teaching material
 Kazakhstan, Charyn Canyon, kalpaktravel, 2019, CC BY 2.0.
 https://commons.wikimedia.org/wiki/File:Kazakhstan,_Charyn_Canyon.jpg
 https://creativecommons.org/licenses/by/2.0/
-Wikimedia 1280 x 960 preview; responsive framing in browser. No other changes.
-SHA256 8e37da9c59bb4ff6d7324a384b45f336e74234b860c361d6a5d85eded854ea4f
+Wikimedia 1280 x 960 preview, saved again as WebP; responsive framing in browser. No other changes.
+SHA256 01fb89f75970614233d01a0c4a9856d128d17b70a4bf9dcb64f6df942db84762
 
 
 Interaction references inspected for the original BAĞYT implementation.

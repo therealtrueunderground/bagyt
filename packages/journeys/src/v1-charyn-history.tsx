@@ -5,7 +5,7 @@ import { ReadingChoices } from './v1-source-comparison'
 import { charynReport, isCharynRecord, questions, questionIds, sources, sourceIds, startHistory } from './v1-charyn'
 import { useTabView } from './use-tab-view'
 import type { CharynRecord, CharynRole } from './v1-charyn'
-import canyon from '../../../ui/media/charyn.jpg'
+import canyon from '../../../ui/media/charyn.webp'
 import './v1-charyn.css'
 
 export type HistoryHandoff = {

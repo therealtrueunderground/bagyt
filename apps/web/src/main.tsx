@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Workspace, accountProjects, school, type GuestShelf } from '@bagyt/workspace';
 import { LEGACY_SLOT, createGuestProject, listGuestProjects, openGuestProject, setGuestTrash } from '@bagyt/project-store';
-import charynImage from '../../../ui/media/charyn.jpg';
+import charynImage from '../../../ui/media/charyn.webp';
 import './compact-entry.css';
 import {OfflineStatus} from './offline-status';
 import {webGuideAi} from './guide-ai';

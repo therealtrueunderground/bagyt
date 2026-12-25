@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { Workspace } from '@bagyt/workspace';
 import { nativeShelf } from '@bagyt/native-store';
-import charynImage from '../../../ui/media/charyn.jpg';
+import charynImage from '../../../ui/media/charyn.webp';
 import { listenForBack } from './back';
 import { MobileHome } from './mobile-home';
 import './mobile.css';

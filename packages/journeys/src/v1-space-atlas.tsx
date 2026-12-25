@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Language, ReadingMode } from './model'
 import type { V1NodeId } from './v1-graph'
 import { apollo17 } from '../../../ui/media/apollo17'
-import paranal from '../../../ui/media/paranal-trails.jpg'
+import paranal from '../../../ui/media/paranal-trails.webp'
 import { SpaceModel } from './v1-space-model'
 
 type Branch = 'hub' | 'sky' | 'planet' | 'star' | 'orbit'
