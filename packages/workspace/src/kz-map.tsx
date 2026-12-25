@@ -44,7 +44,7 @@ export function CityMap({ lang }: { lang: Lang }) {
   return <section className="km" data-city-map={picked.id} aria-label={t('Карта смен', 'Ауысымдар картасы')}>
     <div className="km-map" onClick={nearest}><Night lit={lit}/>
       {stops.map(stop => { const [x, y] = at(stop), on = stop.cities.some(city => lit.includes(city)); return <button key={stop.id} type="button" data-city={stop.id} data-side={stop.side} data-lit={on || undefined} aria-pressed={stop === picked}
-        style={{ '--x': x / MAP.width * 100, insetInlineStart: `${x / MAP.width * 100}%`, insetBlockStart: `${y / MAP.height * 100}%` } as CSSProperties} onClick={e => { e.stopPropagation(); pick(stop) }}><i aria-hidden="true"/><span>{stop.name[lang]}</span></button> })}
+        style={{ '--x': stop.hang ?? x / MAP.width * 100, insetInlineStart: `${x / MAP.width * 100}%`, insetBlockStart: `${y / MAP.height * 100}%` } as CSSProperties} onClick={e => { e.stopPropagation(); pick(stop) }}><i aria-hidden="true"/><span>{stop.name[lang]}</span></button> })}
     </div>
     <div className="km-panel" aria-live="polite">
       <h2>{picked.name[lang]}</h2>

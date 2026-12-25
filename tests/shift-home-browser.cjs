@@ -31,6 +31,17 @@ const { after, assert, errors, fits, open, start, text, visit } = require('./shi
     await page.locator('[data-card-send]').click(); await page.waitForFunction(() => window.sentCard); const sent = JSON.parse(await page.evaluate(() => window.sentCard));
     assert.equal(Buffer.from(sent.png, 'base64').subarray(1, 4).toString(), 'PNG'); assert.match(sent.text, /Робот бағдарламашысы/); await page.context().close();
 
+    /* No name on the map hides under the circle of another city or runs into another name, whichever city is chosen. */
+    for (const lang of ['ru', 'kk']) for (const width of [320, 390, 600, 768, 1024, 1366]) {
+      page = await visit({ lang, width, height: 800 }); await page.locator('.km-map').waitFor(); await page.evaluate(() => document.fonts.ready);
+      const hidden = await page.evaluate(() => {
+        const found = new Set(), cities = [...document.querySelectorAll('.km-map button')], box = e => e.getBoundingClientRect(), cross = (a, b) => a.width && b.width && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+        for (const chosen of cities) { chosen.click(); for (const city of cities) for (const other of cities) if (other !== city && (cross(box(city.querySelector('span')), box(other.querySelector('i'))) || cross(box(city.querySelector('span')), box(other.querySelector('span'))))) found.add(city.dataset.city + ' и ' + other.dataset.city); }
+        return [...found];
+      });
+      assert.deepEqual(hidden, [], `${lang} ${width}: подписи на карте`); await page.context().close();
+    }
+
     assert.deepEqual([...new Set(errors)], []);
     console.log('После смены: карта, огни города, дневник и карточка родителю, два языка, телефон и мост Android.');
   } finally { await browser.close(); }

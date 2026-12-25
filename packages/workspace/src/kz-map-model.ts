@@ -11,9 +11,9 @@ export const cityNames: Readonly<Record<City, Both>> = {
   baikonur: w('Байконур', 'Байқоңыр'), oskemen: w('Усть-Каменогорск', 'Өскемен'), atyrau: w('Атырау', 'Атырау'), shymkent: w('Шымкент', 'Шымкент'),
 }
 /** Almaty and Talgar are 20 km apart: on a phone it is one point for a finger, so they are chosen together. */
-export const stops: readonly { id: City; cities: readonly City[]; name: Both; side: 'n' | 'e' | 's' | 'w' }[] = [
+export const stops: readonly { id: City; cities: readonly City[]; name: Both; side: 'n' | 'e' | 's' | 'w'; /** Per cent of the name to the left of the city, when the usual share would reach another one. */ hang?: number }[] = [
   { id: 'astana', cities: ['astana'], name: cityNames.astana, side: 'n' }, { id: 'karaganda', cities: ['karaganda'], name: cityNames.karaganda, side: 's' },
-  { id: 'oskemen', cities: ['oskemen'], name: cityNames.oskemen, side: 'n' }, { id: 'almaty', cities: ['almaty', 'talgar'], name: w('Алматы и Талгар', 'Алматы мен Талғар'), side: 's' },
+  { id: 'oskemen', cities: ['oskemen'], name: cityNames.oskemen, side: 'n', hang: 60 }, { id: 'almaty', cities: ['almaty', 'talgar'], name: w('Алматы и Талгар', 'Алматы мен Талғар'), side: 'n', hang: 60 },
   { id: 'shymkent', cities: ['shymkent'], name: cityNames.shymkent, side: 'w' }, { id: 'baikonur', cities: ['baikonur'], name: cityNames.baikonur, side: 'n' },
   { id: 'atyrau', cities: ['atyrau'], name: cityNames.atyrau, side: 'e' },
 ]
