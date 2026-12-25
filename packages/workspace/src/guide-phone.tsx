@@ -87,6 +87,8 @@ type Notice = SpeechFailure | 'live' | 'loading' | 'ready' | 'noVoice' | ''
 /** Dictation and reading aloud. Nothing is asked of the browser before the learner presses a button: some of them close the page. */
 function usePhoneVoice(language: GuideSpeechLanguage, write: (text: string) => void) {
   const usable = typeof window !== 'undefined' && window.isSecureContext && !/HeadlessChrome|HeadlessShell/i.test(navigator.userAgent)
+  // Reading the name is safe everywhere. What stands behind it is asked only after a press.
+  const able = usable && !!browserRecognition()
   const [listening, setListening] = useState(false)
   const [speaking, setSpeaking] = useState<number>()
   const [notice, setNotice] = useState<Notice>('')
@@ -153,7 +155,7 @@ function usePhoneVoice(language: GuideSpeechLanguage, write: (text: string) => v
       service.speak(next)
     } catch { setSpeaking(undefined); setNotice('noVoice') }
   }
-  return { listening, speaking, notice, listen, speak, stop }
+  return { able, listening, speaking, notice, listen, speak, stop }
 }
 
 export interface GuidePhoneProps {
@@ -287,19 +289,20 @@ export function GuidePhone({ context, bridge, titleId, active, short, large, onC
         </div>
       </div>
     </div>
-    <form className="gp-foot" onSubmit={event => { event.preventDefault(); send() }}>
+    <form className="gp-foot" data-mute={!voice.able || undefined} onSubmit={event => { event.preventDefault(); send() }}>
       {talking && <div className="gp-chips" aria-label={t.quick}>{quick.map((q, i) => asked.has(q.text) ? null : <button type="button" key={q.id}
         data-testid={'guide-ai-preset-' + (i + 1)} disabled={pending} onClick={() => choose(q)}>{q.text}</button>)}</div>}
       <p className="gp-notice" role="status" data-tone={voice.notice}>{voice.notice && t[voice.notice]}</p>
       <div className="gp-field" data-live={voice.listening || undefined}>
-        <label className="gp-sr" htmlFor={inputId}>{t.ask}</label>
+        <label className="gp-sr" htmlFor={inputId}>{voice.able ? t.ask : t.placeholder}</label>
         <textarea id={inputId} ref={field} rows={1} maxLength={500} value={draft} placeholder={voice.listening ? t.listening + '…' : t.placeholder} readOnly={voice.listening}
           enterKeyHint="send" autoComplete="off" data-testid="guide-ai-input" onChange={event => setDraft(event.currentTarget.value)}
           onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!voice.listening) send() } }}/>
         <button type="submit" className="gp-send" data-testid="guide-ai-send" aria-label={t.send} title={t.send} disabled={!draft.trim() || pending || voice.listening}><Icon d={icons.send}/></button>
       </div>
-      <button type="button" className="gp-mic" data-testid="guide-mic" aria-pressed={voice.listening} aria-label={voice.listening ? t.stop : t.mic} title={voice.listening ? t.stop : t.mic}
-        disabled={pending} onClick={listen}>{voice.listening ? <span className="gp-wave" aria-hidden="true"><i/><i/><i/><i/></span> : <Icon d={icons.mic} size={28}/>}</button>
+      {/* A button that can only say no is not shown: our Android application has no recognition yet. */}
+      {voice.able && <button type="button" className="gp-mic" data-testid="guide-mic" aria-pressed={voice.listening} aria-label={voice.listening ? t.stop : t.mic} title={voice.listening ? t.stop : t.mic}
+        disabled={pending} onClick={listen}>{voice.listening ? <span className="gp-wave" aria-hidden="true"><i/><i/><i/><i/></span> : <Icon d={icons.mic} size={28}/>}</button>}
     </form>
   </section>
 }

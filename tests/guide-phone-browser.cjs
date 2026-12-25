@@ -104,5 +104,22 @@ const agent = 'Mozilla/5.0 (Linux; Android 16; V2352) AppleWebKit/537.36 (KHTML,
       console.log(lang, width, height, text ?? '', 'phone screen, voice, lesson, model, turn OK');
       await context.close();
     }
+
+    // The Android application has no recognition: no microphone that can only refuse, and the field takes its place.
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block', userAgent: agent.replace('V2352)', 'V2352; wv)').replace('Chrome/', 'Version/4.0 Chrome/') });
+    const page = await context.newPage(), id = name => page.getByTestId(name);
+    await page.route('**/__bagyt/ai/status', route => route.fulfill({ json: { configured: false, model: '' } }));
+    await page.goto(origin + '/?lang=ru#learn/moon-phases');
+    await id('guide-toggle').first().tap();
+    await id('guide-ai').waitFor();
+    assert.equal(await id('guide-mic').count(), 0, 'no microphone without recognition');
+    assert((await page.locator('.gp-field').boundingBox()).width > 330, 'the field takes the whole row');
+    assert(!/голос/.test(await id('guide-ai').innerText()), 'nothing promises a voice');
+    await id('guide-ai-input').fill('Почему вес на Луне меньше?');
+    await id('guide-ai-send').tap();
+    await id('guide-learning-link').waitFor();
+    if (out) await page.screenshot({ path: path.join(out, 'ru-360-app.png') });
+    await context.close();
+    console.log('the Android application: no microphone, the field works OK');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exit(1); });

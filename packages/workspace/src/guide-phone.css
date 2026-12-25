@@ -92,6 +92,7 @@
 
 /* The question: a field, and beside it a microphone that is hard to miss. */
 .gp-foot { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 .625rem; padding: .625rem .75rem calc(.75rem + env(safe-area-inset-bottom, 0px)); background: var(--b-n-0); border-block-start: 1px solid var(--b-n-100); }
+.gp-foot[data-mute] { grid-template-columns: minmax(0, 1fr); }
 .gp-chips, .gp-notice { grid-column: 1 / -1; min-inline-size: 0; }
 .gp-chips { display: flex; gap: .5rem; overflow-x: auto; margin-inline: -.75rem; padding: 0 .75rem .625rem; scrollbar-width: none; }
 .gp-chips::-webkit-scrollbar { display: none; }
